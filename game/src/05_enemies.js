@@ -1,0 +1,307 @@
+"use strict";
+// ================================================================ enemies
+const MT = {
+  ghoul:  { hp: 30, speed: [75, 110], r: 20, dmg: 8, mass: 1, score: 10, fly: 0, fps: 9, deathDur: 0.6, rec: [3, 4, 5], blood: '#5a0a18', gib: ['#7d8a74', '#3c4436', '#4b3a5e', '#7a0f22'] },
+  bat:    { hp: 14, speed: [150, 190], r: 16, dmg: 5, mass: 0.7, score: 8, fly: 52, fps: 12, deathDur: 0.5, rec: [5], blood: '#4a0a20', gib: ['#4d2140', '#7d3a5e', '#2a1420'] },
+  skull:  { hp: 26, speed: [55, 75], r: 18, dmg: 7, mass: 0.9, score: 15, fly: 46, fps: 8, deathDur: 0.5, rec: [3, 4, 5], blood: '#3a1a50', gib: ['#e9e2d0', '#a99f8c', '#8e5bd6'] },
+  brute:  { hp: 260, speed: [48, 58], r: 42, dmg: 18, mass: 4, score: 60, fly: 0, fps: 7, deathDur: 0.9, rec: [3, 3, 5], armor: true, blood: '#5a0a18', gib: ['#7d5a6e', '#4d2140', '#a67080', '#2c2238', '#7a0f22'] },
+  knight: { hp: 1500, speed: [72, 72], r: 46, dmg: 22, mass: 9, score: 500, fly: 0, fps: 7, deathDur: 1.4, rec: [3, 4, 5], armor: true, boss: true, blood: '#3a0612', gib: ['#2a1a26', '#5a1020', '#8a2030', '#151018'] },
+};
+// enemy HP multiplier: linear to wave 15, then x1.18 per wave (exponential, so meta alone stalls there)
+const hpCurve = w => w <= 15 ? BAL.hpEarly ** (w - 1) : BAL.hpEarly ** 14 * BAL.hpExp ** (w - 15);
+// tuning knobs found with the balance simulator (simCampaign)
+const BAL = { bossHp: 0.75, poise: 0.6, dmgBase: 1.4, dmgEarly: 1.07, dmgExp: 1.18, hpEarly: 1.16, hpExp: 1.3, windup: 0.85, priceExp: 2.2 };
+const dmgCurve = w => BAL.dmgBase * (w <= 15 ? BAL.dmgEarly ** (w - 1) : BAL.dmgEarly ** 14 * BAL.dmgExp ** (w - 15));
+function spawnEnemy(type, x, y, elite = false) {
+  const t = MT[type];
+  const hpMul = (t.boss ? BAL.bossHp * hpCurve(wave) / hpCurve(5) : hpCurve(wave)) * (1 + 0.1 * run.curse);   // boss: base HP at wave 5, grows with the curve
+  const e = {
+    type, x, y, z: t.fly, baseZ: t.fly, vz: 0, kx: 0, ky: 0, face: -1,
+    hp: t.hp * hpMul, maxHp: t.hp * hpMul, r: t.r, dmg: Math.round(t.dmg * dmgCurve(wave)), mass: t.mass, score: t.score, fly: t.fly,
+    armor: !!t.armor, boss: !!t.boss, fps: t.fps, deathDur: t.deathDur, recSeq: t.rec,
+    speed: rand(...t.speed) * (1 + Math.min(wave, 12) * 0.02), blood: t.blood, gib: t.gib,
+    hgt: ATLAS[type + '_walk'][0][5], flash: 0, sq: 0, stun: 0,
+    atk: 0, atkDur: 1, wkind: '', rec: 0, recDur: 1, dash: 0, dvx: 0, dvy: 0, hitP: false,
+    atkCd: rand(0.5, 1.5), dashCd: 3, fire: rand(1.5, 3), anim: rand(0, 6),
+    wob: rand(0, 6.28), dead: false, spawnT: 0.35,
+  };
+  // elite: 5x HP, bigger, faster, hits harder, drops a big crystal
+  if (elite) {
+    e.elite = true; e.hp *= 5; e.maxHp *= 5; e.r *= 1.3; e.hgt *= 1.3; e.mass *= 2.2;
+    e.speed *= 1.15; e.dmg = Math.round(e.dmg * 1.5); e.score *= 6;
+  }
+  enemies.push(e);
+  return e;
+}
+function hurtPlayer(dmg, sx) {
+  const p = P;
+  if (state !== 'play' || p.inv > 0 || p.state === 'dash' || p.state === 'special') return false;
+  dmg *= 1 - p.st.armor / (p.st.armor + 50);
+  p.hp -= dmg; p.inv = 0.8; hurtFlash = 0.4;
+  addShake(9); freeze = Math.max(freeze, 0.07);
+  p.kx = (Math.sign(p.x - sx) || 1) * 420;
+  combo = 0; comboT = 0;
+  SFX.hurt();
+  nums.push({ x: p.x + rand(-8, 8), y: p.y - 125, v: Math.round(dmg), hurt: true, life: 0.9, max: 0.9, vy: -110 });
+  spawnFx('fx_blood', p.x, p.y - 55, Math.sign(p.x - sx) || 1, 0.3, 0.55, { add: false, rt: true });
+  for (let i = 0; i < 8; i++) parts.push({ t: 'blood', x: p.x, y: p.y, z: 50, vx: rand(-200, 200), vy: rand(-60, 60), vz: rand(100, 350), r: rand(2, 4), life: 2, max: 2, c: '#8a0a1e' });
+  if (p.sk.ring && p.hp > 0) {
+    const n = p.sk.ring.lv >= 5 || p.sk.ring.evo ? 3 : 1;
+    for (let i = 0; i < n; i++) ringQ.push({ t: i * 0.3 });
+  }
+  if (p.hp <= 0 && p.revives > 0) {
+    // revive: back at half HP with a big shockwave
+    p.revives--; p.hp = p.maxHp * 0.5; p.inv = 2.2; p.state = 'idle';
+    slowT = 0.8; slowScale = 0.2; flashT = 0.35; addShake(18);
+    spawnFx('fx_ring', p.x, p.y, 1, 0.6, 4, { rt: true });
+    nums.push({ x: p.x, y: p.y - 150, txt: 'REVIVE', life: 1.4, max: 1.4, vy: -60 });
+    for (const e of enemies) {
+      if (e.dead) continue;
+      const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+      if (d < 420) { e.kx = dx / d * 1100 / e.mass; e.ky = dy / d * 800 / e.mass; e.stun = 1; }
+    }
+    SFX.special();
+    return true;
+  }
+  if (p.hp <= 0) { p.hp = 0; gameOver(); }
+  else { p.state = 'hurt'; p.hurtT = 0.26; p.face = Math.sign(sx - p.x) || p.face; }
+  return true;
+}
+function startWindup(e, kind, dur) { dur *= BAL.windup; e.atk = e.atkDur = dur; e.wkind = kind; }
+function startRec(e, dur) { e.rec = e.recDur = dur; }
+function updateEnemy(e, dt) {
+  e.anim += dt * e.fps;
+  e.flash -= dt; e.sq = Math.max(0, e.sq - dt * 6);
+  e.spawnT = Math.max(0, e.spawnT - dt);
+  e.x += e.kx * dt; e.y += e.ky * dt;
+  const fr = Math.exp(-(e.z > e.baseZ + 1 ? 1.5 : 7) * dt);
+  e.kx *= fr; e.ky *= fr;
+  if ((!e.fly || e.dead) && (e.z > e.baseZ || e.vz !== 0)) {
+    e.vz -= 1900 * dt; e.z += e.vz * dt;
+    if (e.z <= e.baseZ) {
+      e.z = e.baseZ;
+      if (e.vz < -350 && !e.fly) {
+        e.vz *= -0.3;
+        spawnFx('fx_dust', e.x, e.y, Math.random() < 0.5 ? 1 : -1, 0.35, 0.35 * Math.sqrt(e.mass), { add: false, alpha: 0.7 });
+      } else e.vz = 0;
+    }
+  }
+  if (e.dead) {
+    e.deathT += dt;
+    if (e.deathT > e.deathDur + 0.55) { finishDeath(e); e.remove = true; }
+    return;
+  }
+  e.x = clamp(e.x, 30, ARENA.w - 30); e.y = clamp(e.y, 40, ARENA.h - 20);
+  if (e.slowT > 0) { e.slowT -= dt; dt *= 0.5; }
+  e.stun -= dt; e.atkCd -= dt; e.dashCd -= dt;
+  if (e.stun > 0 || state !== 'play') return;
+  const dx = P.x - e.x, dy = P.y - e.y, dist = Math.hypot(dx, dy) || 1;
+  const nx = dx / dist, ny = dy / dist;
+  const busy = e.atk > 0 || e.rec > 0 || e.dash > 0;
+  if (!busy && Math.abs(dx) > 4) e.face = Math.sign(dx);
+  if (e.rec > 0) { e.rec -= dt; return; }
+  switch (e.type) {
+    case 'ghoul':
+      if (e.atk > 0) {
+        e.atk -= dt;
+        if (e.atk <= 0) {
+          e.kx = e.face * 330; e.ky = ny * 200; e.atkCd = rand(1.0, 1.6);
+          if (dist < e.r + 55) hurtPlayer(e.dmg, e.x);
+          startRec(e, 0.3);
+        }
+      } else {
+        e.x += nx * e.speed * dt; e.y += ny * e.speed * 0.8 * dt;
+        if (dist < e.r + 46 && e.atkCd <= 0) startWindup(e, 'claw', 0.38);
+      }
+      break;
+    case 'bat': {
+      e.z = e.baseZ + Math.sin(e.anim * 0.5) * 8;
+      if (e.dash > 0) {
+        e.dash -= dt; e.x += e.dvx * dt; e.y += e.dvy * dt;
+        if (!e.hitP && Math.hypot(P.x - e.x, (P.y - e.y) * 1.4) < e.r + 24) { e.hitP = hurtPlayer(e.dmg, e.x); }
+        if (e.dash <= 0) { e.atkCd = rand(1.0, 1.5); startRec(e, 0.15); }
+      } else if (e.atk > 0) {
+        e.atk -= dt;
+        if (e.atk <= 0) { e.dash = 0.32; e.dvx = nx * 460; e.dvy = ny * 380; e.hitP = false; e.face = Math.sign(nx) || e.face; }
+      } else {
+        e.wob += dt * 6;
+        const px = -ny, py = nx, w = Math.sin(e.wob) * 0.8;
+        e.x += (nx + px * w) * e.speed * dt; e.y += (ny + py * w) * e.speed * 0.8 * dt;
+        if (dist < 150 && e.atkCd <= 0) startWindup(e, 'dive', 0.25);
+      }
+      break;
+    }
+    case 'skull': {
+      e.z = e.baseZ + Math.sin(e.anim * 0.8) * 6;
+      e.fire -= dt;
+      if (e.atk > 0) {
+        e.atk -= dt;
+        if (e.atk <= 0) {
+          const sp = 250 + wave * 6;
+          const ox = e.x + e.face * 26;
+          const ax = P.x - ox, ay = P.y - e.y, ad = Math.hypot(ax, ay) || 1;
+          projs.push({ x: ox, y: e.y, z: e.z, vx: ax / ad * sp, vy: ay / ad * sp, life: 4, dead: false });
+          SFX.shoot(); e.fire = rand(2.2, 3.2);
+          startRec(e, 0.35);
+        }
+      } else {
+        let mv = 0;
+        if (dist > 380) mv = 1; else if (dist < 250) mv = -1;
+        e.wob += dt * 0.7;
+        const side = Math.sin(e.wob) * 0.7;
+        e.x += (nx * mv - ny * side) * e.speed * dt; e.y += (ny * mv + nx * side) * e.speed * 0.8 * dt;
+        if (e.fire <= 0 && dist < 650) startWindup(e, 'fire', 0.55);
+      }
+      break;
+    }
+    case 'brute':
+      if (e.atk > 0) {
+        e.atk -= dt;
+        if (e.atk <= 0) {
+          e.atkCd = rand(2.2, 3);
+          addShake(11); SFX.slam();
+          const sx = e.x + e.face * 40;
+          spawnFx('fx_ring', sx, e.y, 1, 0.4, 1.8, { rt: true });
+          spawnFx('fx_dust', sx + 30, e.y, 1, 0.45, 0.8, { add: false });
+          spawnFx('fx_dust', sx - 30, e.y, -1, 0.45, 0.8, { add: false });
+          if (Math.hypot(P.x - sx, (P.y - e.y) * 1.5) < 135) hurtPlayer(e.dmg, e.x);
+          startRec(e, 0.5);
+        }
+      } else {
+        e.x += nx * e.speed * dt; e.y += ny * e.speed * 0.8 * dt;
+        if (dist < 145 && e.atkCd <= 0) startWindup(e, 'slam', 0.75);
+      }
+      break;
+    case 'knight':
+      if (e.dash > 0) {
+        e.dash -= dt; e.x += e.dvx * dt; e.y += e.dvy * dt;
+        if (Math.random() < 0.4) parts.push({ t: 'dust', x: e.x - e.face * 30, y: e.y, r: rand(8, 16), life: 0.4, max: 0.4, vx: -e.dvx * 0.1, vy: rand(-10, 10) });
+        if (!e.hitP && Math.hypot(P.x - e.x, (P.y - e.y) * 1.4) < e.r + 30) { e.hitP = hurtPlayer(16, e.x); if (e.hitP) addShake(10); }
+        if (e.dash <= 0) { e.dashCd = rand(4, 6); startRec(e, 0.35); }
+      } else if (e.atk > 0) {
+        e.atk -= dt;
+        if (e.atk <= 0) {
+          if (e.wkind === 'swing') {
+            SFX.bossSwing(); addShake(12);
+            spawnFx('fx_slashX', e.x + e.face * 70, e.y - 80, e.face, 0.3, 1.5);
+            const rel = (P.x - e.x) * e.face;
+            if (rel > -30 && rel < 215 && Math.abs(P.y - e.y) < 80) hurtPlayer(e.dmg, e.x);
+            e.kx = e.face * 260; e.atkCd = rand(1.4, 2.0);
+            startRec(e, 0.45);
+          } else {
+            e.dash = 0.5; e.dvx = nx * 760; e.dvy = ny * 560; e.hitP = false; e.face = Math.sign(nx) || e.face;
+            SFX.dash(); SFX.bossSwing();
+          }
+        }
+      } else {
+        e.x += nx * e.speed * dt; e.y += ny * e.speed * 0.8 * dt;
+        if (dist < 205 && e.atkCd <= 0) startWindup(e, 'swing', 0.6);
+        else if (dist > 330 && e.dashCd <= 0) startWindup(e, 'dash', 0.5);
+      }
+      break;
+  }
+}
+function enemyFrame(e) {
+  const T = e.type;
+  if (e.dead) return [T + '_death', Math.min(NF(T + '_death') - 1, (e.deathT / e.deathDur * NF(T + '_death')) | 0)];
+  if (e.stun > 0.1 && !e.armor) return [T + '_hurt', e.stun > 0.28 ? 0 : 1];
+  if (e.stun > 0.1 && e.armor && ATLAS[T + '_hurt']) return [T + '_hurt', 0];
+  if (e.atk > 0) {
+    const p = 1 - e.atk / e.atkDur;
+    if (e.wkind === 'dash') return ['knight_dash', 0];
+    if (e.wkind === 'dive') return ['bat_atk', Math.min(1, (p * 2) | 0)];
+    return [T + '_atk', Math.min(2, (p * 3) | 0)];
+  }
+  if (e.dash > 0) return T === 'knight' ? ['knight_dash', 1 + ((e.anim * 1.6) | 0) % 5] : ['bat_atk', 2 + ((e.anim) | 0) % 4];
+  if (e.rec > 0) {
+    const p = 1 - e.rec / e.recDur, s = e.recSeq;
+    return [T + '_atk', s[Math.min(s.length - 1, (p * s.length) | 0)]];
+  }
+  return [T + '_walk', (e.anim | 0) % NF(T + '_walk')];
+}
+function separate() {
+  const cs = 64, grid = new Map();
+  for (const e of enemies) {
+    if (e.dead) continue;
+    const k = ((e.x / cs) | 0) * 1000 + ((e.y / cs) | 0);
+    let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(e);
+  }
+  for (const e of enemies) {
+    if (e.dead) continue;
+    const cx = (e.x / cs) | 0, cy = (e.y / cs) | 0;
+    for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
+      const a = grid.get((cx + ox) * 1000 + cy + oy); if (!a) continue;
+      for (const o of a) {
+        if (o === e) continue;
+        const dx = e.x - o.x, dy = e.y - o.y, d2 = dx * dx + dy * dy, rr = (e.r + o.r) * 0.8;
+        if (d2 < rr * rr && d2 > 0.01) {
+          const d = Math.sqrt(d2), push = (rr - d) * (o.mass / (e.mass + o.mass));
+          e.x += dx / d * push * 0.5; e.y += dy / d * push * 0.5;
+        }
+      }
+    }
+    const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy), rr = e.r + 16;
+    if (d < rr && d > 0.01 && !e.fly && e.dash <= 0) { e.x += dx / d * (rr - d) * 0.6; e.y += dy / d * (rr - d) * 0.6; }
+  }
+}
+
+// ================================================================ waves
+function edgeSpot() {
+  const ang = rand(0, Math.PI * 2);
+  let sx = P.x + Math.cos(ang) * 760, sy = P.y + Math.sin(ang) * 480;
+  sx = clamp(sx, 60, ARENA.w - 60); sy = clamp(sy, 80, ARENA.h - 40);
+  if (Math.abs(sx - P.x) < 450 && Math.abs(sy - P.y) < 300) sx = P.x < ARENA.w / 2 ? ARENA.w - 80 : 80;
+  return [sx, sy];
+}
+function nextWave() {
+  wave++;
+  const bossWave = wave % 5 === 0;
+  toSpawn = Math.round((bossWave ? 14 + wave * 6 : 40 + 8 * (wave - 1)) * (1 + 0.1 * run.curse));
+  DBG.waves.push({ w: wave, t: time, lv: P.lv, hp: Math.round(P.hp), dps: dpsNow() });
+  maxAlive = Math.min(34 + wave * 12, 220);
+  spawnTimer = bossWave ? 2.5 : 0.5; waveState = 'fight';
+  if (bossWave) {
+    const [sx, sy] = edgeSpot();
+    boss = spawnEnemy('knight', sx, sy);
+    banner = { text: `WAVE ${wave}`, parts: [['w', 'w_wave'], ['n', 'dc_hot', wave]], sub: '망령 기사가 나타났다', t: 0, dur: 2.8, boss: true };
+    SFX.boss();
+  } else {
+    banner = { text: `WAVE ${wave}`, parts: [['w', 'w_wave'], ['n', 'dc_norm', wave]], sub: wave === 1 ? '몰려오는 괴물들을 전부 베어라' : pick(['더 많이 온다', '피 냄새를 맡았다', '끝이 없다', '망설이지 마라']), t: 0, dur: 2.4 };
+    SFX.wave();
+  }
+}
+function spawnCluster() {
+  const n = Math.min(toSpawn, (rand(4, 9) + wave * 0.6) | 0);
+  const [sx, sy] = edgeSpot();
+  for (let i = 0; i < n; i++) {
+    let type = 'ghoul';
+    const r = Math.random();
+    if (wave >= 2 && r < 0.28) type = 'bat';
+    else if (wave >= 3 && r < 0.40) type = 'skull';
+    if (wave >= 3 && Math.random() < 0.025 + wave * 0.006) type = 'brute';
+    const elite = type !== 'brute' && wave >= 8 && Math.random() < Math.min(0.1, 0.03 + (wave - 8) * 0.006);
+    spawnEnemy(type, clamp(sx + rand(-80, 80), 40, ARENA.w - 40), clamp(sy + rand(-60, 60), 60, ARENA.h - 30), elite);
+    toSpawn--;
+  }
+  if (wave >= 2 && wave % 2 === 0 && toSpawn < 8 && !enemies.some(e => e.type === 'brute' && !e.dead) && Math.random() < 0.5) spawnEnemy('brute', sx, sy);
+}
+function updateWaves(dt) {
+  const alive = enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0);
+  if (waveState === 'fight') {
+    spawnTimer -= dt;
+    if (toSpawn > 0 && spawnTimer <= 0 && alive < maxAlive) {
+      spawnCluster();
+      spawnTimer = Math.max(0.35, 1.5 - wave * 0.1) * rand(0.6, 1.2) * (boss ? 1.6 : 1);
+    }
+    if (toSpawn <= 0 && alive === 0) {
+      waveState = 'clear'; waveTimer = 3;
+      slowT = Math.max(slowT, 0.7); slowScale = Math.min(slowScale, 0.25);
+      P.hp = Math.min(P.maxHp, P.hp + 20);
+      banner = { text: 'WAVE CLEAR', parts: [['w', 'w_wave'], ['w', 'w_clear']], sub: `HP +20   ·   ${kills} KILLS`, t: 0, dur: 2.4 };
+      SFX.clear();
+    }
+  } else if (waveState === 'clear') {
+    waveTimer -= dt;
+    if (waveTimer <= 0) nextWave();
+  }
+}

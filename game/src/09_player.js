@@ -1,0 +1,196 @@
+"use strict";
+// ================================================================ player update
+function toIdle(p) { p.state = 'idle'; p.fi = 0; p.ft = 0; }
+// after the 3rd hit: a short breather before the next combo can start (attack speed shortens it a little)
+function comboRecover(p) { p.atkLock = Math.max(0.2, 0.34 / (1 + aspdEff(p) * 0.5)); p.buf = 0; }
+function updatePlayer(dt) {
+  const p = P;
+  p.inv -= dt; p.dashCd -= dt; p.dashCd2 -= dt; p.buf -= dt; p.sbuf -= dt; p.sinceHit += dt; p.stealCd -= dt;
+  p.atkLock -= dt; if (state === 'play') p.spcCd -= dt;
+  const spd = 1 + p.st.spd;
+  if (p.regen > 0 && state === 'play') p.hp = Math.min(p.maxHp, p.hp + p.regen * dt);
+  p.x += p.kx * dt; p.y += p.ky * dt; p.kx *= Math.exp(-10 * dt); p.ky *= Math.exp(-10 * dt);
+  const ix = (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0);
+  const iy = (down('KeyS', 'ArrowDown') ? 1 : 0) - (down('KeyW', 'ArrowUp') ? 1 : 0);
+  if (state === 'play') {
+    if (hit('KeyJ', 'KeyZ', 'Mouse0')) p.buf = 0.28;
+    if (hit('KeyL', 'KeyC', 'Space', 'Mouse2')) p.sbuf = 0.3;
+    if (hit('KeyK', 'KeyX', 'ShiftLeft', 'ShiftRight') && (p.dashCd <= 0 || twoDash(p) && p.dashCd2 <= 0) && p.state !== 'special') startDash(ix, iy);
+    if (p.sbuf > 0 && p.gauge >= 100 && p.state !== 'special') startSpecial(ix, iy);
+  }
+  switch (p.state) {
+    case 'idle': case 'move': {
+      if (p.buf > 0 && p.atkLock <= 0) { startAttack(0, ix, iy); break; }
+      if (ix || iy) {
+        const l = Math.hypot(ix, iy), sp = 300 * spd;
+        p.x += ix / l * sp * dt; p.y += iy / l * sp * 0.78 * dt;
+        if (ix) p.face = ix;
+        if (p.state !== 'move') { p.state = 'move'; p.fi = 0; p.ft = 0; }
+        p.ft += dt;
+        if (p.ft > 0.065) { p.ft = 0; p.fi = (p.fi + 1) % NF('run'); }
+        p.dustT -= dt;
+        if (p.dustT <= 0) { p.dustT = 0.13; parts.push({ t: 'dust', x: p.x - p.face * 10, y: p.y, r: rand(4, 8), life: 0.35, max: 0.35, vx: -p.face * 40, vy: rand(-8, 8) }); }
+      } else if (p.state !== 'idle') toIdle(p);
+      break;
+    }
+    case 'hurt':
+      p.hurtT -= dt;
+      if (p.hurtT <= 0) toIdle(p);
+      break;
+    case 'attack': case 'special': {
+      const def = p.def;
+      if (p.lungeT > 0) {
+        p.lungeT -= dt;
+        p.x += p.ax * p.lungeV * dt; p.y += p.ay * p.lungeV * 0.78 * dt;
+        if (p.state === 'special') { p.ghostT -= dt; if (p.ghostT <= 0) { p.ghostT = 0.025; const f = def.frames[p.fi]; ghosts.push({ anim: f[0], fi: f[1], x: p.x, y: p.y, face: p.face, life: 0.3, max: 0.3 }); } }
+      } else if (p.state === 'attack' && (ix || iy)) {
+        const l = Math.hypot(ix, iy), sp = (p.hitDone ? 130 : 60) * spd;
+        p.x += ix / l * sp * dt; p.y += iy / l * sp * 0.78 * dt;
+      }
+      if (p.state === 'attack' && p.buf > 0 && p.hitDone && p.sinceHit > 0.05 && p.step < COMBO.length - 1) { startAttack(p.step + 1, ix, iy); break; }
+      // recovery can be cancelled into running once the last hit of the swing is out
+      // (the finisher's recovery still applies: you can move, but not start a new combo yet)
+      if (p.state === 'attack' && p.buf <= 0 && (ix || iy) && p.lungeT <= 0 && p.hitDone && p.sinceHit > 0.09
+          && !Object.keys(def.hits).some(k => +k > p.fi)) { if (p.step === COMBO.length - 1) comboRecover(p); toIdle(p); break; }
+      p.ft += dt * (p.state === 'attack' ? 1 + aspdEff(p) : 1);
+      while (p.fi < def.frames.length && p.ft >= def.frames[p.fi][2]) {
+        p.ft -= def.frames[p.fi][2]; p.fi++;
+        if (p.fi < def.frames.length) enterFrame(p, p.fi);
+      }
+      if (p.fi >= def.frames.length) {
+        if (p.state === 'attack' && p.step === COMBO.length - 1) { comboRecover(p); toIdle(p); }
+        else if (p.state === 'attack' && p.buf > 0) startAttack(p.step + 1, ix, iy);
+        else toIdle(p);
+      }
+      break;
+    }
+    case 'dash': {
+      p.dashT -= dt;
+      p.x += p.dx * 1050 * dt; p.y += p.dy * 820 * dt;
+      if ((p.sk.dash || p.dashSlash) && p.dashHit) {
+        const dh = { dmg: Math.max(skVal('dash'), p.dashSlash), kb: 300, radius: 1, stop: 0, gauge: 1, skill: true };
+        for (const e of enemies) {
+          if (e.dead || p.dashHit.has(e) || Math.hypot(e.x - p.x, (e.y - p.y) * 1.4) > 60 + e.r) continue;
+          p.dashHit.add(e); damageEnemy(e, dh);
+          spawnFx('fx_slashH', e.x, e.y - 40, p.face, 0.16, 0.6, { rt: true, rot: rand(-0.4, 0.4) });
+        }
+      }
+      p.ghostT -= dt;
+      if (p.ghostT <= 0) { p.ghostT = 0.022; ghosts.push({ anim: 'dash', fi: dashFrame(p), x: p.x, y: p.y, face: p.face, life: 0.25, max: 0.25 }); }
+      if (p.dashT <= 0) { if (p.buf > 0 && p.atkLock <= 0) startAttack(0, ix, iy); else toIdle(p); }
+      break;
+    }
+  }
+  p.x = clamp(p.x, 40, ARENA.w - 40); p.y = clamp(p.y, 60, ARENA.h - 20);
+}
+const dashFrame = p => Math.min(3, ((1 - p.dashT / 0.2) * 4) | 0);
+function playerFrame() {
+  const p = P;
+  switch (p.state) {
+    case 'attack': case 'special': { const f = p.def.frames[Math.min(p.fi, p.def.frames.length - 1)]; return [f[0], f[1]]; }
+    case 'dash': return ['dash', dashFrame(p)];
+    case 'move': return ['run', p.fi];
+    case 'hurt': return ['hurt', Math.min(2, ((1 - p.hurtT / 0.26) * 3) | 0)];
+    case 'dead': return ['death', Math.min(NF('death') - 1, (p.deathT / 1.1 * NF('death')) | 0)];
+    default: return ['idle', ((time * 8) | 0) % NF('idle')];
+  }
+}
+
+// ================================================================ misc updates
+function updateParts(dt) {
+  for (const q of parts) {
+    q.life -= dt;
+    switch (q.t) {
+      case 'spark': q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= Math.exp(-7 * dt); q.vy = q.vy * Math.exp(-7 * dt) + 600 * dt; break;
+      case 'blood': case 'chunk':
+        q.x += q.vx * dt; q.y += q.vy * dt; q.vz -= 1400 * dt; q.z += q.vz * dt;
+        if (q.z <= 0) {
+          if (q.t === 'blood') { stampDrop(q.x, q.y, q.r * 1.6, q.c); q.life = 0; }
+          else { q.z = 0; q.vz *= -0.3; q.vx *= 0.5; q.vy *= 0.5; }
+        }
+        break;
+      case 'dust': q.x += q.vx * dt; q.y += q.vy * dt; q.r += 18 * dt; break;
+    }
+  }
+  parts = parts.filter(q => q.life > 0);
+  if (parts.length > 2000) parts.splice(0, parts.length - 2000);
+  for (const g of ghosts) g.life -= dt;
+  ghosts = ghosts.filter(g => g.life > 0);
+  for (const n of nums) { n.life -= dt; n.y += n.vy * dt; n.vy *= Math.exp(-5 * dt); }
+  nums = nums.filter(n => n.life > 0);
+}
+function updateProjs(dt) {
+  for (const pr of projs) {
+    pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
+    if (Math.random() < 0.4) parts.push({ t: 'spark', x: pr.x - pr.vx * 0.05, y: pr.y - pr.z, vx: rand(-30, 30), vy: rand(-30, 30), life: 0.2, max: 0.2, c: '#c49bff', w: 2 });
+    if (Math.hypot(pr.x - P.x, (pr.y - P.y) * 1.4) < 26) { if (hurtPlayer(7, pr.x)) pr.dead = true; }
+    if (pr.life <= 0 || pr.x < 0 || pr.x > ARENA.w || pr.y < 0 || pr.y > ARENA.h) pr.dead = true;
+  }
+  projs = projs.filter(p => !p.dead);
+}
+function updateOrbs(dt) {
+  for (const o of orbs) {
+    o.life -= dt; o.vz -= 900 * dt; o.z += o.vz * dt;
+    if (o.z < 18) { o.z = 18; o.vz = Math.abs(o.vz) > 80 ? -o.vz * 0.4 : 0; }
+    const dx = P.x - o.x, dy = P.y - o.y, d = Math.hypot(dx, dy);
+    if (d < 160 && state === 'play') { o.x += dx / d * 420 * dt; o.y += dy / d * 420 * dt; }
+    if (d < 28 && state === 'play') {
+      o.life = 0; P.hp = Math.min(P.maxHp, P.hp + o.heal); SFX.orb();
+      nums.push({ x: P.x, y: P.y - 130, v: '+' + o.heal, crit: false, heal: true, life: 0.9, max: 0.9, vy: -120 });
+      parts.push({ t: 'glow', x: P.x, y: P.y - 50, r: 90, life: 0.3, max: 0.3, c: '255,60,100' });
+    }
+  }
+  orbs = orbs.filter(o => o.life > 0);
+}
+function updateEmbers(dt) {
+  while (embers.length < 70) embers.push({ x: rand(0, W), y: rand(0, H), vy: rand(-40, -12), vx: rand(-10, 10), s: rand(1, 2.5), ph: rand(0, 6), a: rand(0.2, 0.7) });
+  for (const e of embers) {
+    e.x += (e.vx + Math.sin(time + e.ph) * 12) * dt; e.y += e.vy * dt;
+    if (e.y < -10) { e.y = H + 10; e.x = rand(0, W); }
+  }
+}
+function gameOver() {
+  state = 'over'; overT = 0;
+  slowT = 1.2; slowScale = 0.2; flashT = 0.2;
+  P.state = 'dead'; P.deathT = 0;
+  addShake(16);
+  buildTally();
+}
+// blood = (score/100 + 5·wave + 30·bosses + combo/10) × (1+greed) × (1+0.15·curse); skipped (march) waves pay half
+function buildTally() {
+  const items = [
+    // square root: combo multipliers make late scores explode, so score blood grows slower than score
+    ['점수', score.toLocaleString(), Math.floor(1.2 * Math.sqrt(score))],
+    ['도달 웨이브', run.skipped ? `${wave}  (진군 ${run.skipped}웨이브는 절반)` : `${wave}`, Math.round(5 * (wave - run.skipped * 0.5))],
+    ['보스 처치', `${run.bossKills}`, 30 * run.bossKills],
+    ['최고 콤보', `${bestCombo}`, Math.floor(Math.min(bestCombo, 500) / 10)],
+  ];
+  const base = items.reduce((s, i) => s + i[2], 0), greed = M('greed'), curse = run.curse;
+  const mults = [];
+  if (greed) mults.push(['탐욕', `×${(1 + greed).toFixed(2)}`]);
+  if (curse) mults.push([`저주 ${curse}단계`, `×${(1 + 0.15 * curse).toFixed(2)}`]);
+  const total = Math.round(base * (1 + greed) * (1 + 0.15 * curse));
+  const rec = wave > SAVE.best.wave || score > SAVE.best.score;
+  SAVE.blood += total;
+  SAVE.best = { wave: Math.max(SAVE.best.wave, wave), score: Math.max(SAVE.best.score, score), combo: Math.max(SAVE.best.combo, bestCombo) };
+  const T = SAVE.totals; T.runs++; T.bosses += run.bossKills; T.brutes += run.brutes; T.kills += kills;
+  persist();
+  const rowsEnd = 0.35 * (items.length + mults.length);
+  tally = { items, mults, total, rec, t: -1.4, rowsEnd, end: rowsEnd + 1.2, afford: affordCount(), counted: 0, ticks: 0 };
+}
+function updateTally(dt) {
+  const tl = tally;
+  if (!tl) return;
+  const was = tl.t;
+  tl.t += dt;
+  // a press before the count-up finishes skips to the end
+  if (tl.t > 0 && tl.t < tl.end && anyPressed()) { tl.t = tl.end; SFX.clear(); return; }
+  const n = tl.items.length + tl.mults.length;
+  for (let i = 0; i < n; i++) if (was < i * 0.35 && tl.t >= i * 0.35) SFX.gem(i * 2);
+  if (tl.t > tl.rowsEnd && tl.t < tl.rowsEnd + 0.8 && ((tl.t * 30) | 0) !== tl.ticks) { tl.ticks = (tl.t * 30) | 0; SFX.gem(6 + (tl.ticks % 12)); }
+  if (was < tl.rowsEnd + 0.8 && tl.t >= tl.rowsEnd + 0.8) { SFX.clear(); flashT = 0.1; }
+  if (tl.t < tl.end) return;
+  const b = clickedBtn();
+  if (hit('KeyS') || b === 'shop') openShop('over');
+  else if (hit('KeyR', 'Enter', 'KeyJ') || b === 'retry') { resetGame(); state = 'play'; time = 0; }
+}

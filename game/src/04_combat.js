@@ -1,0 +1,306 @@
+"use strict";
+// ================================================================ effects
+// fx: sprite animation. att = follow the player (slashes), rt = runs during hit-stop
+function spawnFx(n, x, y, face, d, s, o = {}) {
+  fxs.push({ n, x, y, face, d, s, t: 0, rot: o.rot || 0, add: o.add !== false, att: o.att || null, rt: !!o.rt, alpha: o.alpha == null ? 1 : o.alpha });
+}
+function updateFx(dt, gdt) {
+  for (const f of fxs) {
+    f.t += f.rt ? dt : gdt;
+    if (f.att) { [f.x, f.y] = aimPos(f.att[0], f.att[1]); f.face = P.face; }
+  }
+  fxs = fxs.filter(f => f.t < f.d);
+}
+function drawFx(f, additive) {
+  if (f.add !== additive) return;
+  const i = Math.min(NF(f.n) - 1, (f.t / f.d * NF(f.n)) | 0);
+  const fade = f.t / f.d > 0.8 ? 1 - (f.t / f.d - 0.8) / 0.2 : 1;
+  drawA(atlasImg, f.n, i, f.x, f.y, f.face, { s: f.s, rot: f.rot, alpha: f.alpha * fade * optVal('fx') });
+}
+
+// ================================================================ attacks
+// frames: [anim, index, seconds]; hits keyed by frame position; lunge starts at frame `lungeAt`
+const COMBO = [
+  { frames: [['atk1', 0, .035], ['atk1', 1, .045], ['atk1', 2, .08], ['atk1', 3, .06], ['atk1', 4, .035], ['atk1', 5, .03]],
+    lunge: 220, lungeT: 0.1, swing: 1.0,
+    hits: { 2: { dmg: 10, near: -15, far: 165, depth: 58, kb: 300, stop: 0.05, shake: 4, gauge: 2.5,
+      fx: ['fx_slashH', 40, -52, 0.95, 0.2] } } },
+  { frames: [['atk2', 0, .035], ['atk2', 1, .05], ['atk2', 2, .08], ['atk2', 3, .05], ['atk2', 4, .035], ['atk2', 5, .03]],
+    lunge: 170, lungeT: 0.1, swing: 1.2,
+    hits: { 2: { dmg: 12, near: -25, far: 155, depth: 62, kb: 340, lift: 320, stop: 0.06, shake: 5, gauge: 2.5,
+      fx: ['fx_slashU', 8, -58, 0.95, 0.22] } } },
+  { frames: [['atk3', 0, .05], ['atk3', 1, .07], ['atk3', 2, .06], ['atk3', 3, .14], ['atk3', 4, .06], ['atk3', 5, .06]],
+    lunge: 270, lungeT: 0.12, swing: 0.8,
+    hits: {
+      2: { dmg: 9, near: -25, far: 155, depth: 62, kb: 220, stop: 0.04, shake: 3, gauge: 2,
+        fx: ['fx_slashH', 30, -44, 0.8, 0.16] },
+      3: { dmg: 24, near: -35, far: 190, depth: 75, kb: 760, lift: 460, stop: 0.12, shake: 13, zoom: 0.07, heavy: true, gauge: 3,
+        fx: ['fx_slashX', 22, -64, 1.2, 0.3] } } },
+];
+const SPECIAL = {
+  frames: [['charge', 0, .05], ['charge', 1, .05], ['charge', 2, .05], ['charge', 3, .1],
+    ['spc', 1, .06], ['spc', 2, .09], ['spc', 3, .08], ['spc', 4, .34], ['spc', 5, .16]],
+  lunge: 560, lungeT: 0.2, lungeAt: 4, swing: 0.6,
+  hits: {
+    5: { dmg: 30, radius: 210, kb: 500, lift: 300, stop: 0.06, shake: 8, gauge: 0, fx: ['fx_slashU', 10, -70, 1.5, 0.22] },
+    6: { dmg: 40, radius: 260, kb: 600, lift: 380, stop: 0.07, shake: 10, gauge: 0, fx: ['fx_slashX', 10, -70, 1.6, 0.26] },
+    7: { dmg: 50, radius: 320, kb: 1000, lift: 560, stop: 0.18, shake: 22, zoom: 0.12, heavy: true, gauge: 0, slam: true },
+  },
+};
+
+// ultimate pacing: gauge from hits is small, and after each use it stays locked for SPC_CD seconds
+const SPC_CD = 18, GAUGE_HIT = 0.25, GAUGE_KILL = 1.2;
+function addGauge(v) {
+  const p = P;
+  if (state !== 'play' || p.state === 'special' || p.spcCd > 0) return;
+  p.gauge = Math.min(100, p.gauge + v * (1 + p.st.rage));
+}
+// attack speed bonus actually applied (cards + shop), capped so combos never become a blur
+const aspdEff = p => Math.min(0.6, p.st.aspd);
+function nearestEnemy(maxD) {
+  let best = null, bd = maxD * maxD;
+  for (const e of enemies) {
+    if (e.dead) continue;
+    const d = (e.x - P.x) ** 2 + ((e.y - P.y) * 1.6) ** 2;
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+function beginMove(p, def) {
+  p.def = def; p.fi = 0; p.ft = 0; p.buf = 0; p.hitDone = false; p.sinceHit = 0;
+  p.lungeT = def.lungeAt ? 0 : def.lungeT; p.lungeV = def.lunge * (def === COMBO[2] ? p.lungeMul : 1);
+}
+// attack direction: held input wins, otherwise auto-aim at the nearest enemy, otherwise straight ahead
+function aimAt(p, ix, iy, range) {
+  let dx, dy;
+  if (ix || iy) { dx = ix; dy = iy; }
+  else {
+    const n = nearestEnemy(range);
+    if (n) { dx = n.x - p.x; dy = (n.y - p.y) * 1.4; } else { dx = p.face; dy = 0; }
+  }
+  const l = Math.hypot(dx, dy) || 1;
+  p.ax = dx / l; p.ay = dy / l;
+  if (Math.abs(p.ax) > 0.15) p.face = Math.sign(p.ax);
+}
+// screen offset / rotation for slash fx that follow the attack direction
+const aimPos = (fwd, up) => [P.x + P.ax * fwd, P.y + P.ay * fwd * 0.72 + up];
+const aimRot = () => Math.atan2(P.ay * 0.72, P.ax) - (P.face > 0 ? 0 : Math.PI);
+function startAttack(step, ix, iy) {
+  const p = P;
+  aimAt(p, ix, iy, 300);
+  p.state = 'attack'; p.step = step;
+  beginMove(p, COMBO[step]);
+  SFX.swing(p.def.swing);
+  enterFrame(p, 0);
+}
+function startSpecial(ix, iy) {
+  const p = P;
+  p.gauge = 0; p.state = 'special'; p.sbuf = 0; p.spK = 0; p.spcCd = SPC_CD;
+  beginMove(p, SPECIAL);
+  aimAt(p, ix, iy, 500);
+  p.inv = Math.max(p.inv, 1.4);
+  slowT = 0.3; slowScale = 0.4; cam.zoomKick = 0.08;
+  SFX.charge();
+  parts.push({ t: 'glow', x: p.x, y: p.y - 60, r: 160, life: 0.35, max: 0.35, c: '255,40,90' });
+  for (let i = 0; i < 30; i++) {
+    const a = rand(0, Math.PI * 2), d = rand(120, 220);
+    parts.push({ t: 'spark', x: p.x + Math.cos(a) * d, y: p.y - 50 + Math.sin(a) * d * 0.6, vx: -Math.cos(a) * d * 3, vy: -Math.sin(a) * d * 1.8, life: 0.25, max: 0.25, c: '#ff3a64', w: 2 });
+  }
+  enterFrame(p, 0);
+}
+const DASH_CD = 1.1;
+function startDash(ix, iy) {
+  const p = P;
+  let dx = ix, dy = iy;
+  if (!dx && !dy) dx = p.face;
+  const l = Math.hypot(dx, dy); dx /= l; dy /= l;
+  if (dx) p.face = Math.sign(dx);
+  const cd = DASH_CD * p.dashMul * (p.sk.dash && p.sk.dash.lv >= 5 ? 0.7 : 1);
+  p.dashMax = cd;
+  // flash (evolved dash slash): two charges, each with its own cooldown
+  if (p.dashCd <= 0) p.dashCd = cd; else p.dashCd2 = cd;
+  p.state = 'dash'; p.dashT = 0.2; p.dashHit = new Set(); p.dx = dx; p.dy = dy; p.inv = Math.max(p.inv, 0.24);
+  SFX.dash();
+  spawnFx('fx_dust', p.x - p.face * 10, p.y + 2, -p.face, 0.35, 0.6, { add: false, rt: true, alpha: 0.8 });
+}
+function enterFrame(p, fi) {
+  const def = p.def;
+  if (def.lungeAt === fi) p.lungeT = def.lungeT;
+  if (p.state === 'special' && fi === 4) { SFX.special(); flashT = 0.08; }
+  const h = def.hits[fi];
+  if (!h) return;
+  p.sinceHit = 0; p.hitDone = true;
+  if (h.fx) { const [fx, fy] = aimPos(h.fx[1], h.fx[2]); spawnFx(h.fx[0], fx, fy, p.face, h.fx[4], h.fx[3] * (1 + p.st.area), { att: [h.fx[1], h.fx[2]], rot: aimRot() }); }
+  if (h.radius) {
+    parts.push({ t: 'glow', x: p.x, y: p.y - 40, r: h.radius * 0.8, life: 0.18, max: 0.18, c: '255,60,90' });
+    SFX.swing(0.6);
+  } else if (fi > 0) SFX.swing(def.swing * 1.1);
+  if (h.slam) {
+    flashT = 0.16;
+    spawnFx('fx_ring', p.x, p.y, 1, 0.45, h.radius * 2 / 150, { rt: true });
+    spawnFx('fx_ring', p.x, p.y, -1, 0.6, h.radius * 2.4 / 150, { rt: true, alpha: 0.4 });
+    spawnFx('fx_burst', p.x + p.face * 30, p.y - 30, p.face, 0.5, 1.3, { rt: true });
+    spawnFx('fx_dust', p.x + 40, p.y, 1, 0.5, 1.1, { add: false, rt: true });
+    spawnFx('fx_dust', p.x - 40, p.y, -1, 0.5, 1.1, { add: false, rt: true });
+  }
+  doHit(h);
+  // gravekeeper: the heavy 3rd blow cracks the ground around the impact
+  if (p.quake && h.heavy && p.state === 'attack') {
+    const qx = p.x + p.ax * 90, qy = p.y + p.ay * 60, R = 170 * (1 + p.st.area);
+    spawnFx('fx_ring', qx, qy, 1, 0.45, R / 60, { rt: true });
+    spawnFx('fx_dust', qx + 40, qy, 1, 0.5, 1.1, { add: false }); spawnFx('fx_dust', qx - 40, qy, -1, 0.5, 1.1, { add: false });
+    addShake(12); SFX.slam();
+    const qh = { dmg: 16, kb: 520, radius: 1, lift: 380, stop: 0.05, gauge: 1, skill: true };
+    for (const e of enemies) if (!e.dead && Math.hypot(e.x - qx, (e.y - qy) * 1.4) < R + e.r) damageEnemy(e, qh, { x: qx, y: qy, ax: 0, ay: 0 });
+  }
+  // sword wave: the 3rd swing's heavy hit (evolved: every hit) throws a flying slash
+  const wv = p.sk.wave;
+  if (wv && p.state === 'attack' && (wv.evo || h.heavy)) fireWave(wv);
+  // shadow clones repeat the hit a beat later from where it was thrown
+  const cl = p.sk.clone;
+  if (cl) {
+    const n = cl.evo ? 3 : cl.lv >= 5 ? 2 : 1, mul = cl.evo ? 1 : [0.3, 0.4, 0.5, 0.6, 0.7][cl.lv - 1];
+    const f = def.frames[fi];
+    for (let k = 0; k < n; k++) cloneQ.push({ t: 0.3 + k * 0.12, h, o: { x: p.x - p.ax * 26 * (k + 1), y: p.y - p.ay * 18 * (k + 1), ax: p.ax, ay: p.ay }, mul, anim: f[0], fi: f[1], face: p.face });
+  }
+}
+// o = where the swing comes from (the player, or a shadow clone's snapshot of the player)
+function inHitbox(h, ex, ey, er, o = P) {
+  const A = 1 + P.st.area;
+  if (h.radius) {
+    const dx = ex - o.x, dy = (ey - o.y) * 1.5;
+    return dx * dx + dy * dy < (h.radius * A + er) ** 2;
+  }
+  const dx = ex - o.x, dy = (ey - o.y) * 1.4;
+  const rel = dx * o.ax + dy * o.ay, perp = Math.abs(dy * o.ax - dx * o.ay);
+  return rel > h.near - er && rel < h.far * A + er && perp < h.depth * 1.4 * A + er * 0.5;
+}
+function doHit(h, o = P, mul = 1) {
+  let n = 0;
+  for (const e of enemies) {
+    if (e.dead || e.spawnT > 0.2 || !inHitbox(h, e.x, e.y, e.r, o)) continue;
+    n++; damageEnemy(e, h, o, mul);
+  }
+  if (o !== P) return;
+  for (const pr of projs) {
+    if (pr.dead || !inHitbox(h, pr.x, pr.y, 12)) continue;
+    pr.dead = true; n++;
+    spawnFx('fx_spark', pr.x, pr.y - pr.z, 1, 0.18, 0.4, { rt: true });
+  }
+  if (n > 0) {
+    freeze = Math.max(freeze, h.stop * (n > 4 ? 1.25 : 1));
+    addShake(h.shake + Math.min(n, 8) * 0.4);
+    if (h.zoom) cam.zoomKick = Math.max(cam.zoomKick, h.zoom);
+    SFX.hit(h.heavy);
+  }
+}
+function burstSparks(x, y, dir, count, col) {
+  for (let i = 0; i < count; i++) {
+    const a = (dir > 0 ? 0 : Math.PI) + rand(-0.9, 0.9), sp = rand(300, 900);
+    parts.push({ t: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80, life: rand(0.12, 0.3), max: 0.3, c: col || (Math.random() < 0.5 ? '#ffffff' : '#ff4466'), w: rand(1.5, 3) });
+  }
+}
+function hitY(e) { return e.y - e.z - (e.fly ? 0 : e.hgt * 0.5); }
+function damageEnemy(e, h, o = P, m0 = 1) {
+  const S = P.st, cc = 0.15 + S.crit, cm = 1.8 + S.critDmg;
+  // crit 2 = overcrit: crit chance above 100% rolls a second, squared crit
+  let crit = h.forceCrit || Math.random() < cc ? 1 : 0;
+  if (crit && P.overcrit && cc > 1 && Math.random() < cc - 1) {
+    crit = 2;
+    if (cc > 2 && Math.random() < cc - 2) crit = 3;   // crit 3 = MEGA
+  }
+  const mul = m0 * (1 + S.dmg) * (1 + Math.min(0.6, Math.floor(combo / 10) * S.heat)) * cm ** crit
+    * (1 + P.lowHpDmg * (1 - P.hp / P.maxHp)) * (P.state === 'special' && !h.skill ? 1 + P.spc : 1) * (e.boss || e.armor || e.elite ? (1 + P.bossDmg) * (1 + skVal('hunter')) : 1);
+  const dmg = Math.max(1, Math.round(h.dmg * mul * rand(0.9, 1.1)));
+  e.hp -= dmg; e.flash = 0.12; e.sq = 1; DBG.acc += dmg;
+  // execute: low-HP non-boss enemies die on the spot
+  if (e.hp > 0 && !e.boss && P.sk.exec && e.hp <= e.maxHp * skVal('exec')) {
+    e.hp = 0; freeze = Math.max(freeze, 0.05);
+    for (let i = 0; i < 10; i++) parts.push({ t: 'blood', x: e.x, y: e.y, z: e.hgt * 0.6, vx: rand(-260, 260), vy: rand(-80, 80), vz: rand(300, 650), r: rand(2.5, 5), life: 2, max: 2, c: e.blood });
+    nums.push(ATLAS.w_execute ? { x: e.x, y: hitY(e) - 70, word: 'w_execute', wh: 26, ev: true, life: 0.7, max: 0.7, vy: -110 }
+      : { x: e.x, y: hitY(e) - 70, txt: 'EXECUTE', life: 0.7, max: 0.7, vy: -110, col: '#ff3355', size: 24 });
+    score += e.score;
+    if (P.sk.exec.evo) booms.push({ x: e.x, y: e.y, t: 0.04, depth: 9, r: 150, dmg: 40 });
+  }
+  if (S.steal > 0 && P.stealCd <= 0 && Math.random() < S.steal && P.hp < P.maxHp) {
+    P.hp = Math.min(P.maxHp, P.hp + 1); P.stealCd = 0.1;
+    nums.push({ x: P.x + rand(-20, 20), y: P.y - 120, v: '+1', heal: true, life: 0.6, max: 0.6, vy: -90 });
+  }
+  const dir = h.radius || Math.abs(o.ax) < 0.3 ? (Math.sign(e.x - o.x) || P.face) : Math.sign(o.ax);
+  const kb = h.kb * (1 + S.kb) / e.mass;
+  if (h.radius) { e.kx = dir * kb; e.ky = clamp((e.y - o.y) * 3, -200, 200) / Math.sqrt(e.mass) + rand(-60, 60); }
+  else { e.kx = o.ax * kb; e.ky = o.ay * kb * 0.8 + rand(-40, 40); }
+  if (h.lift && !e.fly && !e.armor) e.vz = Math.max(e.vz, h.lift / Math.sqrt(e.mass));
+  const big = h.heavy || h.radius && !h.skill;
+  if (e.armor) { e.stun = Math.max(e.stun, big ? 0.3 : 0.04); if (big) { e.atk = 0; e.rec = 0; e.dash = 0; } }
+  else if (big || !(e.poise > time)) {
+    const st = (h.skill ? 0.15 : 0.4) * (e.elite ? 0.5 : 1);
+    e.stun = Math.max(e.stun, st); e.atk = 0; e.rec = 0; e.dash = 0;
+    e.poise = time + st + BAL.poise;
+  }
+  const hy = hitY(e), lite = h.skill && !crit;
+  spawnFx('fx_spark', e.x + rand(-8, 8), hy + rand(-10, 10), dir, 0.16, crit ? 0.7 : 0.48, { rt: true, rot: rand(-0.6, 0.6) });
+  if (!lite) spawnFx('fx_blood', e.x + dir * 18, hy, dir, 0.3, crit ? 0.7 : 0.5, { add: false, rt: true, rot: rand(-0.3, 0.3) });
+  burstSparks(e.x, hy, dir, crit ? 8 : lite ? 2 : 4);
+  for (let i = 0; i < (crit ? 8 : lite ? 1 : 4); i++) {
+    parts.push({ t: 'blood', x: e.x, y: e.y, z: e.z + (e.fly ? 0 : e.hgt * 0.5), vx: dir * rand(80, 380) + rand(-60, 60), vy: rand(-80, 80), vz: rand(100, 400), r: rand(2, 4.5), life: 2, max: 2, c: e.blood });
+  }
+  nums.push({ x: e.x + rand(-10, 10), y: hy - 30, v: dmg, crit, life: 0.8, max: 0.8, vy: -160 });
+  if (crit === 3) nums.push(ATLAS.w_mega ? { x: e.x, y: hy - 96, word: 'w_mega', wh: 40, ev: true, life: 0.8, max: 0.8, vy: -120 }
+      : { x: e.x, y: hy - 96, txt: 'MEGA', life: 0.8, max: 0.8, vy: -120, col: '#ff1a3c', size: 40 });
+  else if (crit && ATLAS.w_crit) nums.push({ x: e.x, y: hy - 72, word: 'w_crit', life: 0.6, max: 0.6, vy: -130 });
+  if (dmg >= 1000) addShake(Math.min(14, 4 + dmg / 500));
+  combo++; comboT = comboMax(); comboPop = 1; bestCombo = Math.max(bestCombo, combo);
+  addGauge((h.gauge || 0) * GAUGE_HIT);
+  if (e.hp <= 0) killEnemy(e, dir, h, o);
+}
+function killEnemy(e, dir, h, o = P) {
+  e.dead = true; e.deathT = 0; e.baseZ = 0;
+  const kd = (380 + h.kb * 0.4) / Math.sqrt(e.mass);
+  if (h.radius) { e.kx = dir * kd; e.ky *= 0.5; } else { e.kx = o.ax * kd; e.ky = o.ay * kd * 0.8; }
+  onKillSkills(e, h);
+  if (!e.fly) e.vz = rand(180, 280) / Math.sqrt(e.mass);
+  kills++; if (P.state === 'special') P.spK = (P.spK || 0) + 1;
+  if (e.elite) run.elites = (run.elites || 0) + 1;
+  score += Math.round(e.score * (1 + Math.floor(combo / 10) * 0.2));
+  addGauge(GAUGE_KILL);
+  dropGems(e);
+  SFX.kill();
+  const hy = hitY(e);
+  parts.push({ t: 'glow', x: e.x, y: hy, r: 60 * Math.sqrt(e.mass), life: 0.15, max: 0.15, c: '255,80,110' });
+  for (let i = 0; i < 6 * Math.sqrt(e.mass); i++) {
+    const a = rand(0, Math.PI * 2), sp = rand(80, 340);
+    parts.push({ t: 'chunk', x: e.x, y: e.y, z: Math.max(4, e.z + e.hgt * 0.4), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.5, vz: rand(150, 450), r: rand(2, 5), life: rand(0.6, 1.1), max: 1.1, c: pick(e.gib) });
+  }
+  if (e.type === 'brute') run.brutes++;
+  if (e.boss) {
+    boss = null; run.bossKills++;
+    slowT = 1.6; slowScale = 0.15; flashT = 0.3; addShake(26); cam.zoomKick = 0.18;
+    SFX.boss(); SFX.special();
+    for (let i = 0; i < 6; i++) setTimeout(() => spawnFx('fx_burst', e.x + rand(-80, 80), e.y - rand(20, 160), 1, 0.6, rand(1, 1.6), { rt: true }), i * 120);
+    score += 2000;
+    orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 15, heal: 50 });
+    chests.push({ x: e.x + 40, y: e.y + 10, z: 40, vz: 420, t: 0 });
+  }
+  if (Math.random() < (e.type === 'brute' || e.elite ? 0.3 : 0.04)) orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 12, heal: 10 });
+}
+function finishDeath(e) {
+  spawnFx('fx_burst', e.x, e.y - e.hgt * 0.35 - e.z, 1, 0.45, 0.45 * Math.sqrt(e.mass), { rt: true });
+  stampDecal(e.x, e.y, 0.6 * Math.sqrt(e.mass));
+  if (e.type === 'brute') { addShake(6); }
+}
+function stampDecal(x, y, s) {
+  const f = pick(ATLAS.decal);
+  const [sx, sy, w, h, ax, ay] = f;
+  dctx.save();
+  dctx.globalAlpha = 0.75;
+  dctx.translate(x / 2, y / 2); dctx.scale(s / 2 * (Math.random() < 0.5 ? 1 : -1), s / 2 * 0.8);
+  dctx.drawImage(atlasImg[pageOf(f)], sx, sy, w, h, -ax, -ay, w, h);
+  dctx.restore();
+}
+function stampDrop(x, y, r, col) {
+  dctx.fillStyle = col; dctx.globalAlpha = 0.5;
+  dctx.beginPath(); dctx.ellipse(x / 2, y / 2, r / 2, r / 4, 0, 0, Math.PI * 2); dctx.fill();
+  dctx.globalAlpha = 1;
+}
+function addShake(a) { a *= optVal('shake'); cam.shake = Math.max(cam.shake, a); }

@@ -1,0 +1,21 @@
+{
+  "_comment": "ChatGPT 등으로 만든 시트 목록. 파일은 상위 폴더(sprites/)에 둔다. layout 은 줄마다 애니메이션 이름, 'dash+hurt' 는 앞 4칸 대시 + 뒤 2칸 피격, 모든 줄 6칸. 게임 쪽 연결은 src/03_state.js 의 CHARS 참고.",
+  "characters": [
+    { "prefix": "bz", "file": "char_berserker.png",   "layout": ["idle", "run", "atk1", "atk2", "atk3", "spc", "dash+hurt", "death"] },
+    { "prefix": "gk", "file": "char_gravekeeper.png", "layout": ["idle", "run", "atk1", "atk2", "atk3", "spc", "dash+hurt", "death"] },
+    { "prefix": "dn", "file": "char_dancer.png",      "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] },
+    { "prefix": "kn", "file": "char_knight.png",      "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] }
+  ],
+  "icons": [
+    { "file": "icons.png", "rows": 5, "cols": 5,
+      "ids": ["dmg", "aspd", "crit", "critDmg", "hp", "spd", "area", "comboT", "heat", "steal", "armor", "magnet", "xp", "rage", "kb",
+              "wave", "scythe", "bolt", "exec", "boom", "clone", "dash", "pool", "ring", "hunter"] }
+  ],
+  "items": [ { "file": "items.png" } ],
+  "fx": [
+    { "file": "fx_skills.png", "rows": [["sk_wave", "mid"], ["sk_bolt", "bottom"], ["sk_boom", "mid"], ["sk_pool", "mid"], ["sk_scythe", "mid"]] }
+  ],
+  "words": [
+    { "file": "words2.png", "names": ["w_levelup", "w_execute", "w_mega", "w_record", "w_evolution", "w_chest"] }
+  ]
+}
