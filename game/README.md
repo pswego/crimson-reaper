@@ -78,3 +78,8 @@ sprites/game/
 Artifact 는 여러 파일로 올린다: `index.html` + `assets/atlas.js` + `assets/atlas*.png` + `src/*.js`.
 파일당 한도 15MB(그림), 16MB(텍스트), 한 버전 전체 256MB. 아틀라스는 페이지로 나뉘므로 그림이 늘어도 파일당 한도에 걸리지 않는다.
 아틀라스 장 수가 바뀌면 없어진 장은 배포에서도 지운다.
+
+## GitHub Pages
+
+`main` 에 푸시하면 `.github/workflows/pages.yml` 이 `game/` 폴더를 그대로 배포한다(빌드 단계 없음).
+처음 한 번만 저장소 Settings → Pages → Source 를 **GitHub Actions** 로 바꿔야 한다. 주소: `https://<사용자>.github.io/crimson-reaper/`
