@@ -112,9 +112,10 @@ function hintRow(items, cx, y, size = 12) {
 }
 
 // clickable UI buttons: drawn each frame into uiBtns, clicks are checked against last frame's list.
-// hover and keyboard focus animate the same way (fill sweep, glow, text nudge)
+// hover and keyboard focus look the same on every button (crimson fill sweep, gold edge); col only tints the idle border
+const FOCUS_FILL = '#ff5577';
 function uiButton(id, x, y, w, h, label, on, col = '#ff5577', focus = false) {
-  const hov = on && (focus || mx >= x && mx <= x + w && my >= y && my <= y + h);
+  const hov = on && (focus || PTR.on && mx >= x && mx <= x + w && my >= y && my <= y + h);
   const k = anim('btn:' + id, hov ? 1 : 0, 18), pr = anim('btnp:' + id, 0, 10);
   ctx.save();
   if (pr > 0.01) { ctx.translate(x + w / 2, y + h / 2); ctx.scale(1 - pr * 0.04, 1 - pr * 0.04); ctx.translate(-x - w / 2, -y - h / 2); }
@@ -124,14 +125,14 @@ function uiButton(id, x, y, w, h, label, on, col = '#ff5577', focus = false) {
   if (k > 0.01) {
     ctx.save(); rrect(x, y, w, h, 6); ctx.clip();
     const sg = ctx.createLinearGradient(x, 0, x + w, 0);
-    sg.addColorStop(0, hexA(col, 0.45 * k)); sg.addColorStop(1, hexA(col, 0.05 * k));
+    sg.addColorStop(0, hexA(FOCUS_FILL, 0.4 * k)); sg.addColorStop(1, hexA(FOCUS_FILL, 0.06 * k));
     ctx.fillStyle = sg; ctx.fillRect(x, y, w * (0.25 + 0.75 * k), h);
-    ctx.fillStyle = hexA(col, k); ctx.fillRect(x, y, 3, h);
+    ctx.fillStyle = hexA(GOLD, k); ctx.fillRect(x, y, 3, h);
     ctx.restore();
   }
-  ctx.lineWidth = 1; ctx.strokeStyle = on ? hexA(col, 0.35 + 0.65 * k) : 'rgba(255,255,255,0.1)';
+  ctx.lineWidth = 1; ctx.strokeStyle = !on ? 'rgba(255,255,255,0.1)' : k > 0.02 ? hexA(GOLD, 0.35 + 0.65 * k) : hexA(col, 0.35);
   rrect(x + 0.5, y + 0.5, w - 1, h - 1, 6); ctx.stroke();
-  if (k > 0.02) { ctx.shadowColor = hexA(col, 0.6 * k); ctx.shadowBlur = 14 * k; rrect(x + 0.5, y + 0.5, w - 1, h - 1, 6); ctx.stroke(); ctx.shadowBlur = 0; }
+  if (k > 0.02) { ctx.shadowColor = hexA(GOLD, 0.35 * k); ctx.shadowBlur = 10 * k; rrect(x + 0.5, y + 0.5, w - 1, h - 1, 6); ctx.stroke(); ctx.shadowBlur = 0; }
   setFont(Math.min(16, h * 0.4), 700);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = on ? (k > 0.5 ? '#ffffff' : '#e9dde1') : '#6a5a62';
@@ -201,17 +202,22 @@ function vMenu(key, items, x, y, w, rowH, sel, opts = {}) {
 }
 
 // ---------------------------------------------------------------- confirm guard
-// J (attack) doubles as the confirm key, so screens that pop up mid-fight (level-up, chest, game over)
-// must not read an attack mash as a choice. After gateInput(sec):
+// Menus confirm with Enter / Space / click (and the level-up digits). J and Z are attack keys only: a menu never reads them,
+// so an attack mash can't pick a card, skip the result screen or start a new run.
+// On top of that, after gateInput(sec):
 //  - confirm presses are ignored for sec seconds,
 //  - a key that was already held at that moment counts only after it is released and pressed again,
 //  - every confirm press while locked pushes the lock out a little, so mashing never confirms; a deliberate press after a short pause does.
 // noteState() arms it on every screen change (longer when leaving combat). Use okHit() instead of hit() for confirm/choice keys.
-const CONFIRM_KEYS = ['Enter', 'NumpadEnter', 'Space', 'KeyJ', 'KeyZ', 'Mouse0'];
+const CONFIRM_KEYS = ['Enter', 'NumpadEnter', 'Space', 'Mouse0'];
+const ATTACK_ONLY_KEYS = new Set(['KeyJ', 'KeyZ']);
 const GATE = { t: 0, held: {} };
+// pointer focus: mouse hover only highlights while the mouse is the thing being used (a key press hands focus back to the keyboard)
+const PTR = { on: false };
 function gateInput(sec = 0.45) {
   GATE.t = Math.max(GATE.t, sec);
   for (const k in keys) if (keys[k]) GATE.held[k] = true;
+  if (pressed.Mouse0) GATE.held.Mouse0 = true;
 }
 // called once per tick (12_main.js)
 function gateTick(dt) {
@@ -219,13 +225,17 @@ function gateTick(dt) {
     if (CONFIRM_KEYS.some(k => pressed[k])) GATE.t = Math.max(GATE.t, 0.3);
     GATE.t -= dt;
   }
-  for (const k in GATE.held) if (!keys[k]) delete GATE.held[k];
+  for (const k in GATE.held) if (k === 'Mouse0' ? !pressed.Mouse0 : !keys[k]) delete GATE.held[k];
+  if (mouseMoved || pressed.Mouse0 || pressed.Mouse2) PTR.on = true;
+  else for (const k in pressed) if (!k.startsWith('Mouse')) { PTR.on = false; break; }
 }
-const confirmReady = () => GATE.t <= 0 || SIM || (typeof BOT !== 'undefined' && BOT.on);
-// like hit(), but respects the guard: okHit('Enter', 'KeyJ')
+const botDriven = () => SIM || (typeof BOT !== 'undefined' && BOT.on);
+const confirmReady = () => GATE.t <= 0 || botDriven();
+// like hit(), but respects the guard and drops the attack keys: okHit('Enter', 'Space')
 function okHit(...ks) {
   if (!confirmReady()) return false;
-  return ks.some(k => pressed[k] && !GATE.held[k]);
+  // the auto-play bot still closes screens with J
+  return ks.some(k => pressed[k] && !GATE.held[k] && (!ATTACK_ONLY_KEYS.has(k) || botDriven()));
 }
 
 // screen transitions: a short dark fade whenever the state changes between full screens

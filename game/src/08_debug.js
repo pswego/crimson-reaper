@@ -12,7 +12,7 @@ function botInput(dt) {
     lvUI.cards.forEach((k, i) => { const sc = k.r * 2 + (k.kind === 'skill' ? 1.5 : 0) + Math.random(); if (sc > bs) { bs = sc; bi = i; } });
     pressed['Digit' + (bi + 1)] = true; return;
   }
-  if (state === 'chest') { if (chestUI && chestUI.done) pressed.KeyJ = true; return; }
+  if (state === 'chest') { if (chestUI && chestUI.done) pressed.Enter = true; return; }
   if (state !== 'play') return;
   if (BOT.human) {
     // re-decide every 0.22s and hold that input in between, like a person's reaction time

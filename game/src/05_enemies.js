@@ -5,19 +5,20 @@ const MT = {
   ghoul:  { name: '구울', hp: 30, speed: [75, 110], r: 20, dmg: 8, mass: 1, score: 10, fly: 0, fps: 9, deathDur: 0.6, rec: [3, 4, 5], blood: '#5a0a18', gib: ['#7d8a74', '#3c4436', '#4b3a5e', '#7a0f22'] },
   bat:    { name: '박쥐', hp: 14, speed: [150, 190], r: 16, dmg: 5, mass: 0.7, score: 8, fly: 52, fps: 12, deathDur: 0.5, rec: [5], blood: '#4a0a20', gib: ['#4d2140', '#7d3a5e', '#2a1420'] },
   skull:  { name: '해골', hp: 26, speed: [55, 75], r: 18, dmg: 7, mass: 0.9, score: 15, fly: 46, fps: 8, deathDur: 0.5, rec: [3, 4, 5], blood: '#3a1a50', gib: ['#e9e2d0', '#a99f8c', '#8e5bd6'] },
-  brute:  { name: '브루트', hp: 260, speed: [48, 58], r: 42, dmg: 18, mass: 4, score: 60, fly: 0, fps: 7, deathDur: 0.9, rec: [3, 3, 5], armor: true, blood: '#5a0a18', gib: ['#7d5a6e', '#4d2140', '#a67080', '#2c2238', '#7a0f22'] },
-  knight: { name: BOSS_NAME, hp: 1500, speed: [72, 72], r: 46, dmg: 18, mass: 9, score: 500, fly: 0, fps: 7, deathDur: 1.4, rec: [3, 4, 5], armor: true, boss: true, blood: '#3a0612', gib: ['#2a1a26', '#5a1020', '#8a2030', '#151018'] },
+  brute:  { name: '거한', hp: 260, speed: [48, 58], r: 42, dmg: 18, mass: 4, score: 60, fly: 0, fps: 7, deathDur: 0.9, rec: [3, 3, 5], armor: true, blood: '#5a0a18', gib: ['#7d5a6e', '#4d2140', '#a67080', '#2c2238', '#7a0f22'] },
+  knight: { name: BOSS_NAME, hp: 1500, speed: [72, 72], r: 46, dmg: 14, mass: 9, score: 500, fly: 0, fps: 7, deathDur: 1.4, rec: [3, 4, 5], armor: true, boss: true, blood: '#3a0612', gib: ['#2a1a26', '#5a1020', '#8a2030', '#151018'] },
 };
 // enemy HP multiplier: linear to wave 15, then x1.18 per wave (exponential, so meta alone stalls there)
 const hpCurve = w => w <= 15 ? BAL.hpEarly ** (w - 1) : BAL.hpEarly ** 14 * BAL.hpExp ** (w - 15);
 // tuning knobs found with the balance simulator (simCampaign)
 // 2026-12-15: knight 22 -> 18 and dmgEarly 1.07 -> 1.085 together with MERCY, the brute cap and the wave-clear crystal pull:
 // the wave-5 boss is less of a wall for early runs, later waves hit a little harder so the campaign curve stays put
-const BAL = { bossHp: 0.75, poise: 0.6, dmgBase: 1.4, dmgEarly: 1.085, dmgExp: 1.18, hpEarly: 1.16, hpExp: 1.3, windup: 0.85, priceExp: 2.2 };
+const BAL = { bossHp: 0.75, poise: 0.6, dmgBase: 1.6, dmgEarly: 1.085, dmgExp: 1.18, hpEarly: 1.16, hpExp: 1.3, windup: 0.85, priceExp: 2.2 };
 const dmgCurve = w => BAL.dmgBase * (w <= 15 ? BAL.dmgEarly ** (w - 1) : BAL.dmgEarly ** 14 * BAL.dmgExp ** (w - 15));
 function spawnEnemy(type, x, y, elite = false) {
   const t = MT[type];
-  const hpMul = (t.boss ? BAL.bossHp * hpCurve(wave) / hpCurve(5) : hpCurve(wave)) * (1 + 0.1 * run.curse);   // boss: base HP at wave 5, grows with the curve
+  // boss: base HP at wave 5, grows with the curve; the first meeting (wave 5) gets extra HP so its phases get seen
+  const hpMul = (t.boss ? BAL.bossHp * hpCurve(wave) / hpCurve(5) * (wave <= 5 ? KNIGHT.hp5 : KNIGHT.hpLate) : hpCurve(wave)) * (1 + 0.1 * run.curse);
   const e = {
     type, x, y, z: t.fly, baseZ: t.fly, vz: 0, kx: 0, ky: 0, face: -1,
     hp: t.hp * hpMul, maxHp: t.hp * hpMul, r: t.r, dmg: Math.round(t.dmg * dmgCurve(wave)), mass: t.mass, score: t.score, fly: t.fly,
@@ -76,6 +77,27 @@ function hurtPlayer(dmg, sx) {
 }
 function startWindup(e, kind, dur) { dur *= BAL.windup; e.atk = e.atkDur = dur; e.wkind = kind; }
 function startRec(e, dur) { e.rec = e.recDur = dur; }
+// ---- wave-5 boss: phases, fan-shaped sword swing, ground slam (the telegraphs in 11_render.js draw these same shapes)
+// holdPh: from this phase on the boss finishes its wind-up even when hit hard (other armoured enemies, and the boss
+// before that, are cancelled by heavy blows)
+// 2026-12-15 (2nd pass): the first boss lasted ~10s for players. Now x1.45 HP at wave 5, two roars, the slam, holding its
+// swing in the last third; its hits are lighter (dmg 18 -> 14) and fewer adds spawn meanwhile, so the bot campaign stays put
+// (bot: boss-5 kill median 16s -> 28s; campaign runs 1-5 / 6-10 / 11-20 within 1 wave of before)
+const KNIGHT = { ph: [0.67, 0.34], slamR: 190, slamMul: 0.7, fanR: 235, fanHalf: 0.75, holdPh: 2, hp5: 1.45, hpLate: 1, addGap: 2.2 };
+// the swing hits a fan in front of the boss (ground distance uses the usual 1.4 depth scale)
+function inBossFan(e, x, y) {
+  const dx = (x - e.x) * e.face, dy = (y - e.y) * 1.4, d = Math.hypot(dx, dy);
+  return d < 60 || d < KNIGHT.fanR + 16 && Math.abs(Math.atan2(dy, dx)) < KNIGHT.fanHalf;
+}
+function bossRoar(e, ph) {
+  e.phase = ph; e.roar = 1.1; e.atk = 0; e.dash = 0; e.rec = 0; e.stun = 0; e.slamCd = 0.6;
+  addShake(14); SFX.boss();
+  spawnFx('fx_ring', e.x, e.y, 1, 0.6, 3.2, { rt: true, alpha: 0.8 });
+  nums.push({ x: e.x, y: e.y - e.hgt - 40, txt: '분노', size: 34, life: 1.2, max: 1.2, vy: -40 });
+  // the roar shoves the player out of reach (no damage), so the next phase starts with room to read its attacks
+  const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
+  if (d < 300) { P.kx = dx / d * 900; P.ky = dy / d * 500; }
+}
 function updateEnemy(e, dt) {
   e.anim += dt * e.fps;
   e.flash -= dt; e.sq = Math.max(0, e.sq - dt * 6);
@@ -117,7 +139,8 @@ function updateEnemy(e, dt) {
           startRec(e, 0.3);
         }
       } else {
-        e.x += nx * e.speed * dt; e.y += ny * e.speed * 0.8 * dt;
+        const hs = e.hunt ? 1.4 : 1;
+        e.x += nx * e.speed * hs * dt; e.y += ny * e.speed * hs * 0.8 * dt;
         if (dist < e.r + 46 && e.atkCd <= 0) startWindup(e, 'claw', 0.38);
       }
       break;
@@ -152,8 +175,10 @@ function updateEnemy(e, dt) {
           startRec(e, 0.35);
         }
       } else {
+        // normally keeps its distance; the last few enemies of a long wave stop kiting and come in (hunt)
         let mv = 0;
-        if (dist > 380) mv = 1; else if (dist < 250) mv = -1;
+        if (e.hunt) mv = dist > 170 ? 1.6 : 0;
+        else if (dist > 380) mv = 1; else if (dist < 250) mv = -1;
         e.wob += dt * 0.7;
         const side = Math.sin(e.wob) * 0.7;
         e.x += (nx * mv - ny * side) * e.speed * dt; e.y += (ny * mv + nx * side) * e.speed * 0.8 * dt;
@@ -179,38 +204,54 @@ function updateEnemy(e, dt) {
         if (dist < 145 && e.atkCd <= 0) startWindup(e, 'slam', 0.75);
       }
       break;
-    case 'knight':
+    case 'knight': {
+      // three phases (100-67-34%): each step down starts with a short roar (no damage taken, pushes the player back),
+      // then the boss gets quicker and adds a ground slam around itself
+      const ph = e.hp < e.maxHp * KNIGHT.ph[1] ? 2 : e.hp < e.maxHp * KNIGHT.ph[0] ? 1 : 0;
+      if (ph > (e.phase || 0)) bossRoar(e, ph);
+      if (e.roar > 0) { e.roar -= dt; break; }
+      const fast = 1 + (e.phase || 0) * 0.12;
       if (e.dash > 0) {
         e.dash -= dt; e.x += e.dvx * dt; e.y += e.dvy * dt;
         if (Math.random() < 0.4) parts.push({ t: 'dust', x: e.x - e.face * 30, y: e.y, r: rand(8, 16), life: 0.4, max: 0.4, vx: -e.dvx * 0.1, vy: rand(-10, 10) });
         if (!e.hitP && Math.hypot(P.x - e.x, (P.y - e.y) * 1.4) < e.r + 30) { e.hitP = hurtPlayer(16, e.x); if (e.hitP) addShake(10); }
-        if (e.dash <= 0) { e.dashCd = rand(4, 6); startRec(e, 0.35); }
+        if (e.dash <= 0) { e.dashCd = rand(4, 6) / fast; startRec(e, 0.35); }
       } else if (e.atk > 0) {
         e.atk -= dt;
         if (e.atk <= 0) {
           if (e.wkind === 'swing') {
             SFX.bossSwing(); addShake(12);
             spawnFx('fx_slashX', e.x + e.face * 70, e.y - 80, e.face, 0.3, 1.5);
-            const rel = (P.x - e.x) * e.face;
-            if (rel > -30 && rel < 215 && Math.abs(P.y - e.y) < 80) hurtPlayer(e.dmg, e.x);
-            e.kx = e.face * 260; e.atkCd = rand(1.4, 2.0);
+            if (inBossFan(e, P.x, P.y)) hurtPlayer(e.dmg, e.x);
+            e.kx = e.face * 260; e.atkCd = rand(1.4, 2.0) / fast;
             startRec(e, 0.45);
+          } else if (e.wkind === 'bslam') {
+            addShake(14); SFX.slam();
+            spawnFx('fx_ring', e.x, e.y, 1, 0.45, KNIGHT.slamR * 2 / 150, { rt: true });
+            spawnFx('fx_dust', e.x + 50, e.y, 1, 0.5, 1.1, { add: false }); spawnFx('fx_dust', e.x - 50, e.y, -1, 0.5, 1.1, { add: false });
+            if (Math.hypot(P.x - e.x, (P.y - e.y) * 1.4) < KNIGHT.slamR) hurtPlayer(Math.round(e.dmg * KNIGHT.slamMul), e.x);
+            e.slamCd = rand(4.5, 6) / fast; e.atkCd = Math.max(e.atkCd, 0.8);
+            startRec(e, 0.6);
           } else {
             e.dash = 0.5; e.dvx = nx * 760; e.dvy = ny * 560; e.hitP = false; e.face = Math.sign(nx) || e.face;
             SFX.dash(); SFX.bossSwing();
           }
         }
       } else {
-        e.x += nx * e.speed * dt; e.y += ny * e.speed * 0.8 * dt;
-        if (dist < 205 && e.atkCd <= 0) startWindup(e, 'swing', 0.6);
+        e.slamCd = (e.slamCd == null ? 2 : e.slamCd) - dt;
+        e.x += nx * e.speed * fast * dt; e.y += ny * e.speed * fast * 0.8 * dt;
+        if (e.phase && dist < KNIGHT.slamR - 20 && e.slamCd <= 0) startWindup(e, 'bslam', 0.95);
+        else if (dist < 205 && e.atkCd <= 0) startWindup(e, 'swing', 0.6);
         else if (dist > 330 && e.dashCd <= 0) startWindup(e, 'dash', 0.5);
       }
       break;
+    }
   }
 }
 function enemyFrame(e) {
   const T = e.type;
   if (e.dead) return [T + '_death', Math.min(NF(T + '_death') - 1, (e.deathT / e.deathDur * NF(T + '_death')) | 0)];
+  if (e.roar > 0) return [T + '_atk', e.roar > 0.8 ? 0 : 1];
   if (e.stun > 0.1 && !e.armor) return [T + '_hurt', e.stun > 0.28 ? 0 : 1];
   if (e.stun > 0.1 && e.armor && ATLAS[T + '_hurt']) return [T + '_hurt', 0];
   if (e.atk > 0) {
@@ -254,12 +295,20 @@ function separate() {
 }
 
 // ================================================================ waves
+// spawn point: off screen and never close to the player (a few tries, else the farthest one found;
+// near a wall the ellipse gets clamped into view, so the far side of the arena is the last resort)
+const SPAWN_MIN = 520;
 function edgeSpot() {
-  const ang = rand(0, Math.PI * 2);
-  let sx = P.x + Math.cos(ang) * 760, sy = P.y + Math.sin(ang) * 480;
-  sx = clamp(sx, 60, ARENA.w - 60); sy = clamp(sy, 80, ARENA.h - 40);
-  if (Math.abs(sx - P.x) < 450 && Math.abs(sy - P.y) < 300) sx = P.x < ARENA.w / 2 ? ARENA.w - 80 : 80;
-  return [sx, sy];
+  let best = null, bd = -1;
+  for (let k = 0; k < 10; k++) {
+    const ang = rand(0, Math.PI * 2);
+    const sx = clamp(P.x + Math.cos(ang) * 760, 60, ARENA.w - 60), sy = clamp(P.y + Math.sin(ang) * 480, 80, ARENA.h - 40);
+    const off = Math.abs(sx - P.x) > 590 || Math.abs(sy - P.y) > 340, d = Math.hypot(sx - P.x, (sy - P.y) * 1.4);
+    if (off && d >= SPAWN_MIN) return [sx, sy];
+    if (d > bd) { bd = d; best = [sx, sy]; }
+  }
+  if (bd < SPAWN_MIN) best[0] = P.x < ARENA.w / 2 ? ARENA.w - 80 : 80;
+  return best;
 }
 function nextWave() {
   wave++;
@@ -268,7 +317,7 @@ function nextWave() {
   DBG.waves.push({ w: wave, t: time, lv: P.lv, hp: Math.round(P.hp), dps: dpsNow() });
   maxAlive = Math.min(34 + wave * 12, 220);
   spawnTimer = bossWave ? 2.5 : 0.5; waveState = 'fight';
-  waveKills0 = kills; clearHold = 0;
+  waveKills0 = kills; clearHold = 0; huntT = 0;
   banner = { text: `웨이브 ${wave}`, sub: waveInfo(wave, bossWave), t: 0, dur: bossWave ? 2.8 : 2.4, boss: bossWave };
   if (bossWave) {
     const [sx, sy] = edgeSpot();
@@ -278,7 +327,8 @@ function nextWave() {
 }
 // the wave-start subtitle is information: enemies that show up for the first time, the count, distance to the boss
 const FIRST_SEEN = { 2: ['bat', 'brute'], 3: ['skull'] };
-let waveKills0 = 0, clearHold = 0;
+let waveKills0 = 0, clearHold = 0, huntT = 0;
+const HUNT = { n: 3, after: 10 };
 function waveInfo(w, bossWave) {
   const out = [];
   if (bossWave) out.push(`보스 ${BOSS_NAME}`);
@@ -300,7 +350,10 @@ function spawnCluster() {
     // brutes: at most 1 + wave/4 alive at once, so wave 6+ does not turn into a wall of slams
     if (wave >= 3 && Math.random() < 0.025 + wave * 0.006 && bruteCount() < 1 + Math.floor(wave / 4)) type = 'brute';
     const elite = type !== 'brute' && wave >= 8 && Math.random() < Math.min(0.1, 0.03 + (wave - 8) * 0.006);
-    spawnEnemy(type, clamp(sx + rand(-80, 80), 40, ARENA.w - 40), clamp(sy + rand(-60, 60), 60, ARENA.h - 30), elite);
+    let ex = clamp(sx + rand(-80, 80), 40, ARENA.w - 40), ey = clamp(sy + rand(-60, 60), 60, ARENA.h - 30);
+    const d = Math.hypot(ex - P.x, (ey - P.y) * 1.4);
+    if (d < SPAWN_MIN - 120) { const k = (SPAWN_MIN - 120) / (d || 1); ex = clamp(P.x + (ex - P.x) * k, 40, ARENA.w - 40); ey = clamp(P.y + (ey - P.y) * k, 60, ARENA.h - 30); }
+    spawnEnemy(type, ex, ey, elite);
     toSpawn--;
   }
   if (wave >= 2 && wave % 2 === 0 && toSpawn < 8 && !bruteCount() && (wave === 2 || Math.random() < 0.5)) spawnEnemy('brute', sx, sy);
@@ -312,21 +365,24 @@ function updateWaves(dt) {
     spawnTimer -= dt;
     if (toSpawn > 0 && spawnTimer <= 0 && alive < maxAlive) {
       spawnCluster();
-      spawnTimer = Math.max(0.35, 1.5 - wave * 0.1) * rand(0.6, 1.2) * (boss ? 1.6 : 1);
+      spawnTimer = Math.max(0.35, 1.5 - wave * 0.1) * rand(0.6, 1.2) * (boss ? KNIGHT.addGap : 1);   // fewer adds while the boss is up
     }
+    // the last few enemies: after 10s they stop keeping their distance, come at the player and get outlined
+    huntT = toSpawn <= 0 && alive <= HUNT.n ? huntT + dt : 0;
+    if (huntT >= HUNT.after) for (const e of enemies) if (!e.dead) e.hunt = true;
     if (toSpawn <= 0 && alive === 0) {
       // breather: ~4s with nothing on the field; leftover crystals fly to the player
       waveState = 'clear'; waveTimer = 4;
       slowT = Math.max(slowT, 0.7); slowScale = Math.min(slowScale, 0.25);
       P.hp = Math.min(P.maxHp, P.hp + 20);
       for (const g of gems) g.pull = true;
-      banner = { text: '웨이브 클리어', sub: `체력 +20   ·   이번 웨이브 처치 ${kills - waveKills0}`, t: 0, dur: 2.4, clear: true };
+      banner = { text: `웨이브 ${wave} 완료`, sub: `체력 +20   ·   이번 웨이브 처치 ${kills - waveKills0}`, t: 0, dur: 2.4, clear: true };
       SFX.clear();
     }
   } else if (waveState === 'clear') {
-    // a boss chest on the floor holds the next wave (up to 15s) so the chest screen and the next banner never overlap;
+    // a boss chest on the floor holds the next wave until it is opened (the HUD says so and an arrow points at it);
     // after the chest closes there are still 2.5s before the wave starts
-    if (chests.length && clearHold < 15) { clearHold += dt; waveTimer = Math.max(waveTimer, 2.5); }
+    if (chests.length) { clearHold += dt; waveTimer = Math.max(waveTimer, 2.5); }
     waveTimer -= dt;
     if (waveTimer <= 0) nextWave();
   }

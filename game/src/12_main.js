@@ -21,10 +21,11 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 // ---------------------------------------------------------------- shared menu keys
-// every menu: W/S or arrows move, Enter/J (Space, Z) confirm, Esc goes back. No per-screen letter shortcuts.
+// every menu: W/S or arrows move, Enter/Space (or a click) confirm, Esc goes back. J/Z attack only and never confirm.
+// No per-screen letter shortcuts.
 const navUp = () => hit('KeyW', 'ArrowUp'), navDown = () => hit('KeyS', 'ArrowDown');
 const navLeft = () => hit('KeyA', 'ArrowLeft'), navRight = () => hit('KeyD', 'ArrowRight');
-const navOk = () => okHit('Enter', 'NumpadEnter', 'KeyJ', 'Space', 'KeyZ');
+const navOk = () => okHit('Enter', 'NumpadEnter', 'Space');
 const navBack = () => hit('Escape');
 // play time of the current run: counts only while the run is live (not paused, not after death)
 let runClock = 0, runClockOf = null;
@@ -66,8 +67,9 @@ function stepStartWave(d) {
 }
 function updateTitle() {
   const n = titleItems().length;
-  if (navUp()) { titleUI.sel = (titleUI.sel + n - 1) % n; SFX.hover(); }
-  if (navDown()) { titleUI.sel = (titleUI.sel + 1) % n; SFX.hover(); }
+  // no wrap-around: pressing W at the top must not land on the bottom item
+  if (navUp() && titleUI.sel > 0) { titleUI.sel--; SFX.hover(); }
+  if (navDown() && titleUI.sel < n - 1) { titleUI.sel++; SFX.hover(); }
   if (titleUI.sel === 0) { if (navLeft()) stepStartWave(-1); if (navRight()) stepStartWave(1); }
   if (titleUI.click) { titleGo(titleUI.click); titleUI.click = null; return; }
   if (navOk()) return titleGo(titleItems()[titleUI.sel].id);
@@ -75,10 +77,24 @@ function updateTitle() {
   if (b === 'swPrev' || b === 'swNext') stepStartWave(b === 'swNext' ? 1 : -1);
 }
 function pauseItems() {
-  if (pauseUI.confirm) return [{ id: 'quitYes', label: '포기하고 정산', sub: '이번 판 종료' }, { id: 'quitNo', label: '뒤로', sub: '계속 싸우기' }];
-  return [{ id: 'resume', label: '계속하기' }, { id: 'options', label: '설정' }, { id: 'quit', label: '포기하고 정산', sub: '지금까지 기록으로 혈정 받기' }];
+  if (pauseUI.confirm) return [{ id: 'quitYes', label: '포기하고 정산', sub: `혈정 ${Math.round(GIVE_UP_RATE * 100)}%만 받고 이번 판 종료` }, { id: 'quitNo', label: '뒤로', sub: '계속 싸우기' }];
+  return [{ id: 'resume', label: '계속하기' }, { id: 'options', label: '설정' }, { id: 'quit', label: '포기하고 정산', sub: `지금까지 기록으로 혈정 ${Math.round(GIVE_UP_RATE * 100)}% 받기` }];
 }
-function openPause() { state = 'paused'; pauseUI.t = 0; pauseUI.sel = 0; pauseUI.confirm = false; SFX.ui(); }
+function openPause() {
+  state = 'paused'; pauseUI.t = 0; pauseUI.sel = 0; pauseUI.confirm = false; SFX.ui();
+  // floating event words ('레벨 업' etc.) would hang half-hidden behind the pause panel; they are short-lived, so drop them
+  nums = nums.filter(n => !n.txt && !n.word);
+}
+// giving up pays less than dying, so quitting when things get rough is not free
+const GIVE_UP_RATE = 0.75;
+function cutTallyForGiveUp() {
+  const tl = tally;
+  if (!tl || tl.gaveUp) return;
+  const cut = Math.round(tl.total * GIVE_UP_RATE);
+  SAVE.blood -= tl.total - cut; persist();
+  tl.mults.push(['포기', `×${GIVE_UP_RATE}`]);
+  tl.total = cut; tl.gaveUp = true; tl.rowsEnd += 0.35; tl.end += 0.35; tl.afford = affordCount();
+}
 function pauseGo(id) {
   SFX.ui();
   if (id === 'resume') state = 'play';
@@ -87,7 +103,7 @@ function pauseGo(id) {
   else if (id === 'quitNo') { pauseUI.confirm = false; pauseUI.sel = 2; }
   else if (id === 'quitYes') {
     pauseUI.confirm = false;
-    P.gaveUp = true; state = 'play'; P.hp = 0; gameOver();
+    P.gaveUp = true; state = 'play'; P.hp = 0; gameOver(); cutTallyForGiveUp();
     // giving up skips most of the slow-motion death beat
     slowT = 0; flashT = 0; overT = 0.7; if (tally) tally.t = -0.7;
   }
@@ -99,15 +115,15 @@ function updatePause() {
     if (pauseUI.confirm) pauseGo('quitNo'); else { state = 'play'; SFX.ui(); }
     return;
   }
-  if (navUp()) { pauseUI.sel = (pauseUI.sel + n - 1) % n; SFX.hover(); }
-  if (navDown()) { pauseUI.sel = (pauseUI.sel + 1) % n; SFX.hover(); }
+  if (navUp() && pauseUI.sel > 0) { pauseUI.sel--; SFX.hover(); }
+  if (navDown() && pauseUI.sel < n - 1) { pauseUI.sel++; SFX.hover(); }
   if (pauseUI.click) { const c = pauseUI.click; pauseUI.click = null; return pauseGo(c); }
   if (navOk()) return pauseGo(pauseItems()[pauseUI.sel].id);
 }
 
 // ---------------------------------------------------------------- game over / give-up result
-// (replaces updateTally in 09_player.js: the count-up can only be skipped with Enter/Space/Esc/click, never the attack key,
-//  and the buttons take input only after the guard)
+// (replaces updateTally in 09_player.js: the count-up can only be skipped with Enter/Space/Esc/click, never the attack key.
+//  Skipping never also presses a button: the buttons wait until every key is let go and pressed again, after a short lock)
 const OVER_BTNS = [['retry', '다시 출격'], ['shop', '혈정 상점'], ['title', '타이틀로']];
 const overUI = { sel: 0 };
 function overGo(id) {
@@ -122,7 +138,7 @@ function updateOver(dt) {
   const was = tl.t;
   tl.t += dt;
   if (tl.t < tl.end) {
-    if (tl.t > 0.2 && okHit('Enter', 'NumpadEnter', 'Space', 'Escape', 'Mouse0')) { tl.t = tl.end; SFX.clear(); gateInput(0.4); return; }
+    if (tl.t > 0.2 && okHit('Enter', 'NumpadEnter', 'Space', 'Escape', 'Mouse0')) { tl.t = tl.end; SFX.clear(); overUI.sel = 0; overUI.wait = true; gateInput(0.6); return; }
     const n = tl.items.length + tl.mults.length;
     for (let i = 0; i < n; i++) if (was < i * 0.35 && tl.t >= i * 0.35) SFX.gem(i * 2);
     if (tl.t > tl.rowsEnd && tl.t < tl.rowsEnd + 0.8 && ((tl.t * 30) | 0) !== tl.ticks) { tl.ticks = (tl.t * 30) | 0; SFX.gem(6 + (tl.ticks % 12)); }
@@ -130,6 +146,8 @@ function updateOver(dt) {
     if (tl.t >= tl.end) { overUI.sel = 0; gateInput(0.45); }
     return;
   }
+  // after a skip: nothing counts until all confirm keys are up again
+  if (overUI.wait) { if (['Enter', 'NumpadEnter', 'Space', 'Escape'].some(k => keys[k])) return; overUI.wait = false; }
   const n = OVER_BTNS.length;
   if (navLeft() || navUp()) { overUI.sel = (overUI.sel + n - 1) % n; SFX.hover(); }
   if (navRight() || navDown()) { overUI.sel = (overUI.sel + 1) % n; SFX.hover(); }

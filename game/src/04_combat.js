@@ -5,6 +5,9 @@ function spawnFx(n, x, y, face, d, s, o = {}) {
   fxs.push({ n, x, y, face, d, s, t: 0, rot: o.rot || 0, add: o.add !== false, att: o.att || null, rt: !!o.rt, alpha: o.alpha == null ? 1 : o.alpha });
 }
 function updateFx(dt, gdt) {
+  // the game runs fx with no game time while the level-up cards or the boss chest are open:
+  // remember it, so the player gets a moment of safety when play resumes (updatePlayer)
+  if (state === 'levelup' || state === 'chest') P.menuBack = true;
   for (const f of fxs) {
     f.t += f.rt ? dt : gdt;
     if (f.att) { [f.x, f.y] = aimPos(f.att[0], f.att[1]); f.face = P.face; }
@@ -202,6 +205,8 @@ function burstSparks(x, y, dir, count, col) {
 }
 function hitY(e) { return e.y - e.z - (e.fly ? 0 : e.hgt * 0.5); }
 function damageEnemy(e, h, o = P, m0 = 1) {
+  // boss roaring between phases: blows glance off
+  if (e.roar > 0) { if (Math.random() < 0.3) spawnFx('fx_spark', e.x + rand(-20, 20), hitY(e) + rand(-20, 20), 1, 0.13, 0.4, { rt: true }); return; }
   const S = P.st, cc = 0.15 + S.crit, cm = 1.8 + S.critDmg;
   // crit 2 = overcrit: crit chance above 100% rolls a second, squared crit
   let crit = h.forceCrit || Math.random() < cc ? 1 : 0;
@@ -234,7 +239,11 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   else { e.kx = o.ax * kb; e.ky = o.ay * kb * 0.8 + rand(-40, 40); }
   if (h.lift && !e.fly && !e.armor) e.vz = Math.max(e.vz, h.lift / Math.sqrt(e.mass));
   const big = h.heavy || h.radius && !h.skill;
-  if (e.armor) { e.stun = Math.max(e.stun, big ? 0.3 : 0.04); if (big) { e.atk = 0; e.rec = 0; e.dash = 0; } }
+  // armoured: heavy blows stagger and cancel the wind-up, except the boss, which finishes what it started
+  if (e.armor) {
+    const hold = e.boss && (e.phase || 0) >= KNIGHT.holdPh && (e.atk > 0 || e.dash > 0);
+    if (!hold) { e.stun = Math.max(e.stun, big ? 0.3 : 0.04); if (big) { e.atk = 0; e.rec = 0; e.dash = 0; } }
+  }
   else if (big || !(e.poise > time)) {
     const st = (h.skill ? 0.15 : 0.4) * (e.elite ? 0.5 : 1) * rand(0.85, 1.15);   // varied, so a crowd does not recover in lockstep
     e.stun = Math.max(e.stun, st); e.atk = 0; e.rec = 0; e.dash = 0;

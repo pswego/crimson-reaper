@@ -20,8 +20,8 @@ function upEff(u, v) {
   return s.startsWith(u.name + ' ') ? s.slice(u.name.length + 1) : s;
 }
 function upReq(u) { return u.req ? u.req[Math.min(rk(u.id), u.req.length - 1)] : 0; }
-function openShop(from) { shop = { from, c: 0, r: 0, bar: -1, t: 0, pop: {}, refundT: 0, msg: '', msgT: 0 }; state = 'shop'; }
-function shopMsg(m) { shop.msg = m; shop.msgT = 1.8; }
+function openShop(from) { shop = { from, c: 0, r: 0, bar: -1, t: 0, pop: {}, refundT: 0, msg: '', msgT: 0, good: false, lockId: null, lockT: 0, fly: [] }; state = 'shop'; }
+function shopMsg(m, good = false) { shop.msg = m; shop.msgT = 1.8; shop.good = good; }
 function shopRowAt(x, y) {
   const cols = shopCols();
   for (let c = 0; c < 4; c++) for (let r = 0; r < cols[c].length; r++) {
@@ -30,28 +30,33 @@ function shopRowAt(x, y) {
   }
   return null;
 }
+// a second confirm on the item just bought is ignored for a moment, so a double press doesn't buy two ranks
+const SHOP_REBUY_LOCK = 0.5;
 function buyUp(u) {
-  if (u.free) { SAVE.curse = (SAVE.curse + 1) % (u.max + 1); persist(); SFX.card(SAVE.curse ? 2 : 0); shop.pop[u.id] = 1; return; }
+  if (shop.lockT > 0 && shop.lockId === u.id) return;
+  if (u.free) { SAVE.curse = (SAVE.curse + 1) % (u.max + 1); persist(); SFX.card(SAVE.curse ? 2 : 0); shop.pop[u.id] = 1; shop.lockId = u.id; shop.lockT = SHOP_REBUY_LOCK; return; }
   const r = rk(u.id);
-  if (r >= u.max) { shopMsg('최대 랭크'); return; }
+  if (r >= u.max) { shopMsg('최대 단계'); return; }
   if (upLocked(u)) { shopMsg(`웨이브 ${upReq(u)} 도달 시 해금`); SFX.hurt(); return; }
   const p = upPrice(u, r);
   if (p > SAVE.blood) { shopMsg(`혈정 ${(p - SAVE.blood).toLocaleString()} 부족`); SFX.hurt(); return; }
   SAVE.blood -= p; SAVE.up[u.id] = r + 1; persist();
-  shop.pop[u.id] = 1; SFX.pick(); if (u.max === 1 || r + 1 === u.max) { SFX.clear(); flashT = 0.08; }
+  shop.pop[u.id] = 1; SFX.pick(); shop.lockId = u.id; shop.lockT = SHOP_REBUY_LOCK;
+  shopMsg(u.max === 1 ? `${u.name} 구매` : `${u.name} ${r + 1}단계 구매`, true);
+  shop.fly.push({ id: u.id, txt: '-' + p.toLocaleString(), t: 0 }); if (u.max === 1 || r + 1 === u.max) { SFX.clear(); flashT = 0.08; }
 }
 function refundOne(u) {
   if (u.free) { SAVE.curse = Math.max(0, SAVE.curse - 1); persist(); SFX.card(0); return; }
   const r = rk(u.id);
   if (!r) return;
   SAVE.blood += upPrice(u, r - 1); SAVE.up[u.id] = r - 1; persist(); SFX.card(0);
-  shopMsg(`${u.name} 1랭크 환불: 혈정 +${upPrice(u, r - 1).toLocaleString()}`);
+  shopMsg(`${u.name} 1단계 환불: 혈정 +${upPrice(u, r - 1).toLocaleString()}`, true);
 }
 function refundAll() {
   let s = 0;
   for (const u of UPG) if (!u.free) { for (let k = 0; k < rk(u.id); k++) s += upPrice(u, k); SAVE.up[u.id] = 0; }
   SAVE.blood += s; SAVE.startWave = 1; persist();
-  shopMsg(`전액 환불: 혈정 +${s.toLocaleString()}`); SFX.clear();
+  shopMsg(`전액 환불: 혈정 +${s.toLocaleString()}`, true); SFX.clear();
 }
 function closeShop() {
   state = shop.from; shop = null;
@@ -66,7 +71,9 @@ function shopBar(id) {
 }
 function updateShop(dt) {
   const s = shop;
-  s.t += dt; s.msgT -= dt; s.refundT -= dt;
+  s.t += dt; s.msgT -= dt; s.refundT -= dt; s.lockT -= dt;
+  for (const f of s.fly) f.t += dt;
+  s.fly = s.fly.filter(f => f.t < 0.9);
   for (const k in s.pop) s.pop[k] = Math.max(0, s.pop[k] - dt * 4);
   const cols = shopCols(), hv = shopRowAt(mx, my), b = clickedBtn();
   if (navBack()) { SFX.ui(); closeShop(); return; }
@@ -98,12 +105,15 @@ function updateShop(dt) {
   if (prev[0] !== s.c || prev[1] !== s.r || prev[2] !== s.bar) SFX.hover();
 }
 // ---------------------------------------------------------------- options (saved with the meta progress)
+// every row: three choices, strongest first (보통 / 약하게 / 끄기 or the closest fit)
 const OPTS = [
   { id: 'nums', name: '피해 숫자', labels: ['전부', '치명타만', '끄기'], vals: [0, 1, 2], note: '숫자가 화면을 가리면 줄이기' },
-  { id: 'fx', name: '이펙트 진하기', labels: ['100%', '70%', '40%'], vals: [1, 0.7, 0.4], note: '낮출수록 베기·폭발 이펙트가 옅어짐' },
-  { id: 'vol', name: '소리', labels: ['100%', '60%', '30%', '끄기'], vals: [1, 0.6, 0.3, 0], note: '효과음 크기' },
-  { id: 'shake', name: '화면 흔들림', labels: ['켜기', '약하게', '끄기'], vals: [1, 0.5, 0], note: '멀미가 나면 줄이기' },
+  { id: 'fx', name: '이펙트 세기', labels: ['보통', '약하게', '아주 약하게'], vals: [1, 0.65, 0.35], note: '베기·폭발이 적을 가리면 줄이기' },
+  { id: 'vol', name: '소리', labels: ['보통', '작게', '끄기'], vals: [1, 0.45, 0], note: '효과음 크기' },
+  { id: 'shake', name: '화면 흔들림', labels: ['보통', '약하게', '끄기'], vals: [1, 0.5, 0], note: '멀미가 나면 줄이기' },
 ];
+// saves from before the 3-step sound row (100/60/30/off): 60%, 30% -> 작게, off -> 끄기
+if (!SAVE.opt.v3) { const v = SAVE.opt.vol || 0; SAVE.opt.vol = v >= 3 ? 2 : v >= 1 ? 1 : 0; SAVE.opt.v3 = true; persist(); }
 const OPT_BY = Object.fromEntries(OPTS.map(o => [o.id, o]));
 // stored as the choice index; nums is used as the index itself (0 all, 1 crit, 2 off)
 function optVal(id) { const o = OPT_BY[id]; return o.vals[Math.min(o.vals.length - 1, SAVE.opt[id] || 0)]; }
@@ -278,8 +288,8 @@ function drawChars() {
   if (u.msgT > 0) { ctx.globalAlpha = Math.min(1, u.msgT * 2); pill(u.msg, W / 2, CHY + CHH + 40, 'rgba(120,20,40,0.95)', 14); ctx.globalAlpha = 1; }
   uiButton('back', 44, H - 58, 160, 40, '뒤로', true, '#c9a7b4', u.bar === 0);
   uiButton('start', W - 244, H - 58, 200, 40, '출격', true, '#ff5577', u.bar === 1);
-  hintRow(u.bar >= 0 ? [['A/D', '버튼'], ['W', '캐릭터로'], ['Enter', '결정'], ['Esc', '뒤로']]
-    : [['A/D', '고르기'], ['Enter', '선택 · 해금'], ['S', '출격 버튼'], ['Esc', '뒤로']], W / 2, H - 38, 11);
+  hintRow(u.bar >= 0 ? [['A/D', '버튼 고르기'], ['W', '캐릭터 목록으로'], ['Enter', '결정'], ['Esc', '뒤로']]
+    : [['A/D', '고르기'], ['Enter', '선택 · 해금'], ['S', '출격으로 이동'], ['Esc', '뒤로']], W / 2, H - 38, 11);
 }
 // shop upgrade -> icon from the generated icon sheet (falls back to a glyph); one icon per item
 const UPG_ICON = { dmg: 'dmg', crit: 'crit', critDmg: 'critDmg', aspd: 'aspd', heat: 'heat', spc: 'rage', boss: 'hunter', overcrit: 'kb',
@@ -287,14 +297,15 @@ const UPG_ICON = { dmg: 'dmg', crit: 'crit', critDmg: 'critDmg', aspd: 'aspd', h
   startLv: 'wave', gauge: 'bolt', choices: 'clone', reroll: 'comboT', banish: 'exec', skip: 'spd', march: 'area', curse: 'scythe' };
 // one-line summary under an item's name: current effect -> next rank, or what blocks it.
 // returns candidates from most to least detailed; the row uses the first that fits
+// nothing bought yet reads '없음' (not '+0%' / '-0%' / '0회')
 function upLine(u) {
   const lv = rk(u.id);
   if (u.free) return lv ? [`${lv}단계: ${upEff(u, lv * u.per)}`, upEff(u, lv * u.per)] : [upEff(u, 0)];
-  if (lv >= u.max) return [`${upEff(u, lv * u.per)}  ·  최대`, upEff(u, lv * u.per)];
+  if (lv >= u.max) return u.max === 1 ? ['보유'] : [`${upEff(u, lv * u.per)}  ·  최대`, upEff(u, lv * u.per)];
   if (upLocked(u)) return [`웨이브 ${upReq(u)} 도달 시 해금`];
-  const c = upEff(u, lv * u.per), n = upEff(u, (lv + 1) * u.per);
-  if (u.max === 1 || c === n) return [`구매 시 ${n}`, n];
-  return lv ? [`${c}  →  ${n}`, `현재 ${c}`, c] : [`${c}  →  ${n}`, `구매 시 ${n}`, n];
+  const z = upEff(u, 0), c = lv ? upEff(u, lv * u.per) : (/(^|[^0-9.])0(?![0-9])/.test(z) || /없음/.test(z) ? '없음' : z), n = upEff(u, (lv + 1) * u.per);
+  if (u.max === 1) return n === '있음' || n === '보유' ? ['구매 시 적용'] : [`${c}  →  ${n}`, n];
+  return lv ? [`${c}  →  ${n}`, `현재 ${c}`, c] : [`${c}  →  ${n}`, n];
 }
 // first candidate that fits maxW (shrinking the font a step), else the last one cut with an ellipsis
 function fitLine(cands, maxW, size = 11) {
@@ -314,21 +325,21 @@ function drawShopDetail(u, d, a) {
   setFont(19, 800, FONT_HEAD); ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.fillText(u.name, tx, d.y + 34);
   const nw = ctx.measureText(u.name).width;
   setFont(12, 600); ctx.fillStyle = MUTED;
-  ctx.fillText(u.free ? `${lv}/${u.max}단계  ·  무료` : `랭크 ${lv}/${u.max}`, tx + nw + 12, d.y + 34);
+  ctx.fillText(u.free ? `${lv}/${u.max}단계  ·  무료` : `${lv}/${u.max}단계`, tx + nw + 12, d.y + 34);
   // effect: now -> next
   setFont(14, 600);
   let ly = d.y + 60;
-  const now = u.free ? upEff(u, lv * u.per) : lv ? upEff(u, lv * u.per) : '없음';
+  const z0 = upEff(u, 0), now = u.free || lv ? upEff(u, lv * u.per) : (/(^|[^0-9.])0(?![0-9])/.test(z0) || /없음/.test(z0) ? '없음' : z0);
   const next = u.free ? (lv < u.max ? upEff(u, (lv + 1) * u.per) : upEff(u, 0)) : maxed ? '' : upEff(u, (lv + 1) * u.per);
   ctx.fillStyle = '#e9d6dc'; ctx.fillText(`현재  ${now}`, tx, ly);
-  if (next) { const w0 = ctx.measureText(`현재  ${now}`).width; ctx.fillStyle = lock ? '#8a7680' : '#ffd38a'; ctx.fillText(`→   ${u.free ? '다음' : '다음 랭크'}  ${next}`, tx + w0 + 18, ly); }
+  if (next) { const w0 = ctx.measureText(`현재  ${now}`).width; ctx.fillStyle = lock ? '#8a7680' : '#ffd38a'; ctx.fillText(`→   다음 단계  ${next}`, tx + w0 + 18, ly); }
   if (u.desc) { setFont(12, 500); ctx.fillStyle = '#a8949c'; wrapText(u.desc, d.w - 360).slice(0, 2).forEach((l, i) => ctx.fillText(l, tx, ly + 22 + i * 17)); }
   else if (lock) { setFont(12, 600); ctx.fillStyle = '#c98a96'; ctx.fillText(`웨이브 ${upReq(u)} 도달 시 해금`, tx, ly + 22); }
   // right side: price and what Enter / X do here
   const rx = d.x + d.w - 28;
   ctx.textAlign = 'right';
   if (u.free) { setFont(18, 800); ctx.fillStyle = '#ff8fa6'; ctx.fillText('무료', rx, d.y + 40); }
-  else if (maxed) { setFont(18, 800); ctx.fillStyle = GOLD; ctx.fillText('최대 랭크', rx, d.y + 40); }
+  else if (maxed) { setFont(18, 800); ctx.fillStyle = GOLD; ctx.fillText(u.max === 1 ? '보유' : '최대 단계', rx, d.y + 40); }
   else if (lock) { setFont(16, 800); ctx.fillStyle = '#8a7680'; ctx.fillText('잠김', rx, d.y + 40); }
   else {
     setFont(24, 800, FONT_DISP); const ps = price.toLocaleString(), pw = ctx.measureText(ps).width;
@@ -339,7 +350,7 @@ function drawShopDetail(u, d, a) {
   const act = u.free ? '단계 올리기' : maxed || lock ? '' : price <= SAVE.blood ? '구매' : `혈정 ${(price - SAVE.blood).toLocaleString()} 부족`;
   const parts = [];
   if (act) parts.push(act === '구매' || act === '단계 올리기' ? `Enter · 다시 클릭: ${act}` : act);
-  if (lv > 0) parts.push(`X · 우클릭: 1${u.free ? '단계 내리기' : `랭크 환불 (+${upPrice(u, lv - 1).toLocaleString()})`}`);
+  if (lv > 0) parts.push(`X · 우클릭: ${u.free ? '1단계 내리기' : `1단계 환불 (+${upPrice(u, lv - 1).toLocaleString()})`}`);
   parts.forEach((p, i) => ctx.fillText(p, rx, d.y + 68 + i * 18));
   ctx.restore();
 }
@@ -351,14 +362,13 @@ function drawShop() {
   bloodReadout(W - 48, 76, 32);
   setFont(12, 500); ctx.textAlign = 'right'; ctx.fillStyle = MUTED;
   ctx.fillText(SAVE.best.wave ? `최고 기록  웨이브 ${SAVE.best.wave}  ·  ${SAVE.best.score.toLocaleString()}점` : '아직 기록 없음', W - 48, 104);
-  if (s.msgT > 0) { ctx.globalAlpha = Math.min(1, s.msgT * 2); pill(s.msg, W / 2, 112, 'rgba(120,20,40,0.95)', 13); ctx.globalAlpha = 1; }
   const cols = shopCols(), hv = shopRowAt(mx, my), d = shopDetailRect();
   for (let c = 0; c < 4; c++) {
     const ap = ease.out((s.t - c * 0.06) / 0.35);
     ctx.save(); ctx.globalAlpha = ap; ctx.translate(0, (1 - ap) * 24);
     panel(SX[c] - 10, SHOP_TOP, SW + 20, d.cols.includes(c) ? shopColH(cols[c].length) : SHOP_BOT - SHOP_TOP, { title: SHOP_HEAD[c], titleSize: 17, r: 10 });
     cols[c].forEach((u, r) => {
-      const x = SX[c], y = SY + r * (SH + SG), sel = s.bar < 0 && s.c === c && s.r === r, hov = hv && hv[0] === c && hv[1] === r;
+      const x = SX[c], y = SY + r * (SH + SG), sel = s.bar < 0 && s.c === c && s.r === r, hov = PTR.on && hv && hv[0] === c && hv[1] === r;
       const lv = rk(u.id), maxed = lv >= u.max, lock = upLocked(u), price = u.free ? 0 : upPrice(u, lv);
       const can = !maxed && !lock && (u.free || price <= SAVE.blood), pop = s.pop[u.id] || 0;
       const hk = anim(`shop:${u.id}`, sel ? 1 : 0, 16);
@@ -398,6 +408,17 @@ function drawShop() {
     });
     ctx.restore();
   }
+  // purchase feedback: the price floats up off the row that was just bought
+  for (const f of s.fly) {
+    const c = cols.findIndex(col => col.some(u => u.id === f.id)), r = c >= 0 ? cols[c].findIndex(u => u.id === f.id) : -1;
+    if (r < 0) continue;
+    const k = f.t / 0.9;
+    ctx.save(); ctx.globalAlpha = 1 - k * k;
+    setFont(16, 800); ctx.textAlign = 'right'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,3,6,0.9)';
+    const fx = SX[c] + SW - 10, fy = SY + r * (SH + SG) + 18 - ease.out(k) * 26;
+    ctx.strokeText(f.txt, fx, fy); ctx.fillStyle = '#ffd38a'; ctx.fillText(f.txt, fx, fy);
+    ctx.restore();
+  }
   const cur = s.bar < 0 && cols[s.c] && cols[s.c][s.r];
   if (cur) drawShopDetail(cur, d, ease.out((s.t - 0.2) / 0.3));
   else {
@@ -407,8 +428,12 @@ function drawShop() {
   }
   const bx = [[44, 150], [204, 190], [W - 244, 200]];
   SHOP_BAR.forEach(([id, label], i) => uiButton(id, bx[i][0], H - 58, bx[i][1], 40,
-    id === 'refundAll' && s.refundT > 0 ? '한 번 더 누르면 환불' : label, true, id === 'start' ? '#ff5577' : id === 'refundAll' ? '#b45cff' : '#c9a7b4', s.bar === i));
-  hintRow([['WASD', '이동'], ['Enter', '구매'], ['X', '1랭크 환불'], ['Esc', '뒤로']], W / 2 + 60, H - 38, 11);
+    id === 'refundAll' && s.refundT > 0 ? '한 번 더 누르면 환불' : label, true, id === 'start' ? '#ff5577' : '#c9a7b4', s.bar === i));
+  // messages sit in the free middle of the bottom bar (in place of the key hints) instead of on top of the columns
+  if (s.msgT > 0) {
+    ctx.globalAlpha = Math.min(1, s.msgT * 2);
+    pill(s.msg, W / 2 + 60, H - 38, s.good ? 'rgba(110,80,30,0.95)' : 'rgba(120,20,40,0.95)', 13); ctx.globalAlpha = 1;
+  } else hintRow([['WASD', '이동'], ['Enter', '구매'], ['X', '1단계 환불'], ['Esc', '뒤로']], W / 2 + 60, H - 38, 11);
 }
 function drawBloodIcon(x, y, s = 1) {
   const sp = gemSprites && gemSprites[1];

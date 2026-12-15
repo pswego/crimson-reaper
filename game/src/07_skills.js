@@ -6,24 +6,24 @@ const BOLT_IV = [2, 2, 2, 1, 1], BOLT_N = [1, 1, 2, 2, 4];   // lightning: secon
 const SKILLS = [
   { id: 'wave', name: '검기', ic: '≋', evoCard: 'aspd', evoName: '폭풍 검기', evoDesc: '모든 베기에서 검기 발사',
     desc: lv => `3타에 검기 ${lv >= 5 ? 3 : lv >= 3 ? 2 : 1}발 · 피해 ${12 + lv * 2} · ${lv >= 5 ? '무한 관통' : `${lv + 1}명 관통`}` },
-  { id: 'scythe', name: '회전 낫', ic: '☽', evoCard: 'area', evoName: '사신의 원무', evoDesc: '낫 8개, 벨 때 가끔 체력 회복',
+  { id: 'scythe', name: '회전 낫', ic: '☽', evoCard: 'area', evoName: '사신의 원무', evoDesc: '낫 8개 · 벨 때 가끔 체력 회복',
     desc: lv => `주위를 도는 낫 ${[1, 2, 2, 3, 4][lv - 1]}개 · 피해 ${Math.round(6 + lv * 1.5)}${lv >= 3 ? ' · 반경 확대' : ''}` },
-  { id: 'bolt', name: '낙뢰', ic: 'ϟ', evoCard: 'crit', evoName: '심판', evoDesc: '낙뢰 5명, 더 자주, 항상 치명타',
+  { id: 'bolt', name: '낙뢰', ic: 'ϟ', evoCard: 'crit', evoName: '심판', evoDesc: '적 5명에게 더 자주 · 항상 치명타',
     desc: lv => `${BOLT_IV[lv - 1]}초마다 적 ${BOLT_N[lv - 1]}명에게 낙뢰 · 피해 ${24 + lv * 6}` },
   { id: 'exec', name: '처형', ic: '☠', evoCard: 'critDmg', evoName: '단죄', evoDesc: '처형한 적 주변이 폭발',
-    desc: lv => `체력 ${[8, 10, 12, 15, 18][lv - 1]}% 이하인 적 즉사 (보스 제외)` },
+    desc: lv => `체력 ${[8, 10, 12, 15, 18][lv - 1]}% 이하인 적 즉사 · 보스 제외` },
   { id: 'boom', name: '시체 폭발', ic: '✹', evoCard: 'heat', evoName: '대폭발', evoDesc: '콤보 50 이상이면 처치마다 폭발',
     desc: lv => `처치 시 ${[10, 15, 20, 27, 35][lv - 1]}% 확률로 폭발 · 피해 ${18 + lv * 4}${lv >= 5 ? ' · 연쇄' : ''}` },
   { id: 'clone', name: '그림자 분신', ic: '◐', evoCard: 'comboT', evoName: '그림자 군단', evoDesc: '분신 3명이 같은 위력으로 공격',
     desc: lv => `분신${lv >= 5 ? ' 2명' : ''}이 ${[30, 40, 50, 60, 70][lv - 1]}% 위력으로 따라 베기` },
   { id: 'dash', name: '대시 베기', ic: '➶', evoCard: 'spd', evoName: '섬광', evoDesc: '대시를 연속 2번 사용',
     desc: lv => `대시로 지나간 적에게 피해 ${[14, 20, 26, 34, 42][lv - 1]}${lv >= 5 ? ' · 대시 쿨타임 -30%' : ''}` },
-  { id: 'pool', name: '피의 웅덩이', ic: '◍', evoCard: 'steal', evoName: '흡혈 늪', evoDesc: '웅덩이 2배, 밟고 있으면 체력 회복',
+  { id: 'pool', name: '피의 웅덩이', ic: '◍', evoCard: 'steal', evoName: '흡혈 늪', evoDesc: '웅덩이 2배 · 밟고 있으면 체력 회복',
     desc: lv => `처치 시 ${[25, 30, 35, 40, 45][lv - 1]}% 확률로 웅덩이 · 초당 피해 ${Math.round((4 + lv) * 2.5)}${lv >= 5 ? ' · 넓고 적 둔화' : ''}` },
   { id: 'ring', name: '반격의 고리', ic: '⊚', evoCard: 'armor', evoName: '가시 갑주', evoDesc: '3초마다 저절로 충격 고리',
     desc: lv => `맞으면 충격 고리 ${lv >= 5 ? 3 : 1}번 · 피해 ${[30, 40, 50, 60, 70][lv - 1]}` },
   { id: 'hunter', name: '거인 사냥꾼', ic: '♛', evoCard: 'rage', evoName: '처단자', evoDesc: '필살 게이지가 차면 필살기 자동 발동',
-    desc: lv => `보스·엘리트에게 주는 피해 +${[15, 24, 33, 42, 50][lv - 1]}%` },
+    desc: lv => `보스·엘리트에게 피해 +${[15, 24, 33, 42, 50][lv - 1]}%` },
 ];
 const SK_BY = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 const lvAt = (arr, id) => { const s = P.sk[id]; return s ? arr[s.lv - 1] : 0; };
@@ -246,7 +246,7 @@ function chestRewards(n) {
   const out = [];
   for (let i = 0; i < n; i++) {
     const evo = SKILLS.find(s => canEvolve(s));
-    if (evo) { P.sk[evo.id].evo = true; out.push({ kind: 'evo', title: `${evo.evoName}`, sub: `${evo.name} 진화 — ${evo.evoDesc}`, ic: evo.ic, id: evo.id }); continue; }
+    if (evo) { P.sk[evo.id].evo = true; out.push({ kind: 'evo', title: `${evo.evoName}`, sub: `${evo.name} 진화 · ${evo.evoDesc}`, ic: evo.ic, id: evo.id }); continue; }
     const ups = P.skOrder.filter(id => P.sk[id].lv < 5);
     if (ups.length) {
       const id = pick(ups); addSkill(id, 1); const s = SK_BY[id];
@@ -278,11 +278,11 @@ function updateChest(dt) {
       const rw = u.rewards[u.shown++]; u.revealT = 0.4;
       if (rw.kind === 'evo') { goldT = 1.2; SFX.card(4); addShake(10); } else SFX.card(rw.r || 2);
     }
-    if ((typeof okHit === 'function' ? okHit('Enter', 'NumpadEnter', 'Space', 'KeyJ', 'KeyZ', 'Mouse0') : anyPressed())) { while (u.shown < u.rewards.length) { if (u.rewards[u.shown].kind === 'evo') goldT = 1.2; u.shown++; } }
+    if ((typeof okHit === 'function' ? okHit('Enter', 'NumpadEnter', 'Space', 'Mouse0') : anyPressed())) { while (u.shown < u.rewards.length) { if (u.rewards[u.shown].kind === 'evo') goldT = 1.2; u.shown++; } }
     return;
   }
   if (u.revealT > -0.4) { u.revealT -= dt; return; }
-  if ((typeof okHit === 'function' ? okHit : hit)('KeyJ', 'Enter', 'NumpadEnter', 'Space', 'Mouse0', 'KeyZ')) { chestUI = null; state = 'play'; P.inv = Math.max(P.inv, 0.6); P.buf = 0; P.sbuf = 0; }
+  if ((typeof okHit === 'function' ? okHit : hit)('Enter', 'NumpadEnter', 'Space', 'Mouse0')) { chestUI = null; state = 'play'; P.inv = Math.max(P.inv, 0.6); P.buf = 0; P.sbuf = 0; }
 }
 function drawChestUI() {
   const u = chestUI;
@@ -309,7 +309,8 @@ function drawChestUI() {
     const sh = u.done ? 0 : Math.sin(u.t * 55) * 4 * Math.min(1, u.t), pop = u.done ? 1 + Math.max(0, 0.25 - (u.t - 1.8)) * 1.2 : 1;
     drawA(atlasImg, open ? 'it_chest_open' : 'it_chest', 0, cx + sh, cy, 1, { s: 1.8 * pop });
   }
-  if (!drawWord('w_chest', cx, 70, 46)) text('혈정 상자', cx, 70, 52, GOLD, 'center', 900, 7);
+  // title: '보스 상자' (the name used on cards and the floor label), in the same lettering as the other big words
+  if (typeof koWord === 'function') koWord('보스 상자', cx, 70, 46); else text('보스 상자', cx, 70, 52, GOLD, 'center', 900, 7);
   // roulette medallions
   [1, 3, 5].forEach((v, i) => {
     const on = u.idx === i, win = u.done && on, x = cx + (i - 1) * 120, y = cy + 66;

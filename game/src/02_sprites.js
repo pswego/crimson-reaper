@@ -9,13 +9,14 @@ function tint(img, color) {
 // the atlas can span several pages (assets/atlas0.png, atlas1.png, ...); frame field 6 = page index.
 // atlasImg / atlasWhite / atlasRed are arrays of pages; pass them to drawA as the source.
 const atlasImg = ATLAS_SRC.map(() => new Image());
-let atlasWhite = null, atlasRed = null, ready = false;
+let atlasWhite = null, atlasRed = null, atlasGold = null, ready = false;
 {
   let left = atlasImg.length;
   atlasImg.forEach((im, k) => {
     im.onload = () => {
       if (--left) return;
-      atlasWhite = atlasImg.map(p => tint(p, '#ffffff')); atlasRed = atlasImg.map(p => tint(p, '#ff2050')); ready = true;
+      atlasWhite = atlasImg.map(p => tint(p, '#ffffff')); atlasRed = atlasImg.map(p => tint(p, '#ff2050'));
+      atlasGold = atlasImg.map(p => tint(p, '#ffd77a')); ready = true;
     };
     im.src = ATLAS_SRC[k];
   });
@@ -74,8 +75,8 @@ function drawNum(style, str, x, y, h, align = 'center', alpha = 1, rot = 0) {
 // the word sheet (w_*) is English; every word is drawn as Korean canvas text in the same look
 // (heavy letters, white-to-crimson fill, dark outline). The sprite is only a fallback for unknown names.
 const WORD_KO = {
-  w_wave: '웨이브', w_clear: '클리어', w_hits: '연타', w_crit: '치명타', w_nice: '좋아', w_brutal: '잔혹', w_frenzy: '광란',
-  w_massacre: '학살', w_levelup: '레벨 업', w_execute: '처형', w_mega: '삼중 치명타', w_record: '신기록', w_evolution: '진화', w_chest: '혈정 상자',
+  w_wave: '웨이브', w_clear: '완료', w_hits: '연타', w_crit: '치명타', w_nice: '맹공', w_brutal: '잔혹', w_frenzy: '광란',
+  w_massacre: '학살', w_levelup: '레벨 업', w_execute: '처형', w_mega: '삼중 치명타', w_record: '신기록', w_evolution: '진화', w_chest: '보스 상자',
 };
 const WORD_FONT = '"Noto Sans KR", "Malgun Gothic", sans-serif';
 // h = height of the letters above the baseline y (as with the sprite words)

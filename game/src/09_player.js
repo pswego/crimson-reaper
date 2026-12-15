@@ -8,6 +8,15 @@ function updatePlayer(dt) {
   p.inv -= dt; p.dashCd -= dt; p.dashCd2 -= dt; p.buf -= dt; p.sbuf -= dt; p.sinceHit += dt; p.stealCd -= dt;
   p.atkLock -= dt; if (state === 'play') p.spcCd -= dt;
   p.burst = (p.burst || 0) * Math.exp(-dt / 1.6); p.spcDeny = Math.max(0, (p.spcDeny || 0) - dt);
+  // back from the level-up cards or the boss chest: 1s of safety (the sprite blinks) and the crowd is pushed back a step
+  if (p.menuBack && state === 'play') {
+    p.menuBack = false; p.inv = Math.max(p.inv, 1);
+    for (const e of enemies) {
+      if (e.dead) continue;
+      const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+      if (d < 170) { e.kx = dx / d * 520 / Math.sqrt(e.mass); e.ky = dy / d * 380 / Math.sqrt(e.mass); if (!e.boss) e.atk = 0; }
+    }
+  }
   const spd = 1 + p.st.spd;
   if (p.regen > 0 && state === 'play') p.hp = Math.min(p.maxHp, p.hp + p.regen * dt);
   p.x += p.kx * dt; p.y += p.ky * dt; p.kx *= Math.exp(-10 * dt); p.ky *= Math.exp(-10 * dt);
