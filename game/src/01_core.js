@@ -51,6 +51,7 @@ function initAudio() {
     noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    loadSamples();
   } catch (e) { AC = null; }
 }
 let SIM = false;
@@ -79,36 +80,56 @@ function throttle(name, ms) {
   if (sfxLast[name] && n - sfxLast[name] < ms) return false;
   sfxLast[name] = n; return true;
 }
+// 샘플 재생: assets/sfx.js(오픈소스 CC0 효과음, build_sfx.py 로 생성)를 디코딩해 둔다.
+const SB = {};
+function loadSamples() {
+  if (typeof SFX_DATA === 'undefined') return;
+  for (const name in SFX_DATA) {
+    SB[name] = [];
+    SFX_DATA[name].forEach(b64 => {
+      const bin = atob(b64), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      AC.decodeAudioData(u8.buffer, buf => SB[name].push(buf), () => {});
+    });
+  }
+}
+function play(name, gain = 1, rate = 1, jit = 0.08) {
+  if (!AC || SIM || !SB[name] || !SB[name].length) return;
+  const arr = SB[name], buf = arr[(Math.random() * arr.length) | 0];
+  const src = AC.createBufferSource(); src.buffer = buf;
+  src.playbackRate.value = rate * (1 + rand(-jit, jit));
+  const g = AC.createGain(); g.gain.value = gain;
+  src.connect(g); g.connect(master); src.start();
+}
 const SFX = {
-  swing(p = 1) { sNoise(0.13, 2600 * p, 500, 1.4, 0.22); },
+  swing(p = 1) { play('swing', 0.7, 0.8 + p * 0.25); },
   hit(heavy) {
     if (!throttle('hit', 28)) return;
-    sNoise(0.07, 4000, 1500, 0.7, 0.45, 'highpass');
-    sTone(190, 40, 0.13, 0.75, 'sine');
-    sTone(900, 200, 0.04, 0.12, 'square');
-    if (heavy) { sTone(110, 28, 0.32, 0.9, 'triangle'); sNoise(0.25, 900, 120, 0.8, 0.55, 'lowpass'); }
+    play('hit', 0.8, 1);
+    sTone(170, 45, 0.1, 0.35, 'sine');
+    if (heavy) { play('hitH', 1, 0.9); sTone(100, 30, 0.28, 0.55, 'triangle'); }
   },
-  kill() { if (!throttle('kill', 35)) return; sTone(260, 35, 0.2, 0.35, 'square'); sNoise(0.18, 1200, 200, 1, 0.3, 'lowpass'); },
-  hurt() { sTone(320, 70, 0.25, 0.45, 'sawtooth'); sNoise(0.15, 800, 300, 1, 0.3); },
-  dash() { sNoise(0.18, 500, 3500, 1.2, 0.22); },
-  charge() { sTone(120, 480, 0.3, 0.25, 'sawtooth'); sNoise(0.3, 400, 4000, 2, 0.2); },
-  special() { sTone(70, 18, 1.0, 1.0, 'sine'); sNoise(0.9, 5000, 150, 0.5, 0.6); sTone(440, 55, 0.6, 0.25, 'sawtooth'); },
-  slam() { sTone(80, 25, 0.45, 0.9, 'sine'); sNoise(0.35, 500, 60, 1, 0.6, 'lowpass'); },
-  bossSwing() { sNoise(0.3, 1500, 200, 1, 0.5); sTone(140, 40, 0.35, 0.6, 'sawtooth'); },
-  shoot() { if (!throttle('shoot', 60)) return; sTone(620, 180, 0.12, 0.12, 'square'); },
-  orb() { sTone(660, 1320, 0.15, 0.2, 'triangle'); },
-  wave() { sTone(55, 55, 1.2, 0.5, 'sawtooth'); sTone(82, 82, 1.2, 0.35, 'sawtooth'); sNoise(1.0, 300, 3000, 2, 0.15); },
-  boss() { sTone(40, 40, 2.0, 0.7, 'sawtooth'); sTone(60, 58, 2.0, 0.5, 'sawtooth'); sTone(30, 28, 2.0, 0.8, 'sine'); },
-  clear() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => sTone(f, f, 0.35, 0.18, 'triangle'), i * 90)); },
-  gem(n) { if (!throttle('gem', 30)) return; const f = 520 * Math.pow(2, Math.min(n, 24) / 12); sTone(f, f * 1.5, 0.08, 0.1, 'triangle'); },
-  lvl() { [392, 523, 659, 784, 1046].forEach((f, i) => setTimeout(() => sTone(f, f * 1.01, 0.25, 0.16, 'square'), i * 55)); sNoise(0.5, 300, 5000, 2, 0.2); },
+  kill() { if (!throttle('kill', 70)) return; play('kill', 0.45, 0.9, 0.2); },
+  hurt() { play('hurt', 0.9, 1, 0.1); sTone(120, 40, 0.2, 0.35, 'sine'); },
+  dash() { play('dash', 0.6, 1.1); },
+  charge() { play('charge', 0.6, 0.9); },
+  special() { play('special', 1, 1, 0.03); sTone(70, 18, 1.0, 0.8, 'sine'); },
+  slam() { play('slam', 1, 0.85); sTone(80, 25, 0.45, 0.7, 'sine'); },
+  bossSwing() { play('bossSwing', 0.9, 0.6); },
+  shoot() { if (!throttle('shoot', 80)) return; play('shoot', 0.5, 1.3, 0.12); },
+  orb() { play('coin', 0.6, 1.3); },
+  wave() { play('wave', 0.9, 0.8); sTone(55, 50, 1.0, 0.3, 'sawtooth'); },
+  boss() { play('boss', 1, 0.7, 0.02); sTone(40, 36, 1.8, 0.5, 'sawtooth'); },
+  clear() { play('clear', 0.9, 1); },
+  gem(n) { if (!throttle('gem', 30)) return; play('coin', 0.35, Math.pow(2, Math.min(n, 24) / 24), 0.02); },
+  lvl() { play('lvl', 0.8, 1.2); play('clear', 0.6, 1.2); },
   card(r) {
-    if (r >= 3) { sTone(220, 880, 0.5, 0.3, 'sawtooth'); [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => sTone(f, f, 0.4, 0.15, 'triangle'), 120 + i * 70)); }
-    else if (r >= 2) sTone(500, 1300, 0.22, 0.2, 'triangle');
-    else sTone(1200, 1800, 0.05, 0.07, 'triangle');
+    if (r >= 3) { play('special', 0.7, 1.3); play('clear', 0.8, 1.4); }
+    else if (r >= 2) play('clear', 0.6, 1.2);
+    else play('card', 0.5, 1.2);
   },
-  pick() { sTone(660, 1320, 0.18, 0.25, 'triangle'); sTone(330, 660, 0.25, 0.2, 'square'); },
-  ui() { sTone(900, 700, 0.05, 0.08, 'triangle'); },
-  hover() { sTone(1400, 1300, 0.03, 0.035, 'sine'); },
-  whoosh() { sNoise(0.22, 400, 2400, 0.8, 0.12, 'bandpass'); },
+  pick() { play('pick', 0.9, 1); },
+  ui() { play('ui', 0.6, 1); },
+  hover() { if (!throttle('hover', 50)) return; play('hover', 0.4, 1.2); },
+  whoosh() { play('whoosh', 0.5, 1.2); },
 };

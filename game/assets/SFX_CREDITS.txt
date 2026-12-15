@@ -1,0 +1,4 @@
+효과음 출처 (둘 다 CC0)
+- Kenney RPG Audio — Kenney Vleugels (kenney.nl) — https://opengameart.org/content/50-rpg-sound-effects
+- RPG Sound Pack — artisticdude — https://opengameart.org/content/rpg-sound-pack
+재생성: game/build_sfx.py
