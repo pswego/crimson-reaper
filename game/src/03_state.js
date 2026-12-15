@@ -15,39 +15,71 @@ function loadSave() {
 }
 let SAVE = loadSave();
 function persist() { if (SIM) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
-const fmtPct = (v, d = 0) => (v * 100).toFixed(d) + '%';
-// per = effect per rank; price of rank k (0-based) = base × (k+1)^BAL.priceExp (2.4)
+const fmtPct = v => Math.round(v * 100) + '%';
+// 5th-wave boss: one name for the banner, the boss bar and any other text (the playable '망령 기사' is a different character)
+const BOSS_NAME = '타락한 성기사';
+// shop upgrades. per = effect per rank; fmt(total) = '<name> <value>' (the shop row drops the name and shows the value);
+// desc = one plain line on how it works (shop detail panel). Price: see upPrice.
 const UPG = [
-  { id: 'dmg', col: 0, name: '공격력', max: 10, base: 20, per: 0.04, fmt: v => `공격력 +${fmtPct(v)}` },
-  { id: 'crit', col: 0, name: '크리 확률', max: 10, base: 25, per: 0.015, fmt: v => `크리 확률 +${fmtPct(v, 1)}p` },
-  { id: 'critDmg', col: 0, name: '크리 데미지', max: 10, base: 25, per: 0.1, fmt: v => `크리 데미지 +${fmtPct(v)}p` },
-  { id: 'aspd', col: 0, name: '공격 속도', max: 8, base: 30, per: 0.03, fmt: v => `공격 속도 +${fmtPct(v)}` },
-  { id: 'heat', col: 0, name: '콤보 데미지', max: 5, base: 40, per: 0.003, fmt: v => `콤보 10당 피해 +${fmtPct(v, 1)}` },
-  { id: 'spc', col: 0, name: '필살기 피해', max: 5, base: 30, per: 0.08, fmt: v => `필살기 피해 +${fmtPct(v)}` },
-  { id: 'boss', col: 0, name: '보스·엘리트 피해', max: 5, base: 35, per: 0.05, fmt: v => `보스·브루트 피해 +${fmtPct(v)}` },
-  { id: 'overcrit', col: 0, name: '오버크리 해금', max: 1, base: 1500, per: 1, req: [8], fmt: v => v ? '100% 넘는 크리 → 2중 크리' : '크리 100% 초과분이 2중 크리로' },
-  { id: 'hp', col: 1, name: '최대 체력', max: 10, base: 15, per: 8, fmt: v => `최대 체력 +${v}` },
-  { id: 'regen', col: 1, name: '체력 재생', max: 5, base: 30, per: 0.2, fmt: v => `초당 HP +${v.toFixed(1)}` },
-  { id: 'armor', col: 1, name: '철갑', max: 5, base: 30, per: 3, fmt: v => `방어 +${v} (피해 감소)` },
-  { id: 'dashCd', col: 1, name: '대시 쿨타임', max: 4, base: 40, per: 0.05, fmt: v => `대시 쿨타임 -${fmtPct(v)}` },
-  { id: 'revive', col: 1, name: '부활', max: 2, base: 800, per: 1, req: [5, 10], fmt: v => `판마다 부활 ${v}회` },
-  { id: 'xp', col: 2, name: '경험치', max: 10, base: 20, per: 0.05, fmt: v => `경험치 +${fmtPct(v)}` },
-  { id: 'magnet', col: 2, name: '줍기 반경', max: 5, base: 15, per: 0.15, fmt: v => `줍기 반경 +${fmtPct(v)}` },
-  { id: 'greed', col: 2, name: '탐욕', max: 10, base: 25, per: 0.06, fmt: v => `혈정 획득 +${fmtPct(v)}` },
-  { id: 'luck', col: 2, name: '행운', max: 10, base: 30, per: 1, fmt: v => `행운 +${v} (카드 등급↑)` },
-  { id: 'startLv', col: 2, name: '시작 레벨', max: 3, base: 200, per: 1, fmt: v => `시작할 때 카드 ${v}장` },
-  { id: 'gauge', col: 2, name: '시작 게이지', max: 5, base: 40, per: 0.2, fmt: v => `SP ${fmtPct(v)} 차서 시작` },
-  { id: 'choices', col: 3, name: '카드 선택지', max: 1, base: 1200, per: 1, req: [8], fmt: v => `카드 ${3 + v}장 중 선택` },
-  { id: 'reroll', col: 3, name: '리롤', max: 5, base: 60, per: 1, fmt: v => `판마다 리롤 ${v}회 [R]` },
-  { id: 'banish', col: 3, name: '지우기', max: 5, base: 50, per: 1, fmt: v => `판마다 지우기 ${v}회 [Q]` },
-  { id: 'skip', col: 3, name: '건너뛰기', max: 3, base: 30, per: 1, fmt: v => `건너뛰기 ${v}회, HP 20 [E]` },
-  { id: 'march', col: 3, name: '진군', max: 3, base: 300, per: 1, req: [10, 15, 20], fmt: v => `시작 웨이브 ${[1, 4, 7, 11][v]}까지 선택` },
-  { id: 'curse', col: 3, name: '저주', max: 5, free: true, per: 1, fmt: v => v ? `적 +${v * 10}% · 혈정 +${v * 15}%` : '적 강화 없음' },
+  { id: 'dmg', col: 0, name: '공격력', max: 10, base: 20, per: 0.04, fmt: v => `공격력 +${fmtPct(v)}`,
+    desc: '모든 공격과 기술의 피해 증가' },
+  { id: 'crit', col: 0, name: '치명타 확률', max: 10, base: 30, per: 0.02, fmt: v => `치명타 확률 +${fmtPct(v)}`,
+    desc: '기본 치명타 확률 15%에 더함' },
+  { id: 'critDmg', col: 0, name: '치명타 피해', max: 10, base: 30, per: 0.1, fmt: v => `치명타 피해 +${fmtPct(v)}`,
+    desc: '기본 치명타 피해 180%에 더함' },
+  { id: 'aspd', col: 0, name: '공격 속도', max: 8, base: 30, per: 0.03, fmt: v => `공격 속도 +${fmtPct(v)}`,
+    desc: '베기 동작이 빨라짐 (카드와 합쳐 최대 +60%)' },
+  { id: 'heat', col: 0, name: '연타 피해', max: 5, base: 40, per: 0.004, fmt: v => `연타 피해 +${fmtPct(v * 10)}`,
+    desc: '콤보 100마다 이만큼 피해 증가 (카드와 합쳐 최대 +60%)' },
+  { id: 'spc', col: 0, name: '필살기 피해', max: 5, base: 30, per: 0.08, fmt: v => `필살기 피해 +${fmtPct(v)}`,
+    desc: '필살기(L) 베기의 피해 증가' },
+  { id: 'boss', col: 0, name: '보스·엘리트 피해', max: 5, base: 40, per: 0.05, fmt: v => `보스·엘리트 피해 +${fmtPct(v)}`,
+    desc: '보스와 엘리트(머리 위에 체력 막대가 보이는 큰 적)에게 주는 피해 증가' },
+  { id: 'overcrit', col: 0, name: '이중 치명타', max: 1, base: 1000, per: 1, req: [8],
+    fmt: v => `이중 치명타 ${v ? '있음' : '없음'}`,
+    desc: '치명타 확률이 100%를 넘으면 넘은 만큼의 확률로 치명타 피해가 한 번 더 곱해짐' },
+  { id: 'hp', col: 1, name: '최대 체력', max: 10, base: 20, per: 8, fmt: v => `최대 체력 +${v}`,
+    desc: '기본 체력 100에 더함' },
+  { id: 'regen', col: 1, name: '체력 재생', max: 5, base: 30, per: 0.3, fmt: v => `체력 재생 10초에 +${Math.round(v * 10)}`,
+    desc: '전투 중 10초마다 이만큼 체력 회복' },
+  { id: 'armor', col: 1, name: '방어', max: 5, base: 30, per: 4, fmt: v => `방어 +${v}`,
+    desc: '받는 피해 감소: 방어 4면 -7%, 20이면 -29%' },
+  { id: 'dashCd', col: 1, name: '대시 쿨타임', max: 4, base: 40, per: 0.05, fmt: v => `대시 쿨타임 -${fmtPct(v)}`,
+    desc: '대시(K)를 더 자주 사용' },
+  { id: 'revive', col: 1, name: '부활', max: 2, base: 800, per: 1, req: [5, 10], fmt: v => `부활 ${v}회`,
+    desc: '한 판에 이 횟수만큼, 쓰러지면 체력 절반으로 다시 일어나 주변 적을 밀쳐 냄' },
+  { id: 'xp', col: 2, name: '경험치', max: 10, base: 20, per: 0.05, fmt: v => `경험치 +${fmtPct(v)}`,
+    desc: '경험치 결정에서 얻는 경험치 증가' },
+  { id: 'magnet', col: 2, name: '줍기 반경', max: 5, base: 20, per: 0.15, fmt: v => `줍기 반경 +${fmtPct(v)}`,
+    desc: '경험치 결정을 더 멀리서 끌어옴' },
+  { id: 'greed', col: 2, name: '탐욕', max: 10, base: 30, per: 0.06, fmt: v => `혈정 +${fmtPct(v)}`,
+    desc: '판이 끝날 때 받는 혈정 증가' },
+  { id: 'luck', col: 2, name: '행운', max: 10, base: 30, per: 1, fmt: v => `행운 +${v * LUCK_STEP}%`,
+    desc: '레벨업 카드가 고급 이상 등급으로 나올 확률 증가' },
+  { id: 'startLv', col: 2, name: '시작 카드', max: 3, base: 200, per: 1, fmt: v => `시작 카드 ${v}장`,
+    desc: '판을 시작하자마자 레벨업 카드를 이 장수만큼 고름' },
+  { id: 'gauge', col: 2, name: '시작 필살 게이지', max: 5, base: 40, per: 0.2, fmt: v => `시작 필살 게이지 ${fmtPct(v)}`,
+    desc: '판을 시작할 때 필살 게이지가 이만큼 차 있음' },
+  { id: 'choices', col: 3, name: '카드 선택지', max: 1, base: 1000, per: 1, req: [8], fmt: v => `카드 선택지 ${3 + v}장`,
+    desc: '레벨업 때 카드가 3장 대신 4장 나옴' },
+  { id: 'reroll', col: 3, name: '다시 뽑기', max: 5, base: 50, per: 1, fmt: v => `다시 뽑기 ${v}회`,
+    desc: '한 판에 이 횟수만큼. 레벨업 화면에서 R: 카드를 모두 새로 뽑음' },
+  { id: 'banish', col: 3, name: '지우기', max: 5, base: 50, per: 1, fmt: v => `지우기 ${v}회`,
+    desc: '한 판에 이 횟수만큼. 레벨업 화면에서 Q 두 번: 커서의 카드를 이번 판에서 빼고 새로 뽑음' },
+  { id: 'skip', col: 3, name: '건너뛰기', max: 3, base: 30, per: 1, fmt: v => `건너뛰기 ${v}회`,
+    desc: '한 판에 이 횟수만큼. 레벨업 화면에서 E: 카드 대신 체력 20 회복' },
+  { id: 'march', col: 3, name: '진군', max: 3, base: 300, per: 1, req: [10, 15, 20], fmt: v => `시작 웨이브 ${[1, 4, 7, 11].slice(0, v + 1).join('·')}`,
+    desc: '타이틀에서 시작 웨이브를 고름. 건너뛴 웨이브의 혈정은 절반' },
+  { id: 'curse', col: 3, name: '저주', max: 5, free: true, per: 1, fmt: v => v ? `적 +${v * 10}% · 혈정 +${v * 15}%` : '저주 없음',
+    desc: '단계마다 적 체력·수 +10%, 경험치 +10%, 혈정 +15%. 무료, 언제든 변경' },
 ];
 const UPG_BY = Object.fromEntries(UPG.map(u => [u.id, u]));
 const rk = id => id === 'curse' ? SAVE.curse : SAVE.up[id] || 0;
 const M = id => rk(id) * UPG_BY[id].per;
-const upPrice = (u, r) => Math.round(u.base * Math.pow(r + 1, BAL.priceExp));
+// price of rank k (0-based) = base × (1 + 2·k^2.5): ×3 for the 2nd rank, ×12 for the 3rd, ×32 for the 4th …
+// (was base × (k+1)^2.2: ×4.6 for the 2nd). The first ranks are cheaper, from the 4th on the total is about what it was.
+const nicePrice = x => x < 100 ? Math.round(x / 5) * 5 : x < 1000 ? Math.round(x / 10) * 10 : Math.round(x / 50) * 50;
+const upPrice = (u, r) => nicePrice(u.base * (1 + 2 * r ** 2.5));
 const upLocked = u => u.req && rk(u.id) < u.max && SAVE.best.wave < u.req[Math.min(rk(u.id), u.req.length - 1)];
 const marchWaves = () => [1, 4, 7, 11].slice(0, rk('march') + 1);
 function affordCount() {
@@ -81,18 +113,18 @@ const sheetMap = pre => (an, fi) => {
   }
 };
 const CHARS = [
-  { id: 'reaper', name: '진홍의 사신', price: 0, ready: true, traits: ['균형형', '기본 캐릭터'],
+  { id: 'reaper', name: '진홍의 사신', price: 0, ready: true, traits: ['기본 능력치', '체력 100 · 치명타 확률 15%', '특별한 장단점 없음'],
     cond: () => true, condTxt: () => '' },
-  { id: 'berserker', name: '혈랑 광전사', price: 1000, ready: !!ATLAS.bz_idle, map: sheetMap('bz'), scale: 1, portrait: ['bz_idle', 0, 1.6], traits: ['공속 +25%', '체력 -30%', '체력이 낮을수록 공격력 증가'],
+  { id: 'berserker', name: '혈랑 광전사', price: 500, ready: !!ATLAS.bz_idle, map: sheetMap('bz'), scale: 1, portrait: ['bz_idle', 0, 1.6], traits: ['공격 속도 +25%', '최대 체력 -30%', '체력이 낮을수록 공격력 증가'],
     cond: () => SAVE.best.combo >= 100, condTxt: () => `최고 콤보 ${Math.min(100, SAVE.best.combo)}/100`,
     mod: p => { p.st.aspd += 0.25; p.maxHp = p.hp = Math.round(p.maxHp * 0.7); p.lowHpDmg = 0.6; } },
-  { id: 'gravekeeper', name: '묘지기', price: 1500, ready: !!ATLAS.gk_idle, map: sheetMap('gk'), scale: 1, portrait: ['gk_idle', 0, 1.6], traits: ['넉백·범위 +30%', '이속 -15%', '3타가 지진'],
-    cond: () => SAVE.totals.brutes >= 100, condTxt: () => `브루트 처치 ${Math.min(100, SAVE.totals.brutes)}/100`,
+  { id: 'gravekeeper', name: '묘지기', price: 800, ready: !!ATLAS.gk_idle, map: sheetMap('gk'), scale: 1, portrait: ['gk_idle', 0, 1.6], traits: ['넉백·공격 범위 +30%', '이동 속도 -15%', '3타가 땅을 내리쳐 주변 적을 띄움'],
+    cond: () => SAVE.totals.brutes >= 100, condTxt: () => `엘리트 처치 ${Math.min(100, SAVE.totals.brutes)}/100`,
     mod: p => { p.st.kb += 0.3; p.st.area += 0.3; p.st.spd -= 0.15; p.quake = true; } },
-  { id: 'dancer', name: '그림자 무희', price: 2500, ready: !!ATLAS.dn_idle, map: sheetMap('dn'), scale: 1, portrait: ['dn_idle', 0, 1.6], traits: ['크리 +15%p', '대시 2회 충전', '체력 -20%'],
+  { id: 'dancer', name: '그림자 무희', price: 1200, ready: !!ATLAS.dn_idle, map: sheetMap('dn'), scale: 1, portrait: ['dn_idle', 0, 1.6], traits: ['치명타 확률 +15%', '대시를 연속 2번 사용', '최대 체력 -20%'],
     cond: () => SAVE.best.wave >= 15, condTxt: () => `최고 웨이브 ${Math.min(15, SAVE.best.wave)}/15`,
     mod: p => { p.st.crit += 0.15; p.dash2 = true; p.maxHp = p.hp = Math.round(p.maxHp * 0.8); } },
-  { id: 'knight', name: '망령 기사', price: 5000, ready: true, traits: ['철갑 +10', '돌진 베기: 대시가 적을 벤다', '3타가 긴 돌진 베기'],
+  { id: 'knight', name: '망령 기사', price: 2000, ready: true, traits: ['방어 +10', '대시로 지나간 적에게 피해 18', '3타에 훨씬 멀리 파고듦'],
     cond: () => SAVE.totals.bosses >= 10, condTxt: () => `보스 처치 ${Math.min(10, SAVE.totals.bosses)}/10`,
     mod: p => { p.st.armor += 10; p.dashSlash = 18; p.lungeMul = 1.7; },
     ...(ATLAS.kn_idle ? { map: sheetMap('kn'), scale: 1, portrait: ['kn_idle', 0, 1.6] } : { scale: 0.6, portrait: ['knight_walk', 0, 0.95], map: (an, fi) => {

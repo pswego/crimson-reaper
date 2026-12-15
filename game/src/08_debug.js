@@ -104,16 +104,16 @@ function drawDebug() {
   const mm = t => `${(t / 60) | 0}:${String((t % 60) | 0).padStart(2, '0')}`;
   const alive = enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0);
   const L = [
-    ['DEBUG', '` 닫기'],
-    ['초당 데미지', dpsNow().toLocaleString()],
+    ['디버그', '` 닫기'],
+    ['초당 피해', dpsNow().toLocaleString()],
     ['판 길이', mm(time)],
     ['레벨 / 경험치', `${P.lv} / ${Math.floor(P.xp)}/${needXp(P.lv)}`],
     ['적 체력 배율', '×' + hpCurve(wave).toFixed(2)],
     ['살아있는 적 / 남은 적', `${alive} / ${toSpawn}`],
     ['분당 처치', time > 5 ? Math.round(kills / time * 60) : 0],
-    ['봇 [B] / 속도 [N]', `${BOT.on ? 'ON' : 'OFF'} / ×${BOT.on ? DBG.fast : 1}`],
+    ['봇 [B] / 속도 [N]', `${BOT.on ? '켜짐' : '꺼짐'} / ×${BOT.on ? DBG.fast : 1}`],
   ];
   L.forEach(([a, b], i) => { text(a, x + 12, y + 22 + i * 20, 13, i ? '#c9a7b4' : '#ff5577', 'left', 800, 0); text(String(b), x + 268, y + 22 + i * 20, 13, '#ffffff', 'right', 800, 0); });
-  text('웨이브   도달 시각   레벨   HP   DPS', x + 12, y + 190, 12, '#ff8fa6', 'left', 800, 0);
+  text('웨이브   도달 시각   레벨   체력   초당 피해', x + 12, y + 190, 12, '#ff8fa6', 'left', 800, 0);
   rows.forEach((r, i) => text(`W${String(r.w).padEnd(4)}  ${mm(r.t).padStart(6)}   Lv${String(r.lv).padEnd(3)}  ${String(r.hp).padStart(3)}  ${r.dps}`, x + 12, y + 210 + i * 18, 12, '#e0d0d6', 'left', 700, 0));
 }

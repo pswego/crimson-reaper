@@ -71,7 +71,26 @@ function drawNum(style, str, x, y, h, align = 'center', alpha = 1, rot = 0) {
   ctx.restore();
   return true;
 }
+// the word sheet (w_*) is English; every word is drawn as Korean canvas text in the same look
+// (heavy letters, white-to-crimson fill, dark outline). The sprite is only a fallback for unknown names.
+const WORD_KO = {
+  w_wave: '웨이브', w_clear: '클리어', w_hits: '연타', w_crit: '치명타', w_nice: '좋아', w_brutal: '잔혹', w_frenzy: '광란',
+  w_massacre: '학살', w_levelup: '레벨 업', w_execute: '처형', w_mega: '삼중 치명타', w_record: '신기록', w_evolution: '진화', w_chest: '혈정 상자',
+};
+const WORD_FONT = '"Noto Sans KR", "Malgun Gothic", sans-serif';
+// h = height of the letters above the baseline y (as with the sprite words)
+function koWord(str, x, y, h, align = 'center', alpha = 1, hot = false) {
+  ctx.save(); ctx.globalAlpha *= alpha;
+  ctx.font = `900 ${Math.round(h * 1.12)}px ${WORD_FONT}`; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, h * 0.2); ctx.strokeStyle = '#1a0007'; ctx.strokeText(str, x, y);
+  const g = ctx.createLinearGradient(0, y - h, 0, y);
+  if (hot) { g.addColorStop(0, '#fff4d6'); g.addColorStop(0.5, '#ffb347'); g.addColorStop(1, '#e8431f'); }
+  else { g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, '#ffc9d2'); g.addColorStop(1, '#e0213f'); }
+  ctx.fillStyle = g; ctx.fillText(str, x, y);
+  ctx.restore();
+}
 function drawWord(name, x, y, h, align = 'center', alpha = 1) {
+  if (WORD_KO[name]) { koWord(WORD_KO[name], x, y, h, align, alpha); return true; }
   const f = ATLAS[name] && ATLAS[name][0]; if (!f || !ready) return false;
   const [sx, sy, fw, fh, , ay] = f, s = h / ay;
   const ox = align === 'center' ? -fw * s / 2 : align === 'right' ? -fw * s : 0;
@@ -81,7 +100,10 @@ function drawWord(name, x, y, h, align = 'center', alpha = 1) {
   return true;
 }
 
-function wordWidth(name, h) { const f = ATLAS[name] && ATLAS[name][0]; return f ? f[2] * h / f[5] : 0; }
+function wordWidth(name, h) {
+  if (WORD_KO[name]) { ctx.font = `900 ${Math.round(h * 1.12)}px ${WORD_FONT}`; return ctx.measureText(WORD_KO[name]).width; }
+  const f = ATLAS[name] && ATLAS[name][0]; return f ? f[2] * h / f[5] : 0;
+}
 // a centred row of sprite words ['w', name] and numbers ['n', style, value]
 function drawParts(parts, x, y, h) {
   if (!parts || !parts.every(p => ATLAS[p[1]])) return false;

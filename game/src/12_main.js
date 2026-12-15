@@ -20,61 +20,129 @@ function frame(now) {
   mouseMoved = false;
   requestAnimationFrame(frame);
 }
+// ---------------------------------------------------------------- shared menu keys
+// every menu: W/S or arrows move, Enter/J (Space, Z) confirm, Esc goes back. No per-screen letter shortcuts.
+const navUp = () => hit('KeyW', 'ArrowUp'), navDown = () => hit('KeyS', 'ArrowDown');
+const navLeft = () => hit('KeyA', 'ArrowLeft'), navRight = () => hit('KeyD', 'ArrowRight');
+const navOk = () => okHit('Enter', 'NumpadEnter', 'KeyJ', 'Space', 'KeyZ');
+const navBack = () => hit('Escape');
+// play time of the current run: counts only while the run is live (not paused, not after death)
+let runClock = 0, runClockOf = null;
+const fmtClock = t => `${(t / 60) | 0}:${String((t % 60) | 0).padStart(2, '0')}`;
+function startRun() { resetGame(); state = 'play'; time = 0; }
+function toTitle() { resetGame(); state = 'title'; titleUI.sel = 0; }
+
 // ---------------------------------------------------------------- title & pause menus
-const titleUI = { sel: 0, t: 0 }, pauseUI = { sel: 0, t: 0 };
+const titleUI = { sel: 0, t: 0 }, pauseUI = { sel: 0, t: 0, confirm: false };
 function titleItems() {
   const mw = marchWaves(), sw = Math.min(SAVE.startWave, mw.at(-1)), af = affordCount();
   const unlock = CHARS.some(c => c.ready && !SAVE.chars[c.id] && c.cond() && SAVE.blood >= c.price);
+  const owned = CHARS.filter(c => c.ready && SAVE.chars[c.id]).length, total = CHARS.filter(c => c.ready).length;
   return [
-    { id: 'start', label: '출격', sub: `${curChar().name}${sw > 1 ? '  ·  웨이브 ' + sw + '부터' : ''}` },
-    { id: 'chars', label: '캐릭터', sub: '혈정으로 새 사신을 해금한다', badge: unlock ? '해금 가능' : null },
+    { id: 'start', label: '출격', sub: mw.length > 1 ? `웨이브 ${sw}부터  ·  A/D 로 바꾸기` : `캐릭터: ${curChar().name}` },
+    { id: 'chars', label: '캐릭터', sub: `보유 ${owned}/${total}`, badge: unlock ? '해금 가능' : null },
     { id: 'shop', label: '혈정 상점', sub: '영구 강화', badge: af ? `구매 가능 ${af}` : null },
-    { id: 'options', label: '설정', sub: '숫자 · 이펙트 · 소리 · 흔들림' },
+    { id: 'options', label: '설정' },
   ];
+}
+// key hints for the title footer (drawn by drawTitle)
+function titleHints() {
+  const h = [['W/S', '선택'], ['Enter', '결정']];
+  if (marchWaves().length > 1) h.push(['A/D', '시작 웨이브']);
+  return h;
 }
 function titleGo(id) {
   SFX.ui();
-  if (id === 'start') { resetGame(); state = 'play'; time = 0; }
+  if (id === 'start') startRun();
   else if (id === 'chars') openChars();
   else if (id === 'shop') openShop('title');
   else if (id === 'options') openOptions('title');
 }
-function updateTitle() {
-  const n = 4, mw = marchWaves();
-  if (hit('KeyW', 'ArrowUp')) { titleUI.sel = (titleUI.sel + n - 1) % n; SFX.hover(); }
-  if (hit('KeyS', 'ArrowDown')) { titleUI.sel = (titleUI.sel + 1) % n; SFX.hover(); }
-  if (titleUI.click) { titleGo(titleUI.click); titleUI.click = null; return; }
-  if (hit('Enter', 'KeyJ', 'Space', 'KeyZ')) return titleGo(titleItems()[titleUI.sel].id);
-  if (hit('KeyC')) return titleGo('chars');
-  if (hit('KeyO')) return titleGo('options');
-  if (hit('KeyQ', 'KeyE') && mw.length > 1) {
-    const i = Math.max(0, mw.indexOf(SAVE.startWave));
-    SAVE.startWave = mw.at((i + (hit('KeyE') ? 1 : mw.length - 1)) % mw.length); persist(); SFX.card(0);
-  }
-  const b = clickedBtn();
-  if (b === 'swPrev' || b === 'swNext') {
-    const i = Math.max(0, mw.indexOf(SAVE.startWave));
-    SAVE.startWave = mw.at((i + (b === 'swNext' ? 1 : mw.length - 1)) % mw.length); persist();
-  }
+function stepStartWave(d) {
+  const mw = marchWaves();
+  if (mw.length < 2) return;
+  const i = Math.max(0, mw.indexOf(SAVE.startWave));
+  SAVE.startWave = mw.at((i + d + mw.length) % mw.length); persist(); SFX.card(0);
 }
-function pauseItems() { return [{ id: 'resume', label: '계속하기' }, { id: 'options', label: '설정' }, { id: 'quit', label: '포기하고 정산', sub: '지금까지의 기록으로 혈정을 받는다' }]; }
+function updateTitle() {
+  const n = titleItems().length;
+  if (navUp()) { titleUI.sel = (titleUI.sel + n - 1) % n; SFX.hover(); }
+  if (navDown()) { titleUI.sel = (titleUI.sel + 1) % n; SFX.hover(); }
+  if (titleUI.sel === 0) { if (navLeft()) stepStartWave(-1); if (navRight()) stepStartWave(1); }
+  if (titleUI.click) { titleGo(titleUI.click); titleUI.click = null; return; }
+  if (navOk()) return titleGo(titleItems()[titleUI.sel].id);
+  const b = clickedBtn();
+  if (b === 'swPrev' || b === 'swNext') stepStartWave(b === 'swNext' ? 1 : -1);
+}
+function pauseItems() {
+  if (pauseUI.confirm) return [{ id: 'quitYes', label: '포기하고 정산', sub: '이번 판 종료' }, { id: 'quitNo', label: '뒤로', sub: '계속 싸우기' }];
+  return [{ id: 'resume', label: '계속하기' }, { id: 'options', label: '설정' }, { id: 'quit', label: '포기하고 정산', sub: '지금까지 기록으로 혈정 받기' }];
+}
+function openPause() { state = 'paused'; pauseUI.t = 0; pauseUI.sel = 0; pauseUI.confirm = false; SFX.ui(); }
 function pauseGo(id) {
   SFX.ui();
   if (id === 'resume') state = 'play';
   else if (id === 'options') openOptions('paused');
-  else if (id === 'quit') { state = 'play'; P.hp = 0; gameOver(); }
+  else if (id === 'quit') { pauseUI.confirm = true; pauseUI.sel = 1; gateInput(0.25); }
+  else if (id === 'quitNo') { pauseUI.confirm = false; pauseUI.sel = 2; }
+  else if (id === 'quitYes') {
+    pauseUI.confirm = false;
+    P.gaveUp = true; state = 'play'; P.hp = 0; gameOver();
+    // giving up skips most of the slow-motion death beat
+    slowT = 0; flashT = 0; overT = 0.7; if (tally) tally.t = -0.7;
+  }
 }
 function updatePause() {
-  const n = 3;
-  if (hit('KeyP', 'Escape')) { state = 'play'; SFX.ui(); return; }
-  if (hit('KeyW', 'ArrowUp')) { pauseUI.sel = (pauseUI.sel + n - 1) % n; SFX.hover(); }
-  if (hit('KeyS', 'ArrowDown')) { pauseUI.sel = (pauseUI.sel + 1) % n; SFX.hover(); }
+  const n = pauseItems().length;
+  if (hit('KeyP')) { state = 'play'; SFX.ui(); return; }
+  if (navBack()) {
+    if (pauseUI.confirm) pauseGo('quitNo'); else { state = 'play'; SFX.ui(); }
+    return;
+  }
+  if (navUp()) { pauseUI.sel = (pauseUI.sel + n - 1) % n; SFX.hover(); }
+  if (navDown()) { pauseUI.sel = (pauseUI.sel + 1) % n; SFX.hover(); }
   if (pauseUI.click) { const c = pauseUI.click; pauseUI.click = null; return pauseGo(c); }
-  if (hit('Enter', 'KeyJ', 'Space')) return pauseGo(pauseItems()[pauseUI.sel].id);
-  if (hit('KeyO')) return pauseGo('options');
+  if (navOk()) return pauseGo(pauseItems()[pauseUI.sel].id);
+}
+
+// ---------------------------------------------------------------- game over / give-up result
+// (replaces updateTally in 09_player.js: the count-up can only be skipped with Enter/Space/Esc/click, never the attack key,
+//  and the buttons take input only after the guard)
+const OVER_BTNS = [['retry', '다시 출격'], ['shop', '혈정 상점'], ['title', '타이틀로']];
+const overUI = { sel: 0 };
+function overGo(id) {
+  SFX.ui();
+  if (id === 'retry') startRun();
+  else if (id === 'shop') openShop('over');
+  else if (id === 'title') toTitle();
+}
+function updateOver(dt) {
+  const tl = tally;
+  if (!tl) return;
+  const was = tl.t;
+  tl.t += dt;
+  if (tl.t < tl.end) {
+    if (tl.t > 0.2 && okHit('Enter', 'NumpadEnter', 'Space', 'Escape', 'Mouse0')) { tl.t = tl.end; SFX.clear(); gateInput(0.4); return; }
+    const n = tl.items.length + tl.mults.length;
+    for (let i = 0; i < n; i++) if (was < i * 0.35 && tl.t >= i * 0.35) SFX.gem(i * 2);
+    if (tl.t > tl.rowsEnd && tl.t < tl.rowsEnd + 0.8 && ((tl.t * 30) | 0) !== tl.ticks) { tl.ticks = (tl.t * 30) | 0; SFX.gem(6 + (tl.ticks % 12)); }
+    if (was < tl.rowsEnd + 0.8 && tl.t >= tl.rowsEnd + 0.8) { SFX.clear(); flashT = 0.1; }
+    if (tl.t >= tl.end) { overUI.sel = 0; gateInput(0.45); }
+    return;
+  }
+  const n = OVER_BTNS.length;
+  if (navLeft() || navUp()) { overUI.sel = (overUI.sel + n - 1) % n; SFX.hover(); }
+  if (navRight() || navDown()) { overUI.sel = (overUI.sel + 1) % n; SFX.hover(); }
+  const b = clickedBtn();
+  if (b) return overGo(b);
+  if (okHit('Escape')) return overGo('title');
+  if (navOk()) return overGo(OVER_BTNS[overUI.sel][0]);
 }
 function tick(dt) {
   time += dt;
+  gateTick(dt);
+  if (P !== runClockOf) { runClockOf = P; runClock = 0; }
+  if (state === 'play' || state === 'levelup' || state === 'chest') runClock += dt;
   if (state === 'title') {
     titleT += dt; titleUI.t += dt;
     if (ready) updateTitle();
@@ -97,8 +165,8 @@ function tick(dt) {
     updateFx(dt, 0);
   } else {
     if (state === 'play' && pendingLv > 0 && !lvUI) { lvT -= dt; if (lvT <= 0) openLevelUp(); }
-    if (state === 'play' && hit('KeyP', 'Escape')) { state = 'paused'; pauseUI.t = 0; pauseUI.sel = 0; SFX.ui(); }
-    if (state === 'over') { overT += dt; P.deathT += dt; updateTally(dt); }
+    if (state === 'play' && hit('KeyP', 'Escape')) openPause();
+    if (state === 'over') { overT += dt; P.deathT += dt; updateOver(dt); }
     let gdt = dt;
     if (slowT > 0) { slowT -= dt; gdt *= slowScale; }
     if (freeze > 0) { freeze -= dt; gdt = 0; }

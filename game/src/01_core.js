@@ -132,4 +132,6 @@ const SFX = {
   ui() { play('ui', 0.6, 1); },
   hover() { if (!throttle('hover', 50)) return; play('hover', 0.4, 1.2); },
   whoosh() { play('whoosh', 0.5, 1.2); },
+  // ultimate pressed before the gauge is full: a short, dull click
+  deny() { if (!throttle('deny', 200)) return; play('hover', 0.35, 0.55, 0); sTone(150, 110, 0.07, 0.12, 'square'); },
 };

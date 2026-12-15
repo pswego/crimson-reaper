@@ -197,7 +197,7 @@ function doHit(h, o = P, mul = 1) {
 function burstSparks(x, y, dir, count, col) {
   for (let i = 0; i < count; i++) {
     const a = (dir > 0 ? 0 : Math.PI) + rand(-0.9, 0.9), sp = rand(300, 900);
-    parts.push({ t: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80, life: rand(0.12, 0.3), max: 0.3, c: col || (Math.random() < 0.5 ? '#ffffff' : '#ff4466'), w: rand(1.5, 3) });
+    parts.push({ t: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80, life: rand(0.12, 0.3), max: 0.3, c: col || (Math.random() < 0.3 ? '#ffe6ea' : '#ff4466'), w: rand(1.5, 3) });
   }
 }
 function hitY(e) { return e.y - e.z - (e.fly ? 0 : e.hgt * 0.5); }
@@ -217,14 +217,16 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   if (e.hp > 0 && !e.boss && P.sk.exec && e.hp <= e.maxHp * skVal('exec')) {
     e.hp = 0; freeze = Math.max(freeze, 0.05);
     for (let i = 0; i < 10; i++) parts.push({ t: 'blood', x: e.x, y: e.y, z: e.hgt * 0.6, vx: rand(-260, 260), vy: rand(-80, 80), vz: rand(300, 650), r: rand(2.5, 5), life: 2, max: 2, c: e.blood });
-    nums.push(ATLAS.w_execute ? { x: e.x, y: hitY(e) - 70, word: 'w_execute', wh: 26, ev: true, life: 0.7, max: 0.7, vy: -110 }
-      : { x: e.x, y: hitY(e) - 70, txt: 'EXECUTE', life: 0.7, max: 0.7, vy: -110, col: '#ff3355', size: 24 });
+    if (nums.filter(n => n.word === 'w_execute').length < 3) nums.push({ x: e.x, y: hitY(e) - 70, word: 'w_execute', wh: 18, ev: true, life: 0.6, max: 0.6, vy: -110 });
     score += e.score;
     if (P.sk.exec.evo) booms.push({ x: e.x, y: e.y, t: 0.04, depth: 9, r: 150, dmg: 40 });
   }
   if (S.steal > 0 && P.stealCd <= 0 && Math.random() < S.steal && P.hp < P.maxHp) {
     P.hp = Math.min(P.maxHp, P.hp + 1); P.stealCd = 0.1;
-    nums.push({ x: P.x + rand(-20, 20), y: P.y - 120, v: '+1', heal: true, life: 0.6, max: 0.6, vy: -90 });
+    // life steal ticks add up into one '+N' instead of a stream of '+1'
+    const hn = nums.find(n => n.steal && n.life > 0.25);
+    if (hn) { hn.hv++; hn.v = '+' + hn.hv; hn.life = hn.max; }
+    else nums.push({ x: P.x + rand(-20, 20), y: P.y - 120, v: '+1', hv: 1, steal: true, heal: true, life: 0.7, max: 0.7, vy: -90 });
   }
   const dir = h.radius || Math.abs(o.ax) < 0.3 ? (Math.sign(e.x - o.x) || P.face) : Math.sign(o.ax);
   const kb = h.kb * (1 + S.kb) / e.mass;
@@ -234,25 +236,50 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   const big = h.heavy || h.radius && !h.skill;
   if (e.armor) { e.stun = Math.max(e.stun, big ? 0.3 : 0.04); if (big) { e.atk = 0; e.rec = 0; e.dash = 0; } }
   else if (big || !(e.poise > time)) {
-    const st = (h.skill ? 0.15 : 0.4) * (e.elite ? 0.5 : 1);
+    const st = (h.skill ? 0.15 : 0.4) * (e.elite ? 0.5 : 1) * rand(0.85, 1.15);   // varied, so a crowd does not recover in lockstep
     e.stun = Math.max(e.stun, st); e.atk = 0; e.rec = 0; e.dash = 0;
     e.poise = time + st + BAL.poise;
   }
   const hy = hitY(e), lite = h.skill && !crit;
-  spawnFx('fx_spark', e.x + rand(-8, 8), hy + rand(-10, 10), dir, 0.16, crit ? 0.7 : 0.48, { rt: true, rot: rand(-0.6, 0.6) });
-  if (!lite) spawnFx('fx_blood', e.x + dir * 18, hy, dir, 0.3, crit ? 0.7 : 0.5, { add: false, rt: true, rot: rand(-0.3, 0.3) });
-  burstSparks(e.x, hy, dir, crit ? 8 : lite ? 2 : 4);
-  for (let i = 0; i < (crit ? 8 : lite ? 1 : 4); i++) {
+  // hit sparks stay small and short so a crowd being hit does not turn into a white cloud
+  const busy = fxs.length > 40;
+  if (!(lite && busy)) spawnFx('fx_spark', e.x + rand(-8, 8), hy + rand(-10, 10), dir, 0.13, crit ? 0.5 : 0.34, { rt: true, rot: rand(-0.6, 0.6), alpha: 0.8 });
+  if (!lite && !busy) spawnFx('fx_blood', e.x + dir * 18, hy, dir, 0.26, crit ? 0.52 : 0.38, { add: false, rt: true, rot: rand(-0.3, 0.3), alpha: 0.75 });
+  burstSparks(e.x, hy, dir, crit ? 5 : lite ? 1 : 3);
+  for (let i = 0; i < (crit ? 5 : lite ? 1 : 3); i++) {
     parts.push({ t: 'blood', x: e.x, y: e.y, z: e.z + (e.fly ? 0 : e.hgt * 0.5), vx: dir * rand(80, 380) + rand(-60, 60), vy: rand(-80, 80), vz: rand(100, 400), r: rand(2, 4.5), life: 2, max: 2, c: e.blood });
   }
-  nums.push({ x: e.x + rand(-10, 10), y: hy - 30, v: dmg, crit, life: 0.8, max: 0.8, vy: -160 });
-  if (crit === 3) nums.push(ATLAS.w_mega ? { x: e.x, y: hy - 96, word: 'w_mega', wh: 40, ev: true, life: 0.8, max: 0.8, vy: -120 }
-      : { x: e.x, y: hy - 96, txt: 'MEGA', life: 0.8, max: 0.8, vy: -120, col: '#ff1a3c', size: 40 });
-  else if (crit && ATLAS.w_crit) nums.push({ x: e.x, y: hy - 72, word: 'w_crit', life: 0.6, max: 0.6, vy: -130 });
+  pushDmgNum(e, dmg, crit, hy - 30, lite);
+  if (crit === 3) nums.push({ x: e.x, y: hy - 80, word: 'w_mega', wh: 22, ev: true, life: 0.7, max: 0.7, vy: -120 });
   if (dmg >= 1000) addShake(Math.min(14, 4 + dmg / 500));
   combo++; comboT = comboMax(); comboPop = 1; bestCombo = Math.max(bestCombo, combo);
   addGauge((h.gauge || 0) * GAUGE_HIT);
   if (e.hp <= 0) killEnemy(e, dir, h, o);
+}
+// damage numbers: hits on the same enemy within a short window add up into one number (no '2626' stacks),
+// crits are told apart by colour and size only, and the count on screen is capped
+const NUM_CAP = 14, NUM_MERGE = 0.45;
+function pushDmgNum(e, dmg, crit, y, minor) {
+  let cnt = 0, oldest = -1;
+  for (let i = 0; i < nums.length; i++) {
+    const n = nums[i];
+    if (!n.e) continue;
+    if (n.e === e && time - n.t0 < NUM_MERGE) {
+      n.v += dmg; n.crit = Math.max(n.crit, crit); n.life = n.max; n.popT = time;
+      if (!e.dead) n.x = lerp(n.x, e.x, 0.3);
+      return;
+    }
+    cnt++;
+    if (oldest < 0 && !n.crit) oldest = i;
+  }
+  if (cnt >= NUM_CAP) {
+    if (minor && !crit) return;                       // small skill ticks are dropped when the screen is busy
+    nums.splice(oldest >= 0 ? oldest : nums.findIndex(n => n.e), 1);
+  } else if (minor && !crit && cnt >= NUM_CAP / 2) return;
+  // nudge the new number up until it does not sit on another one
+  let nx = e.x + rand(-16, 16), ny = y + rand(-6, 6);
+  for (let k = 0; k < 4 && nums.some(n => n.e && Math.abs(n.x - nx) < 36 && Math.abs(n.y - ny) < 22); k++) { ny -= 22; nx += rand(-8, 8); }
+  nums.push({ e, x: nx, y: ny, v: dmg, crit, t0: time, popT: time, life: 0.75, max: 0.75, vy: -150 });
 }
 function killEnemy(e, dir, h, o = P) {
   e.dead = true; e.deathT = 0; e.baseZ = 0;
@@ -267,8 +294,8 @@ function killEnemy(e, dir, h, o = P) {
   dropGems(e);
   SFX.kill();
   const hy = hitY(e);
-  parts.push({ t: 'glow', x: e.x, y: hy, r: 60 * Math.sqrt(e.mass), life: 0.15, max: 0.15, c: '255,80,110' });
-  for (let i = 0; i < 6 * Math.sqrt(e.mass); i++) {
+  parts.push({ t: 'glow', x: e.x, y: hy, r: 38 * Math.sqrt(e.mass), life: 0.12, max: 0.12, c: '255,60,90' });
+  for (let i = 0; i < 4 * Math.sqrt(e.mass); i++) {
     const a = rand(0, Math.PI * 2), sp = rand(80, 340);
     parts.push({ t: 'chunk', x: e.x, y: e.y, z: Math.max(4, e.z + e.hgt * 0.4), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.5, vz: rand(150, 450), r: rand(2, 5), life: rand(0.6, 1.1), max: 1.1, c: pick(e.gib) });
   }
@@ -285,7 +312,7 @@ function killEnemy(e, dir, h, o = P) {
   if (Math.random() < (e.type === 'brute' || e.elite ? 0.3 : 0.04)) orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 12, heal: 10 });
 }
 function finishDeath(e) {
-  spawnFx('fx_burst', e.x, e.y - e.hgt * 0.35 - e.z, 1, 0.45, 0.45 * Math.sqrt(e.mass), { rt: true });
+  spawnFx('fx_burst', e.x, e.y - e.hgt * 0.35 - e.z, 1, 0.4, 0.36 * Math.sqrt(e.mass), { rt: true, alpha: 0.7 });
   stampDecal(e.x, e.y, 0.6 * Math.sqrt(e.mass));
   if (e.type === 'brute') { addShake(6); }
 }
@@ -293,13 +320,13 @@ function stampDecal(x, y, s) {
   const f = pick(ATLAS.decal);
   const [sx, sy, w, h, ax, ay] = f;
   dctx.save();
-  dctx.globalAlpha = 0.75;
+  dctx.globalAlpha = 0.45;
   dctx.translate(x / 2, y / 2); dctx.scale(s / 2 * (Math.random() < 0.5 ? 1 : -1), s / 2 * 0.8);
   dctx.drawImage(atlasImg[pageOf(f)], sx, sy, w, h, -ax, -ay, w, h);
   dctx.restore();
 }
 function stampDrop(x, y, r, col) {
-  dctx.fillStyle = col; dctx.globalAlpha = 0.5;
+  dctx.fillStyle = col; dctx.globalAlpha = 0.3;
   dctx.beginPath(); dctx.ellipse(x / 2, y / 2, r / 2, r / 4, 0, 0, Math.PI * 2); dctx.fill();
   dctx.globalAlpha = 1;
 }

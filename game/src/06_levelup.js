@@ -1,6 +1,5 @@
 "use strict";
 // ================================================================ level-up system
-const pc = (v, d = 0) => (v * 100).toFixed(d) + '%';
 const RAR = [
   { name: '일반', col: '#b8bcc4', glow: '200,205,215', mul: 1, p: 66 },
   { name: '고급', col: '#4aa3ff', glow: '70,160,255', mul: 1.3, p: 22 },
@@ -8,24 +7,27 @@ const RAR = [
   { name: '영웅', col: '#ffcc33', glow: '255,200,50', mul: 2, p: 2.6 },
   { name: '전설', col: '#ff2a4a', glow: '255,40,70', mul: 3, p: 0.4 },
 ];
-// v = value of a common card (rarity multiplies it), cap = most the stat can reach, ic = icon glyph
+// v = value of a common card (rarity multiplies it), cap = most the stat can reach, ic = text glyph if the icon sheet is missing.
+// lab + val(v) = the effect line ("공격력" "+8%"); note = small second line (string, or function of the stat total after the pick)
+const pc = v => Math.round(v * 100) + '%';
 const CARDS = [
-  { id: 'dmg', name: '날 선 칼날', ic: '⚔', v: 0.08, fmt: v => `공격력 +${pc(v)}` },
-  { id: 'aspd', name: '광기', ic: '≫', v: 0.05, cap: 0.6, fmt: v => `공격 속도 +${pc(v)}` },
-  { id: 'crit', name: '약점 간파', ic: '◎', v: 0.04, fmt: v => `크리 확률 +${pc(v)}p` },
-  { id: 'critDmg', name: '처형인의 눈', ic: '✸', v: 0.2, fmt: v => `크리 데미지 +${pc(v)}p` },
-  { id: 'hp', name: '피의 맹약', ic: '♥', v: 15, fmt: v => `최대 체력 +${Math.round(v)}` },
-  { id: 'spd', name: '질주', ic: '➤', v: 0.06, cap: 0.6, fmt: v => `이동 속도 +${pc(v)}` },
-  { id: 'area', name: '넓은 베기', ic: '◠', v: 0.08, cap: 0.8, fmt: v => `공격 범위 +${pc(v)}` },
-  { id: 'comboT', name: '연격의 리듬', ic: '♪', v: 0.4, cap: 3, fmt: v => `콤보 유지 +${v.toFixed(1)}초` },
-  { id: 'heat', name: '학살의 열기', ic: '♨', v: 0.01, fmt: v => `콤보 10당 피해 +${pc(v, 1)}` },
-  { id: 'steal', name: '흡혈', ic: '✚', v: 0.01, cap: 0.1, fmt: v => `타격 시 ${pc(v, 1)} 확률 HP+1` },
-  { id: 'armor', name: '철갑', ic: '⛨', v: 8, fmt: v => `방어 +${Math.round(v)}` },
-  { id: 'magnet', name: '탐식', ic: '◉', v: 0.2, cap: 2, fmt: v => `줍기 반경 +${pc(v)}` },
-  { id: 'xp', name: '깨달음', ic: '✦', v: 0.08, fmt: v => `경험치 획득 +${pc(v)}` },
-  { id: 'rage', name: '분노 축적', ic: '⚡', v: 0.12, cap: 1, fmt: v => `필살 게이지 +${pc(v)}` },
-  { id: 'kb', name: '충격파', ic: '✺', v: 0.15, fmt: v => `넉백 +${pc(v)}` },
+  { id: 'dmg', name: '날 선 칼날', ic: '⚔', v: 0.08, lab: '공격력', val: v => `+${pc(v)}`, note: '모든 공격과 기술의 피해' },
+  { id: 'aspd', name: '속공', ic: '≫', v: 0.05, cap: 0.6, lab: '공격 속도', val: v => `+${pc(v)}`, note: '최대 +60%' },
+  { id: 'crit', name: '약점 간파', ic: '◎', v: 0.04, lab: '치명타 확률', val: v => `+${pc(v)}`, note: t => `치명타 확률 합계 ${pc(0.15 + t)}` },
+  { id: 'critDmg', name: '치명상', ic: '✸', v: 0.2, lab: '치명타 피해', val: v => `+${pc(v)}`, note: t => `치명타 피해 합계 ${pc(1.8 + t)}` },
+  { id: 'hp', name: '강인함', ic: '♥', v: 15, lab: '최대 체력', val: v => `+${Math.round(v)}`, note: '늘어난 만큼 바로 회복' },
+  { id: 'spd', name: '질주', ic: '➤', v: 0.06, cap: 0.6, lab: '이동 속도', val: v => `+${pc(v)}`, note: '최대 +60%' },
+  { id: 'area', name: '넓은 베기', ic: '◠', v: 0.08, cap: 0.8, lab: '공격 범위', val: v => `+${pc(v)}`, note: '베기와 기술의 범위' },
+  { id: 'comboT', name: '연격 유지', ic: '♪', v: 0.4, cap: 3, lab: '콤보 유지 시간', val: v => `+${Math.round(v / 2.4 * 100)}%`, note: '콤보가 끊기기까지의 시간' },
+  { id: 'heat', name: '기세', ic: '♨', v: 0.01, lab: '콤보 100마다 피해', val: v => `+${pc(v * 10)}`, note: '콤보가 높을수록 강해짐 (최대 +60%)' },
+  { id: 'steal', name: '흡혈', ic: '✚', v: 0.01, cap: 0.1, lab: '흡혈 확률', val: v => `+${pc(v)}`, note: '때릴 때 이 확률로 체력 1 회복' },
+  { id: 'armor', name: '철갑', ic: '⛨', v: 8, lab: '방어', val: v => `+${Math.round(v)}`, note: t => `받는 피해 -${Math.round(t / (t + 50) * 100)}%` },
+  { id: 'magnet', name: '끌어당김', ic: '◉', v: 0.2, cap: 2, lab: '줍기 반경', val: v => `+${pc(v)}`, note: '경험치 결정을 끌어오는 거리' },
+  { id: 'xp', name: '성장', ic: '✦', v: 0.08, lab: '경험치 획득', val: v => `+${pc(v)}`, note: '레벨이 더 빨리 오름' },
+  { id: 'rage', name: '분노', ic: '⚡', v: 0.12, cap: 1, lab: '필살 게이지 충전', val: v => `+${pc(v)}`, note: '때리고 처치할 때 차는 양' },
+  { id: 'kb', name: '묵직한 일격', ic: '✺', v: 0.15, lab: '넉백 거리', val: v => `+${pc(v)}`, note: '맞은 적이 더 멀리 밀려남' },
 ];
+for (const c of CARDS) c.fmt = v => `${c.lab} ${c.val(v)}`;
 const needXp = L => Math.round(0.35 * L * L + 5.25 * L - 0.6);
 const comboMax = () => 2.4 + P.st.comboT;
 const GEMV = { ghoul: 1, bat: 1, skull: 2, brute: 8, knight: 60 };
@@ -72,7 +74,7 @@ function gainXp(v) {
   spawnFx('fx_ring', p.x, p.y, 1, 0.45, 2.6, { rt: true });
   parts.push({ t: 'glow', x: p.x, y: p.y - 60, r: 200, life: 0.4, max: 0.4, c: '255,200,60' });
   nums.push(ATLAS.w_levelup ? { x: p.x, y: p.y - 150, word: 'w_levelup', wh: 40, ev: true, life: 1.1, max: 1.1, vy: -70 }
-    : { x: p.x, y: p.y - 150, txt: 'LEVEL UP', life: 1.1, max: 1.1, vy: -70 });
+    : { x: p.x, y: p.y - 150, txt: '레벨 업', life: 1.1, max: 1.1, vy: -70 });
   // shove nearby enemies back so the player gets a breath after the cards
   for (const e of enemies) {
     if (e.dead) continue;
@@ -133,7 +135,8 @@ function drawGem(g) {
   ctx.drawImage(s, g.x - s.width / 2, y - s.height / 2);
   ctx.globalCompositeOperation = 'source-over';
 }
-const LUCK = [-1.5, 0.7, 0.5, 0.25, 0.05];   // rarity %p shift per point of luck
+// rarity chance shift per point of luck: common -2, the rest +2 together (the shop shows '고급 이상 +2%' per point)
+const LUCK = [-2, 1, 0.6, 0.3, 0.1], LUCK_STEP = 2;
 function rollRarity() {
   let r = Math.random() * 100;
   for (let i = 0; i < RAR.length; i++) { const p = RAR[i].p + LUCK[i] * (P.luck || 0); if (r < p) return i; r -= p; }
@@ -150,11 +153,38 @@ function rollCards(n = P.choices || 3, keep = []) {
   const all = stats.concat(skills);
   while (out.length < n && all.length) out.push(take(all));
   for (let i = out.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [out[i], out[j]] = [out[j], out[i]]; }
-  return out.map((e, i) => ({ c: e.c, kind: e.kind, r: rollRarity(), shown: false, at: 0.12 + i * 0.09 }));
+  return out.map((e, i) => withView({ c: e.c, kind: e.kind, r: rollRarity(), shown: false, at: 0.12 + i * 0.09 }));
 }
-// skill cards: higher rarity = more levels at once (rare +1, legendary +2)
+// skill cards: higher rarity = more levels at once (common/uncommon +1, rare/epic +2, legendary +3)
 const skillGain = k => 1 + (k.r >= 4 ? 2 : k.r >= 2 ? 1 : 0);
 const cardVal = k => k.c.v * RAR[k.r].mul;
+const rarBonus = r => Math.round((RAR[r].mul - 1) * 100);
+// everything a card shows, worked out once when it is dealt, so the card reads the same before and after the pick
+function cardView(k) {
+  const R = RAR[k.r], c = k.c, w = { foot: [] };
+  if (k.kind === 'skill') {
+    const own = P.sk[c.id], from = own ? own.lv : 0, to = Math.min(5, from + skillGain(k)), up = to - from;
+    w.tag = own ? `기술 강화  Lv${from} → Lv${to}` : to > 1 ? `새 기술  ·  바로 Lv${to}` : '새 기술';
+    w.tagCol = own ? '#8a2a44' : '#2f7a46';
+    w.head = up > 1 ? `${R.name}  ·  ${up}단계 상승` : R.name;
+    w.desc = c.desc(to); w.note = '';
+    const card = CARDS.find(x => x.id === c.evoCard), cnt = Math.min(3, P.cnt[c.evoCard] || 0);
+    w.foot.push([`보스 상자에서 진화 → ${c.evoName}`, '#e0bd7a']);
+    w.foot.push([c.evoDesc, '#c9b4bb']);
+    w.foot.push([`조건: Lv5 + '${card.name}' 3장 (${cnt}/3)`, '#9c8890']);
+  } else {
+    const v = cardVal(k), cur = P.st[c.id] || 0, after = c.cap != null ? Math.min(c.cap, cur + v) : cur + v;
+    w.tag = '능력치'; w.tagCol = '#4a3a48';
+    w.head = k.r ? `${R.name}  ·  효과 +${rarBonus(k.r)}%` : R.name;
+    w.desc = c.fmt(v);
+    w.note = typeof c.note === 'function' ? c.note(after) : c.note || '';
+    const ev = SKILLS.find(s => s.evoCard === c.id && P.sk[s.id] && !P.sk[s.id].evo);
+    if (ev) { const n0 = Math.min(3, P.cnt[c.id] || 0); w.foot.push([`${ev.name} 진화 재료  ${n0}/3 → ${Math.min(3, n0 + 1)}/3`, '#e8c27a']); }
+    if (cur > 0) w.foot.push([`${c.lab}  ${c.val(cur)} → ${c.val(after)}`, '#a8949c']);
+  }
+  return w;
+}
+const withView = k => { k.view = cardView(k); return k; };
 function applyCard(k) {
   if (k.kind === 'skill') { addSkill(k.c.id, skillGain(k)); return; }
   const p = P, c = k.c, v = cardVal(k);
@@ -164,9 +194,11 @@ function applyCard(k) {
 }
 function openLevelUp() {
   state = 'levelup';
-  lvUI = { cards: rollCards(), t: 0, sel: 1, picked: -1, pickT: 0, left: pendingLv };
+  lvUI = { cards: rollCards(), t: 0, sel: 1, picked: -1, pickT: 0, left: pendingLv, arm: -1 };
 }
-const CW = 236, CH = 340, CG = 34, PICK_T = 0.62;
+// confirm keys go through the shared guard (02b_ui.js okHit / gateInput) so an attack mash never picks a card
+const lvHit = (...ks) => typeof okHit === 'function' ? okHit(...ks) : hit(...ks);
+const CW = 244, CH = 340, CG = 30, PICK_T = 0.62, ART_Y = 38, ART_H = 112;   // art window: top offset inside the card, height
 function cardRect(i, n) {
   const x0 = W / 2 - (n * CW + (n - 1) * CG) / 2;
   return [x0 + i * (CW + CG), H / 2 - CH / 2 + 40];
@@ -187,7 +219,7 @@ function updateLevelUp(dt) {
   if (u.picked >= 0) {
     u.pickT += dt;
     if (u.pickT > PICK_T) {
-      if (pendingLv > 0) { lvUI = { cards: rollCards(), t: 0.15, sel: 1, picked: -1, pickT: 0, left: pendingLv }; }
+      if (pendingLv > 0) { lvUI = { cards: rollCards(), t: 0.15, sel: 1, picked: -1, pickT: 0, left: pendingLv, arm: -1 }; if (typeof gateInput === 'function') gateInput(0.45); }
       else { lvUI = null; state = 'play'; P.inv = Math.max(P.inv, 0.6); P.buf = 0; P.sbuf = 0; }
     }
     return;
@@ -198,23 +230,26 @@ function updateLevelUp(dt) {
   if (u.t < 0.5) return;
   if (hit('KeyA', 'ArrowLeft')) u.sel = (u.sel + n - 1) % n;
   if (hit('KeyD', 'ArrowRight')) u.sel = (u.sel + 1) % n;
-  if (u.sel !== prevSel) { u.cards[u.sel].shine = 0; SFX.hover(); }
+  if (u.sel !== prevSel) { u.cards[u.sel].shine = 0; SFX.hover(); u.arm = -1; }
   let pick = -1;
-  for (let i = 0; i < n; i++) if (hit('Digit' + (i + 1), 'Numpad' + (i + 1))) pick = i;
-  if (hit('Enter', 'KeyJ', 'KeyZ', 'Space')) pick = u.sel;
-  if (hit('Mouse0') && hv >= 0) pick = hv;
+  for (let i = 0; i < n; i++) if (lvHit('Digit' + (i + 1), 'Numpad' + (i + 1))) pick = i;
+  if (lvHit('Enter', 'NumpadEnter', 'KeyJ', 'KeyZ', 'Space')) pick = u.sel;
   const b = clickedBtn();
+  if (!b && hv >= 0 && lvHit('Mouse0')) pick = hv;
   if ((hit('KeyR') || b === 'reroll') && P.rerolls > 0) {
-    P.rerolls--; u.cards = rollCards(); u.t = 0.12; u.cards.forEach(k => k.at += 0.12); SFX.whoosh(); SFX.card(1);
+    P.rerolls--; u.cards = rollCards(); u.t = 0.12; u.arm = -1; u.cards.forEach(k => k.at += 0.12); SFX.whoosh(); SFX.card(1);
     return;
   }
+  // erase takes two presses on the same card: the first marks it, the second removes it from this run
   if ((hit('KeyQ') || b === 'banish') && P.banishes > 0 && u.cards.length > 1) {
-    const k = u.cards[u.sel]; P.banned[k.c.id] = true; P.banishes--;
+    if (u.arm !== u.sel) { u.arm = u.sel; SFX.hover(); return; }
+    const k = u.cards[u.sel]; P.banned[k.c.id] = true; P.banishes--; u.arm = -1;
     const nw = rollCards(1, u.cards)[0];
     if (nw) { nw.at = u.t + 0.05; u.cards[u.sel] = nw; } else { u.cards.splice(u.sel, 1); u.sel = 0; }
     SFX.hurt();
     return;
   }
+  if (u.arm >= 0 && pick >= 0) u.arm = -1;
   if ((hit('KeyE') || b === 'skip') && P.skips > 0) {
     P.skips--; P.hp = Math.min(P.maxHp, P.hp + 20); pendingLv--;
     u.picked = u.cards.length; u.pickT = 0;
@@ -234,6 +269,17 @@ function updateLevelUp(dt) {
       u.burst.push({ x: x + CW / 2, y: y + CH / 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, life: rand(0.4, 0.8), col: Math.random() < 0.4 ? '#ffffff' : R.col });
     }
   }
+}
+// wraps a 'part · part · part' line at the separators first, so a number never ends up alone on a line
+function descLines(str, maxW) {
+  const out = [];
+  for (const part of str.split(' · ')) {
+    const cand = out.length ? out[out.length - 1] + ' · ' + part : null;
+    if (cand && ctx.measureText(cand).width <= maxW) out[out.length - 1] = cand;
+    else if (ctx.measureText(part).width <= maxW) out.push(part);
+    else out.push(...wrapText(part, maxW));
+  }
+  return out;
 }
 function fitText(str, x, y, size, maxW, col, weight = 800) {
   setFont(size, weight);
@@ -262,14 +308,14 @@ function drawLevelUp() {
   // title
   const ts = ease.back(u.t / 0.45);
   ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 116); ctx.scale(0.6 + 0.4 * ts, 0.6 + 0.4 * ts);
-  if (ATLAS.w_levelup) {
-    drawWord('w_levelup', u.left > 1 ? -40 : 0, 0, 62);
-    if (u.left > 1) { const f = ATLAS.w_levelup[0]; text(`×${u.left}`, -40 + f[2] * 62 / f[5] / 2 + 12, -4, 46, '#ffcc33', 'left', 900, 8, FONT_DISP); }
-  } else text(u.left > 1 ? `LEVEL UP ×${u.left}` : 'LEVEL UP', 0, 0, 64, '#ffcc33', 'center', 900, 8, FONT_DISP);
+  const lw = wordWidth('w_levelup', 62), off = u.left > 1 ? -36 : 0;
+  if (lw && drawWord('w_levelup', off, 0, 62)) {
+    if (u.left > 1) text(`×${u.left}`, off + lw / 2 + 12, -4, 46, '#ffcc33', 'left', 900, 8, FONT_DISP);
+  } else text(u.left > 1 ? `레벨 업 ×${u.left}` : '레벨 업', 0, 0, 64, '#ffcc33', 'center', 900, 8);
   ctx.restore();
   ctx.globalAlpha = a * ease.out((u.t - 0.2) / 0.3);
   setFont(15, 500); ctx.textAlign = 'center'; ctx.fillStyle = '#e2cdd4';
-  ctx.fillText(`레벨 ${P.lv - pendingLv + (u.picked >= 0 ? 0 : 1)}  ·  강화 하나를 고르세요`, W / 2, 158);
+  ctx.fillText(`레벨 ${P.lv - pendingLv + (u.picked >= 0 ? 0 : 1)}  ·  카드 한 장 고르기`, W / 2, 158);
   ctx.globalAlpha = 1;
   // cards
   u.cards.forEach((k, i) => drawCard(u, k, i, n));
@@ -281,17 +327,18 @@ function drawLevelUp() {
   }
   // tools: reroll / banish / skip
   if (u.picked < 0 && (P.rerolls || P.banishes || P.skips || rk('reroll') + rk('banish') + rk('skip') > 0)) {
-    const on = u.t > 0.5, bw = 158, by = cardRect(0, n)[1] + CH + 26;
+    const on = u.t > 0.5, bw = 224, by = cardRect(0, n)[1] + CH + 26;
     ctx.globalAlpha = ease.out((u.t - 0.45) / 0.3);
-    uiButton('reroll', W / 2 - bw * 1.5 - 14, by, bw, 36, `리롤  ${P.rerolls}`, on && P.rerolls > 0, '#4aa3ff');
-    uiButton('banish', W / 2 - bw / 2, by, bw, 36, `지우기  ${P.banishes}`, on && P.banishes > 0 && n > 1, '#b45cff');
-    uiButton('skip', W / 2 + bw / 2 + 14, by, bw, 36, `건너뛰기 (+20 HP)  ${P.skips}`, on && P.skips > 0, '#7dff9a');
+    const armed = u.arm >= 0 && u.arm === u.sel;
+    uiButton('reroll', W / 2 - bw * 1.5 - 14, by, bw, 36, `R  다시 뽑기  ${P.rerolls}회`, on && P.rerolls > 0, '#4aa3ff');
+    uiButton('banish', W / 2 - bw / 2, by, bw, 36, armed ? 'Q  한 번 더: 지우기' : `Q  지우기  ${P.banishes}회`, on && P.banishes > 0 && n > 1, '#b45cff', armed);
+    uiButton('skip', W / 2 + bw / 2 + 14, by, bw, 36, `E  건너뛰기 (체력 +20)  ${P.skips}회`, on && P.skips > 0, '#7dff9a');
     ctx.globalAlpha = 1;
   }
   if (u.t > 0.5 && u.picked < 0) {
     ctx.globalAlpha = ease.out((u.t - 0.5) / 0.3);
     const hints = [[n === 4 ? '1-4' : '1-3', '바로 선택'], ['A/D', '이동'], ['Enter', '결정']];
-    if (rk('reroll')) hints.push(['R', '리롤']); if (rk('banish')) hints.push(['Q', '지우기']); if (rk('skip')) hints.push(['E', '건너뛰기']);
+    if (rk('reroll')) hints.push(['R', '다시 뽑기']); if (rk('banish')) hints.push(['Q', '지우기 (두 번)']); if (rk('skip')) hints.push(['E', '건너뛰기']);
     hintRow(hints, W / 2, H - 26, 11);
     ctx.globalAlpha = 1;
   }
@@ -326,6 +373,15 @@ function drawCard(u, k, i, n) {
   ctx.shadowBlur = 0;
   if (!front) drawCardBack(k, R);
   else drawCardFace(u, k, i, R, hv);
+  if (front && u.arm === i && u.picked < 0) {   // first Q press: mark the card that the second press will erase
+    const pulse = 0.5 + 0.5 * Math.sin(time * 9);
+    ctx.fillStyle = 'rgba(40,8,60,0.35)'; rrect(-CW / 2, -CH / 2, CW, CH, 14); ctx.fill();
+    ctx.setLineDash([8, 6]); ctx.lineWidth = 3; ctx.strokeStyle = `rgba(200,120,255,${0.6 + 0.4 * pulse})`; rrect(-CW / 2 + 2, -CH / 2 + 2, CW - 4, CH - 4, 13); ctx.stroke(); ctx.setLineDash([]);
+    const my0 = -CH / 2 + ART_Y + ART_H / 2;   // over the art window, clear of the text
+    ctx.fillStyle = 'rgba(10,2,16,0.8)'; rrect(-CW / 2 + 16, my0 - 30, CW - 32, 62, 8); ctx.fill();
+    pill('Q 한 번 더 누르면 지움', 0, my0 - 10, '#7b2fb0', 13);
+    setFont(12, 600); ctx.textAlign = 'center'; ctx.fillStyle = '#e6d2f2'; ctx.fillText('이번 판에서 빼고 새 카드로', 0, my0 + 20);
+  }
   ctx.restore();
 }
 function drawCardBack(k, R) {
@@ -346,7 +402,7 @@ function drawCardFace(u, k, i, R, hv) {
   ctx.fillStyle = g; rrect(x0, y0, CW, CH, 14); ctx.fill();
   ctx.save(); rrect(x0, y0, CW, CH, 14); ctx.clip();
   // art window with rarity glow
-  const ay = y0 + 44, ah = 138;
+  const ay = y0 + ART_Y, ah = ART_H;
   const ag = ctx.createRadialGradient(0, ay + ah / 2, 6, 0, ay + ah / 2, 130);
   ag.addColorStop(0, `rgba(${R.glow},0.55)`); ag.addColorStop(0.55, `rgba(${R.glow},0.12)`); ag.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x0 + 14, ay, CW - 28, ah);
@@ -358,7 +414,7 @@ function drawCardFace(u, k, i, R, hv) {
   }
   ctx.strokeStyle = `rgba(${R.glow},0.45)`; ctx.lineWidth = 1; ctx.strokeRect(x0 + 14.5, ay + 0.5, CW - 29, ah - 1);
   ctx.save(); ctx.translate(0, ay + ah / 2 + Math.sin(time * 2.4 + i) * 2); ctx.scale(1 + hv * 0.06, 1 + hv * 0.06);
-  drawIcon(k.c.id, k.c.ic, 0, 0, 96, '#fff');
+  drawIcon(k.c.id, k.c.ic, 0, 0, 86, '#fff');
   ctx.restore();
   // light sweep when the card becomes selected
   if (k.shine < 0.6) {
@@ -371,33 +427,32 @@ function drawCardFace(u, k, i, R, hv) {
   // border: rarity outer line, gold hairline inside
   ctx.lineWidth = 2 + hv; ctx.strokeStyle = R.col; rrect(x0 + 1, y0 + 1, CW - 2, CH - 2, 13); ctx.stroke();
   ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(232,194,122,0.28)'; rrect(x0 + 7, y0 + 7, CW - 14, CH - 14, 9); ctx.stroke();
-  // header: rarity name + gem, type tag
-  setFont(12, 800); ctx.textAlign = 'center'; ctx.fillStyle = R.col; ctx.letterSpacing = '3px';
-  ctx.fillText(R.name, 0, y0 + 30); ctx.letterSpacing = '0px';
-  for (const s of [-1, 1]) { ctx.fillStyle = R.col; ctx.beginPath(); const gx = s * 46; ctx.moveTo(gx, y0 + 21); ctx.lineTo(gx + 4, y0 + 25); ctx.lineTo(gx, y0 + 29); ctx.lineTo(gx - 4, y0 + 25); ctx.fill(); }
-  let tag, tagCol;
-  if (k.kind === 'skill') { const own = P.sk[k.c.id]; tag = own ? `기술 Lv${own.lv} → ${Math.min(5, own.lv + skillGain(k))}` : '새 기술'; tagCol = own ? '#a2304a' : '#2f7a46'; }
-  else { tag = P.cnt[k.c.id] ? `능력치 · 보유 ${P.cnt[k.c.id]}` : '능력치'; tagCol = '#4a3a48'; }
-  pill(tag, 0, y0 + 44 + 138 + 2, tagCol, 11);
-  // name + description
+  // header: rarity (+ what the rarity does to this card), then the type tag under the art
+  const w = k.view || cardView(k);
+  setFont(12, 800); ctx.textAlign = 'center'; ctx.fillStyle = R.col; ctx.letterSpacing = w.head === R.name ? '3px' : '1px';
+  ctx.fillText(w.head, 0, y0 + 27); const hw = ctx.measureText(w.head).width; ctx.letterSpacing = '0px';
+  for (const s of [-1, 1]) { ctx.fillStyle = R.col; ctx.beginPath(); const gx = s * (hw / 2 + 14); ctx.moveTo(gx, y0 + 18); ctx.lineTo(gx + 4, y0 + 22); ctx.lineTo(gx, y0 + 26); ctx.lineTo(gx - 4, y0 + 22); ctx.fill(); }
+  pill(w.tag, 0, ART_Y + ART_H - CH / 2 + 2, w.tagCol, 12);
+  // name + effect
   ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 4;
   setFont(22, 800, FONT_HEAD); let ns = 22; while (ns > 14 && ctx.measureText(k.c.name).width > CW - 30) setFont(--ns, 800, FONT_HEAD);
-  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.fillText(k.c.name, 0, 54);
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.fillText(k.c.name, 0, 22);
   ctx.shadowBlur = 0;
-  const desc = k.kind === 'skill' ? k.c.desc(Math.min(5, (P.sk[k.c.id] ? P.sk[k.c.id].lv : 0) + skillGain(k))) : k.c.fmt(cardVal(k));
-  setFont(14, 600); ctx.fillStyle = k.r >= 3 ? R.col : '#ead5db';
-  wrapText(desc, CW - 36).slice(0, 2).forEach((l, j) => ctx.fillText(l, 0, 80 + j * 19));
-  // footer: evolution hint or owned value
-  setFont(11, 500); ctx.fillStyle = '#9c8890';
-  let foot = '';
-  if (k.kind === 'skill') foot = `진화 ${SK_BY[k.c.id].evoName} · Lv5 + ${CARDS.find(c => c.id === k.c.evoCard).name} 3장`;
-  else {
-    const ev = SKILLS.find(s => s.evoCard === k.c.id && P.sk[s.id] && !P.sk[s.id].evo);
-    if (ev) { foot = `진화 재료 · ${ev.name} ${Math.min(3, P.cnt[k.c.id] || 0)}/3`; ctx.fillStyle = '#e8c27a'; }
-    else if (P.st[k.c.id] > 0) foot = `현재 ${k.c.fmt(P.st[k.c.id])}`;
+  let ds = 15; setFont(ds, 700);
+  let dl = descLines(w.desc, CW - 30);
+  while (dl.length > 2 && ds > 12) { setFont(--ds, 700); dl = descLines(w.desc, CW - 30); }
+  ctx.fillStyle = k.r >= 3 ? R.col : '#f2e2e7';
+  dl.slice(0, 2).forEach((l, j) => ctx.fillText(l, 0, 48 + j * 19));
+  if (w.note && dl.length < 2) {
+    let fs = 12; setFont(fs, 500); while (fs > 10 && ctx.measureText(w.note).width > CW - 26) setFont(--fs, 500);
+    ctx.fillStyle = '#b5a1a9'; ctx.fillText(w.note, 0, 68);
   }
-  if (foot) { let fs = 11; while (fs > 9 && ctx.measureText(foot).width > CW - 30) setFont(--fs, 500); ctx.fillText(foot, 0, CH / 2 - 42); }
+  // footer: evolution (skills) or before → after and evolution material (stats)
+  w.foot.forEach(([t, col], j) => {
+    let fs = 12; setFont(fs, 600); while (fs > 10 && ctx.measureText(t).width > CW - 22) setFont(--fs, 600);
+    ctx.fillStyle = col; ctx.fillText(t, 0, (k.kind === 'skill' ? 88 : 94) + j * 16);
+  });
   divider(0, CH / 2 - 32, CW - 50, '232,194,122', 0.3);
   // key number
-  setFont(12, 800, FONT_DISP); ctx.fillStyle = hv > 0.5 ? '#ffffff' : '#7f6a73'; ctx.fillText(String(i + 1), 0, CH / 2 - 13);
+  setFont(15, 800, FONT_DISP); ctx.fillStyle = hv > 0.5 ? '#ffffff' : '#9c8890'; ctx.fillText(String(i + 1), 0, CH / 2 - 12);
 }

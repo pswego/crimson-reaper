@@ -1,16 +1,19 @@
 "use strict";
 // ================================================================ enemies
+// BOSS_NAME (the wave-5 boss) is defined with the other names in 03_state.js
 const MT = {
-  ghoul:  { hp: 30, speed: [75, 110], r: 20, dmg: 8, mass: 1, score: 10, fly: 0, fps: 9, deathDur: 0.6, rec: [3, 4, 5], blood: '#5a0a18', gib: ['#7d8a74', '#3c4436', '#4b3a5e', '#7a0f22'] },
-  bat:    { hp: 14, speed: [150, 190], r: 16, dmg: 5, mass: 0.7, score: 8, fly: 52, fps: 12, deathDur: 0.5, rec: [5], blood: '#4a0a20', gib: ['#4d2140', '#7d3a5e', '#2a1420'] },
-  skull:  { hp: 26, speed: [55, 75], r: 18, dmg: 7, mass: 0.9, score: 15, fly: 46, fps: 8, deathDur: 0.5, rec: [3, 4, 5], blood: '#3a1a50', gib: ['#e9e2d0', '#a99f8c', '#8e5bd6'] },
-  brute:  { hp: 260, speed: [48, 58], r: 42, dmg: 18, mass: 4, score: 60, fly: 0, fps: 7, deathDur: 0.9, rec: [3, 3, 5], armor: true, blood: '#5a0a18', gib: ['#7d5a6e', '#4d2140', '#a67080', '#2c2238', '#7a0f22'] },
-  knight: { hp: 1500, speed: [72, 72], r: 46, dmg: 22, mass: 9, score: 500, fly: 0, fps: 7, deathDur: 1.4, rec: [3, 4, 5], armor: true, boss: true, blood: '#3a0612', gib: ['#2a1a26', '#5a1020', '#8a2030', '#151018'] },
+  ghoul:  { name: '구울', hp: 30, speed: [75, 110], r: 20, dmg: 8, mass: 1, score: 10, fly: 0, fps: 9, deathDur: 0.6, rec: [3, 4, 5], blood: '#5a0a18', gib: ['#7d8a74', '#3c4436', '#4b3a5e', '#7a0f22'] },
+  bat:    { name: '박쥐', hp: 14, speed: [150, 190], r: 16, dmg: 5, mass: 0.7, score: 8, fly: 52, fps: 12, deathDur: 0.5, rec: [5], blood: '#4a0a20', gib: ['#4d2140', '#7d3a5e', '#2a1420'] },
+  skull:  { name: '해골', hp: 26, speed: [55, 75], r: 18, dmg: 7, mass: 0.9, score: 15, fly: 46, fps: 8, deathDur: 0.5, rec: [3, 4, 5], blood: '#3a1a50', gib: ['#e9e2d0', '#a99f8c', '#8e5bd6'] },
+  brute:  { name: '브루트', hp: 260, speed: [48, 58], r: 42, dmg: 18, mass: 4, score: 60, fly: 0, fps: 7, deathDur: 0.9, rec: [3, 3, 5], armor: true, blood: '#5a0a18', gib: ['#7d5a6e', '#4d2140', '#a67080', '#2c2238', '#7a0f22'] },
+  knight: { name: BOSS_NAME, hp: 1500, speed: [72, 72], r: 46, dmg: 18, mass: 9, score: 500, fly: 0, fps: 7, deathDur: 1.4, rec: [3, 4, 5], armor: true, boss: true, blood: '#3a0612', gib: ['#2a1a26', '#5a1020', '#8a2030', '#151018'] },
 };
 // enemy HP multiplier: linear to wave 15, then x1.18 per wave (exponential, so meta alone stalls there)
 const hpCurve = w => w <= 15 ? BAL.hpEarly ** (w - 1) : BAL.hpEarly ** 14 * BAL.hpExp ** (w - 15);
 // tuning knobs found with the balance simulator (simCampaign)
-const BAL = { bossHp: 0.75, poise: 0.6, dmgBase: 1.4, dmgEarly: 1.07, dmgExp: 1.18, hpEarly: 1.16, hpExp: 1.3, windup: 0.85, priceExp: 2.2 };
+// 2026-12-15: knight 22 -> 18 and dmgEarly 1.07 -> 1.085 together with MERCY, the brute cap and the wave-clear crystal pull:
+// the wave-5 boss is less of a wall for early runs, later waves hit a little harder so the campaign curve stays put
+const BAL = { bossHp: 0.75, poise: 0.6, dmgBase: 1.4, dmgEarly: 1.085, dmgExp: 1.18, hpEarly: 1.16, hpExp: 1.3, windup: 0.85, priceExp: 2.2 };
 const dmgCurve = w => BAL.dmgBase * (w <= 15 ? BAL.dmgEarly ** (w - 1) : BAL.dmgEarly ** 14 * BAL.dmgExp ** (w - 15));
 function spawnEnemy(type, x, y, elite = false) {
   const t = MT[type];
@@ -18,7 +21,7 @@ function spawnEnemy(type, x, y, elite = false) {
   const e = {
     type, x, y, z: t.fly, baseZ: t.fly, vz: 0, kx: 0, ky: 0, face: -1,
     hp: t.hp * hpMul, maxHp: t.hp * hpMul, r: t.r, dmg: Math.round(t.dmg * dmgCurve(wave)), mass: t.mass, score: t.score, fly: t.fly,
-    armor: !!t.armor, boss: !!t.boss, fps: t.fps, deathDur: t.deathDur, recSeq: t.rec,
+    armor: !!t.armor, boss: !!t.boss, fps: t.fps * rand(0.82, 1.18), deathDur: t.deathDur, recSeq: t.rec,
     speed: rand(...t.speed) * (1 + Math.min(wave, 12) * 0.02), blood: t.blood, gib: t.gib,
     hgt: ATLAS[type + '_walk'][0][5], flash: 0, sq: 0, stun: 0,
     atk: 0, atkDur: 1, wkind: '', rec: 0, recDur: 1, dash: 0, dvx: 0, dvy: 0, hitP: false,
@@ -33,11 +36,15 @@ function spawnEnemy(type, x, y, elite = false) {
   enemies.push(e);
   return e;
 }
+const MERCY = { at: 0.4, inv: 1.35 };
 function hurtPlayer(dmg, sx) {
   const p = P;
   if (state !== 'play' || p.inv > 0 || p.state === 'dash' || p.state === 'special') return false;
   dmg *= 1 - p.st.armor / (p.st.armor + 50);
-  p.hp -= dmg; p.inv = 0.8; hurtFlash = 0.4;
+  // burst guard: once 40% of max HP has gone within ~2s, the next hits wait a little longer,
+  // so a pile-up drains HP over several seconds instead of 50 -> 9 -> 0 in a blink
+  p.burst = (p.burst || 0) + dmg;
+  p.hp -= dmg; p.inv = p.burst > p.maxHp * MERCY.at ? MERCY.inv : 0.8; hurtFlash = 0.4;
   addShake(9); freeze = Math.max(freeze, 0.07);
   p.kx = (Math.sign(p.x - sx) || 1) * 420;
   combo = 0; comboT = 0;
@@ -54,7 +61,7 @@ function hurtPlayer(dmg, sx) {
     p.revives--; p.hp = p.maxHp * 0.5; p.inv = 2.2; p.state = 'idle';
     slowT = 0.8; slowScale = 0.2; flashT = 0.35; addShake(18);
     spawnFx('fx_ring', p.x, p.y, 1, 0.6, 4, { rt: true });
-    nums.push({ x: p.x, y: p.y - 150, txt: 'REVIVE', life: 1.4, max: 1.4, vy: -60 });
+    nums.push({ x: p.x, y: p.y - 150, txt: '부활', life: 1.4, max: 1.4, vy: -60 });
     for (const e of enemies) {
       if (e.dead) continue;
       const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
@@ -233,10 +240,11 @@ function separate() {
       const a = grid.get((cx + ox) * 1000 + cy + oy); if (!a) continue;
       for (const o of a) {
         if (o === e) continue;
-        const dx = e.x - o.x, dy = e.y - o.y, d2 = dx * dx + dy * dy, rr = (e.r + o.r) * 0.8;
-        if (d2 < rr * rr && d2 > 0.01) {
+        const dx = e.x - o.x, dy = e.y - o.y, d2 = dx * dx + dy * dy, rr = (e.r + o.r) * 0.92;
+        if (d2 <= 0.01) { e.x += rand(-2, 2); e.y += rand(-2, 2); continue; }
+        if (d2 < rr * rr) {
           const d = Math.sqrt(d2), push = (rr - d) * (o.mass / (e.mass + o.mass));
-          e.x += dx / d * push * 0.5; e.y += dy / d * push * 0.5;
+          e.x += dx / d * push * 0.55; e.y += dy / d * push * 0.55;
         }
       }
     }
@@ -260,15 +268,26 @@ function nextWave() {
   DBG.waves.push({ w: wave, t: time, lv: P.lv, hp: Math.round(P.hp), dps: dpsNow() });
   maxAlive = Math.min(34 + wave * 12, 220);
   spawnTimer = bossWave ? 2.5 : 0.5; waveState = 'fight';
+  waveKills0 = kills; clearHold = 0;
+  banner = { text: `웨이브 ${wave}`, sub: waveInfo(wave, bossWave), t: 0, dur: bossWave ? 2.8 : 2.4, boss: bossWave };
   if (bossWave) {
     const [sx, sy] = edgeSpot();
     boss = spawnEnemy('knight', sx, sy);
-    banner = { text: `WAVE ${wave}`, parts: [['w', 'w_wave'], ['n', 'dc_hot', wave]], sub: '망령 기사가 나타났다', t: 0, dur: 2.8, boss: true };
     SFX.boss();
-  } else {
-    banner = { text: `WAVE ${wave}`, parts: [['w', 'w_wave'], ['n', 'dc_norm', wave]], sub: wave === 1 ? '몰려오는 괴물들을 전부 베어라' : pick(['더 많이 온다', '피 냄새를 맡았다', '끝이 없다', '망설이지 마라']), t: 0, dur: 2.4 };
-    SFX.wave();
-  }
+  } else SFX.wave();
+}
+// the wave-start subtitle is information: enemies that show up for the first time, the count, distance to the boss
+const FIRST_SEEN = { 2: ['bat', 'brute'], 3: ['skull'] };
+let waveKills0 = 0, clearHold = 0;
+function waveInfo(w, bossWave) {
+  const out = [];
+  if (bossWave) out.push(`보스 ${BOSS_NAME}`);
+  const fresh = (FIRST_SEEN[w] || []).map(t => MT[t].name);
+  if (w === 8) fresh.push('엘리트');
+  if (fresh.length) out.push(`새 적 ${fresh.join('·')}`);
+  out.push(`적 ${toSpawn + (bossWave ? 1 : 0)}`);
+  if (!bossWave) out.push(5 - w % 5 === 1 ? '다음 웨이브 보스' : `보스까지 ${5 - w % 5}웨이브`);
+  return out.join('   ·   ');
 }
 function spawnCluster() {
   const n = Math.min(toSpawn, (rand(4, 9) + wave * 0.6) | 0);
@@ -278,13 +297,15 @@ function spawnCluster() {
     const r = Math.random();
     if (wave >= 2 && r < 0.28) type = 'bat';
     else if (wave >= 3 && r < 0.40) type = 'skull';
-    if (wave >= 3 && Math.random() < 0.025 + wave * 0.006) type = 'brute';
+    // brutes: at most 1 + wave/4 alive at once, so wave 6+ does not turn into a wall of slams
+    if (wave >= 3 && Math.random() < 0.025 + wave * 0.006 && bruteCount() < 1 + Math.floor(wave / 4)) type = 'brute';
     const elite = type !== 'brute' && wave >= 8 && Math.random() < Math.min(0.1, 0.03 + (wave - 8) * 0.006);
     spawnEnemy(type, clamp(sx + rand(-80, 80), 40, ARENA.w - 40), clamp(sy + rand(-60, 60), 60, ARENA.h - 30), elite);
     toSpawn--;
   }
-  if (wave >= 2 && wave % 2 === 0 && toSpawn < 8 && !enemies.some(e => e.type === 'brute' && !e.dead) && Math.random() < 0.5) spawnEnemy('brute', sx, sy);
+  if (wave >= 2 && wave % 2 === 0 && toSpawn < 8 && !bruteCount() && (wave === 2 || Math.random() < 0.5)) spawnEnemy('brute', sx, sy);
 }
+const bruteCount = () => enemies.reduce((n, e) => n + (e.type === 'brute' && !e.dead ? 1 : 0), 0);
 function updateWaves(dt) {
   const alive = enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0);
   if (waveState === 'fight') {
@@ -294,13 +315,18 @@ function updateWaves(dt) {
       spawnTimer = Math.max(0.35, 1.5 - wave * 0.1) * rand(0.6, 1.2) * (boss ? 1.6 : 1);
     }
     if (toSpawn <= 0 && alive === 0) {
-      waveState = 'clear'; waveTimer = 3;
+      // breather: ~4s with nothing on the field; leftover crystals fly to the player
+      waveState = 'clear'; waveTimer = 4;
       slowT = Math.max(slowT, 0.7); slowScale = Math.min(slowScale, 0.25);
       P.hp = Math.min(P.maxHp, P.hp + 20);
-      banner = { text: 'WAVE CLEAR', parts: [['w', 'w_wave'], ['w', 'w_clear']], sub: `HP +20   ·   ${kills} KILLS`, t: 0, dur: 2.4 };
+      for (const g of gems) g.pull = true;
+      banner = { text: '웨이브 클리어', sub: `체력 +20   ·   이번 웨이브 처치 ${kills - waveKills0}`, t: 0, dur: 2.4, clear: true };
       SFX.clear();
     }
   } else if (waveState === 'clear') {
+    // a boss chest on the floor holds the next wave (up to 15s) so the chest screen and the next banner never overlap;
+    // after the chest closes there are still 2.5s before the wave starts
+    if (chests.length && clearHold < 15) { clearHold += dt; waveTimer = Math.max(waveTimer, 2.5); }
     waveTimer -= dt;
     if (waveTimer <= 0) nextWave();
   }

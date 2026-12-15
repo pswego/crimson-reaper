@@ -7,6 +7,7 @@ function updatePlayer(dt) {
   const p = P;
   p.inv -= dt; p.dashCd -= dt; p.dashCd2 -= dt; p.buf -= dt; p.sbuf -= dt; p.sinceHit += dt; p.stealCd -= dt;
   p.atkLock -= dt; if (state === 'play') p.spcCd -= dt;
+  p.burst = (p.burst || 0) * Math.exp(-dt / 1.6); p.spcDeny = Math.max(0, (p.spcDeny || 0) - dt);
   const spd = 1 + p.st.spd;
   if (p.regen > 0 && state === 'play') p.hp = Math.min(p.maxHp, p.hp + p.regen * dt);
   p.x += p.kx * dt; p.y += p.ky * dt; p.kx *= Math.exp(-10 * dt); p.ky *= Math.exp(-10 * dt);
@@ -14,7 +15,11 @@ function updatePlayer(dt) {
   const iy = (down('KeyS', 'ArrowDown') ? 1 : 0) - (down('KeyW', 'ArrowUp') ? 1 : 0);
   if (state === 'play') {
     if (hit('KeyJ', 'KeyZ', 'Mouse0')) p.buf = 0.28;
-    if (hit('KeyL', 'KeyC', 'Space', 'Mouse2')) p.sbuf = 0.3;
+    if (hit('KeyL', 'KeyC', 'Space', 'Mouse2')) {
+      p.sbuf = 0.3;
+      // not ready: the HUD gauge shakes and a short dull click plays
+      if ((p.gauge < 100 || p.spcCd > 0) && p.state !== 'special' && !p.spcDeny) { p.spcDeny = 0.35; SFX.deny(); }
+    }
     if (hit('KeyK', 'KeyX', 'ShiftLeft', 'ShiftRight') && (p.dashCd <= 0 || twoDash(p) && p.dashCd2 <= 0) && p.state !== 'special') startDash(ix, iy);
     if (p.sbuf > 0 && p.gauge >= 100 && p.state !== 'special') startSpecial(ix, iy);
   }
@@ -118,7 +123,14 @@ function updateParts(dt) {
   ghosts = ghosts.filter(g => g.life > 0);
   for (const n of nums) { n.life -= dt; n.y += n.vy * dt; n.vy *= Math.exp(-5 * dt); }
   nums = nums.filter(n => n.life > 0);
+  // blood on the floor fades out (half-life ~8s) so late waves do not paint the whole arena red
+  if (dctx && !SIM && (decalFadeT -= dt) <= 0) {
+    decalFadeT = 1;
+    dctx.globalCompositeOperation = 'destination-out'; dctx.fillStyle = 'rgba(0,0,0,0.08)';
+    dctx.fillRect(0, 0, decal.width, decal.height); dctx.globalCompositeOperation = 'source-over';
+  }
 }
+let decalFadeT = 1;
 function updateProjs(dt) {
   for (const pr of projs) {
     pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
@@ -160,10 +172,10 @@ function gameOver() {
 function buildTally() {
   const items = [
     // square root: combo multipliers make late scores explode, so score blood grows slower than score
-    ['점수', score.toLocaleString(), Math.floor(1.2 * Math.sqrt(score))],
-    ['도달 웨이브', run.skipped ? `${wave}  (진군 ${run.skipped}웨이브는 절반)` : `${wave}`, Math.round(5 * (wave - run.skipped * 0.5))],
-    ['보스 처치', `${run.bossKills}`, 30 * run.bossKills],
-    ['최고 콤보', `${bestCombo}`, Math.floor(Math.min(bestCombo, 500) / 10)],
+    ['점수', score.toLocaleString(), Math.floor(1.2 * Math.sqrt(score)), '√점수 × 1.2'],
+    ['도달 웨이브', run.skipped ? `${wave}  (진군 ${run.skipped}웨이브는 절반)` : `${wave}`, Math.round(5 * (wave - run.skipped * 0.5)), '웨이브당 5'],
+    ['보스 처치', `${run.bossKills}`, 30 * run.bossKills, '보스당 30'],
+    ['최고 콤보', `${bestCombo}`, Math.floor(Math.min(bestCombo, 500) / 10), '콤보 10당 1 (최대 50)'],
   ];
   const base = items.reduce((s, i) => s + i[2], 0), greed = M('greed'), curse = run.curse;
   const mults = [];
@@ -177,20 +189,4 @@ function buildTally() {
   persist();
   const rowsEnd = 0.35 * (items.length + mults.length);
   tally = { items, mults, total, rec, t: -1.4, rowsEnd, end: rowsEnd + 1.2, afford: affordCount(), counted: 0, ticks: 0 };
-}
-function updateTally(dt) {
-  const tl = tally;
-  if (!tl) return;
-  const was = tl.t;
-  tl.t += dt;
-  // a press before the count-up finishes skips to the end
-  if (tl.t > 0 && tl.t < tl.end && anyPressed()) { tl.t = tl.end; SFX.clear(); return; }
-  const n = tl.items.length + tl.mults.length;
-  for (let i = 0; i < n; i++) if (was < i * 0.35 && tl.t >= i * 0.35) SFX.gem(i * 2);
-  if (tl.t > tl.rowsEnd && tl.t < tl.rowsEnd + 0.8 && ((tl.t * 30) | 0) !== tl.ticks) { tl.ticks = (tl.t * 30) | 0; SFX.gem(6 + (tl.ticks % 12)); }
-  if (was < tl.rowsEnd + 0.8 && tl.t >= tl.rowsEnd + 0.8) { SFX.clear(); flashT = 0.1; }
-  if (tl.t < tl.end) return;
-  const b = clickedBtn();
-  if (hit('KeyS') || b === 'shop') openShop('over');
-  else if (hit('KeyR', 'Enter', 'KeyJ') || b === 'retry') { resetGame(); state = 'play'; time = 0; }
 }

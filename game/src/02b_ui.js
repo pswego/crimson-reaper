@@ -141,7 +141,7 @@ function uiButton(id, x, y, w, h, label, on, col = '#ff5577', focus = false) {
   uiBtns.push({ id, x, y, w, h, on });
 }
 function clickedBtn() {
-  if (!hit('Mouse0')) return null;
+  if (!okHit('Mouse0')) return null;
   const b = uiBtns.find(b => b.on && mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
   if (b) { animSet('btnp:' + b.id, 1); SFX.ui(); }
   return b ? b.id : null;
@@ -195,9 +195,37 @@ function vMenu(key, items, x, y, w, rowH, sel, opts = {}) {
     ctx.textBaseline = 'alphabetic';
     if (it.badge) pill(it.badge, tx + lw + 14, iy + rowH / 2 - (it.sub ? 7 : 0), '#c8213d', 11, 'left');
     ctx.restore();
-    if (on && hov && hit('Mouse0')) act = it.id;
+    if (on && hov && okHit('Mouse0')) act = it.id;
   });
   return act;
+}
+
+// ---------------------------------------------------------------- confirm guard
+// J (attack) doubles as the confirm key, so screens that pop up mid-fight (level-up, chest, game over)
+// must not read an attack mash as a choice. After gateInput(sec):
+//  - confirm presses are ignored for sec seconds,
+//  - a key that was already held at that moment counts only after it is released and pressed again,
+//  - every confirm press while locked pushes the lock out a little, so mashing never confirms; a deliberate press after a short pause does.
+// noteState() arms it on every screen change (longer when leaving combat). Use okHit() instead of hit() for confirm/choice keys.
+const CONFIRM_KEYS = ['Enter', 'NumpadEnter', 'Space', 'KeyJ', 'KeyZ', 'Mouse0'];
+const GATE = { t: 0, held: {} };
+function gateInput(sec = 0.45) {
+  GATE.t = Math.max(GATE.t, sec);
+  for (const k in keys) if (keys[k]) GATE.held[k] = true;
+}
+// called once per tick (12_main.js)
+function gateTick(dt) {
+  if (GATE.t > 0) {
+    if (CONFIRM_KEYS.some(k => pressed[k])) GATE.t = Math.max(GATE.t, 0.3);
+    GATE.t -= dt;
+  }
+  for (const k in GATE.held) if (!keys[k]) delete GATE.held[k];
+}
+const confirmReady = () => GATE.t <= 0 || SIM || (typeof BOT !== 'undefined' && BOT.on);
+// like hit(), but respects the guard: okHit('Enter', 'KeyJ')
+function okHit(...ks) {
+  if (!confirmReady()) return false;
+  return ks.some(k => pressed[k] && !GATE.held[k]);
 }
 
 // screen transitions: a short dark fade whenever the state changes between full screens
@@ -207,6 +235,8 @@ function noteState() {
   if (state !== lastState) {
     if (state === 'title' && typeof titleUI !== 'undefined') titleUI.t = 0;
     if (!OVERLAY_STATES.has(state) && !OVERLAY_STATES.has(lastState) && lastState) transT = 0.32;
+    // screens that interrupt combat get the long guard; menu-to-menu moves a short one
+    gateInput(lastState === 'play' && state !== 'paused' ? 0.5 : 0.18);
     lastState = state;
   }
 }
