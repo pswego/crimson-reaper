@@ -81,5 +81,4 @@ Artifact 는 여러 파일로 올린다: `index.html` + `assets/atlas.js` + `ass
 
 ## GitHub Pages
 
-`main` 에 푸시하면 `.github/workflows/pages.yml` 이 `game/` 폴더를 그대로 배포한다(빌드 단계 없음).
-처음 한 번만 저장소 Settings → Pages → Source 를 **GitHub Actions** 로 바꿔야 한다. 주소: `https://<사용자>.github.io/crimson-reaper/`
+Settings → Pages 는 "Deploy from a branch / main / (root)" 로 둔다. 저장소 루트의 `index.html` 이 `game/` 으로 넘겨주고, `.nojekyll` 이 Jekyll 처리를 끈다. `main` 에 푸시하면 몇 분 안에 반영된다. 주소: `https://pswego.github.io/crimson-reaper/`
