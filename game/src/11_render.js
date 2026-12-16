@@ -91,23 +91,25 @@ function render() {
   }
 
   // damage numbers: small and short; crits only differ by colour and size (no '!' and no CRITICAL word).
-  // Numbers that would land on a HUD box are not drawn.
-  const HR = hudRects();
+  // Numbers that would land on a HUD box are not drawn, and they fade out under a window (level-up, pause, chest,
+  // result): the dark backdrop alone left bright digits and '+20' readable on top of the window title.
+  const HR = hudRects(), uncover = 1 - modalCover();
   for (const n of nums) {
+    if (uncover <= 0.01) break;
     if (inRects(HR, (n.x - cam.x) * z + W / 2, (n.y - cam.y) * z + H / 2, 12)) continue;
     const t = 1 - n.life / n.max, pt = n.popT != null ? time - n.popT : t * n.max;
     const pop = pt < 0.08 ? 1 + (0.08 - pt) * 4 : 1;
-    const a = Math.min(1, n.life / n.max * 3);
+    const a = Math.min(1, n.life / n.max * 3) * uncover;
     // damage-number option: all / crits only / off (heals, hits taken and event words always show)
     const nm = SAVE.opt.nums;
     if (nm && !n.ev && (n.word || n.v != null && !n.heal && !n.hurt && (nm === 2 || !n.crit))) continue;
-    if (n.word) { if (n.ev && state === 'levelup') continue; drawWord(n.word, n.x, n.y, (n.wh || 18) * pop, 'center', a); continue; }
+    if (n.word) { drawWord(n.word, n.x, n.y, (n.wh || 18) * pop, 'center', a); continue; }
     if (n.txt) {
-      if (state === 'levelup') continue;
       koWord(n.txt, n.x, n.y, Math.min(48, (n.size || 30) * 0.8) * pop, 'center', a, n.col === '#ffcc33' || !n.col);
       continue;
     }
-    const style = n.heal ? 'dg_heal' : n.hurt || n.crit === 3 ? 'dg_hurt' : n.crit === 2 ? 'dc_hot' : n.crit ? 'dg_crit' : 'dg_norm';
+    // one upright digit shape for every number; the kind is told by colour and size (11_render / 02_sprites makeNumTints)
+    const style = n.heal ? 'dg_heal' : n.hurt || n.crit === 3 ? 'dg_red' : n.crit === 2 ? 'dg_orange' : n.crit ? 'dg_gold' : 'dg_norm';
     const hh = (n.crit === 3 ? 44 : n.crit === 2 ? 38 : n.crit ? 30 : n.hurt ? 30 : n.heal ? 24 : 21) * pop;
     if (drawNum(style, String(n.v), n.x, n.y, hh, 'center', a)) continue;
     ctx.globalAlpha = a;
@@ -140,7 +142,8 @@ function render() {
     gr.addColorStop(0, 'rgba(150,0,20,0)'); gr.addColorStop(1, `rgba(150,0,20,${a})`);
     ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
   }
-  if (flashT > 0) { ctx.fillStyle = `rgba(255,240,245,${Math.min(0.7, flashT * 4)})`; ctx.fillRect(0, 0, W, H); }
+  // white flash: short and capped, weaker still with the effect-strength option (it used to wash the screen out)
+  if (flashT > 0) { ctx.fillStyle = `rgba(255,240,245,${Math.min(0.4, flashT * 3) * (0.3 + 0.7 * optVal('fx'))})`; ctx.fillRect(0, 0, W, H); }
   if (goldT > 0) { ctx.fillStyle = `rgba(255,190,50,${Math.min(0.55, goldT * 0.6)})`; ctx.fillRect(0, 0, W, H); }
   drawScreens();
   drawTransition();
@@ -150,7 +153,20 @@ function drawScreens() {
   else if (state === 'shop') drawShop();
   else if (state === 'chars') drawChars();
   else if (state === 'options') { if (optUI.from === 'paused') { drawHUD(); } drawOptions(); }
-  else { drawHUD(); drawDebug(); if (state === 'over') drawOver(); if (state === 'paused') drawPaused(); if (state === 'levelup') drawLevelUp(); if (state === 'chest') drawChestUI(); }
+  else {
+    // layers, bottom to top: HUD, first-run tips, debug, then the windows that darken everything under them
+    drawHUD();
+    if (typeof drawTutorial === 'function') drawTutorial();
+    drawDebug();
+    if (state === 'over') drawOver(); if (state === 'paused') drawPaused(); if (state === 'levelup') drawLevelUp(); if (state === 'chest') drawChestUI();
+  }
+}
+// 0..1: how far a window (level-up, pause, its settings, boss chest, run result) covers the field.
+// Bright world markers (damage numbers, the combo counter) fade with it instead of shining through the backdrop.
+function modalCover() {
+  const on = state === 'levelup' || state === 'paused' || state === 'chest' || state === 'options' && optUI && optUI.from === 'paused'
+    || state === 'over' && overT > 1.1;
+  return anim('modalCover', on ? 1 : 0, 18);
 }
 function drawEnemy(e) {
   const [an, fi] = enemyFrame(e);
@@ -175,7 +191,15 @@ function drawEnemy(e) {
     const oa = 0.55 + Math.sin(time * 8) * 0.25;
     for (const [ox, oy] of OUTLINE) drawA(atlasRed, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: oa * alpha });
   }
+  if (e.bt && e.bt.scale !== 1) { o.sx *= e.bt.scale; o.sy *= e.bt.scale; sx = o.sx; sy = o.sy; }
+  if (e.bt && e.bt.tint === 'gold' && atlasGold && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: 0.6 * alpha });
   drawA(atlasImg, an, fi, x, y, e.face, o);
+  // later bosses (BOSS_TIERS): a crimson sheen; the last one also gets a thin gold rim
+  if (e.bt && e.bt.tint && !e.dead) {
+    ctx.globalCompositeOperation = 'lighter';
+    drawA(atlasRed, an, fi, x, y, e.face, { sx, sy, alpha: (0.12 + Math.sin(time * 3) * 0.04) * alpha });
+    ctx.globalCompositeOperation = 'source-over';
+  }
   // hit flash: a short, half-strength white tint (a full white silhouette turns crowds and the boss into white blobs)
   if (e.flash > 0 || (e.dead && e.deathT < 0.07)) drawA(atlasWhite, an, fi, x, y, e.face, { sx, sy, alpha: (e.dead ? 0.4 : (e.boss || e.armor ? 0.28 : 0.5) * clamp01(e.flash / 0.12)) * alpha });
   else if (e.atk > 0 && (time * 14 | 0) % 2 === 0) {
@@ -267,7 +291,7 @@ function drawPart(q) {
     }
     case 'glow': {
       const gg = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r);
-      gg.addColorStop(0, `rgba(${q.c},${k})`); gg.addColorStop(1, `rgba(${q.c},0)`);
+      gg.addColorStop(0, `rgba(${q.c},${k * (q.a == null ? 1 : q.a)})`); gg.addColorStop(1, `rgba(${q.c},0)`);
       ctx.fillStyle = gg; ctx.fillRect(q.x - q.r, q.y - q.r, q.r * 2, q.r * 2); break;
     }
   }
@@ -337,6 +361,12 @@ function drawHUD() {
   hg.addColorStop(0, low ? `rgb(255,${90 + pulse * 60 | 0},${110 + pulse * 40 | 0})` : '#ff5a72'); hg.addColorStop(1, '#8e0c26');
   ctx.fillStyle = hg; rrect(bx, 24, Math.max(0.01, bw * hpk), 20, 4); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.2)'; ctx.fillRect(bx + 2, 26, Math.max(0, bw * hpk - 4), 3);
+  // healed at a wave's end: the bar glows green for a moment
+  const hf = p.healT != null ? 1 - (time - p.healT) / 0.9 : 0;
+  if (hf > 0 && hf <= 1) {
+    ctx.fillStyle = `rgba(60,225,110,${0.7 * hf})`; rrect(bx, 24, Math.max(0.01, bw * hpk), 20, 4); ctx.fill();
+    ctx.strokeStyle = `rgba(140,255,170,${0.9 * hf})`; ctx.lineWidth = 2; rrect(bx - 1, 23, bw + 2, 22, 5); ctx.stroke();
+  }
   ctx.strokeStyle = 'rgba(232,194,122,0.4)'; ctx.lineWidth = 1; rrect(bx + 0.5, 24.5, bw - 1, 19, 4); ctx.stroke();
   setFont(12, 800); ctx.textAlign = 'right'; ctx.fillStyle = '#fff';
   ctx.shadowColor = '#000'; ctx.shadowBlur = 3; ctx.fillText(`${Math.ceil(p.hp)} / ${Math.round(p.maxHp)}`, bx + bw - 8, 39); ctx.shadowBlur = 0;
@@ -384,15 +414,20 @@ function drawHUD() {
   ctx.fillText(cd ? `${Math.ceil(p.spcCd)}초` : 'L', kx + kw / 2, ky + 12);
   setFont(11, 800); ctx.textAlign = 'left'; ctx.fillStyle = full ? GOLD : '#c9a8e0';
   ctx.fillText('필살기', kx + kw + 6, 71);
-  // dash charges (cooldown sweep)
-  const charges = twoDash(p) ? [p.dashCd, p.dashCd2] : [p.dashCd];
+  // dash: a cooldown bar in the same column as the HP / XP / ultimate bars (two segments with the two-charge dash)
+  const charges = twoDash(p) ? [p.dashCd, p.dashCd2] : [p.dashCd], segW = (sw - (charges.length - 1) * 4) / charges.length;
   charges.forEach((c, i) => {
-    const cx = bx + 11 + i * 28, cy = 94, k = c > 0 ? 1 - c / Math.max(0.01, p.dashMax) : 1;
-    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.arc(cx, cy, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = k >= 1 ? '#7ad7ff' : 'rgba(122,215,255,0.45)'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(cx, cy, 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();
+    const x0 = bx + i * (segW + 4), k = c > 0 ? clamp01(1 - c / Math.max(0.01, p.dashMax)) : 1;
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; rrect(x0, 89, segW, 8, 3); ctx.fill();
+    ctx.fillStyle = k >= 1 ? '#7ad7ff' : 'rgba(122,215,255,0.4)'; rrect(x0, 89, Math.max(0.01, segW * k), 8, 3); ctx.fill();
+    ctx.strokeStyle = 'rgba(122,215,255,0.22)'; ctx.lineWidth = 1; rrect(x0 - 0.5, 88.5, segW + 1, 9, 3); ctx.stroke();
   });
-  setFont(11, 700); ctx.textAlign = 'left'; ctx.fillStyle = '#8fa6b0'; ctx.fillText('대시', bx + 11 + charges.length * 28 - 6, 98);
+  // same layout as the ultimate row: key cap in the right column, then the name
+  const dReady = charges.some(c => c <= 0), dk = lx, dky = 86;
+  ctx.fillStyle = dReady ? 'rgba(122,215,255,0.22)' : 'rgba(40,30,44,0.9)'; rrect(dk, dky, 22, 16, 3); ctx.fill();
+  ctx.strokeStyle = dReady ? 'rgba(122,215,255,0.8)' : 'rgba(200,180,200,0.35)'; ctx.lineWidth = 1; rrect(dk + 0.5, dky + 0.5, 21, 15, 3); ctx.stroke();
+  setFont(11, 900); ctx.textAlign = 'center'; ctx.fillStyle = dReady ? '#dff6ff' : '#8a7690'; ctx.fillText('K', dk + 11, dky + 12);
+  setFont(11, 800); ctx.textAlign = 'left'; ctx.fillStyle = dReady ? '#9fdcf5' : '#8fa6b0'; ctx.fillText('대시', dk + 28, 98);
   // ---- wave (top centre)
   const alive = enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0);
   hudBox(W / 2 - 96, 14, 192, 70);
@@ -415,16 +450,17 @@ function drawHUD() {
   ctx.fillStyle = '#ffd98a'; ctx.fillText(score.toLocaleString(), W - 26, 64);
   if (boss && !boss.dead) {
     const bw2 = 560, bx2 = W / 2 - bw2 / 2, by = H - 58;
-    text(BOSS_NAME, W / 2, by - 12, 20, '#ff9aae', 'center', 900, 5);
+    text(bossName(boss), W / 2, by - 12, 20, '#ff9aae', 'center', 900, 5);
     boss.lag = boss.lag == null ? boss.hp : boss.lag > boss.hp ? Math.max(boss.hp, boss.lag - boss.maxHp * 0.25 * (1 / 60)) : boss.hp;
     bar(bx2, by, bw2, 14, boss.hp / boss.maxHp, boss.lag / boss.maxHp, '#ff2a4a', '#6a0818');
     // phase marks: the boss roars and changes pace when the bar crosses them
     for (const k of KNIGHT.ph) { ctx.fillStyle = boss.hp / boss.maxHp > k ? 'rgba(255,230,200,0.8)' : 'rgba(255,230,200,0.25)'; ctx.fillRect(bx2 + bw2 * k - 1, by - 3, 2, 20); }
   }
   // ---- combo (right): count, '연타', and a Korean rank word
-  if (combo >= 3 && comboT > 0 && !over) {
+  const comboA = Math.min(1, comboT / 0.5) * (1 - modalCover());
+  if (combo >= 3 && comboT > 0 && !over && comboA > 0.01) {
     const pop = 1 + comboPop * 0.3;
-    ctx.save(); ctx.globalAlpha = hudA * Math.min(1, comboT / 0.5);
+    ctx.save(); ctx.globalAlpha = hudA * comboA;
     ctx.translate(W - 60, 176); ctx.scale(pop, pop); ctx.rotate(-0.05);
     const cs = combo >= 50 && ATLAS.dc_hot ? 'dc_hot' : 'dc_norm';
     if (!drawNum(cs, combo, 0, 4, 64, 'right')) { setFont(56, 900); ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.fillText(combo, 0, 0); }
@@ -432,7 +468,7 @@ function drawHUD() {
     const rk = combo >= 150 ? '학살' : combo >= 100 ? '광란' : combo >= 50 ? '잔혹' : combo >= 20 ? '맹공' : null;
     if (rk) koWord(rk, 0, 64, 24, 'right', 1, combo >= 50);
     ctx.restore();
-    ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(W - 190, 254, 130 * (comboT / comboMax()), 3);
+    ctx.fillStyle = `rgba(255,255,255,${0.22 * comboA})`; ctx.fillRect(W - 190, 254, 130 * (comboT / comboMax()), 3);
   }
   // ---- wave banner: above the player (not across the screen centre), hidden behind level-up / chest screens
   if (banner && state === 'play') {
@@ -466,7 +502,7 @@ function drawHUD() {
   }
   if (time < 14 && state === 'play') {
     ctx.globalAlpha = hudA * Math.min(1, (14 - time) / 2, time / 0.8);
-    hintRow([['WASD', '이동'], ['J', '공격 (3연타)'], ['K', '대시'], ['L', '필살기'], ['P/Esc', '일시정지']], W / 2, H - 26, 11);
+    hintRow([['WASD', '이동'], ['J', '공격 (1·2·3타)'], ['K', '대시'], ['L', '필살기'], ['P/Esc', '일시정지']], W / 2, H - 26, 11);
   }
   ctx.restore();
   if (state === 'play') drawEdgeArrows();
@@ -722,16 +758,23 @@ function drawOver() {
   ctx.restore();
   setFont(14, 500); ctx.textAlign = 'center'; ctx.fillStyle = '#c9a7b4';
   ctx.fillText(`웨이브 ${wave}   ·   ${CHAR_BY[P.char].name}   ·   레벨 ${P.lv}   ·   처치 ${kills.toLocaleString()}   ·   ${fmtClock(runClock)}`, W / 2, 124);
-  // record stamp: only when an earlier run's record was beaten (not on the very first run)
-  if (tl.rec && SAVE.totals.runs > 1 && tl.t > tl.rowsEnd + 0.8) {
-    const k = ease.back((tl.t - tl.rowsEnd - 0.8) / 0.4);
-    ctx.save(); ctx.translate(W / 2 + headW / 2 + 70, 64); ctx.rotate(0.12); ctx.scale(k, k);
+  // record stamp: only when the best wave or the best score of earlier runs was beaten (never on the very first run),
+  // with what was beaten under it ('최고 웨이브 3 → 4')
+  const b0 = run.best0, recW = b0 && b0.wave > 0 && wave > b0.wave, recS = b0 && b0.score > 0 && score > b0.score;
+  if ((recW || recS) && tl.t > tl.rowsEnd + 0.8) {
+    const k = ease.back((tl.t - tl.rowsEnd - 0.8) / 0.4), sx = W / 2 + headW / 2 + 70;
+    ctx.save(); ctx.translate(sx, 60); ctx.rotate(0.12); ctx.scale(k, k);
     setFont(26, 900, FONT_HEAD); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const sw = ctx.measureText('신기록').width + 26;
     ctx.fillStyle = 'rgba(40,10,4,0.85)'; rrect(-sw / 2, -20, sw, 40, 6); ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = GOLD; rrect(-sw / 2, -20, sw, 40, 6); ctx.stroke();
     ctx.fillStyle = GOLD; ctx.fillText('신기록', 0, 1); ctx.textBaseline = 'alphabetic';
     ctx.restore();
+    ctx.globalAlpha = a * clamp01(k);
+    setFont(12, 700); ctx.textAlign = 'left'; ctx.fillStyle = '#f0d49a';
+    const recTxt = recW ? `최고 웨이브 ${b0.wave} → ${wave}` : `최고 점수 ${b0.score.toLocaleString()} → ${score.toLocaleString()}`;
+    ctx.fillText(recTxt, sx + 66, 66);
+    ctx.globalAlpha = a;
   }
   // the run's skills
   const sks = P.skOrder.filter(id => P.sk[id] && SK_BY[id]);
@@ -793,9 +836,9 @@ function drawOver() {
       const x = bx0 + i * (bw + gap);
       if (mouseMoved && mx >= x && mx <= x + bw && my >= by && my <= by + 44) overUI.sel = i;
       uiButton(id, x, by, bw, 44, label, true, undefined, overUI.sel === i);
-      if (id === 'shop' && tl.afford > 0) { const pul = 1 + Math.sin(time * 8) * 0.05; ctx.save(); ctx.translate(x + bw - 30, by - 8); ctx.scale(pul, pul); pill(`구매 가능 ${tl.afford}`, 0, 0, '#c8213d', 12); ctx.restore(); }
+      if (id === 'shop' && tl.afford > 0) { const pul = 1 + Math.sin(time * 8) * 0.05; ctx.save(); ctx.translate(x + bw / 2, by + 60); ctx.scale(pul, pul); pill(`살 수 있는 강화 ${tl.afford}개`, 0, 0, '#c8213d', 12); ctx.restore(); }
     });
-    hintRow([['A/D', '선택'], ['Enter', '결정'], ['Esc', '타이틀로']], W / 2, H - 22, 11);
+    hintRow(overUI.sel < 0 ? [['A/D', '버튼 고르기'], ['Esc', '타이틀로']] : [['A/D', '선택'], ['Enter', '결정'], ['Esc', '타이틀로']], W / 2, H - 22, 11);
     ctx.globalAlpha = 1;
   } else if (tl.t > 0) { ctx.globalAlpha = a * 0.7; hintRow([['Enter', '건너뛰기']], W / 2, H - 22, 11); ctx.globalAlpha = 1; }
 }

@@ -8,23 +8,25 @@ const RAR = [
   { name: '전설', col: '#ff2a4a', glow: '255,40,70', mul: 3, p: 0.4 },
 ];
 // v = value of a common card (rarity multiplies it), cap = most the stat can reach, ic = text glyph if the icon sheet is missing.
-// lab + val(v) = the effect line ("공격력" "+8%"); note = small second line (string, or function of the stat total after the pick)
+// lab + val(v) = the effect line ("공격력" "+8%"). Under it every stat card shows one number line in one form,
+// '현재 A → B' (tot(total) = how the total reads, default val; base = the stat already has a value before any card),
+// then note = a short plain description when there is room.
 const pc = v => Math.round(v * 100) + '%';
 const CARDS = [
   { id: 'dmg', name: '벼린 칼날', ic: '⚔', v: 0.08, lab: '공격력', val: v => `+${pc(v)}`, note: '모든 공격과 기술의 피해' },
-  { id: 'aspd', name: '속공', ic: '≫', v: 0.05, cap: 0.6, lab: '공격 속도', val: v => `+${pc(v)}`, note: '최대 +60%' },
-  { id: 'crit', name: '약점 간파', ic: '◎', v: 0.04, lab: '치명타 확률', val: v => `+${pc(v)}`, note: t => `치명타 확률 합계 ${pc(0.15 + t)}` },
-  { id: 'critDmg', name: '치명상', ic: '✸', v: 0.2, lab: '치명타 피해', val: v => `+${pc(v)}`, note: t => `치명타 피해 합계 ${pc(1.8 + t)}` },
-  { id: 'hp', name: '강인함', ic: '♥', v: 15, lab: '최대 체력', val: v => `+${Math.round(v)}`, note: '얻은 만큼 체력도 회복' },
-  { id: 'spd', name: '질주', ic: '➤', v: 0.06, cap: 0.6, lab: '이동 속도', val: v => `+${pc(v)}`, note: '최대 +60%' },
+  { id: 'aspd', name: '속공', ic: '≫', v: 0.05, cap: 0.6, lab: '공격 속도', val: v => `+${pc(v)}`, note: '베기 동작이 빨라짐' },
+  { id: 'crit', name: '약점 간파', ic: '◎', v: 0.04, lab: '치명타 확률', val: v => `+${pc(v)}`, tot: t => pc(0.15 + t), base: true, note: '치명타가 더 자주 터짐' },
+  { id: 'critDmg', name: '치명상', ic: '✸', v: 0.2, lab: '치명타 피해', val: v => `+${pc(v)}`, tot: t => pc(1.8 + t), base: true, note: '치명타가 터질 때의 피해' },
+  { id: 'hp', name: '강인함', ic: '♥', v: 15, lab: '최대 체력', val: v => `+${Math.round(v)}`, tot: t => String(Math.round(P.maxHp - P.st.hp + t)), base: true, note: '얻은 만큼 체력도 회복' },
+  { id: 'spd', name: '질주', ic: '➤', v: 0.06, cap: 0.6, lab: '이동 속도', val: v => `+${pc(v)}`, note: '더 빨리 움직임' },
   { id: 'area', name: '넓은 베기', ic: '◠', v: 0.08, cap: 0.8, lab: '공격 범위', val: v => `+${pc(v)}`, note: '베기와 기술의 범위' },
-  { id: 'comboT', name: '연격 유지', ic: '♪', v: 0.4, cap: 3, lab: '콤보 유지 시간', val: v => `+${Math.round(v / 2.4 * 100)}%`, note: '콤보가 끊기기까지의 시간' },
-  { id: 'heat', name: '기세', ic: '♨', v: 0.01, lab: '콤보 100마다 피해', val: v => `+${pc(v * 10)}`, note: '콤보가 높을수록 강해짐 (최대 +60%)' },
-  { id: 'steal', name: '흡혈', ic: '✚', v: 0.01, cap: 0.1, lab: '흡혈 확률', val: v => `+${pc(v)}`, note: '때릴 때 이 확률로 체력 1 회복' },
-  { id: 'armor', name: '철갑', ic: '⛨', v: 8, lab: '방어', val: v => `+${Math.round(v)}`, note: t => `받는 피해 -${Math.round(t / (t + 50) * 100)}%` },
+  { id: 'comboT', name: '연타 유지', ic: '♪', v: 0.36, cap: 3, lab: '연타 유지 시간', val: v => `+${Math.round(v / 2.4 * 100)}%`, note: '연타가 끊기기까지의 시간' },
+  { id: 'heat', name: '기세', ic: '♨', v: 0.01, lab: '연타 100마다 피해', val: v => `+${pc(v * 10)}`, note: '연타가 높을수록 강해짐 (최대 +60%)' },
+  { id: 'steal', name: '흡혈', ic: '✚', v: 0.03, cap: 0.15, lab: '흡혈 확률', val: v => `+${pc(v)}`, note: '때릴 때마다 이 확률로 체력 1 회복' },
+  { id: 'armor', name: '철갑', ic: '⛨', v: 8, lab: '방어', val: v => `+${Math.round(v)}`, totLab: '받는 피해', tot: t => `-${Math.round(t / (t + 50) * 100)}%`, note: '받는 피해를 줄임' },
   { id: 'magnet', name: '끌어당김', ic: '◉', v: 0.2, cap: 2, lab: '줍기 반경', val: v => `+${pc(v)}`, note: '경험치 구슬을 끌어오는 거리' },
   { id: 'xp', name: '성장', ic: '✦', v: 0.08, lab: '경험치 획득', val: v => `+${pc(v)}`, note: '레벨 업이 빨라짐' },
-  { id: 'rage', name: '분노', ic: '⚡', v: 0.12, cap: 1, lab: '필살 게이지 충전', val: v => `+${pc(v)}`, note: '때리고 처치할 때 차는 양' },
+  { id: 'rage', name: '분노', ic: '⚡', v: 0.12, cap: 1, lab: '필살 게이지 충전', val: v => `+${pc(v)}`, note: '공격·처치로 차는 필살 게이지 양' },
   { id: 'kb', name: '묵직한 일격', ic: '✺', v: 0.15, lab: '넉백 거리', val: v => `+${pc(v)}`, note: '맞은 적이 더 멀리 밀려남' },
 ];
 for (const c of CARDS) c.fmt = v => `${c.lab} ${c.val(v)}`;
@@ -165,7 +167,9 @@ function cardView(k) {
   const R = RAR[k.r], c = k.c, w = { extra: [] };
   if (k.kind === 'skill') {
     const own = P.sk[c.id], from = own ? own.lv : 0, to = Math.min(5, from + skillGain(k)), up = to - from;
-    w.tag = own ? `기술 강화  Lv${from} → Lv${to}` : to > 1 ? `새 기술  ·  바로 Lv${to}` : '새 기술';
+    // a new skill takes one of the 6 slots at the bottom left: the tag says which
+    const slot = `칸 ${P.skOrder.length + 1}/6`;
+    w.tag = own ? `기술 강화  Lv${from} → Lv${to}` : to > 1 ? `새 기술 · 바로 Lv${to} · ${slot}` : `새 기술 · ${slot}`;
     w.tagCol = own ? '#8a2a44' : '#2f7a46';
     w.head = up > 1 ? `${R.name}  ·  레벨 +${up}` : R.name;
     w.desc = c.desc(to);
@@ -177,11 +181,13 @@ function cardView(k) {
     w.tag = '능력치'; w.tagCol = '#4a3a48';
     w.head = k.r ? `${R.name}  ·  효과 +${rarBonus(k.r)}%` : R.name;
     w.desc = c.fmt(v);
-    // totals ('합계 20%') say more than before -> after; otherwise before -> after once the stat is owned
-    const sub = typeof c.note === 'function' ? c.note(after) : cur > 0 ? `${c.lab}  ${c.val(cur)} → ${c.val(after)}` : c.note || '';
-    if (sub) w.extra.push({ t: sub, col: '#b5a1a9', keep: 1 });
+    // one number line for every stat card: '현재 +8% → +16%' (nothing yet reads '없음'), with the cap when there is one
+    const tot = c.tot || c.val, now = !c.base && cur <= 1e-9 ? '없음' : tot(cur);
+    w.extra.push({ t: `현재 ${c.totLab ? c.totLab + ' ' : ''}${now} → ${tot(after)}` + (c.cap != null ? `  (최대 ${c.val(c.cap)})` : ''), col: '#d9c4cb', keep: 2 });
+    if (c.note) w.extra.push({ t: c.note, col: '#a8949c', keep: 1 });
+    // material for an owned skill's evolution: same form as the skill cards' line, with the count it moves to
     const ev = SKILLS.find(s => s.evoCard === c.id && P.sk[s.id] && !P.sk[s.id].evo);
-    if (ev) { const n0 = Math.min(3, P.cnt[c.id] || 0); w.extra.push({ t: `${ev.name} 진화 재료  ${n0}/3 → ${Math.min(3, n0 + 1)}/3`, col: '#e8c27a', keep: 2 }); }
+    if (ev) { const n0 = Math.min(3, P.cnt[c.id] || 0); w.extra.push({ pre: '진화 재료: ', ic: ev, t: `${ev.name} (${n0}/3 → ${Math.min(3, n0 + 1)}/3)`, col: '#e8c27a', keep: 3 }); }
   }
   return w;
 }
@@ -195,8 +201,10 @@ function applyCard(k) {
 }
 function openLevelUp() {
   state = 'levelup';
-  lvUI = { cards: rollCards(), t: 0, sel: 1, picked: -1, pickT: 0, left: pendingLv, arm: -1 };
+  lvUI = { cards: rollCards(), t: 0, sel: 1, picked: -1, pickT: 0, left: pendingLv, arm: -1, armSkip: false };
 }
+// health from E skips, shown as '+20' over the player once the cards are gone (not on top of the level-up screen)
+let lvHealShow = 0;
 // confirm keys go through the shared guard (02b_ui.js okHit / gateInput) so an attack mash never picks a card.
 // J (attack) and Z are never confirm keys in a menu: Enter / Space / click, or the card's number
 const lvHit = (...ks) => typeof okHit === 'function' ? okHit(...ks) : hit(...ks);
@@ -221,8 +229,11 @@ function updateLevelUp(dt) {
   if (u.picked >= 0) {
     u.pickT += dt;
     if (u.pickT > PICK_T) {
-      if (pendingLv > 0) { lvUI = { cards: rollCards(), t: 0.15, sel: 1, picked: -1, pickT: 0, left: pendingLv, arm: -1 }; if (typeof gateInput === 'function') gateInput(0.45); }
-      else { lvUI = null; state = 'play'; P.inv = Math.max(P.inv, 0.6); P.buf = 0; P.sbuf = 0; }
+      if (pendingLv > 0) { lvUI = { cards: rollCards(), t: 0.15, sel: 1, picked: -1, pickT: 0, left: pendingLv, arm: -1, armSkip: false }; if (typeof gateInput === 'function') gateInput(0.45); }
+      else {
+        lvUI = null; state = 'play'; P.inv = Math.max(P.inv, 0.6); P.buf = 0; P.sbuf = 0;
+        if (lvHealShow > 0) { nums.push({ x: P.x, y: P.y - 130, v: '+' + Math.round(lvHealShow), heal: true, life: 0.9, max: 0.9, vy: -120 }); lvHealShow = 0; }
+      }
     }
     return;
   }
@@ -232,30 +243,33 @@ function updateLevelUp(dt) {
   if (u.t < 0.5) return;
   if (hit('KeyA', 'ArrowLeft')) u.sel = (u.sel + n - 1) % n;
   if (hit('KeyD', 'ArrowRight')) u.sel = (u.sel + 1) % n;
-  if (u.sel !== prevSel) { u.cards[u.sel].shine = 0; SFX.hover(); u.arm = -1; }
+  if (u.sel !== prevSel) { u.cards[u.sel].shine = 0; SFX.hover(); u.arm = -1; u.armSkip = false; }
   let pick = -1;
   for (let i = 0; i < n; i++) if (lvHit('Digit' + (i + 1), 'Numpad' + (i + 1))) pick = i;
   if (lvHit('Enter', 'NumpadEnter', 'Space')) pick = u.sel;
   const b = clickedBtn();
   if (!b && hv >= 0 && lvHit('Mouse0')) pick = hv;
   if ((hit('KeyR') || b === 'reroll') && P.rerolls > 0) {
-    P.rerolls--; u.cards = rollCards(); u.t = 0.12; u.arm = -1; u.cards.forEach(k => k.at += 0.12); SFX.whoosh(); SFX.card(1);
+    P.rerolls--; u.cards = rollCards(); u.t = 0.12; u.arm = -1; u.armSkip = false; u.cards.forEach(k => k.at += 0.12); SFX.whoosh(); SFX.card(1);
     return;
   }
   // erase takes two presses on the same card: the first marks it, the second removes it from this run
   if ((hit('KeyQ') || b === 'banish') && P.banishes > 0 && u.cards.length > 1) {
-    if (u.arm !== u.sel) { u.arm = u.sel; SFX.hover(); return; }
+    if (u.arm !== u.sel) { u.arm = u.sel; u.armSkip = false; SFX.hover(); return; }
     const k = u.cards[u.sel]; P.banned[k.c.id] = true; P.banishes--; u.arm = -1;
     const nw = rollCards(1, u.cards)[0];
     if (nw) { nw.at = u.t + 0.05; u.cards[u.sel] = nw; } else { u.cards.splice(u.sel, 1); u.sel = 0; }
     SFX.hurt();
     return;
   }
-  if (u.arm >= 0 && pick >= 0) u.arm = -1;
+  if (pick >= 0) { u.arm = -1; u.armSkip = false; }
+  // skip also takes two presses (like erase): the first only arms it, so a finger slipping off W onto E costs nothing
   if ((hit('KeyE') || b === 'skip') && P.skips > 0) {
-    P.skips--; P.hp = Math.min(P.maxHp, P.hp + 20); pendingLv--;
+    if (!u.armSkip) { u.armSkip = true; u.arm = -1; SFX.hover(); return; }
+    const gain = Math.min(20, P.maxHp - P.hp);
+    P.skips--; P.hp += gain; pendingLv--; u.armSkip = false;
     u.picked = u.cards.length; u.pickT = 0;
-    nums.push({ x: P.x, y: P.y - 130, v: '+20', heal: true, life: 0.9, max: 0.9, vy: -120 });
+    if (gain > 0) lvHealShow += gain;
     SFX.orb();
     return;
   }
@@ -333,7 +347,7 @@ function drawLevelUp() {
   ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, 116); ctx.scale(0.6 + 0.4 * ts, 0.6 + 0.4 * ts);
   const lw = wordWidth('w_levelup', 62), off = u.left > 1 ? -36 : 0;
   if (lw && drawWord('w_levelup', off, 0, 62)) {
-    if (u.left > 1) text(`×${u.left}`, off + lw / 2 + 12, -4, 46, '#ffcc33', 'left', 900, 8, FONT_DISP);
+    if (u.left > 1) text(`×${u.left}`, off + lw / 2 + 12, -4, 46, '#ffcc33', 'left', 900, 8);
   } else text(u.left > 1 ? `레벨 업 ×${u.left}` : '레벨 업', 0, 0, 64, '#ffcc33', 'center', 900, 8);
   ctx.restore();
   ctx.globalAlpha = a * ease.out((u.t - 0.2) / 0.3);
@@ -350,18 +364,23 @@ function drawLevelUp() {
   }
   // tools: reroll / banish / skip
   if (u.picked < 0 && (P.rerolls || P.banishes || P.skips || rk('reroll') + rk('banish') + rk('skip') > 0)) {
-    const on = u.t > 0.5, bw = 224, by = cardRect(0, n)[1] + CH + 26;
+    const on = u.t > 0.5, bw = 250, by = cardRect(0, n)[1] + CH + 26;
     ctx.globalAlpha = ease.out((u.t - 0.45) / 0.3);
-    const armed = u.arm >= 0 && u.arm === u.sel;
+    const armed = u.arm >= 0 && u.arm === u.sel, full = P.hp >= P.maxHp - 0.5;
     uiButton('reroll', W / 2 - bw * 1.5 - 14, by, bw, 36, `R  다시 뽑기  ${P.rerolls}회`, on && P.rerolls > 0, '#4aa3ff');
-    uiButton('banish', W / 2 - bw / 2, by, bw, 36, armed ? 'Q  한 번 더: 지우기' : `Q  지우기  ${P.banishes}회`, on && P.banishes > 0 && n > 1, '#b45cff', armed);
-    uiButton('skip', W / 2 + bw / 2 + 14, by, bw, 36, `E  건너뛰기 (체력 +20)  ${P.skips}회`, on && P.skips > 0, '#7dff9a');
+    uiButton('banish', W / 2 - bw / 2, by, bw, 36, armed ? 'Q  한 번 더 누르면 지우기' : `Q  지우기  ${P.banishes}회`, on && P.banishes > 0 && n > 1, '#b45cff', armed);
+    uiButton('skip', W / 2 + bw / 2 + 14, by, bw, 36, u.armSkip ? 'E  한 번 더 누르면 건너뛰기' : `E  건너뛰기 (${full ? '체력 가득' : '체력 +20'})  ${P.skips}회`, on && P.skips > 0, '#7dff9a', u.armSkip);
+    // what the armed skip will do, under the buttons
+    if (u.armSkip) {
+      setFont(13, 600); ctx.textAlign = 'center'; ctx.fillStyle = full ? '#ffb0bd' : '#bfe8c8';
+      ctx.fillText(full ? '체력이 가득 차 있어 회복되지 않음 · 이번 레벨의 카드는 받지 않음' : `체력 ${Math.round(Math.min(20, P.maxHp - P.hp))} 회복 · 이번 레벨의 카드는 받지 않음`, W / 2, by + 58);
+    }
     ctx.globalAlpha = 1;
   }
   if (u.t > 0.5 && u.picked < 0) {
     ctx.globalAlpha = ease.out((u.t - 0.5) / 0.3);
     const hints = [[n === 4 ? '1-4' : '1-3', '바로 고르기'], ['A/D', '이동'], ['Enter', '고르기']];
-    if (rk('reroll')) hints.push(['R', '다시 뽑기']); if (rk('banish')) hints.push(['Q', '지우기 (두 번)']); if (rk('skip')) hints.push(['E', '건너뛰기']);
+    if (rk('reroll')) hints.push(['R', '다시 뽑기']); if (rk('banish')) hints.push(['Q', '지우기 (두 번)']); if (rk('skip')) hints.push(['E', '건너뛰기 (두 번)']);
     hintRow(hints, W / 2, H - 26, 11);
     ctx.globalAlpha = 1;
   }
@@ -403,7 +422,7 @@ function drawCard(u, k, i, n) {
     const my0 = -CH / 2 + ART_Y + ART_H / 2;   // over the art window, clear of the text
     ctx.fillStyle = 'rgba(10,2,16,0.8)'; rrect(-CW / 2 + 16, my0 - 30, CW - 32, 62, 8); ctx.fill();
     pill('Q 한 번 더 누르면 지움', 0, my0 - 10, '#7b2fb0', 13);
-    setFont(12, 600); ctx.textAlign = 'center'; ctx.fillStyle = '#e6d2f2'; ctx.fillText('이번 판에서 빼고 새 카드로', 0, my0 + 20);
+    setFont(12, 600); ctx.textAlign = 'center'; ctx.fillStyle = '#e6d2f2'; ctx.fillText('이번 판에는 다시 나오지 않음', 0, my0 + 20);
   }
   ctx.restore();
 }
@@ -464,7 +483,7 @@ function drawCardFace(u, k, i, R, hv) {
   cardBody(k, w, R);
   divider(0, CH / 2 - 32, CW - 50, '232,194,122', 0.3);
   // key number
-  setFont(15, 800, FONT_DISP); ctx.fillStyle = hv > 0.5 ? '#ffffff' : '#9c8890'; ctx.fillText(String(i + 1), 0, CH / 2 - 12);
+  setFont(15, 800); ctx.fillStyle = hv > 0.5 ? '#ffffff' : '#9c8890'; ctx.fillText(String(i + 1), 0, CH / 2 - 12);
 }
 // card body under the name: the effect (1-2 lines) and at most 3 lines in all.
 // skills: effect + evolution ('보스 상자에서 진화 → X' and its condition, or just the condition when the effect takes 2 lines)
@@ -476,12 +495,9 @@ function cardRows(k, w) {
   while (dl.length > 2 && ds > 13) { setFont(--ds, 700); dl = descLines(w.desc, BODY_W); }
   const rows = dl.slice(0, 2).map(t => ({ t, size: ds, weight: 700, main: true }));
   let extra = w.extra.slice();
-  if (w.evo) {
-    const cond = { pre: '진화: Lv5 + ', ic: w.evo.card, t: `${w.evo.card.name} 카드 3장` + (w.evo.cnt ? `  (${w.evo.cnt}/3)` : ''), col: w.evo.cnt >= 3 ? '#8fe0a8' : '#c9b4bb' };
-    if (rows.length === 1) { extra = [{ t: `보스 상자에서 진화 → ${w.evo.name}`, col: '#e0bd7a' }, { ...cond, pre: '조건: Lv5 + ' }]; }
-    else extra = [{ ...cond, col: w.evo.cnt >= 3 ? '#8fe0a8' : '#e0bd7a' }];
-  }
-  // too many lines: drop the least useful extra line (keep = priority)
+  // evolution: always the same single line, '진화: Lv5 + [icon] 질주 카드 3장 (1/3)'
+  if (w.evo) extra = [{ pre: '진화: Lv5 + ', ic: w.evo.card, t: `${w.evo.card.name} 카드 3장 (${w.evo.cnt}/3)`, col: w.evo.cnt >= 3 ? '#8fe0a8' : '#e0bd7a', keep: 3 }];
+  // too many lines: drop the least useful extra line (keep = priority), and keep the rest in their order
   while (rows.length + extra.length > 3) { let lo = 0; extra.forEach((e, j) => { if ((e.keep || 0) < (extra[lo].keep || 0)) lo = j; }); extra.splice(lo, 1); }
   return rows.concat(extra.map(e => ({ ...e, size: 13, weight: 600 })));
 }

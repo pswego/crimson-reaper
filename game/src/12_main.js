@@ -42,7 +42,7 @@ function titleItems() {
   return [
     { id: 'start', label: '출격', sub: mw.length > 1 ? `웨이브 ${sw}부터  ·  A/D 로 바꾸기` : `캐릭터: ${curChar().name}` },
     { id: 'chars', label: '캐릭터', sub: `보유 ${owned}/${total}`, badge: unlock ? '해금 가능' : null },
-    { id: 'shop', label: '혈정 상점', sub: '영구 강화', badge: af ? `구매 가능 ${af}` : null },
+    { id: 'shop', label: '혈정 상점', sub: '영구 강화', badge: af ? `살 수 있는 강화 ${af}개` : null },
     { id: 'options', label: '설정' },
   ];
 }
@@ -122,10 +122,14 @@ function updatePause() {
 }
 
 // ---------------------------------------------------------------- game over / give-up result
-// (replaces updateTally in 09_player.js: the count-up can only be skipped with Enter/Space/Esc/click, never the attack key.
-//  Skipping never also presses a button: the buttons wait until every key is let go and pressed again, after a short lock)
+// (replaces updateTally in 09_player.js: the count-up can only be skipped with Enter/Space/Esc/click, never the attack key.)
+// One press does one thing: a press that skips the count-up only skips it. The buttons wake up a moment after the count-up ends,
+// and after a skip only once every confirm key has been let go. They start with no focus: the first key just shows it
+// (on '혈정 상점', the harmless one), so a key held or mashed at the moment of death never starts a run.
+// For the first half second direction keys are ignored too (taps still coming from the fight), and the row does not wrap.
 const OVER_BTNS = [['retry', '다시 출격'], ['shop', '혈정 상점'], ['title', '타이틀로']];
-const overUI = { sel: 0 };
+const OVER_FOCUS0 = 1, OVER_NAV_LOCK = 0.5;
+const overUI = { sel: -1, of: null, wait: false, liveT: 0 };
 function overGo(id) {
   SFX.ui();
   if (id === 'retry') startRun();
@@ -135,26 +139,64 @@ function overGo(id) {
 function updateOver(dt) {
   const tl = tally;
   if (!tl) return;
+  // a new result screen: no focus, nothing carried over from the last one
+  if (overUI.of !== tl) { overUI.of = tl; overUI.sel = -1; overUI.wait = false; overUI.liveT = 0; }
   const was = tl.t;
   tl.t += dt;
-  if (tl.t < tl.end) {
-    if (tl.t > 0.2 && okHit('Enter', 'NumpadEnter', 'Space', 'Escape', 'Mouse0')) { tl.t = tl.end; SFX.clear(); overUI.sel = 0; overUI.wait = true; gateInput(0.6); return; }
+  if (was < tl.end) {
+    if (tl.t < tl.end && tl.t > 0.2 && okHit('Enter', 'NumpadEnter', 'Space', 'Escape', 'Mouse0')) { tl.t = tl.end; SFX.clear(); overUI.wait = true; gateInput(0.5); return; }
     const n = tl.items.length + tl.mults.length;
     for (let i = 0; i < n; i++) if (was < i * 0.35 && tl.t >= i * 0.35) SFX.gem(i * 2);
     if (tl.t > tl.rowsEnd && tl.t < tl.rowsEnd + 0.8 && ((tl.t * 30) | 0) !== tl.ticks) { tl.ticks = (tl.t * 30) | 0; SFX.gem(6 + (tl.ticks % 12)); }
     if (was < tl.rowsEnd + 0.8 && tl.t >= tl.rowsEnd + 0.8) { SFX.clear(); flashT = 0.1; }
-    if (tl.t >= tl.end) { overUI.sel = 0; gateInput(0.45); }
+    // the count-up ended by itself: a press landing right now is still read as 'skip', so the buttons wait a moment
+    if (tl.t >= tl.end) gateInput(0.45);
     return;
   }
+  overUI.liveT += dt;
   // after a skip: nothing counts until all confirm keys are up again
   if (overUI.wait) { if (['Enter', 'NumpadEnter', 'Space', 'Escape'].some(k => keys[k])) return; overUI.wait = false; }
-  const n = OVER_BTNS.length;
-  if (navLeft() || navUp()) { overUI.sel = (overUI.sel + n - 1) % n; SFX.hover(); }
-  if (navRight() || navDown()) { overUI.sel = (overUI.sel + 1) % n; SFX.hover(); }
+  const n = OVER_BTNS.length, navOn = overUI.liveT > OVER_NAV_LOCK;
+  const back = navOn && (navLeft() || navUp()), fwd = navOn && (navRight() || navDown());
+  if (back || fwd) {
+    const s0 = overUI.sel;
+    overUI.sel = s0 < 0 ? OVER_FOCUS0 : clamp(s0 + (fwd ? 1 : -1), 0, n - 1);
+    if (overUI.sel !== s0) SFX.hover();
+  }
   const b = clickedBtn();
   if (b) return overGo(b);
   if (okHit('Escape')) return overGo('title');
-  if (navOk()) return overGo(OVER_BTNS[overUI.sel][0]);
+  if (navOk()) {
+    if (overUI.sel < 0) { overUI.sel = OVER_FOCUS0; SFX.hover(); return; }
+    return overGo(OVER_BTNS[overUI.sel][0]);
+  }
+}
+// ---------------------------------------------------------------- first run: a few tips during wave 1
+// only on the very first run (no run finished yet), one at a time in the free strip above the key hints.
+const FIRST_TIPS = [
+  [3, 'K 대시: 대시하는 동안은 맞지 않음'],
+  [10, 'J 를 이어 누르면 1타 · 2타 · 3타로 이어지고, 3타가 가장 셈'],
+  [17, '필살 게이지는 때리고 처치할수록 참  ·  가득 차면 L'],
+  [24, '적이 떨어뜨린 경험치 구슬은 가까이 가면 주움'],
+];
+const FIRST_TIP_DUR = 6;
+// drawn by drawScreens (11_render.js) right above the HUD, under the debug panel and every window
+function drawTutorial() {
+  if (state !== 'play' || wave !== 1 || SAVE.totals.runs > 0 || !P || P.state === 'dead') return;
+  const t = runClock;
+  for (const [t0, msg] of FIRST_TIPS) {
+    const d = t - t0;
+    if (d < 0 || d > FIRST_TIP_DUR) continue;
+    const a = Math.min(1, d / 0.35, (FIRST_TIP_DUR - d) / 0.5);
+    ctx.save(); ctx.globalAlpha = a;
+    setFont(15, 700);
+    const w = ctx.measureText(msg).width + 40, x = W / 2 - w / 2, y = H - 92 + (1 - ease.out(d / 0.35)) * 10;
+    ctx.fillStyle = 'rgba(12,4,9,0.82)'; rrect(x, y, w, 34, 17); ctx.fill();
+    ctx.strokeStyle = 'rgba(232,194,122,0.5)'; ctx.lineWidth = 1; rrect(x + 0.5, y + 0.5, w - 1, 33, 17); ctx.stroke();
+    ctx.fillStyle = '#f3e6ea'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(msg, W / 2, y + 18); ctx.textBaseline = 'alphabetic';
+    ctx.restore();
+    break;
+  }
 }
 function tick(dt) {
   time += dt;

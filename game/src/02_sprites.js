@@ -16,7 +16,8 @@ let atlasWhite = null, atlasRed = null, atlasGold = null, ready = false;
     im.onload = () => {
       if (--left) return;
       atlasWhite = atlasImg.map(p => tint(p, '#ffffff')); atlasRed = atlasImg.map(p => tint(p, '#ff2050'));
-      atlasGold = atlasImg.map(p => tint(p, '#ffd77a')); ready = true;
+      atlasGold = atlasImg.map(p => tint(p, '#ffd77a'));
+      makeNumTints(); ready = true;
     };
     im.src = ATLAS_SRC[k];
   });
@@ -46,7 +47,29 @@ function drawIcon(id, glyph, x, y, size, col) {
   ctx.fillStyle = col; ctx.fillText(glyph, x, y); ctx.textBaseline = 'alphabetic';
 }
 
-// bitmap numbers: style = atlas name (dg_norm, dg_crit, dg_heal, dg_hurt, dg_ui, dc_norm, dc_hot)
+// coloured copies of the upright damage digits (dg_ui is white with a dark rim; multiplying keeps the rim dark),
+// so crits and hits taken use the same letter shape as normal hits: dg_gold, dg_orange, dg_red.
+// They live on an extra page appended to atlasImg (only drawNum reads them).
+function makeNumTints() {
+  const src = ATLAS.dg_ui; if (!src) return;
+  const cols = { dg_gold: '#ffd23a', dg_orange: '#ff8a2a', dg_red: '#ff3a4c' }, names = Object.keys(cols), pad = 2;
+  const sw = src.reduce((w, f) => w + f[2] + pad, 0), sh = Math.max(...src.map(f => f[3])) + pad;
+  const strip = document.createElement('canvas'); strip.width = sw; strip.height = sh;
+  const sg = strip.getContext('2d');
+  let x = 0; const pos = src.map(f => { sg.drawImage(atlasImg[pageOf(f)], f[0], f[1], f[2], f[3], x, 0, f[2], f[3]); const p = x; x += f[2] + pad; return p; });
+  const c = document.createElement('canvas'); c.width = sw; c.height = sh * names.length;
+  const g = c.getContext('2d'), page = atlasImg.length;
+  names.forEach((n, k) => {
+    g.save(); g.beginPath(); g.rect(0, k * sh, sw, sh); g.clip();
+    g.drawImage(strip, 0, k * sh);
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = cols[n]; g.fillRect(0, k * sh, sw, sh);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(strip, 0, k * sh);
+    g.restore();
+    ATLAS[n] = src.map((f, i) => [pos[i], k * sh, f[2], f[3], f[4], f[5], page]);
+  });
+  atlasImg.push(c);
+}
+// bitmap numbers: style = atlas name (dg_norm, dg_crit, dg_heal, dg_hurt, dg_ui, dg_gold, dg_orange, dg_red, dc_norm, dc_hot)
 const GLYPHS = '0123456789+!';
 const kern = (style, h) => h * (style.startsWith('dc') ? 0.17 : 0.08);
 function numWidth(style, str, h) {

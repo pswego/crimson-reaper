@@ -177,14 +177,14 @@ function gameOver() {
   addShake(16);
   buildTally();
 }
-// blood = (score/100 + 5·wave + 30·bosses + combo/10) × (1+greed) × (1+0.15·curse); skipped (march) waves pay half
+// blood = (score/100 + 5·wave + 30·bosses + combo/10) × (1+greed) × (1+0.15·curse); skipped (start-wave) waves pay half
 function buildTally() {
   const items = [
     // square root: combo multipliers make late scores explode, so score blood grows slower than score
     ['점수', score.toLocaleString(), Math.floor(1.2 * Math.sqrt(score)), '√점수 × 1.2'],
-    ['도달 웨이브', run.skipped ? `${wave}  (진군 ${run.skipped}웨이브는 절반)` : `${wave}`, Math.round(5 * (wave - run.skipped * 0.5)), '웨이브당 5'],
+    ['도달 웨이브', run.skipped ? `${wave}  (건너뛴 ${run.skipped}웨이브는 절반)` : `${wave}`, Math.round(5 * (wave - run.skipped * 0.5)), '웨이브당 5'],
     ['보스 처치', `${run.bossKills}`, 30 * run.bossKills, '보스당 30'],
-    ['최고 콤보', `${bestCombo}`, Math.floor(Math.min(bestCombo, 500) / 10), '콤보 10당 1 (최대 50)'],
+    ['최고 연타', `${bestCombo}`, Math.floor(Math.min(bestCombo, 500) / 10), '연타 10당 1 (최대 50)'],
   ];
   const base = items.reduce((s, i) => s + i[2], 0), greed = M('greed'), curse = run.curse;
   const mults = [];

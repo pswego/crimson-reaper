@@ -129,20 +129,22 @@ function startDash(ix, iy) {
 function enterFrame(p, fi) {
   const def = p.def;
   if (def.lungeAt === fi) p.lungeT = def.lungeT;
-  if (p.state === 'special' && fi === 4) { SFX.special(); flashT = 0.08; }
+  if (p.state === 'special' && fi === 4) { SFX.special(); flashT = Math.max(flashT, 0.05); }
   const h = def.hits[fi];
   if (!h) return;
   p.sinceHit = 0; p.hitDone = true;
   if (h.fx) { const [fx, fy] = aimPos(h.fx[1], h.fx[2]); spawnFx(h.fx[0], fx, fy, p.face, h.fx[4], h.fx[3] * (1 + p.st.area), { att: [h.fx[1], h.fx[2]], rot: aimRot() }); }
   if (h.radius) {
-    parts.push({ t: 'glow', x: p.x, y: p.y - 40, r: h.radius * 0.8, life: 0.18, max: 0.18, c: '255,60,90' });
+    parts.push({ t: 'glow', x: p.x, y: p.y - 40, r: h.radius * 0.8, life: 0.18, max: 0.18, c: '255,60,90', a: 0.6 });
     SFX.swing(0.6);
   } else if (fi > 0) SFX.swing(def.swing * 1.1);
   if (h.slam) {
-    flashT = 0.16;
-    spawnFx('fx_ring', p.x, p.y, 1, 0.45, h.radius * 2 / 150, { rt: true });
-    spawnFx('fx_ring', p.x, p.y, -1, 0.6, h.radius * 2.4 / 150, { rt: true, alpha: 0.4 });
-    spawnFx('fx_burst', p.x + p.face * 30, p.y - 30, p.face, 0.5, 1.3, { rt: true });
+    // the ultimate's last blow: a short flash and half-strength rings (at full strength the additive rings turned
+    // the whole screen white and hid the enemies); the effect-strength option scales all of it further down
+    flashT = Math.max(flashT, 0.05);
+    spawnFx('fx_ring', p.x, p.y, 1, 0.45, h.radius * 2 / 150, { rt: true, alpha: 0.5 });
+    spawnFx('fx_ring', p.x, p.y, -1, 0.6, h.radius * 2.4 / 150, { rt: true, alpha: 0.2 });
+    spawnFx('fx_burst', p.x + p.face * 30, p.y - 30, p.face, 0.5, 1.3, { rt: true, alpha: 0.7 });
     spawnFx('fx_dust', p.x + 40, p.y, 1, 0.5, 1.1, { add: false, rt: true });
     spawnFx('fx_dust', p.x - 40, p.y, -1, 0.5, 1.1, { add: false, rt: true });
   }

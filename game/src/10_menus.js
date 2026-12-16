@@ -1,7 +1,7 @@
 "use strict";
 // ---------------------------------------------------------------- shop
 const SX = [44, 352, 660, 968], SW = 268, SY = 186, SH = 50, SG = 6, SHOP_TOP = 128, SHOP_BOT = 648;
-const SHOP_HEAD = ['공격', '생존', '성장', '편의 · 위험'];
+const SHOP_HEAD = ['공격', '생존', '성장', '카드 · 출격 설정'];
 const SHOP_BAR = [['back', '뒤로'], ['refundAll', '전액 환불'], ['start', '출격']];
 const shopCols = () => [0, 1, 2, 3].map(c => UPG.filter(u => u.col === c));
 // column panel heights follow their content; the shorter columns leave room for the detail panel below them
@@ -76,7 +76,8 @@ function updateShop(dt) {
   s.fly = s.fly.filter(f => f.t < 0.9);
   for (const k in s.pop) s.pop[k] = Math.max(0, s.pop[k] - dt * 4);
   const cols = shopCols(), hv = shopRowAt(mx, my), b = clickedBtn();
-  if (navBack()) { SFX.ui(); closeShop(); return; }
+  // Esc while the refund-all confirm is up only cancels that confirm
+  if (navBack()) { if (s.refundT > 0) { s.refundT = 0; shopMsg('전액 환불 취소'); SFX.hover(); return; } SFX.ui(); closeShop(); return; }
   if (b && SHOP_BAR.some(q => q[0] === b)) { if (shopBar(b)) return; }
   // keyboard: grid of upgrades, S past the last row drops to the button bar
   const prev = [s.c, s.r, s.bar];
@@ -190,7 +191,7 @@ function chooseChar(i) {
   else if (st === 'soon') charMsg('준비 중인 캐릭터');
   else if (st === 'locked') { charMsg(`해금 조건: ${c.condTxt()}`); SFX.hurt(); }
   else if (st === 'buyable') {
-    if (SAVE.blood < c.price) { charMsg(`혈정 ${(c.price - SAVE.blood).toLocaleString()} 부족`); SFX.hurt(); return; }
+    if (SAVE.blood < c.price) { charMsg(`조건 달성 · 혈정 ${(c.price - SAVE.blood).toLocaleString()} 부족`); SFX.hurt(); return; }
     if (u.buy !== i) { u.buy = i; charMsg(`한 번 더 누르면 해금 (혈정 ${c.price.toLocaleString()})`); SFX.card(1); return; }
     SAVE.blood -= c.price; SAVE.chars[c.id] = true; SAVE.char = c.id; persist(); u.buy = -1;
     SFX.card(4); flashT = 0.15; u.pop = 0.5; charMsg(`${c.name} 해금`);
@@ -265,7 +266,8 @@ function drawChars() {
         ctx.restore();
       }
       ctx.imageSmoothingEnabled = true;
-      if (st === 'buyable') pill('해금 가능', cx, y + 160, '#8a6a32', 12);
+      // conditions met: '해금 가능' only once the blood is there too
+      if (st === 'buyable') pill(SAVE.blood >= c.price ? '해금 가능' : `조건 달성 · 혈정 ${(c.price - SAVE.blood).toLocaleString()} 부족`, cx, y + 160, SAVE.blood >= c.price ? '#8a6a32' : 'rgba(90,60,40,0.95)', 12);
       else drawPadlock(cx, y + 152, 1.3);
     } else drawA(atlasImg, pa, fi, cx, y + 250, 1, { s: ps * (1 + hk * 0.04) });
     ctx.imageSmoothingEnabled = true;
@@ -415,7 +417,8 @@ function drawShop() {
     const k = f.t / 0.9;
     ctx.save(); ctx.globalAlpha = 1 - k * k;
     setFont(16, 800); ctx.textAlign = 'right'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,3,6,0.9)';
-    const fx = SX[c] + SW - 10, fy = SY + r * (SH + SG) + 18 - ease.out(k) * 26;
+    // rises only inside its own row, so it never sits on the price of the row above
+    const fx = SX[c] + SW - 10, fy = SY + r * (SH + SG) + 32 - ease.out(k) * 14;
     ctx.strokeText(f.txt, fx, fy); ctx.fillStyle = '#ffd38a'; ctx.fillText(f.txt, fx, fy);
     ctx.restore();
   }

@@ -12,7 +12,7 @@ const SKILLS = [
     desc: lv => `${BOLT_IV[lv - 1]}초마다 적 ${BOLT_N[lv - 1]}명에게 낙뢰 · 피해 ${24 + lv * 6}` },
   { id: 'exec', name: '처형', ic: '☠', evoCard: 'critDmg', evoName: '단죄', evoDesc: '처형한 적 주변이 폭발',
     desc: lv => `체력 ${[8, 10, 12, 15, 18][lv - 1]}% 이하인 적 즉사 · 보스 제외` },
-  { id: 'boom', name: '시체 폭발', ic: '✹', evoCard: 'heat', evoName: '대폭발', evoDesc: '콤보 50 이상이면 처치마다 폭발',
+  { id: 'boom', name: '시체 폭발', ic: '✹', evoCard: 'heat', evoName: '대폭발', evoDesc: '연타 50 이상이면 처치마다 폭발',
     desc: lv => `처치 시 ${[10, 15, 20, 27, 35][lv - 1]}% 확률로 폭발 · 피해 ${18 + lv * 4}${lv >= 5 ? ' · 연쇄' : ''}` },
   { id: 'clone', name: '그림자 분신', ic: '◐', evoCard: 'comboT', evoName: '그림자 군단', evoDesc: '분신 3명이 같은 위력으로 공격',
     desc: lv => `분신${lv >= 5 ? ' 2명' : ''}이 ${[30, 40, 50, 60, 70][lv - 1]}% 위력으로 따라 베기` },
@@ -20,8 +20,8 @@ const SKILLS = [
     desc: lv => `대시로 지나간 적에게 피해 ${[14, 20, 26, 34, 42][lv - 1]}${lv >= 5 ? ' · 대시 쿨타임 -30%' : ''}` },
   { id: 'pool', name: '피의 웅덩이', ic: '◍', evoCard: 'steal', evoName: '흡혈 늪', evoDesc: '웅덩이 2배 · 밟고 있으면 체력 회복',
     desc: lv => `처치 시 ${[25, 30, 35, 40, 45][lv - 1]}% 확률로 웅덩이 · 초당 피해 ${Math.round((4 + lv) * 2.5)}${lv >= 5 ? ' · 넓고 적 둔화' : ''}` },
-  { id: 'ring', name: '반격의 고리', ic: '⊚', evoCard: 'armor', evoName: '가시 갑주', evoDesc: '3초마다 저절로 충격 고리',
-    desc: lv => `맞으면 충격 고리 ${lv >= 5 ? 3 : 1}번 · 피해 ${[30, 40, 50, 60, 70][lv - 1]}` },
+  { id: 'ring', name: '반격의 고리', ic: '⊚', evoCard: 'armor', evoName: '가시 갑주', evoDesc: '3초마다 저절로 주변에 충격파',
+    desc: lv => `맞을 때마다 주변에 충격파${lv >= 5 ? ' 3번' : ''} · 피해 ${[30, 40, 50, 60, 70][lv - 1]}` },
   { id: 'hunter', name: '거인 사냥꾼', ic: '♛', evoCard: 'rage', evoName: '처단자', evoDesc: '필살 게이지가 차면 필살기 자동 발동',
     desc: lv => `보스·엘리트에게 피해 +${[15, 24, 33, 42, 50][lv - 1]}%` },
 ];
@@ -260,6 +260,22 @@ function chestRewards(n) {
   }
   return out;
 }
+// why nothing evolved: the owned skill closest to its evolution and what it still lacks
+// ('진화 조건 미충족: 대시 베기 (Lv3/5 · 질주 카드 1/3)'), or null when there is nothing to say
+function chestEvoMiss() {
+  let best = null, bs = -1;
+  for (const id of P.skOrder) {
+    const o = P.sk[id], s = SK_BY[id];
+    if (!o || o.evo) continue;
+    const n = Math.min(3, P.cnt[s.evoCard] || 0), sc = o.lv + n * 2;
+    if (sc > bs) { bs = sc; best = { s, lv: o.lv, n }; }
+  }
+  if (!best) return null;
+  const card = CARDS.find(c => c.id === best.s.evoCard), lack = [];
+  if (best.lv < 5) lack.push(`Lv${best.lv}/5`);
+  if (best.n < 3) lack.push(`${card.name} 카드 ${best.n}/3`);
+  return `진화 조건 미충족: ${best.s.name} (${lack.join(' · ')})`;
+}
 function updateChest(dt) {
   const u = chestUI;
   u.t += dt;
@@ -269,7 +285,7 @@ function updateChest(dt) {
     u.step = 0.05 + 0.3 * k * k;
     if (u.acc >= u.step) { u.acc = 0; u.idx = (u.idx + 1) % 3; SFX.card(0); }
     const target = [1, 3, 5].indexOf(u.n);
-    if (u.t > 1.8 && u.idx === target) { u.done = true; u.rewards = chestRewards(u.n); u.revealT = 0.3; SFX.lvl(); flashT = 0.12; }
+    if (u.t > 1.8 && u.idx === target) { u.done = true; u.rewards = chestRewards(u.n); u.miss = u.rewards.some(r => r.kind === 'evo') ? null : chestEvoMiss(); u.revealT = 0.3; SFX.lvl(); flashT = 0.12; }
     return;
   }
   if (u.shown < u.rewards.length) {
@@ -310,7 +326,12 @@ function drawChestUI() {
     drawA(atlasImg, open ? 'it_chest_open' : 'it_chest', 0, cx + sh, cy, 1, { s: 1.8 * pop });
   }
   // title: '보스 상자' (the name used on cards and the floor label), in the same lettering as the other big words
-  if (typeof koWord === 'function') koWord('보스 상자', cx, 70, 46); else text('보스 상자', cx, 70, 52, GOLD, 'center', 900, 7);
+  // the two words are drawn apart: the lettering font's own space is so narrow it read as '보스상자'
+  if (typeof koWord === 'function') {
+    ctx.font = `900 ${Math.round(46 * 1.12)}px ${WORD_FONT}`;
+    const w1 = ctx.measureText('보스').width, w2 = ctx.measureText('상자').width, gap = 18, x0 = cx - (w1 + gap + w2) / 2;
+    koWord('보스', x0, 70, 46, 'left'); koWord('상자', x0 + w1 + gap, 70, 46, 'left');
+  } else text('보스 상자', cx, 70, 52, GOLD, 'center', 900, 7);
   // roulette medallions
   [1, 3, 5].forEach((v, i) => {
     const on = u.idx === i, win = u.done && on, x = cx + (i - 1) * 120, y = cy + 66;
@@ -320,13 +341,16 @@ function drawChestUI() {
     ctx.fillStyle = '#1a0a10'; ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
     ctx.lineWidth = 2; ctx.strokeStyle = win ? GOLD : hexA('#ff5577', 0.3 + 0.7 * k); ctx.stroke();
     ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(232,194,122,0.3)'; ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.stroke();
-    setFont(24, 900, FONT_DISP); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    setFont(24, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillStyle = win ? '#ffe2a8' : k > 0.5 ? '#fff' : '#6a5a62'; ctx.fillText(`×${v}`, 0, 1); ctx.textBaseline = 'alphabetic';
     ctx.restore();
   });
+  // what the number means, under the medallions
+  setFont(13, 600); ctx.textAlign = 'center'; ctx.fillStyle = '#c9b4bb';
+  ctx.fillText('멈춘 숫자만큼 보상  ·  진화할 수 있는 기술이 있으면 진화부터', cx, cy + 122);
   // rewards slide in one by one
   if (u.done) u.rewards.slice(0, u.shown).forEach((rw, i) => {
-    const y = cy + 132 + i * 60, evo = rw.kind === 'evo';
+    const y = cy + 184 + i * (u.rewards.length >= 5 ? 54 : 60), evo = rw.kind === 'evo';
     const col = evo ? GOLD : rw.kind === 'skill' ? '#ff5577' : RAR[rw.r || 2].col;
     if (UIA['chestr:' + i] == null) animSet('chestr:' + i, 0);
     const ap = ease.back(anim('chestr:' + i, 1, 9));
@@ -338,11 +362,16 @@ function drawChestUI() {
     ctx.strokeStyle = hexA(col, 0.8); ctx.lineWidth = evo ? 2 : 1; rrect(rx + 0.5, y - 25.5, 599, 53, 8); ctx.stroke();
     ctx.fillStyle = 'rgba(0,0,0,0.4)'; rrect(rx + 10, y - 19, 40, 40, 6); ctx.fill();
     drawIcon(rw.id, rw.ic, rx + 30, y + 1, 36, col);
-    setFont(17, 800, FONT_HEAD); ctx.textAlign = 'left'; ctx.fillStyle = evo ? '#ffe9b0' : '#fff'; ctx.fillText(rw.title, rx + 64, y - 2);
+    setFont(17, 800); ctx.textAlign = 'left'; ctx.fillStyle = evo ? '#ffe9b0' : '#fff'; ctx.fillText(rw.title, rx + 64, y - 2);
     setFont(12, 500); ctx.fillStyle = '#d2bcc4'; ctx.fillText(rw.sub, rx + 64, y + 17);
     if (evo && ATLAS.w_evolution) drawWord('w_evolution', rx + 500, y + 8, 26 + Math.sin(time * 8) * 2);
     ctx.restore();
   });
+  // no evolution this time: say what was missing, between the caption and the rewards
+  if (u.done && u.miss) {
+    setFont(13, 700); ctx.textAlign = 'center'; ctx.fillStyle = '#f0a8b6';
+    ctx.fillText(u.miss, cx, cy + 144);
+  }
   ctx.restore();
   if (u.done && u.shown >= u.rewards.length && u.revealT <= -0.4) hintRow([['Enter', '계속']], W / 2, H - 28, 11);
 }
