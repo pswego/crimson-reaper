@@ -227,7 +227,7 @@ function fillText(t, exprs, namePool) {
 }
 
 // ---------- 세트 만들기 ----------
-function make() {
+function buildPools() {
   const ours = tsv(STRINGS);
   const ref = tsv(path.join(ROOT, 'docs', 'reference', 'ko-corpus.tsv'));
   const ctl = tsv(path.join(ROOT, 'docs', 'ai-check', 'blind-control.tsv'));
@@ -279,6 +279,11 @@ function make() {
       pools[g][x.cat].push({ ...x, text: t2 });
     }
   }
+  return { pools, oursNames, dropped, dropLog };
+}
+
+function make() {
+  const { pools, oursNames, dropped, dropLog } = buildPools();
   // --dump 파일: 후보 전체와 뺀 줄(정답이 들어 있으니 커밋하는 폴더에 두지 않는다)
   if (opt('--dump')) fs.writeFileSync(opt('--dump') + '.dropped.tsv', dropLog.join('\n') + '\n');
   if (opt('--dump')) fs.writeFileSync(opt('--dump'), 'group\tcat\tsource\ttext\n' + ['ours', 'real', 'control'].flatMap(g => STRATA.flatMap(s => pools[g][s].map(x => `${g}\t${s}\t${x.src}\t${x.text}`))).join('\n') + '\n');
@@ -365,4 +370,77 @@ function score(files) {
   console.log(md);
 }
 
-if (cmd === 'make') make(); else if (cmd === 'score') score(args.slice(1).filter(a => !a.startsWith('--'))); else { console.error('사용법: make | score 답.tsv [답2.tsv …]'); process.exit(2); }
+
+// ---------- 출처별 묶음 판정 ----------
+// 줄 단위 판정에서는 우리 문구가 한 게임(같은 용어, 같은 문체)에서 나와 한 덩어리로 알아보이고,
+// 실제 게임 문구는 여러 게임에서 섞여 나와 덩어리가 없다. 판정자는 '같은 묶음 문체' 를 근거로 덩어리째 AI 로 찍었다(3회차 seed 7).
+// 그래서 실제 게임도 게임마다 한 묶음으로 보여 주고, 판정자는 묶음(출처)마다 AI 확률을 매긴다.
+//   node tools/ai-check/blindmix.mjs make-src [--seed 1] [--per 12] [--games 4]
+//   node tools/ai-check/blindmix.mjs score-src 답.tsv [답2.tsv …]     답: "출처 글자<TAB>AI 확률 0~100<TAB>이유"
+function makeSrc() {
+  const PER = Number(opt('--per', 12)), NG = Number(opt('--games', 4));
+  const { pools } = buildPools();
+  const all = g => STRATA.flatMap(s => pools[g][s]);
+  const ourMix = Object.fromEntries(STRATA.map(s => [s, pools.ours[s].length]));
+  const mixSum = Object.values(ourMix).reduce((a, b) => a + b, 0) || 1;
+  // 묶음 하나에서 PER 줄: 우리 문구의 분류 비율을 목표로, 모자라면 그 출처의 다른 분류로 채운다
+  const pickFrom = (items) => {
+    const by = Object.fromEntries(STRATA.map(s => [s, shuffle(items.filter(x => x.cat === s))]));
+    const out = [];
+    for (const s of STRATA) out.push(...by[s].splice(0, Math.round(PER * ourMix[s] / mixSum)));
+    const rest = shuffle(STRATA.flatMap(s => by[s]));
+    while (out.length < PER && rest.length) out.push(rest.pop());
+    return shuffle(out.slice(0, PER));
+  };
+  const games = {};
+  for (const x of all('real')) { const gname = x.src.replace(/\s*\[\d+\]$/, ''); (games[gname] ??= []).push(x); }
+  const eligible = Object.keys(games).filter(k => games[k].length >= PER).sort();
+  const chosen = shuffle(eligible).slice(0, NG);
+  const sources = [
+    { g: 'ours', name: '우리 게임', lines: pickFrom(all('ours')) },
+    { g: 'control', name: '대조군(클로드)', lines: pickFrom(all('control')) },
+    ...chosen.map(k => ({ g: 'real', name: k, lines: pickFrom(games[k]) })),
+  ];
+  const order = shuffle(sources).map((x, i) => ({ ...x, id: String.fromCharCode(65 + i) }));
+  fs.mkdirSync(OUT, { recursive: true });
+  const tpl = fs.readFileSync(path.join(ROOT, 'docs', 'ai-check', 'blind-test.md'), 'utf8');
+  const prompt = (tpl.split('<!-- 출처 판정 지시문 시작 -->')[1] || '').split('<!-- 출처 판정 지시문 끝 -->')[0].trim();
+  let md = prompt.replace('{N}', String(order.length)) + '\n';
+  for (const x of order) { md += `\n## 출처 ${x.id}\n\n`; for (const l of x.lines) md += `- ${l.text}\n`; }
+  fs.writeFileSync(path.join(OUT, 'set_src.md'), md);
+  fs.writeFileSync(path.join(OUT, 'key_src.tsv'), 'id\tgroup\tname\tlines\n' + order.map(x => `${x.id}\t${x.g}\t${x.name}\t${x.lines.length}`).join('\n') + '\n');
+  console.log(`출처 ${order.length}개 × ${PER}줄 (실제 게임: ${chosen.join(', ')}) → ${path.relative(ROOT, path.join(OUT, 'set_src.md'))}, 정답 → key_src.tsv`);
+}
+function scoreSrc(files) {
+  const key = tsv(path.join(OUT, 'key_src.tsv'));
+  if (!key || !files.length) { console.error('key_src.tsv 나 답 파일이 없다.'); process.exit(2); }
+  const K = Object.fromEntries(key.slice(1).map(c => [c[0], { grp: c[1], name: c[2] }]));
+  const rows = [];
+  for (const f of files) {
+    const ans = tsv(f) || [];
+    const p = {};
+    for (const c of ans) { const id = (c[0] || '').replace(/[^A-Z]/g, ''); const v = Number((c[1] || '').replace(/[^\d.]/g, '')); if (K[id] && !Number.isNaN(v)) p[id] = { v, why: c[2] || '' }; }
+    const ids = Object.keys(K);
+    if (ids.some(id => !p[id])) { console.error(`${f}: 답이 빠진 출처가 있다`); process.exit(2); }
+    const real = ids.filter(id => K[id].grp === 'real').map(id => p[id].v);
+    const ours = ids.filter(id => K[id].grp === 'ours').map(id => p[id].v)[0];
+    const ctl = ids.filter(id => K[id].grp === 'control').map(id => p[id].v)[0];
+    const mr = real.reduce((a, b) => a + b, 0) / real.length, xr = Math.max(...real);
+    const valid = ctl >= 70 && ctl > xr;
+    const pass = valid && ours - mr <= 15 && ours < 50;
+    rows.push({ f: path.basename(f), p, ours, ctl, mr, xr, valid, pass });
+  }
+  const vj = rows.filter(r => r.valid);
+  const allPass = vj.length >= 2 && vj.every(r => r.pass);
+  let md = `# 출처별 묶음 판정 결과\n\n답 파일: ${rows.map(r => r.f).join(', ')}\n\n`;
+  md += `합격 조건(판정자마다): 판정자 유효(대조군 ≥ 70 이고 대조군이 모든 실제 게임보다 높음) + 우리 − 실제 게임 평균 ≤ 15 + 우리 < 50. 전체 합격 = 유효한 판정자 2명 이상이 모두 합격.\n\n`;
+  md += `| 답 파일 | 우리 | 실제 게임 평균 | 실제 게임 최대 | 대조군 | 유효 | 합격 |\n|---|---|---|---|---|---|---|\n`;
+  for (const r of rows) md += `| ${r.f} | ${r.ours} | ${r.mr.toFixed(0)} | ${r.xr} | ${r.ctl} | ${r.valid ? '예' : '아니오'} | ${r.pass ? '예' : '아니오'} |\n`;
+  md += `\n- 전체 합격: ${allPass ? '예' : '아니오'}\n\n## 출처별 점수와 이유\n\n| 답 파일 | 출처 | 정답 | 확률 | 이유 |\n|---|---|---|---|---|\n`;
+  for (const r of rows) for (const [id, x] of Object.entries(r.p)) md += `| ${r.f} | ${id} | ${K[id].name} | ${x.v} | ${x.why.replace(/\|/g, '\\|')} |\n`;
+  fs.writeFileSync(path.join(OUT, 'score_src.md'), md);
+  console.log(md);
+}
+
+const files = () => args.slice(1).filter(a => !a.startsWith('--'));
+if (cmd === 'make') make(); else if (cmd === 'score') score(files()); else if (cmd === 'make-src') makeSrc(); else if (cmd === 'score-src') scoreSrc(files()); else { console.error('사용법: make | score 답.tsv … | make-src | score-src 답.tsv …'); process.exit(2); }
