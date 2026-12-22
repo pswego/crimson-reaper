@@ -1,0 +1,1029 @@
+{
+ "textScore": 218,
+ "codeScore": 39,
+ "sev": {
+  "S1": 3,
+  "S2": 85,
+  "S3": 33
+ },
+ "metrics": {
+  "화면 문자열 수": 502,
+  "한국어 문자열 수": 485,
+  "설명문(desc/sub 등) 수": 77,
+  "설명문 평균 길이(글자)": 17.3,
+  "설명문 길이 표준편차": 12.9,
+  "설명문 중 괄호 포함 비율": 0.09,
+  "띄운 가운뎃점(\" · \") 총수": 55,
+  "붙인 가운뎃점(\"A·B\") 총수": 7,
+  "쌍점(:) 포함 문자열 수": 11,
+  "느낌표 포함 문자열 수": 0
+ },
+ "rules": [
+  {
+   "id": "C-01",
+   "sev": "S2",
+   "count": 47
+  },
+  {
+   "id": "C-02",
+   "sev": "S2",
+   "count": 1
+  },
+  {
+   "id": "C-05",
+   "sev": "S3",
+   "count": 5
+  },
+  {
+   "id": "C-23",
+   "sev": "S1",
+   "count": 1
+  },
+  {
+   "id": "C-32",
+   "sev": "S2",
+   "count": 4
+  },
+  {
+   "id": "E-02",
+   "sev": "S2",
+   "count": 1
+  },
+  {
+   "id": "G-04",
+   "sev": "S2",
+   "count": 8
+  },
+  {
+   "id": "G-07",
+   "sev": "S1",
+   "count": 1
+  },
+  {
+   "id": "K-04",
+   "sev": "S3",
+   "count": 4
+  },
+  {
+   "id": "K-05",
+   "sev": "S1",
+   "count": 1
+  },
+  {
+   "id": "K-07",
+   "sev": "S2",
+   "count": 1
+  },
+  {
+   "id": "K-08",
+   "sev": "S3",
+   "count": 2
+  },
+  {
+   "id": "K-09",
+   "sev": "S2",
+   "count": 21
+  },
+  {
+   "id": "K-11b",
+   "sev": "S3",
+   "count": 4
+  },
+  {
+   "id": "K-18",
+   "sev": "S3",
+   "count": 12
+  },
+  {
+   "id": "K-19",
+   "sev": "S2",
+   "count": 2
+  },
+  {
+   "id": "K-21",
+   "sev": "S3",
+   "count": 6
+  }
+ ],
+ "code": [
+  {
+   "id": "A-01",
+   "sev": "S1",
+   "total": 10
+  },
+  {
+   "id": "A-06",
+   "sev": "S1",
+   "total": 1
+  },
+  {
+   "id": "C-20",
+   "sev": "S2",
+   "total": 2
+  },
+  {
+   "id": "U-01",
+   "sev": "S1",
+   "total": 13
+  },
+  {
+   "id": "U-04",
+   "sev": "S2",
+   "total": 52
+  },
+  {
+   "id": "U-05",
+   "sev": "S2",
+   "total": 14
+  },
+  {
+   "id": "C-22",
+   "sev": "S2",
+   "total": 77
+  },
+  {
+   "id": "C-27",
+   "sev": "S2",
+   "total": 29
+  },
+  {
+   "id": "C-23",
+   "sev": "S1",
+   "total": 0
+  },
+  {
+   "id": "P-02",
+   "sev": "S1",
+   "total": 7
+  },
+  {
+   "id": "P-02b",
+   "sev": "S1",
+   "total": 6
+  },
+  {
+   "id": "P-08",
+   "sev": "S2",
+   "total": 75
+  },
+  {
+   "id": "P-09",
+   "sev": "S3",
+   "total": 31
+  },
+  {
+   "id": "G-02",
+   "sev": "S3",
+   "total": 6
+  }
+ ],
+ "hits": [
+  {
+   "rule": "C-01",
+   "file": "03_state.js",
+   "line": 66,
+   "match": "·",
+   "text": "레벨업 화면에서 R 을 누르면 카드를 모두 새로 뽑음 · 판마다 이 횟수만큼"
+  },
+  {
+   "rule": "C-01",
+   "file": "03_state.js",
+   "line": 68,
+   "match": "·",
+   "text": "레벨업 화면에서 Q 를 두 번 누르면 고른 카드가 새 카드로 바뀌고, 이번 판에는 다시 나오지 않음 · 판마다 이 횟수만큼"
+  },
+  {
+   "rule": "C-01",
+   "file": "03_state.js",
+   "line": 70,
+   "match": "·",
+   "text": "레벨업 화면에서 E 를 두 번 누르면 카드 대신 체력 20 회복 · 판마다 이 횟수만큼"
+  },
+  {
+   "rule": "C-01",
+   "file": "03_state.js",
+   "line": 72,
+   "match": "·",
+   "text": "타이틀의 출격에서 A/D 로 시작 웨이브를 고름 · 건너뛴 웨이브의 혈정은 절반"
+  },
+  {
+   "rule": "C-01",
+   "file": "03_state.js",
+   "line": 73,
+   "match": "·",
+   "text": "적 +{}% · 혈정 +{}%"
+  },
+  {
+   "rule": "C-01",
+   "file": "03_state.js",
+   "line": 74,
+   "match": "·",
+   "text": "단계마다 적의 체력과 수 +10%, 경험치 +10%, 혈정 +15% · 무료이며 언제든 바꿀 수 있음"
+  },
+  {
+   "rule": "C-01",
+   "file": "03_state.js",
+   "line": 121,
+   "match": "·",
+   "text": "균형형 · 가장 다루기 쉬움"
+  },
+  {
+   "rule": "C-01",
+   "file": "05_enemies.js",
+   "line": 408,
+   "match": "·",
+   "text": "{}   ·   이번 웨이브 처치 {}"
+  },
+  {
+   "rule": "C-01",
+   "file": "06_levelup.js",
+   "line": 172,
+   "match": "·",
+   "text": "새 기술 · {}"
+  },
+  {
+   "rule": "C-01",
+   "file": "06_levelup.js",
+   "line": 172,
+   "match": "·",
+   "text": "새 기술 · 바로 Lv{} · {}"
+  },
+  {
+   "rule": "C-01",
+   "file": "06_levelup.js",
+   "line": 174,
+   "match": "·",
+   "text": "{}  ·  레벨 +{}"
+  },
+  {
+   "rule": "C-01",
+   "file": "06_levelup.js",
+   "line": 182,
+   "match": "·",
+   "text": "{}  ·  효과 +{}%"
+  },
+  {
+   "rule": "C-01",
+   "file": "06_levelup.js",
+   "line": 355,
+   "match": "·",
+   "text": "레벨 {}  ·  카드 한 장 고르기"
+  },
+  {
+   "rule": "C-01",
+   "file": "06_levelup.js",
+   "line": 376,
+   "match": "·",
+   "text": "체력 {} 회복 · 이번 레벨의 카드는 받지 않음"
+  },
+  {
+   "rule": "C-01",
+   "file": "06_levelup.js",
+   "line": 376,
+   "match": "·",
+   "text": "체력이 가득 차 있어 회복되지 않음 · 이번 레벨의 카드는 받지 않음"
+  },
+  {
+   "rule": "C-01",
+   "file": "07_skills.js",
+   "line": 8,
+   "match": "·",
+   "text": "3타에 검기 {}발 · 피해 {} · {}"
+  },
+  {
+   "rule": "C-01",
+   "file": "07_skills.js",
+   "line": 9,
+   "match": "·",
+   "text": "낫 8개 · 벨 때 가끔 체력 회복"
+  },
+  {
+   "rule": "C-01",
+   "file": "07_skills.js",
+   "line": 10,
+   "match": "·",
+   "text": " · 반경 확대"
+  },
+  {
+   "rule": "C-01",
+   "file": "07_skills.js",
+   "line": 10,
+   "match": "·",
+   "text": "주위를 도는 낫 {}개 · 피해 {}{}"
+  },
+  {
+   "rule": "C-01",
+   "file": "07_skills.js",
+   "line": 11,
+   "match": "·",
+   "text": "적 5명에게 더 자주 · 항상 치명타"
+  },
+  {
+   "rule": "C-01",
+   "file": "07_skills.js",
+   "line": 12,
+   "match": "·",
+   "text": "{}초마다 적 {}명에게 낙뢰 · 피해 {}"
+  },
+  {
+   "rule": "C-01",
+   "file": "07_skills.js",
+   "line": 14,
+   "match": "·",
+   "text": "체력 {}% 이하인 적 즉사 · 보스 제외"
+  },
+  {
+   "rule": "C-01",
+   "file": "07_skills.js",
+   "line": 16,
+   "match": "·",
+   "text": " · 연쇄"
+  },
+  {
+   "rule": "C-01",
+   "file": "07_skills.js",
+   "line": 16,
+   "match": "·",
+   "text": "처치 시 {}% 확률로 폭발 · 피해 {}{}"
+  },
+  {
+   "rule": "C-01",
+   "file": "07_skills.js",
+   "line": 20,
+   "match": "·",
+   "text": " · 대시 쿨타임 -30%"
+  },
+  {
+   "rule": "C-01",
+   "file": "07_skills.js",
+   "line": 21,
+   "match": "·",
+   "text": "웅덩이 2배 · 밟고 있으면 체력 회복"
+  },
+  {
+   "rule": "C-01",
+   "file": "07_skills.js",
+   "line": 22,
+   "match": "·",
+   "text": " · 넓고 적 둔화"
+  },
+  {
+   "rule": "C-01",
+   "file": "07_skills.js",
+   "line": 22,
+   "match": "·",
+   "text": "처치 시 {}% 확률로 웅덩이 · 초당 피해 {}{}"
+  },
+  {
+   "rule": "C-01",
+   "file": "07_skills.js",
+   "line": 24,
+   "match": "·",
+   "text": "맞을 때마다 주변에 충격파{} · 피해 {}"
+  },
+  {
+   "rule": "C-01",
+   "file": "07_skills.js",
+   "line": 249,
+   "match": "·",
+   "text": "{} 진화 · {}"
+  },
+  {
+   "rule": "C-01",
+   "file": "07_skills.js",
+   "line": 350,
+   "match": "·",
+   "text": "멈춘 숫자만큼 보상  ·  진화할 수 있는 기술이 있으면 진화부터"
+  },
+  {
+   "rule": "C-01",
+   "file": "10_menus.js",
+   "line": 4,
+   "match": "·",
+   "text": "카드 · 출격 설정"
+  },
+  {
+   "rule": "C-01",
+   "file": "10_menus.js",
+   "line": 194,
+   "match": "·",
+   "text": "조건 달성 · 혈정 {} 부족"
+  },
+  {
+   "rule": "C-01",
+   "file": "10_menus.js",
+   "line": 270,
+   "match": "·",
+   "text": "조건 달성 · 혈정 {} 부족"
+  },
+  {
+   "rule": "C-01",
+   "file": "10_menus.js",
+   "line": 294,
+   "match": "·",
+   "text": "선택 · 해금"
+  },
+  {
+   "rule": "C-01",
+   "file": "10_menus.js",
+   "line": 306,
+   "match": "·",
+   "text": "{}  ·  최대"
+  },
+  {
+   "rule": "C-01",
+   "file": "10_menus.js",
+   "line": 330,
+   "match": "·",
+   "text": "{}/{}단계  ·  무료"
+  },
+  {
+   "rule": "C-01",
+   "file": "10_menus.js",
+   "line": 354,
+   "match": "·",
+   "text": "Enter · 다시 클릭: {}"
+  },
+  {
+   "rule": "C-01",
+   "file": "10_menus.js",
+   "line": 355,
+   "match": "·",
+   "text": "X · 우클릭: {}"
+  },
+  {
+   "rule": "C-01",
+   "file": "10_menus.js",
+   "line": 363,
+   "match": "·",
+   "text": "영구 강화  ·  언제든 전액 환불 가능"
+  },
+  {
+   "rule": "C-01",
+   "file": "10_menus.js",
+   "line": 366,
+   "match": "·",
+   "text": "최고 기록  웨이브 {}  ·  {}점"
+  },
+  {
+   "rule": "C-01",
+   "file": "11_render.js",
+   "line": 722,
+   "match": "·",
+   "text": "최고 기록  웨이브 {}  ·  {}점"
+  },
+  {
+   "rule": "C-01",
+   "file": "11_render.js",
+   "line": 760,
+   "match": "·",
+   "text": "웨이브 {}   ·   {}   ·   레벨 {}   ·   처치 {}   ·   {}"
+  },
+  {
+   "rule": "C-01",
+   "file": "11_render.js",
+   "line": 858,
+   "match": "·",
+   "text": "웨이브 {}   ·   레벨 {}   ·   처치 {}   ·   {}"
+  },
+  {
+   "rule": "C-01",
+   "file": "12_main.js",
+   "line": 43,
+   "match": "·",
+   "text": "웨이브 {}부터  ·  A/D 로 바꾸기"
+  },
+  {
+   "rule": "C-01",
+   "file": "12_main.js",
+   "line": 178,
+   "match": "·",
+   "text": "J 를 이어 누르면 1타 · 2타 · 3타로 이어지고, 3타가 가장 셈"
+  },
+  {
+   "rule": "C-01",
+   "file": "12_main.js",
+   "line": 179,
+   "match": "·",
+   "text": "필살 게이지는 때리고 처치할수록 참  ·  가득 차면 L"
+  },
+  {
+   "rule": "C-02",
+   "file": "12_main.js",
+   "line": 177,
+   "match": "K 대시:",
+   "text": "K 대시: 대시하는 동안은 맞지 않음"
+  },
+  {
+   "rule": "C-05",
+   "file": "03_state.js",
+   "line": 68,
+   "match": " 다시 나오지 않음",
+   "text": "레벨업 화면에서 Q 를 두 번 누르면 고른 카드가 새 카드로 바뀌고, 이번 판에는 다시 나오지 않음 · 판마다 이 횟수만큼"
+  },
+  {
+   "rule": "C-05",
+   "file": "06_levelup.js",
+   "line": 376,
+   "match": " 카드는 받지 않음",
+   "text": "체력 {} 회복 · 이번 레벨의 카드는 받지 않음"
+  },
+  {
+   "rule": "C-05",
+   "file": "06_levelup.js",
+   "line": 376,
+   "match": "있어 회복되지 않음 |  카드는 받지 않음",
+   "text": "체력이 가득 차 있어 회복되지 않음 · 이번 레벨의 카드는 받지 않음"
+  },
+  {
+   "rule": "C-05",
+   "file": "06_levelup.js",
+   "line": 425,
+   "match": " 다시 나오지 않음",
+   "text": "이번 판에는 다시 나오지 않음"
+  },
+  {
+   "rule": "C-05",
+   "file": "12_main.js",
+   "line": 177,
+   "match": " 동안은 맞지 않음",
+   "text": "K 대시: 대시하는 동안은 맞지 않음"
+  },
+  {
+   "rule": "C-23",
+   "file": "10_menus.js",
+   "line": 337,
+   "match": "→",
+   "text": "→   다음 단계  {}"
+  },
+  {
+   "rule": "C-32",
+   "file": "06_levelup.js",
+   "line": 172,
+   "match": "→",
+   "text": "기술 강화  Lv{} → Lv{}"
+  },
+  {
+   "rule": "C-32",
+   "file": "06_levelup.js",
+   "line": 186,
+   "match": "→",
+   "text": "현재 {}{} → {}"
+  },
+  {
+   "rule": "C-32",
+   "file": "11_render.js",
+   "line": 775,
+   "match": "→",
+   "text": "최고 웨이브 {} → {}"
+  },
+  {
+   "rule": "C-32",
+   "file": "11_render.js",
+   "line": 775,
+   "match": "→",
+   "text": "최고 점수 {} → {}"
+  },
+  {
+   "rule": "E-02",
+   "file": "../index.html",
+   "line": 6,
+   "match": "unleash",
+   "text": "A dark gothic hack-and-slash arena game where a silver-haired swordsman in a crimson coat cuts through endless hordes of ghouls, bats, floating skulls, horned brutes and an armored wraith knight boss. Move with WASD, chain a three-hit sword combo, dash through enemies and unleash a leaping crimson ground slam. Pixel-art sprites, slash effects, hit-stop, screen shake, blood splatter and a combo counter in a candlelit graveyard. A wave-survival beat 'em up in the spirit of horde brawlers."
+  },
+  {
+   "rule": "G-04",
+   "file": "../index.html",
+   "line": 5,
+   "match": "Crimson",
+   "text": "Crimson Reaper"
+  },
+  {
+   "rule": "G-04",
+   "file": "03_state.js",
+   "line": 121,
+   "match": "진홍",
+   "text": "진홍의 사신"
+  },
+  {
+   "rule": "G-04",
+   "file": "03_state.js",
+   "line": 123,
+   "match": "혈",
+   "text": "혈랑 광전사"
+  },
+  {
+   "rule": "G-04",
+   "file": "03_state.js",
+   "line": 129,
+   "match": "그림자",
+   "text": "그림자 무희"
+  },
+  {
+   "rule": "G-04",
+   "file": "03_state.js",
+   "line": 132,
+   "match": "망령",
+   "text": "망령 기사"
+  },
+  {
+   "rule": "G-04",
+   "file": "07_skills.js",
+   "line": 17,
+   "match": "그림자",
+   "text": "그림자 군단"
+  },
+  {
+   "rule": "G-04",
+   "file": "07_skills.js",
+   "line": 17,
+   "match": "그림자",
+   "text": "그림자 분신"
+  },
+  {
+   "rule": "G-04",
+   "file": "07_skills.js",
+   "line": 21,
+   "match": "피의",
+   "text": "피의 웅덩이"
+  },
+  {
+   "rule": "G-07",
+   "file": "09_player.js",
+   "line": 184,
+   "match": "√",
+   "text": "√점수 × 1.2"
+  },
+  {
+   "rule": "K-04",
+   "file": "03_state.js",
+   "line": 74,
+   "match": "꿀 수 있음",
+   "text": "단계마다 적의 체력과 수 +10%, 경험치 +10%, 혈정 +15% · 무료이며 언제든 바꿀 수 있음"
+  },
+  {
+   "rule": "K-04",
+   "file": "07_skills.js",
+   "line": 350,
+   "match": "할 수 있는",
+   "text": "멈춘 숫자만큼 보상  ·  진화할 수 있는 기술이 있으면 진화부터"
+  },
+  {
+   "rule": "K-04",
+   "file": "11_render.js",
+   "line": 839,
+   "match": "살 수 있는",
+   "text": "살 수 있는 강화 {}개"
+  },
+  {
+   "rule": "K-04",
+   "file": "12_main.js",
+   "line": 45,
+   "match": "살 수 있는",
+   "text": "살 수 있는 강화 {}개"
+  },
+  {
+   "rule": "K-05",
+   "file": "11_render.js",
+   "line": 443,
+   "match": "해요체 (이 파일 다수: 명사형 종결)",
+   "text": "보스 상자를 여세요"
+  },
+  {
+   "rule": "K-07",
+   "file": "11_render.js",
+   "line": 505,
+   "match": "공격 (1·2·3타)",
+   "text": "공격 (1·2·3타)"
+  },
+  {
+   "rule": "K-08",
+   "file": "10_menus.js",
+   "line": 194,
+   "match": "조건 달성 혈정 부족",
+   "text": "조건 달성 · 혈정 {} 부족"
+  },
+  {
+   "rule": "K-08",
+   "file": "10_menus.js",
+   "line": 270,
+   "match": "조건 달성 혈정 부족",
+   "text": "조건 달성 · 혈정 {} 부족"
+  },
+  {
+   "rule": "K-09",
+   "file": "03_state.js",
+   "line": 27,
+   "match": " 15%에 더함",
+   "text": "기본 치명타 확률 15%에 더함"
+  },
+  {
+   "rule": "K-09",
+   "file": "03_state.js",
+   "line": 29,
+   "match": "180%에 더함",
+   "text": "기본 치명타 피해 180%에 더함"
+  },
+  {
+   "rule": "K-09",
+   "file": "03_state.js",
+   "line": 31,
+   "match": " 동작이 빨라짐",
+   "text": "베기 동작이 빨라짐 (카드와 합쳐 최대 +60%)"
+  },
+  {
+   "rule": "K-09",
+   "file": "03_state.js",
+   "line": 40,
+   "match": " 번 더 곱해짐",
+   "text": "치명타 확률이 100%를 넘으면 넘은 만큼의 확률로 치명타 피해가 한 번 더 곱해짐"
+  },
+  {
+   "rule": "K-09",
+   "file": "03_state.js",
+   "line": 42,
+   "match": " 100에 더함",
+   "text": "기본 체력 100에 더함"
+  },
+  {
+   "rule": "K-09",
+   "file": "03_state.js",
+   "line": 54,
+   "match": " 멀리서 끌어옴",
+   "text": "경험치 구슬을 더 멀리서 끌어옴"
+  },
+  {
+   "rule": "K-09",
+   "file": "03_state.js",
+   "line": 62,
+   "match": "이만큼 차 있음",
+   "text": "판을 시작할 때 필살 게이지가 이만큼 차 있음"
+  },
+  {
+   "rule": "K-09",
+   "file": "03_state.js",
+   "line": 64,
+   "match": "대신 4장 나옴",
+   "text": "레벨업 때 카드가 3장 대신 4장 나옴"
+  },
+  {
+   "rule": "K-09",
+   "file": "03_state.js",
+   "line": 66,
+   "match": "모두 새로 뽑음",
+   "text": "레벨업 화면에서 R 을 누르면 카드를 모두 새로 뽑음 · 판마다 이 횟수만큼"
+  },
+  {
+   "rule": "K-09",
+   "file": "03_state.js",
+   "line": 68,
+   "match": "시 나오지 않음",
+   "text": "레벨업 화면에서 Q 를 두 번 누르면 고른 카드가 새 카드로 바뀌고, 이번 판에는 다시 나오지 않음 · 판마다 이 횟수만큼"
+  },
+  {
+   "rule": "K-09",
+   "file": "03_state.js",
+   "line": 74,
+   "match": " 바꿀 수 있음",
+   "text": "단계마다 적의 체력과 수 +10%, 경험치 +10%, 혈정 +15% · 무료이며 언제든 바꿀 수 있음"
+  },
+  {
+   "rule": "K-09",
+   "file": "06_levelup.js",
+   "line": 17,
+   "match": " 동작이 빨라짐",
+   "text": "베기 동작이 빨라짐"
+  },
+  {
+   "rule": "K-09",
+   "file": "06_levelup.js",
+   "line": 18,
+   "match": " 더 자주 터짐",
+   "text": "치명타가 더 자주 터짐"
+  },
+  {
+   "rule": "K-09",
+   "file": "06_levelup.js",
+   "line": 21,
+   "match": "더 빨리 움직임",
+   "text": "더 빨리 움직임"
+  },
+  {
+   "rule": "K-09",
+   "file": "06_levelup.js",
+   "line": 24,
+   "match": "높을수록 강해짐",
+   "text": "연타가 높을수록 강해짐 (최대 +60%)"
+  },
+  {
+   "rule": "K-09",
+   "file": "06_levelup.js",
+   "line": 26,
+   "match": "는 피해를 줄임",
+   "text": "받는 피해를 줄임"
+  },
+  {
+   "rule": "K-09",
+   "file": "06_levelup.js",
+   "line": 28,
+   "match": "벨 업이 빨라짐",
+   "text": "레벨 업이 빨라짐"
+  },
+  {
+   "rule": "K-09",
+   "file": "06_levelup.js",
+   "line": 376,
+   "match": "드는 받지 않음",
+   "text": "체력 {} 회복 · 이번 레벨의 카드는 받지 않음"
+  },
+  {
+   "rule": "K-09",
+   "file": "06_levelup.js",
+   "line": 376,
+   "match": " 회복되지 않음 | 드는 받지 않음",
+   "text": "체력이 가득 차 있어 회복되지 않음 · 이번 레벨의 카드는 받지 않음"
+  },
+  {
+   "rule": "K-09",
+   "file": "06_levelup.js",
+   "line": 425,
+   "match": "시 나오지 않음",
+   "text": "이번 판에는 다시 나오지 않음"
+  },
+  {
+   "rule": "K-09",
+   "file": "12_main.js",
+   "line": 177,
+   "match": "안은 맞지 않음",
+   "text": "K 대시: 대시하는 동안은 맞지 않음"
+  },
+  {
+   "rule": "K-11b",
+   "file": "02_sprites.js",
+   "line": 102,
+   "match": "레벨 업 (주로 쓰는 말: 레벨업)",
+   "text": "레벨 업"
+  },
+  {
+   "rule": "K-11b",
+   "file": "06_levelup.js",
+   "line": 28,
+   "match": "레벨 업 (주로 쓰는 말: 레벨업)",
+   "text": "레벨 업이 빨라짐"
+  },
+  {
+   "rule": "K-11b",
+   "file": "06_levelup.js",
+   "line": 79,
+   "match": "레벨 업 (주로 쓰는 말: 레벨업)",
+   "text": "레벨 업"
+  },
+  {
+   "rule": "K-11b",
+   "file": "06_levelup.js",
+   "line": 351,
+   "match": "레벨 업 (주로 쓰는 말: 레벨업)",
+   "text": "레벨 업 ×{}"
+  },
+  {
+   "rule": "K-18",
+   "file": "03_state.js",
+   "line": 31,
+   "match": "(카드와 합쳐 최대 +60%)",
+   "text": "베기 동작이 빨라짐 (카드와 합쳐 최대 +60%)"
+  },
+  {
+   "rule": "K-18",
+   "file": "03_state.js",
+   "line": 33,
+   "match": "(카드와 합쳐 최대 +60%)",
+   "text": "연타 100마다 이만큼 피해 증가 (카드와 합쳐 최대 +60%)"
+  },
+  {
+   "rule": "K-18",
+   "file": "03_state.js",
+   "line": 37,
+   "match": "(머리 위에 체력 막대가 보이는 큰 적)",
+   "text": "보스와 엘리트(머리 위에 체력 막대가 보이는 큰 적)에게 주는 피해 증가"
+  },
+  {
+   "rule": "K-18",
+   "file": "03_state.js",
+   "line": 46,
+   "match": "(방어 4: -7%, 방어 20: -29%)",
+   "text": "받는 피해 감소 (방어 4: -7%, 방어 20: -29%)"
+  },
+  {
+   "rule": "K-18",
+   "file": "06_levelup.js",
+   "line": 24,
+   "match": "(최대 +60%)",
+   "text": "연타가 높을수록 강해짐 (최대 +60%)"
+  },
+  {
+   "rule": "K-18",
+   "file": "06_levelup.js",
+   "line": 186,
+   "match": "(최대 {})",
+   "text": "  (최대 {})"
+  },
+  {
+   "rule": "K-18",
+   "file": "06_levelup.js",
+   "line": 383,
+   "match": "(두 번)",
+   "text": "건너뛰기 (두 번)"
+  },
+  {
+   "rule": "K-18",
+   "file": "06_levelup.js",
+   "line": 383,
+   "match": "(두 번)",
+   "text": "지우기 (두 번)"
+  },
+  {
+   "rule": "K-18",
+   "file": "09_player.js",
+   "line": 185,
+   "match": "(건너뛴 {}웨이브는 절반)",
+   "text": "{}  (건너뛴 {}웨이브는 절반)"
+  },
+  {
+   "rule": "K-18",
+   "file": "09_player.js",
+   "line": 187,
+   "match": "(최대 50)",
+   "text": "연타 10당 1 (최대 50)"
+  },
+  {
+   "rule": "K-18",
+   "file": "10_menus.js",
+   "line": 195,
+   "match": "(혈정 {})",
+   "text": "한 번 더 누르면 해금 (혈정 {})"
+  },
+  {
+   "rule": "K-18",
+   "file": "11_render.js",
+   "line": 505,
+   "match": "(1·2·3타)",
+   "text": "공격 (1·2·3타)"
+  },
+  {
+   "rule": "K-19",
+   "file": "03_state.js",
+   "line": 68,
+   "match": "뀌고, ",
+   "text": "레벨업 화면에서 Q 를 두 번 누르면 고른 카드가 새 카드로 바뀌고, 이번 판에는 다시 나오지 않음 · 판마다 이 횟수만큼"
+  },
+  {
+   "rule": "K-19",
+   "file": "12_main.js",
+   "line": 178,
+   "match": "지고, ",
+   "text": "J 를 이어 누르면 1타 · 2타 · 3타로 이어지고, 3타가 가장 셈"
+  },
+  {
+   "rule": "K-21",
+   "file": "03_state.js",
+   "line": 66,
+   "match": "R 을",
+   "text": "레벨업 화면에서 R 을 누르면 카드를 모두 새로 뽑음 · 판마다 이 횟수만큼"
+  },
+  {
+   "rule": "K-21",
+   "file": "03_state.js",
+   "line": 68,
+   "match": "Q 를",
+   "text": "레벨업 화면에서 Q 를 두 번 누르면 고른 카드가 새 카드로 바뀌고, 이번 판에는 다시 나오지 않음 · 판마다 이 횟수만큼"
+  },
+  {
+   "rule": "K-21",
+   "file": "03_state.js",
+   "line": 70,
+   "match": "E 를",
+   "text": "레벨업 화면에서 E 를 두 번 누르면 카드 대신 체력 20 회복 · 판마다 이 횟수만큼"
+  },
+  {
+   "rule": "K-21",
+   "file": "03_state.js",
+   "line": 72,
+   "match": "A/D 로",
+   "text": "타이틀의 출격에서 A/D 로 시작 웨이브를 고름 · 건너뛴 웨이브의 혈정은 절반"
+  },
+  {
+   "rule": "K-21",
+   "file": "12_main.js",
+   "line": 43,
+   "match": "A/D 로",
+   "text": "웨이브 {}부터  ·  A/D 로 바꾸기"
+  },
+  {
+   "rule": "K-21",
+   "file": "12_main.js",
+   "line": 178,
+   "match": "J 를",
+   "text": "J 를 이어 누르면 1타 · 2타 · 3타로 이어지고, 3타가 가장 셈"
+  }
+ ]
+}
