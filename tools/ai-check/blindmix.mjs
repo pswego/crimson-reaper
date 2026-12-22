@@ -36,6 +36,9 @@ const SEED = Number(opt('--seed', 1));
 const STRINGS = path.resolve(opt('--strings', path.join(HERE, 'out', 'strings.tsv')));
 const SRC = path.resolve(opt('--src', path.join(ROOT, 'game', 'src')));
 const LABEL = opt('--label', path.relative(ROOT, STRINGS));
+// 실제 게임 묶음을 어디서 뽑나: ko = 한국에서 한국어로 처음 쓴 게임만(docs/reference/ko-origin.tsv 의 원어 ko), 번역 = 외국 게임 한국어판만, all = 전부.
+// 우리 게임은 한국어 원작이라 기준은 ko 다. 번역판만 쓰면 판정자가 '번역투 = 사람' 으로 갈라 버린다(2회차, t4/judge4·5).
+const REAL = opt('--real', 'ko');
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const rand = rng(SEED);                 // 뽑기와 섞기
@@ -228,6 +231,9 @@ function make() {
   const ours = tsv(STRINGS);
   const ref = tsv(path.join(ROOT, 'docs', 'reference', 'ko-corpus.tsv'));
   const ctl = tsv(path.join(ROOT, 'docs', 'ai-check', 'blind-control.tsv'));
+  const ori = tsv(path.join(ROOT, 'docs', 'reference', 'ko-origin.tsv')) || [];
+  const origin = Object.fromEntries(ori.slice(1).map(c => [c[0], (c[1] || '').trim()]));
+  if (REAL !== 'all' && !ori.length) { console.error('docs/reference/ko-origin.tsv 가 없다. --real all 로 돌리거나 원어 표를 만든다.'); process.exit(2); }
   if (!ours) { console.error(`${STRINGS} 가 없다. 먼저 node tools/ai-check/lint.mjs 를 돌린다.`); process.exit(2); }
   if (!ref) { console.error('docs/reference/ko-corpus.tsv 가 없다(레퍼런스 담당이 만든다). 실제 게임 문구 없이는 세트를 만들지 않는다.'); process.exit(2); }
   if (!ctl) { console.error('docs/ai-check/blind-control.tsv 가 없다.'); process.exit(2); }
@@ -247,7 +253,7 @@ function make() {
   const drop = (g, why, x) => { dropped[g][why] = (dropped[g][why] || 0) + 1; if (x) dropLog.push(`${g}\t${why}\t${x.src}\t${squash(x.tpl)}`); };
   const raw = {
     ours: ours.filter(c => c[0] !== '../index.html').map(c => ({ g: 'ours', tpl: c[3] || '', exprs: (c[4] || '').split(' ‖ ').map(s => s.trim()), cat: catOurs(c[0], Number(c[1]), c[2], c[3] || ''), src: `${c[0]}:${c[1]}` })),
-    real: ref.slice(1).map(c => ({ g: 'real', tpl: normReal(c[2] || ''), exprs: [], cat: CAT_MAP[c[1]] || null, src: `${c[0]} [${c[3]}]` })),
+    real: ref.slice(1).filter(c => REAL === 'all' || (origin[c[0]] || '번역') === REAL).map(c => ({ g: 'real', tpl: normReal(c[2] || ''), exprs: [], cat: CAT_MAP[c[1]] || null, src: `${c[0]} [${c[3]}]` })),
     control: ctl.slice(1).map(c => ({ g: 'control', tpl: c[1] || '', exprs: [], cat: CAT_MAP[c[0]] || null, src: c[0] })),
   };
   const pools = {};
@@ -301,7 +307,7 @@ function make() {
   fs.writeFileSync(path.join(OUT, 'set.md'), md);
   fs.writeFileSync(path.join(OUT, 'key.tsv'), 'id\tgroup\tcat\tsource\ttext\n' + set.map(x => `${x.id}\t${x.g}\t${x.cat}\t${x.src}\t${x.text}`).join('\n') + '\n');
   const G = { ours: '우리 게임', real: '실제 게임', control: '대조군' };
-  let meta = `# 블라인드 세트 정보 (정답 없음)\n\n- seed ${SEED}, 묶음마다 ${n}줄(목표 ${N}), 전체 ${set.length}줄\n- 우리 문구: ${LABEL}\n- 우리 게임 고유명사로 뺀 이름: ${oursNames.join(', ') || '없음'}\n\n## 분류별 할당\n\n목표 비율은 우리 문구의 분류 비율. 세 묶음 모두 있는 분류만 쓰고, 가장 적은 묶음의 수를 넘지 않는다.\n\n| 분류 | 할당 | 우리 | 실제 게임 | 대조군 |\n|---|---|---|---|---|\n`;
+  let meta = `# 블라인드 세트 정보 (정답 없음)\n\n- seed ${SEED}, 묶음마다 ${n}줄(목표 ${N}), 전체 ${set.length}줄\n- 우리 문구: ${LABEL}\n- 실제 게임 묶음: ${REAL === 'ko' ? '한국어 원작 게임' : REAL === 'all' ? '전부' : '외국 게임 한국어판'} (--real ${REAL})\n- 우리 게임 고유명사로 뺀 이름: ${oursNames.join(', ') || '없음'}\n\n## 분류별 할당\n\n목표 비율은 우리 문구의 분류 비율. 세 묶음 모두 있는 분류만 쓰고, 가장 적은 묶음의 수를 넘지 않는다.\n\n| 분류 | 할당 | 우리 | 실제 게임 | 대조군 |\n|---|---|---|---|---|\n`;
   for (const s of STRATA) meta += `| ${s} | ${quota[s] ?? '빠짐'} | ${pools.ours[s].length} | ${pools.real[s].length} | ${pools.control[s].length} |\n`;
   meta += `\n## 뺀 줄\n\n| 묶음 | 이유 | 줄 수 |\n|---|---|---|\n`;
   for (const g of ['ours', 'real', 'control']) for (const [k, v] of Object.entries(dropped[g]).sort((a, b) => b[1] - a[1])) meta += `| ${G[g]} | ${k} | ${v} |\n`;
