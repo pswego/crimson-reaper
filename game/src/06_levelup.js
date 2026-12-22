@@ -15,20 +15,20 @@ const RAR = [
 // then note = a short plain description when there is room.
 const pc = v => Math.round(v * 100) + '%';
 const CARDS = [
-  { id: 'dmg', name: '백정의 칼', ic: '⚔', t: [0.08, 0.10, 0.12, 0.20, 0.30], lab: '공격력', val: v => `+${pc(v)}`, note: '모든 공격과 기술에 적용' },
+  { id: 'dmg', name: '백정의 칼', ic: '⚔', t: [0.08, 0.10, 0.12, 0.20, 0.30], lab: '공격력', val: v => `+${pc(v)}`, note: '기술 피해도 같이 오릅니다.' },
   { id: 'aspd', name: '칼바람', ic: '≫', t: [0.05, 0.06, 0.08, 0.10, 0.15], cap: 0.6, lab: '공격 속도', val: v => `+${pc(v)}` },
   { id: 'crit', name: '해부학 도감', ic: '◎', t: [0.04, 0.05, 0.06, 0.10, 0.15], lab: '치명타 확률', val: v => `+${pc(v)}`, tot: t => pc(0.15 + t), base: true },
   { id: 'critDmg', name: '충혈된 눈', ic: '✸', t: [0.20, 0.25, 0.35, 0.45, 0.60], lab: '치명타 피해', val: v => `+${pc(v)}`, tot: t => pc(1.8 + t), base: true },
-  { id: 'hp', name: '황소 심장', ic: '♥', t: [15, 18, 25, 32, 45], lab: '최대 체력', val: v => `+${Math.round(v)}`, tot: t => String(Math.round(P.maxHp - P.st.hp + t)), base: true, note: '오른 만큼 체력도 회복' },
+  { id: 'hp', name: '황소 심장', ic: '♥', t: [15, 18, 25, 32, 45], lab: '최대 체력', val: v => `+${Math.round(v)}`, tot: t => String(Math.round(P.maxHp - P.st.hp + t)), base: true, note: '늘어난 만큼 바로 회복합니다.' },
   { id: 'spd', name: '깃털 장화', ic: '➤', t: [0.05, 0.08, 0.10, 0.15, 0.20], cap: 0.6, lab: '이동 속도', val: v => `+${pc(v)}` },
-  { id: 'area', name: '넓은 베기', ic: '◠', t: [0.08, 0.10, 0.12, 0.18, 0.25], cap: 0.8, lab: '공격 범위', val: v => `+${pc(v)}`, note: '기술 범위에도 적용' },
-  { id: 'comboT', name: '멈춘 모래시계', ic: '♪', t: [0.36, 0.432, 0.6, 0.72, 1.08], cap: 3, lab: '연타 유지 시간', val: v => `+${Math.round(v / 2.4 * 100)}%`, note: '연타가 끊기기까지의 시간' },
-  { id: 'heat', name: '불붙은 해골', ic: '♨', t: [0.010, 0.012, 0.015, 0.020, 0.030], lab: '연타 100마다 피해', val: v => `+${pc(v * 10)}`, note: '최대 +60%' },
-  { id: 'steal', name: '박쥐 송곳니', ic: '✚', t: [0.03, 0.04, 0.05, 0.07, 0.10], cap: 0.15, lab: '흡혈 확률', val: v => `+${pc(v)}`, note: '적중 시 이 확률로 체력 1 회복' },
-  { id: 'armor', name: '사슬 방패', ic: '⛨', t: [8, 10, 14, 18, 25], lab: '방어', val: v => `+${Math.round(v)}`, totLab: '받는 피해', tot: t => `-${Math.round(t / (t + 50) * 100)}%` },
-  { id: 'magnet', name: '말굽 자석', ic: '◉', t: [0.20, 0.25, 0.35, 0.45, 0.70], cap: 2, lab: '줍기 반경', val: v => `+${pc(v)}`, note: '경험치 구슬을 끌어오는 거리' },
-  { id: 'xp', name: '제3의 눈', ic: '✦', t: [0.08, 0.10, 0.15, 0.18, 0.25], lab: '경험치 획득', val: v => `+${pc(v)}` },
-  { id: 'rage', name: '움켜쥔 주먹', ic: '⚡', t: [0.12, 0.15, 0.20, 0.25, 0.35], cap: 1, lab: '필살 게이지 충전', val: v => `+${pc(v)}`, note: '때리거나 처치할 때 차는 양' },
+  { id: 'area', name: '넓은 베기', ic: '◠', t: [0.08, 0.10, 0.12, 0.18, 0.25], cap: 0.8, lab: '공격 범위', val: v => `+${pc(v)}`, note: '기술 범위도 넓어집니다.' },
+  { id: 'comboT', name: '멈춘 모래시계', ic: '♪', t: [0.36, 0.432, 0.6, 0.72, 1.08], cap: 3, lab: '콤보 유지 시간', val: v => `+${Math.round(v / 2.4 * 100)}%` },
+  { id: 'heat', name: '불붙은 해골', ic: '♨', t: [0.010, 0.012, 0.015, 0.020, 0.030], lab: '콤보 피해', val: v => `+${pc(v * 10)}`, note: '콤보 100마다 오릅니다(최대 +60%).' },
+  { id: 'steal', name: '박쥐 송곳니', ic: '✚', t: [0.03, 0.04, 0.05, 0.07, 0.10], cap: 0.15, lab: '흡혈 확률', val: v => `+${pc(v)}`, note: '적중하면 이 확률로 체력이 1 찹니다.' },
+  { id: 'armor', name: '사슬 방패', ic: '⛨', t: [8, 10, 14, 18, 25], lab: '방어력', val: v => `+${Math.round(v)}`, totLab: '받는 피해', tot: t => `-${Math.round(t / (t + 50) * 100)}%` },
+  { id: 'magnet', name: '말굽 자석', ic: '◉', t: [0.20, 0.25, 0.35, 0.45, 0.70], cap: 2, lab: '획득 범위', val: v => `+${pc(v)}` },
+  { id: 'xp', name: '제3의 눈', ic: '✦', t: [0.08, 0.10, 0.15, 0.18, 0.25], lab: '경험치 획득량', val: v => `+${pc(v)}` },
+  { id: 'rage', name: '움켜쥔 주먹', ic: '⚡', t: [0.12, 0.15, 0.20, 0.25, 0.35], cap: 1, lab: '필살기 충전량', val: v => `+${pc(v)}` },
   { id: 'kb', name: '묵직한 일격', ic: '✺', t: [0.15, 0.20, 0.25, 0.35, 0.50], lab: '넉백 거리', val: v => `+${pc(v)}` },
 ];
 for (const c of CARDS) c.fmt = v => `${c.lab} ${c.val(v)}`;
@@ -340,14 +340,14 @@ function drawLevelUp() {
     const on = u.t > 0.5, bw = 250, by = cardRect(0, n)[1] + CH + 26;
     const armed = u.arm >= 0 && u.arm === u.sel, full = P.hp >= P.maxHp - 0.5;
     uiButton('reroll', W / 2 - bw * 1.5 - 14, by, bw, 36, `R  다시 뽑기 ${P.rerolls}회`, on && P.rerolls > 0);
-    uiButton('banish', W / 2 - bw / 2, by, bw, 36, armed ? 'Q  한 번 더 누르면 지우기' : `Q  지우기 ${P.banishes}회`, on && P.banishes > 0 && n > 1, null, armed);
-    uiButton('skip', W / 2 + bw / 2 + 14, by, bw, 36, u.armSkip ? 'E  한 번 더 누르면 건너뛰기' : `E  건너뛰기 ${P.skips}회`, on && P.skips > 0, null, u.armSkip);
+    uiButton('banish', W / 2 - bw / 2, by, bw, 36, armed ? 'Q  지우기 확인' : `Q  지우기 ${P.banishes}회`, on && P.banishes > 0 && n > 1, null, armed);
+    uiButton('skip', W / 2 + bw / 2 + 14, by, bw, 36, u.armSkip ? 'E  건너뛰기 확인' : `E  건너뛰기 ${P.skips}회`, on && P.skips > 0, null, u.armSkip);
     // what the armed skip will do, under the buttons
-    if (u.armSkip) { setFont(12, 700); ptext(full ? '체력이 가득 차 있어 카드만 넘기기' : `카드 없이 체력 ${Math.round(Math.min(20, P.maxHp - P.hp))} 회복`, W / 2, by + 58, full ? PAL.blood3 : PAL.moss, { align: 'center', sh: PAL.ink }); }
+    if (u.armSkip) { setFont(12, 700); ptext(full ? '체력이 가득 차 있어 회복은 없습니다.' : `카드를 받지 않고 체력을 ${Math.round(Math.min(20, P.maxHp - P.hp))} 회복합니다.`, W / 2, by + 58, full ? PAL.blood3 : PAL.moss, { align: 'center', sh: PAL.ink }); }
   }
   if (u.t > 0.5 && u.picked < 0) {
     const hints = [[n === 4 ? '1-4' : '1-3', '바로 고르기'], ['A/D', '이동'], ['Enter', '고르기']];
-    if (rk('reroll')) hints.push(['R', '다시 뽑기']); if (rk('banish')) hints.push(['Q', '두 번 눌러 지우기']); if (rk('skip')) hints.push(['E', '두 번 눌러 건너뛰기']);
+    if (rk('reroll')) hints.push(['R', '다시 뽑기']); if (rk('banish')) hints.push(['Q', '지우기']); if (rk('skip')) hints.push(['E', '건너뛰기']);
     hintRow(hints, W / 2, H - 26, 11);
   }
 }
@@ -366,8 +366,8 @@ function drawCard(u, k, i, n) {
     pframe(-CW / 2, -CH / 2, CW, CH, { edge: on ? PAL.blood2 : PAL.blood, hi: on ? PAL.blood3 : PAL.blood2, fill: 'rgba(0,0,0,0)' });
     const my0 = -CH / 2 + ART_Y + ART_H / 2;   // over the art window, clear of the text
     box(-CW / 2 + 16, my0 - 30, CW - 32, 62, PAL.ink);
-    setFont(12, 700); ptext('Q를 한 번 더 누르면 지우기', 0, my0 - 4, PAL.blood3, { align: 'center' });
-    setFont(12, 400); ptext('이번 판에서 제외', 0, my0 + 18, PAL.bone, { align: 'center' });
+    setFont(12, 700); ptext('한 번 더 누르면 지웁니다.', 0, my0 - 4, PAL.blood3, { align: 'center' });
+    setFont(12, 400); ptext('이번 판 동안 사라집니다.', 0, my0 + 18, PAL.bone, { align: 'center' });
   }
   ctx.restore();
 }

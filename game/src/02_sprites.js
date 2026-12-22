@@ -138,7 +138,7 @@ function drawNum(style, str, x, y, h, align = 'center', alpha = 1, rot = 0) {
 // the word sheet (w_*) is English; every word is drawn as Korean canvas text in the same look
 // (heavy letters, white-to-crimson fill, dark outline). The sprite is only a fallback for unknown names.
 const WORD_KO = {
-  w_wave: '웨이브', w_clear: '완료', w_hits: '연타', w_crit: '치명타', w_nice: '맹공', w_brutal: '잔혹', w_frenzy: '광란',
+  w_wave: '웨이브', w_clear: '완료', w_hits: '콤보', w_crit: '치명타', w_nice: '맹공', w_brutal: '잔혹', w_frenzy: '광란',
   w_massacre: '학살', w_levelup: '레벨 업', w_execute: '처형', w_mega: '삼중 치명타', w_record: '신기록', w_evolution: '진화', w_chest: '보스 상자',
 };
 // words are drawn in the pixel UI face (02b_ui.js): one solid colour, a 1-texel dark outline, no gradient.

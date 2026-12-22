@@ -19,26 +19,26 @@ const SKL = {
 };
 const pctS = v => Math.round(v * 100);
 const SKILLS = [
-  { id: 'wave', name: '초승달 검기', ic: '≋', evoCard: 'aspd', evoName: '폭풍 검기', evoDesc: '모든 베기에서 검기 발사',
-    desc: lv => `3타에 검기 ${SKL.wave.n[lv - 1]}발\n피해 ${SKL.wave.dmg[lv - 1]}, ${lv >= 5 ? '모든 적 관통' : `${SKL.wave.pierce[lv - 1]}명 관통`}` },
-  { id: 'scythe', name: '회전 낫', ic: '☽', evoCard: 'area', evoName: '사신의 원무', evoDesc: '낫 8개, 적중 시 15% 확률로 체력 1 회복',
-    desc: lv => `주위를 도는 낫 ${SKL.scythe.n[lv - 1]}개\n피해 ${SKL.scythe.dmg[lv - 1]}${lv >= 3 ? ', 반경 확대' : ''}` },
-  { id: 'bolt', name: '붉은 번개', ic: 'ϟ', evoCard: 'crit', evoName: '심판의 번개', evoDesc: '0.7초마다 적 5명에게 번개, 항상 치명타',
-    desc: lv => `${SKL.bolt.iv[lv - 1]}초마다 적 ${SKL.bolt.n[lv - 1]}명에게 번개\n피해 ${SKL.bolt.dmg[lv - 1]}` },
-  { id: 'exec', name: '단두대', ic: '☠', evoCard: 'critDmg', evoName: '공개 처형', evoDesc: '처형한 적 주변 폭발',
-    desc: lv => `체력 ${pctS(SKL.exec.pct[lv - 1])}% 이하인 적 즉사\n보스 제외` },
-  { id: 'boom', name: '시체 폭발', ic: '✹', evoCard: 'heat', evoName: '화약고', evoDesc: '연타 50 이상이면 처치마다 폭발',
-    desc: lv => `처치 시 ${pctS(SKL.boom.ch[lv - 1])}% 확률로 폭발\n피해 ${SKL.boom.dmg[lv - 1]}${lv >= 5 ? ', 연쇄 폭발' : ''}` },
-  { id: 'clone', name: '도플갱어', ic: '◐', evoCard: 'comboT', evoName: '거울의 방', evoDesc: '분신 3명이 같은 위력으로 공격',
-    desc: lv => `분신${lv >= 5 ? ' 2명' : ''}이 ${pctS(SKL.clone.mul[lv - 1])}% 위력으로 따라 베기` },
-  { id: 'dash', name: '대시 베기', ic: '➶', evoCard: 'spd', evoName: '제비 베기', evoDesc: '대시 연속 2회',
-    desc: lv => `대시로 지나간 적에게 피해 ${SKL.dash.dmg[lv - 1]}${lv >= 5 ? '\n대시 쿨타임 -30%' : ''}` },
-  { id: 'pool', name: '썩은 웅덩이', ic: '◍', evoCard: 'steal', evoName: '거머리 늪', evoDesc: '웅덩이 크기 2배, 위에 서 있으면 체력 회복',
-    desc: lv => `처치 시 ${pctS(SKL.pool.ch[lv - 1])}% 확률로 ${lv >= 5 ? '넓은 ' : ''}웅덩이\n초당 피해 ${Math.round(SKL.pool.dmg[lv - 1] * 2.5)}${lv >= 5 ? ', 적 둔화' : ''}` },
-  { id: 'ring', name: '가시 화관', ic: '⊚', evoCard: 'armor', evoName: '가시 갑주', evoDesc: '3초마다 주변에 충격파',
-    desc: lv => `맞을 때마다 주변에 충격파${lv >= 5 ? ' 3번' : ''}\n피해 ${SKL.ring.dmg[lv - 1]}` },
-  { id: 'hunter', name: '거인 사냥꾼', ic: '♛', evoCard: 'rage', evoName: '왕 사냥꾼', evoDesc: '필살 게이지가 차면 필살기 자동 발동',
-    desc: lv => `보스와 엘리트에게 피해 +${pctS(SKL.hunter.pct[lv - 1])}%` },
+  { id: 'wave', name: '초승달 검기', ic: '≋', evoCard: 'aspd', evoName: '폭풍 검기', evoDesc: '모든 베기가 검기를 날립니다.',
+    desc: lv => `3타에 검기를 ${SKL.wave.n[lv - 1]}발 날립니다.\n피해 ${SKL.wave.dmg[lv - 1]}, 관통 ${lv >= 5 ? '무한' : SKL.wave.pierce[lv - 1]}` },
+  { id: 'scythe', name: '회전 낫', ic: '☽', evoCard: 'area', evoName: '사신의 원무', evoDesc: '낫이 8개로 늘고 적을 벨 때 가끔 체력을 회복합니다.',
+    desc: lv => `낫 ${SKL.scythe.n[lv - 1]}개가 ${lv >= 3 ? '넓게 ' : ''}주위를 돕니다.\n피해 ${SKL.scythe.dmg[lv - 1]}` },
+  { id: 'bolt', name: '붉은 번개', ic: 'ϟ', evoCard: 'crit', evoName: '심판의 번개', evoDesc: '0.7초마다 번개가 적 5명을 칩니다. 번개는 모두 치명타입니다.',
+    desc: lv => `${SKL.bolt.iv[lv - 1]}초마다 번개가 적 ${SKL.bolt.n[lv - 1]}명을 칩니다.\n피해 ${SKL.bolt.dmg[lv - 1]}` },
+  { id: 'exec', name: '단두대', ic: '☠', evoCard: 'critDmg', evoName: '공개 처형', evoDesc: '처형한 적이 터지며 주변 적도 휘말립니다.',
+    desc: lv => `보스가 아닌 적은 체력이 ${pctS(SKL.exec.pct[lv - 1])}% 이하면 즉사합니다.` },
+  { id: 'boom', name: '시체 폭발', ic: '✹', evoCard: 'heat', evoName: '화약고', evoDesc: '콤보가 50 이상이면 처치한 적이 모두 폭발합니다.',
+    desc: lv => `${pctS(SKL.boom.ch[lv - 1])}% 확률로 시체가 ${lv >= 5 ? '연쇄 ' : ''}폭발합니다.\n피해 ${SKL.boom.dmg[lv - 1]}` },
+  { id: 'clone', name: '도플갱어', ic: '◐', evoCard: 'comboT', evoName: '거울의 방', evoDesc: '분신 셋이 본체와 같은 위력으로 공격합니다.',
+    desc: lv => `분신${lv >= 5 ? ' 둘' : ''}이 함께 베어 ${pctS(SKL.clone.mul[lv - 1])}%의 피해를 줍니다.` },
+  { id: 'dash', name: '대시 베기', ic: '➶', evoCard: 'spd', evoName: '제비 베기', evoDesc: '대시가 2회까지 충전됩니다.',
+    desc: lv => `대시로 지나가며 적을 벱니다.\n피해 ${SKL.dash.dmg[lv - 1]}${lv >= 5 ? ', 대시 쿨타임 -30%' : ''}` },
+  { id: 'pool', name: '썩은 웅덩이', ic: '◍', evoCard: 'steal', evoName: '거머리 늪', evoDesc: '웅덩이가 두 배로 커지고 그 위에 서 있으면 체력이 찹니다.',
+    desc: lv => `${pctS(SKL.pool.ch[lv - 1])}% 확률로 시체가 웅덩이가 됩니다.\n초당 피해 ${Math.round(SKL.pool.dmg[lv - 1] * 2.5)}${lv >= 5 ? ', 둔화 50%' : ''}` },
+  { id: 'ring', name: '가시 화관', ic: '⊚', evoCard: 'armor', evoName: '가시 갑주', evoDesc: '맞지 않아도 3초마다 충격파가 터집니다.',
+    desc: lv => `맞으면 ${lv >= 5 ? '충격파가 3번' : '주변에 충격파가'} 터집니다.\n피해 ${SKL.ring.dmg[lv - 1]}` },
+  { id: 'hunter', name: '거인 사냥꾼', ic: '♛', evoCard: 'rage', evoName: '왕 사냥꾼', evoDesc: '필살기 게이지가 차면 필살기가 저절로 나갑니다.',
+    desc: lv => `보스와 엘리트에게 주는 피해 +${pctS(SKL.hunter.pct[lv - 1])}%` },
 ];
 const SK_BY = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 const lvAt = (arr, id) => { const s = P.sk[id]; return s ? arr[s.lv - 1] : 0; };
@@ -260,7 +260,7 @@ function chestRewards(n) {
   const out = [];
   for (let i = 0; i < n; i++) {
     const evo = SKILLS.find(s => canEvolve(s));
-    if (evo) { P.sk[evo.id].evo = true; out.push({ kind: 'evo', title: `${evo.evoName}`, sub: `${evo.name} 진화\n${evo.evoDesc}`, ic: evo.ic, id: evo.id }); continue; }
+    if (evo) { P.sk[evo.id].evo = true; out.push({ kind: 'evo', title: `${evo.evoName}`, sub: `${evo.name} 진화.\n${evo.evoDesc}`, ic: evo.ic, id: evo.id }); continue; }
     const ups = P.skOrder.filter(id => P.sk[id].lv < 5);
     if (ups.length) {
       const id = pick(ups); addSkill(id, 1); const s = SK_BY[id];
@@ -275,7 +275,7 @@ function chestRewards(n) {
   return out;
 }
 // why nothing evolved: the owned skill closest to its evolution and what it still lacks
-// ('대시 베기 진화까지 Lv3/5, 깃털 장화 1/3'), or null when there is nothing to say
+// ('대시 베기 진화 조건: Lv3/5, 깃털 장화 1/3'), or null when there is nothing to say
 function chestEvoMiss() {
   let best = null, bs = -1;
   for (const id of P.skOrder) {
@@ -288,7 +288,7 @@ function chestEvoMiss() {
   const card = CARDS.find(c => c.id === best.s.evoCard), lack = [];
   if (best.lv < 5) lack.push(`Lv${best.lv}/5`);
   if (best.n < 3) lack.push(`${card.name} ${best.n}/3`);
-  return `${best.s.name} 진화까지 ${lack.join(', ')}`;
+  return `${best.s.name} 진화 조건: ${lack.join(', ')}`;
 }
 function updateChest(dt) {
   const u = chestUI;
@@ -339,7 +339,7 @@ function drawChestUI() {
     setFont(24, 700); ptext(`×${v}`, x, y + 9, win ? PAL.flame : on ? PAL.bone2 : PAL.iron2, { align: 'center', sh: PAL.ink });
   });
   // what the number means, under the medallions
-  setFont(12, 400); ptext('멈춘 숫자만큼 보상', cx, cy + 122, PAL.bone, { align: 'center', sh: PAL.ink });
+  setFont(12, 400); ptext('멈춘 숫자만큼 보상을 받습니다.', cx, cy + 122, PAL.bone, { align: 'center', sh: PAL.ink });
   // rewards turn up one by one (no slide)
   if (u.done) u.rewards.slice(0, u.shown).forEach((rw, i) => {
     const y = px2(cy + 184 + i * (u.rewards.length >= 5 ? 54 : 60)), evo = rw.kind === 'evo';
@@ -349,7 +349,7 @@ function drawChestUI() {
     well(rx + 10, y - 20, 44, 44);
     drawIcon(rw.id, rw.ic, rx + 32, y + 2, 36, col);
     setFont(15, 400); ptext(rw.title, rx + 66, y - 2, evo ? PAL.flame : PAL.bone2, { sh: PAL.ink });
-    setFont(12, 400); ptext(rw.sub.replace(/\n/g, ', '), rx + 66, y + 17, PAL.bone);   // one row: the facts joined with commas
+    setFont(12, 400); ptext(rw.sub.replace(/\n/g, ' '), rx + 66, y + 17, PAL.bone);   // one row: the sentences side by side
     if (evo && ATLAS.w_evolution) drawWord('w_evolution', rx + 560, y + 8, 26, 'right');
   });
   // no evolution this time: say what was missing, between the caption and the rewards

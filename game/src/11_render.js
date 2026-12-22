@@ -364,7 +364,7 @@ function drawHUD() {
   setFont(12, 700); ptext('웨이브 ', wx, 30, PAL.bone0, { out: PAL.ink });
   setFont(15, 400); ptext(String(wave), wx + ww, 31, PAL.bone2, { out: PAL.ink });
   const chestWait = waveState === 'clear' && chests.length > 0;
-  const brk = waveState === 'clear' ? (chestWait ? '보스 상자를 열면 다음 웨이브' : `다음 웨이브까지 ${Math.max(1, Math.ceil(waveTimer))}초`) : `남은 적 ${toSpawn + alive}`;
+  const brk = waveState === 'clear' ? (chestWait ? '보스 상자를 열면 다음 웨이브가 시작됩니다.' : `다음 웨이브까지 ${Math.max(1, Math.ceil(waveTimer))}초`) : `남은 적 ${toSpawn + alive}`;
   setFont(12, 400); ptext(brk, W / 2, 50, PAL.bone, { align: 'center', out: PAL.ink });
   // the chest holds the next wave: once the clear banner is gone, a plain prompt under the wave line
   if (chestWait && !banner && state === 'play' && blink(2)) { setFont(15, 400); ptext('보스 상자 열기', W / 2, 74, PAL.candle, { align: 'center', out: PAL.ink }); }
@@ -380,13 +380,13 @@ function drawHUD() {
     // phase marks: the boss roars and changes pace when the bar crosses them
     for (const k of KNIGHT.ph) box(px2(bx2 + bw2 * k) - 2, by - 4, 2, 20, boss.hp / boss.maxHp > k ? PAL.bone2 : PAL.iron);
   }
-  // ---- combo (right): count, '연타', and a Korean rank word
+  // ---- combo (right): count, '콤보', and a Korean rank word
   const comboA = Math.min(1, comboT / 0.5) * (1 - modalCover());
   if (combo >= 3 && comboT > 0 && !over && comboA > 0.01) {
     ctx.save(); ctx.globalAlpha = hudA * (comboA > 0.5 ? 1 : 0.5);
     const cx = W - 20, cy = 150 - (comboPop > 0.5 ? 2 : 0), hot = combo >= 50;
     setFont(36, 700); ptext(String(combo), cx, cy, hot ? PAL.flame : PAL.bone2, { align: 'right', out: PAL.ink, k: 3 });
-    koWord('연타', cx, cy + 22, 12, 'right');
+    koWord('콤보', cx, cy + 22, 12, 'right');
         const rk = combo >= 150 ? '학살' : combo >= 100 ? '광란' : combo >= 50 ? '잔혹' : combo >= 20 ? '맹공' : null;
     if (rk) koWord(rk, cx, cy + 50, 24, 'right', 1, hot);
     ctx.restore();
@@ -620,7 +620,7 @@ function drawTitle() {
   divider(260, H - 104, 400);
   drawBloodIcon(98, H - 74, 1);
   setFont(24, 700); ptext(SAVE.blood.toLocaleString(), 116, H - 64, PAL.bone2, { sh: PAL.ink });
-  const rec = SAVE.best.wave ? `최고 기록: 웨이브 ${SAVE.best.wave}, ${SAVE.best.score.toLocaleString()}점` : '아직 기록 없음';
+  const rec = SAVE.best.wave ? `최고 기록: 웨이브 ${SAVE.best.wave}, ${SAVE.best.score.toLocaleString()}점` : '아직 기록이 없습니다.';
   setFont(12, 400); ptext(rec, 96, H - 38, PAL.bone0);
   if (SAVE.curse) tag(`저주 ${SAVE.curse}단계`, 300, H - 74, PAL.blood2);
   const mw = marchWaves();

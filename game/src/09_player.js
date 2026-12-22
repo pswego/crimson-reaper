@@ -184,7 +184,7 @@ function buildTally() {
     ['점수', score.toLocaleString(), Math.floor(1.2 * Math.sqrt(score))],
     ['도달 웨이브', run.skipped ? `${wave}, 건너뛴 ${run.skipped}웨이브는 절반` : `${wave}`, Math.round(5 * (wave - run.skipped * 0.5))],
     ['보스 처치', `${run.bossKills}`, 30 * run.bossKills],
-    ['최고 연타', `${bestCombo}`, Math.floor(Math.min(bestCombo, 500) / 10)],
+    ['최고 콤보', `${bestCombo}`, Math.floor(Math.min(bestCombo, 500) / 10)],
   ];
   const base = items.reduce((s, i) => s + i[2], 0), greed = M('greed'), curse = run.curse;
   const mults = [];

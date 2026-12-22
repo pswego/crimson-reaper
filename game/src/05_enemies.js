@@ -365,12 +365,12 @@ let waveKills0 = 0, clearHold = 0, huntT = 0;
 const HUNT = { n: 3, after: 10 };
 // one line under the wave banner, the most useful thing first: the boss, a horde wave, else what is new, else how far the boss is
 function waveInfo(w, bossWave, horde) {
-  if (bossWave) return `보스 ${bossTier(w).name}`;
+  if (bossWave) return `${josa(bossTier(w).name, '이', '가')} 나타납니다.`;
   if (horde) return '대규모 습격';
   const fresh = (FIRST_SEEN[w] || []).map(t => MT[t].name);
   if (w === 8) fresh.push('엘리트');
-  if (fresh.length) return `새 적: ${fresh.join(', ')}`;
-  return 5 - w % 5 === 1 ? '다음 웨이브 보스' : `보스까지 ${5 - w % 5}웨이브`;
+  if (fresh.length) return `${josa(fresh.join(', '), '이', '가')} 나타납니다.`;
+  return 5 - w % 5 === 1 ? '다음 웨이브에 보스가 옵니다.' : `보스까지 ${5 - w % 5}웨이브`;
 }
 function spawnCluster(room = Infinity) {
   const ew = EARLY[wave], n = Math.min(toSpawn, room, (ew ? rand(ew.size[0], ew.size[1] + 1) : (rand(4, 9) + wave * 0.6) * (isHorde(wave) ? HORDE.size : 1)) | 0);

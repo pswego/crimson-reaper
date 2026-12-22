@@ -171,7 +171,7 @@ function ctxValue(before, after) {
   if (/(혈정|골드|재료)\s*\+?\s*$|\(\+\s*$/.test(b)) return ['cur', ri(2, 60) * 10];
   if (/[×x]\s*$/.test(b)) return ['mult', ri(2, 5)];
   if (/(체력|피해|방어|공격력|HP|생명력)\s*[+-]?\s*$/.test(b)) return ['hp', ri(5, 60)];
-  if (/연타\s*$/.test(b)) return ['n', ri(10, 150)];
+  if (/(연타|콤보)\s*$/.test(b)) return ['n', ri(10, 150)];
   return ['n', ri(2, 30)];
 }
 const STEP = { pct: () => pickF([5, 10]), lvl: () => 1, wave: () => ri(1, 4), score: () => ri(1, 20) * 100, kills: () => ri(10, 200), cur: () => ri(1, 10) * 10 };

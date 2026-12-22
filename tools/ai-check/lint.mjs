@@ -259,7 +259,10 @@ function lintStrings(items) {
   // K-20 마침표 일관성: 문장형 문자열 중 마침표로 끝나는 것과 아닌 것이 섞이면 적은 쪽을 센다
   const sent = items.filter(s => styleOf(s.text));
   const dot = sent.filter(s => /\.$/.test(s.text.trim())), nodot = sent.filter(s => !/\.$/.test(s.text.trim()));
-  if (dot.length && nodot.length) for (const s of (dot.length <= nodot.length ? dot : nodot)) hits.push({ rule: 'K-20', sev: 'S3', name: '문장 끝 마침표 섞기', file: s.file, line: s.line, text: s.text, match: dot.length <= nodot.length ? '마침표 있음(소수)' : '마침표 없음(소수)', n: 1 });
+  if (dot.length && nodot.length) for (const s of (dot.length <= nodot.length ? dot : nodot)) {
+    const h = { rule: 'K-20', sev: 'S3', name: '문장 끝 마침표 섞기', file: s.file, line: s.line, text: s.text, match: dot.length <= nodot.length ? '마침표 있음(소수)' : '마침표 없음(소수)', n: 1 };
+    const a = allowed('K-20', s.text, s.file); if (a) supp.push({ ...h, reason: a.reason }); else hits.push(h);   // allow.json applies here too, like the other rules
+  }
   return { hits, supp, styleTable, termTable };
 }
 

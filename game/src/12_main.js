@@ -40,7 +40,7 @@ function titleItems() {
   const unlock = CHARS.some(c => c.ready && !SAVE.chars[c.id] && c.cond() && SAVE.blood >= c.price);
   const owned = CHARS.filter(c => c.ready && SAVE.chars[c.id]).length, total = CHARS.filter(c => c.ready).length;
   return [
-    { id: 'start', label: '출격', sub: mw.length > 1 ? `웨이브 ${sw}부터` : `캐릭터: ${curChar().name}` },
+    { id: 'start', label: '출격', sub: mw.length > 1 ? `웨이브 ${sw}에서 시작` : `캐릭터: ${curChar().name}` },
     { id: 'chars', label: '캐릭터', sub: `보유 ${owned}/${total}`, badge: unlock ? '해금 가능' : null },
     { id: 'shop', label: '혈정 상점', sub: '영구 강화', badge: af ? `구매 가능한 강화 ${af}개` : null },
     { id: 'options', label: '설정' },
@@ -77,8 +77,8 @@ function updateTitle() {
   if (b === 'swPrev' || b === 'swNext') stepStartWave(b === 'swNext' ? 1 : -1);
 }
 function pauseItems() {
-  if (pauseUI.confirm) return [{ id: 'quitYes', label: '포기하고 정산', sub: `혈정 ${Math.round(GIVE_UP_RATE * 100)}%만 받고 이번 판 종료` }, { id: 'quitNo', label: '뒤로', sub: '계속 싸우기' }];
-  return [{ id: 'resume', label: '계속하기' }, { id: 'options', label: '설정' }, { id: 'quit', label: '포기하고 정산', sub: `지금까지 기록으로 혈정 ${Math.round(GIVE_UP_RATE * 100)}% 받기` }];
+  if (pauseUI.confirm) return [{ id: 'quitYes', label: '포기하고 정산', sub: `지금 정산하면 혈정을 ${Math.round(GIVE_UP_RATE * 100)}%만 받습니다.` }, { id: 'quitNo', label: '뒤로', sub: '전투로 돌아갑니다.' }];
+  return [{ id: 'resume', label: '계속하기' }, { id: 'options', label: '설정' }, { id: 'quit', label: '포기하고 정산', sub: `혈정을 ${Math.round(GIVE_UP_RATE * 100)}%만 받고 이번 판을 끝냅니다.` }];
 }
 function openPause() {
   state = 'paused'; pauseUI.t = 0; pauseUI.sel = 0; pauseUI.confirm = false; SFX.ui();
@@ -174,10 +174,10 @@ function updateOver(dt) {
 // ---------------------------------------------------------------- first run: a few tips during wave 1
 // only on the very first run (no run finished yet), one at a time in the free strip above the key hints.
 const FIRST_TIPS = [
-  [3, '대시(K) 중에는 무적'],
-  [10, '공격(J)을 연달아 누르면 3타까지, 3타가 가장 강력'],
-  [17, '필살 게이지가 가득 차면 L로 필살기 발동'],
-  [24, '경험치 구슬은 가까이 가면 자동으로 획득'],
+  [3, 'K로 대시하는 동안은 무적입니다.'],
+  [10, 'J를 연달아 누르면 3타까지 이어집니다. 3타가 가장 강합니다.'],
+  [17, '게이지가 가득 차면 L로 필살기를 씁니다.'],
+  [24, '경험치 구슬은 가까이 가면 저절로 빨려 옵니다.'],
 ];
 const FIRST_TIP_DUR = 6;
 // drawn by drawScreens (11_render.js) right above the HUD, under the debug panel and every window
