@@ -27,7 +27,7 @@
 03_state.js	52	desc	카드와 합쳐 최대 +60%	
 03_state.js	53	name	연타 피해	
 03_state.js	53		연타 피해 +{}	fmtPct(v * 10)
-03_state.js	54	desc	연타 100마다 적용 카드와 합쳐 최대 +60%	
+03_state.js	54	desc	연타 100마다 적용 ⏎ 카드와 합쳐 최대 +60%	
 03_state.js	55	name	필살기 피해	
 03_state.js	55		필살기 피해 +{}	fmtPct(v)
 03_state.js	56	desc	필살기(L)에 적용	
@@ -38,7 +38,7 @@
 03_state.js	60		이중 치명타 {}	v ? '보유' : '없음'
 03_state.js	60		보유	
 03_state.js	60		없음	
-03_state.js	61	desc	100%를 넘는 치명타 확률은 이중 치명타 확률로 전환	
+03_state.js	61	desc	100%를 넘는 치명타 확률은 ⏎ 이중 치명타 확률로 전환	
 03_state.js	62	name	최대 체력	
 03_state.js	62		최대 체력 +{}	v
 03_state.js	63	desc	기본 체력 100에 추가	
@@ -47,13 +47,13 @@
 03_state.js	65	desc	전투 중에 조금씩 체력 회복	
 03_state.js	66	name	방어	
 03_state.js	66		방어 +{}	v
-03_state.js	67	desc	받는 피해 감소 방어 20일 때 피해 -29%	
+03_state.js	67	desc	받는 피해 감소 ⏎ 방어 20일 때 피해 -29%	
 03_state.js	68	name	대시 쿨타임	
 03_state.js	68		대시 쿨타임 {}	v ? '-' + fmtPct(v) : '0%'
 03_state.js	69	desc	대시(K)를 더 자주 사용	
 03_state.js	70	name	부활	
 03_state.js	70		부활 {}회	v
-03_state.js	71	desc	쓰러지면 체력 절반으로 부활 부활 시 주변 적 넉백	
+03_state.js	71	desc	쓰러지면 체력 절반으로 부활 ⏎ 부활 시 주변 적 넉백	
 03_state.js	72	name	경험치	
 03_state.js	72		경험치 +{}	fmtPct(v)
 03_state.js	73	desc	경험치 구슬에서 얻는 경험치 증가	
@@ -77,21 +77,21 @@
 03_state.js	85	desc	레벨 업 카드 3장 대신 4장	
 03_state.js	86	name	다시 뽑기	
 03_state.js	86		다시 뽑기 {}회	v
-03_state.js	87	desc	R 키로 레벨 업 카드를 모두 다시 뽑기 판마다 이 횟수만큼	
+03_state.js	87	desc	R 키로 레벨 업 카드를 모두 다시 뽑기 ⏎ 판마다 이 횟수만큼	
 03_state.js	88	name	지우기	
 03_state.js	88		지우기 {}회	v
-03_state.js	89	desc	Q 키 두 번으로 고른 카드를 새 카드로 교체 지운 카드는 그 판에서 제외	
+03_state.js	89	desc	Q 키 두 번으로 고른 카드를 새 카드로 교체 ⏎ 지운 카드는 그 판에서 제외	
 03_state.js	90	name	건너뛰기	
 03_state.js	90		건너뛰기 {}회	v
-03_state.js	91	desc	E 키 두 번으로 카드 대신 체력 20 회복 판마다 이 횟수만큼	
+03_state.js	91	desc	E 키 두 번으로 카드 대신 체력 20 회복 ⏎ 판마다 이 횟수만큼	
 03_state.js	92	name	시작 웨이브	
 03_state.js	92		웨이브 {}까지 선택	[1, 4, 7, 11][v]
 03_state.js	92		없음	
-03_state.js	93	desc	타이틀의 출격에서 A/D로 시작할 웨이브를 선택 건너뛴 웨이브의 혈정은 절반	
+03_state.js	93	desc	타이틀의 출격에서 A/D로 시작할 웨이브를 선택 ⏎ 건너뛴 웨이브의 혈정은 절반	
 03_state.js	94	name	저주	
 03_state.js	94		적 +{}%, 혈정 +{}%	v * 10 ‖ v * 15
 03_state.js	94		저주 없음	
-03_state.js	95	desc	단계마다 적의 체력과 수 +10% 경험치 +10%, 혈정 +15%	
+03_state.js	95	desc	단계마다 적의 체력과 수 +10% ⏎ 경험치 +10%, 혈정 +15%	
 03_state.js	143	name	사신	
 03_state.js	143		체력 100	
 03_state.js	143		치명타 확률 15%	
@@ -206,26 +206,26 @@
 07_skills.js	22	name	초승달 검기	
 07_skills.js	22	evoName	폭풍 검기	
 07_skills.js	22	evoDesc	모든 베기에서 검기 발사	
-07_skills.js	23		3타에 검기 {}발 피해 {}, {}	SKL.wave.n[lv - 1] ‖ SKL.wave.dmg[lv - 1] ‖ lv >= 5 ? '모든 적 관통' : `${SKL.wave.pierce[lv - 1]}명 관통`
+07_skills.js	23		3타에 검기 {}발 ⏎ 피해 {}, {}	SKL.wave.n[lv - 1] ‖ SKL.wave.dmg[lv - 1] ‖ lv >= 5 ? '모든 적 관통' : `${SKL.wave.pierce[lv - 1]}명 관통`
 07_skills.js	23		모든 적 관통	
 07_skills.js	23		{}명 관통	SKL.wave.pierce[lv - 1]
 07_skills.js	24	name	회전 낫	
 07_skills.js	24	evoName	사신의 원무	
 07_skills.js	24	evoDesc	낫 8개, 적중 시 15% 확률로 체력 1 회복	
-07_skills.js	25		주위를 도는 낫 {}개 피해 {}{}	SKL.scythe.n[lv - 1] ‖ SKL.scythe.dmg[lv - 1] ‖ lv >= 3 ? ', 반경 확대' : ''
+07_skills.js	25		주위를 도는 낫 {}개 ⏎ 피해 {}{}	SKL.scythe.n[lv - 1] ‖ SKL.scythe.dmg[lv - 1] ‖ lv >= 3 ? ', 반경 확대' : ''
 07_skills.js	25		, 반경 확대	
 07_skills.js	26	name	붉은 번개	
 07_skills.js	26	evoName	심판의 번개	
 07_skills.js	26	evoDesc	0.7초마다 적 5명에게 번개, 항상 치명타	
-07_skills.js	27		{}초마다 적 {}명에게 번개 피해 {}	SKL.bolt.iv[lv - 1] ‖ SKL.bolt.n[lv - 1] ‖ SKL.bolt.dmg[lv - 1]
+07_skills.js	27		{}초마다 적 {}명에게 번개 ⏎ 피해 {}	SKL.bolt.iv[lv - 1] ‖ SKL.bolt.n[lv - 1] ‖ SKL.bolt.dmg[lv - 1]
 07_skills.js	28	name	단두대	
 07_skills.js	28	evoName	공개 처형	
 07_skills.js	28	evoDesc	처형한 적 주변 폭발	
-07_skills.js	29		체력 {}% 이하인 적 즉사 보스 제외	pctS(SKL.exec.pct[lv - 1])
+07_skills.js	29		체력 {}% 이하인 적 즉사 ⏎ 보스 제외	pctS(SKL.exec.pct[lv - 1])
 07_skills.js	30	name	시체 폭발	
 07_skills.js	30	evoName	화약고	
 07_skills.js	30	evoDesc	연타 50 이상이면 처치마다 폭발	
-07_skills.js	31		처치 시 {}% 확률로 폭발 피해 {}{}	pctS(SKL.boom.ch[lv - 1]) ‖ SKL.boom.dmg[lv - 1] ‖ lv >= 5 ? ', 연쇄 폭발' : ''
+07_skills.js	31		처치 시 {}% 확률로 폭발 ⏎ 피해 {}{}	pctS(SKL.boom.ch[lv - 1]) ‖ SKL.boom.dmg[lv - 1] ‖ lv >= 5 ? ', 연쇄 폭발' : ''
 07_skills.js	31		, 연쇄 폭발	
 07_skills.js	32	name	도플갱어	
 07_skills.js	32	evoName	거울의 방	
@@ -236,23 +236,23 @@
 07_skills.js	34	evoName	제비 베기	
 07_skills.js	34	evoDesc	대시 연속 2회	
 07_skills.js	35		대시로 지나간 적에게 피해 {}{}	SKL.dash.dmg[lv - 1] ‖ lv >= 5 ? '\n대시 쿨타임 -30%' : ''
-07_skills.js	35		 대시 쿨타임 -30%	
+07_skills.js	35		 ⏎ 대시 쿨타임 -30%	
 07_skills.js	36	name	썩은 웅덩이	
 07_skills.js	36	evoName	거머리 늪	
 07_skills.js	36	evoDesc	웅덩이 크기 2배, 위에 서 있으면 체력 회복	
-07_skills.js	37		처치 시 {}% 확률로 {}웅덩이 초당 피해 {}{}	pctS(SKL.pool.ch[lv - 1]) ‖ lv >= 5 ? '넓은 ' : '' ‖ Math.round(SKL.pool.dmg[lv - 1] * 2.5) ‖ lv >= 5 ? ', 적 둔화' : ''
+07_skills.js	37		처치 시 {}% 확률로 {}웅덩이 ⏎ 초당 피해 {}{}	pctS(SKL.pool.ch[lv - 1]) ‖ lv >= 5 ? '넓은 ' : '' ‖ Math.round(SKL.pool.dmg[lv - 1] * 2.5) ‖ lv >= 5 ? ', 적 둔화' : ''
 07_skills.js	37		넓은 	
 07_skills.js	37		, 적 둔화	
 07_skills.js	38	name	가시 화관	
 07_skills.js	38	evoName	가시 갑주	
 07_skills.js	38	evoDesc	3초마다 주변에 충격파	
-07_skills.js	39		맞을 때마다 주변에 충격파{} 피해 {}	lv >= 5 ? ' 3번' : '' ‖ SKL.ring.dmg[lv - 1]
+07_skills.js	39		맞을 때마다 주변에 충격파{} ⏎ 피해 {}	lv >= 5 ? ' 3번' : '' ‖ SKL.ring.dmg[lv - 1]
 07_skills.js	39		 3번	
 07_skills.js	40	name	거인 사냥꾼	
 07_skills.js	40	evoName	왕 사냥꾼	
 07_skills.js	40	evoDesc	필살 게이지가 차면 필살기 자동 발동	
 07_skills.js	41		보스와 엘리트에게 피해 +{}%	pctS(SKL.hunter.pct[lv - 1])
-07_skills.js	263	sub	{} 진화 {}	evo.name ‖ evo.evoDesc
+07_skills.js	263	sub	{} 진화 ⏎ {}	evo.name ‖ evo.evoDesc
 07_skills.js	267	title	{} Lv{}	s.name ‖ P.sk[id].lv
 07_skills.js	291		{} 진화까지 {}	best.s.name ‖ lack.join(', ')
 07_skills.js	333		보스 상자	
@@ -408,7 +408,7 @@
 11_render.js	629		시작 웨이브	
 11_render.js	644		포기	
 11_render.js	644		사망	
-11_render.js	648		레벨 {} 처치 {} 시간 {}	P.lv ‖ kills.toLocaleString() ‖ fmtClock(runClock)
+11_render.js	648		레벨 {} ⏎ 처치 {} ⏎ 시간 {}	P.lv ‖ kills.toLocaleString() ‖ fmtClock(runClock)
 11_render.js	655		신기록	
 11_render.js	657		신기록	
 11_render.js	658		이전 기록: 웨이브 {}	b0.wave
@@ -428,7 +428,7 @@
 11_render.js	715		건너뛰기	
 11_render.js	721		포기할까요?	
 11_render.js	721		일시정지	
-11_render.js	728		웨이브 {} 레벨 {} 처치 {} 시간 {}	wave ‖ P.lv ‖ kills ‖ fmtClock(runClock)
+11_render.js	728		웨이브 {} ⏎ 레벨 {} ⏎ 처치 {} ⏎ 시간 {}	wave ‖ P.lv ‖ kills ‖ fmtClock(runClock)
 11_render.js	730		선택	
 11_render.js	730		결정	
 11_render.js	730		Esc	

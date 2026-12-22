@@ -424,5 +424,5 @@ fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, 'lint.md'), md);
 fs.writeFileSync(path.join(OUT, 'lint.json'), JSON.stringify({ textScore, codeScore, sev: { S1: sevCount('S1'), S2: sevCount('S2'), S3: sevCount('S3') }, metrics: met, rules: ruleRows.map(r => ({ id: r.rule, sev: r.sev, count: r.count })), code: code.map(r => ({ id: r.id, sev: r.sev, total: r.total })), hits: hits.map(h => ({ rule: h.rule, file: h.file, line: h.line, match: h.match, text: h.text })) }, null, 1));
 // 열: 파일, 줄, 키, 문자열, 자리표시자({})마다 원래 식(' ‖ ' 로 구분)
-fs.writeFileSync(path.join(OUT, 'strings.tsv'), items.map(s => `${s.file}\t${s.line}\t${s.key}\t${s.text.replace(/\t|\n/g, ' ')}\t${(s.exprs || []).join(' ‖ ').replace(/\t|\n/g, ' ')}`).join('\n') + '\n');
+fs.writeFileSync(path.join(OUT, 'strings.tsv'), items.map(s => `${s.file}\t${s.line}\t${s.key}\t${s.text.replace(/\t/g, ' ').replace(/\n/g, ' ⏎ ')}\t${(s.exprs || []).join(' ‖ ').replace(/\t|\n/g, ' ')}`).join('\n') + '\n');
 console.log(`문구 점수 ${textScore} (S1 ${sevCount('S1')}, S2 ${sevCount('S2')}, S3 ${sevCount('S3')}), 코드 신호 점수 ${codeScore}, 문자열 ${items.length}개 → ${path.relative(ROOT, path.join(OUT, 'lint.md'))}`);

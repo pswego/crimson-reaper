@@ -246,7 +246,10 @@ function make() {
     const seen = new Set();
     pools[g] = Object.fromEntries(STRATA.map(s => [s, []]));
     for (const x of raw[g]) {
-      const tpl = squash(x.tpl);
+      // 화면에서 줄(⏎)마다 '라벨 값' 칸으로 나뉘어 그려지는 요약(사망·일시정지 기록)은 문장이 아니라 표다. 한 줄로 이으면 없는 압축문이 되니 뺀다.
+      const cells = x.tpl.split('⏎').map(c => c.trim());
+      if (cells.length > 1 && cells.every(c => /^[가-힣A-Za-z ]{1,8}\s*\{\}$/.test(c))) { drop(g, '칸으로 나뉜 라벨·값 요약', x); continue; }
+      const tpl = squash(x.tpl.replace(/\s*⏎\s*/g, ' '));
       if (!x.cat) { drop(g, '분류 없음(스토어 소개 등)'); continue; }
       if (seen.has(tpl)) { drop(g, '같은 문구', x); continue; }
       seen.add(tpl);
