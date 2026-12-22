@@ -10,6 +10,12 @@ for p in glob.glob(os.path.join(RAW, '**', '*'), recursive=True):
         try: t = json.dumps(json.load(open(p, encoding='utf-8')), ensure_ascii=False)
         except Exception: pass
         t = html.unescape(t.replace('\\"', '"'))
+        if os.sep + 'maple' + os.sep in p:   # MapleStory: drop \r, colour codes (#c...#), variables (#damR) -> {0}
+            t = re.sub(r'\\+r', '', t)
+            t = re.sub(r'#c(?=[^A-Za-z0-9_])', '', t)
+            t = re.sub(r'#[A-Za-z_][A-Za-z0-9_]*', '{0}', t).replace('#', '')
+        if os.sep + 'er' + os.sep in p or os.sep + 'limbus' + os.sep in p:   # Eternal Return, Limbus Company: drop <color=..>/<style=..> markup
+            t = re.sub(r'<[^>]+>', '', t)
     if p.endswith('.html'):
         t = html.unescape(t); t = t.replace('\\"', '"'); t = re.sub(r'<br\s*/?>', ' ', t); t = re.sub(r'<[^>]+>', '', t)
     blob.append(norm(t))

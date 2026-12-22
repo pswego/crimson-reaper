@@ -59,6 +59,18 @@
 | 51 | Road to the IGF: Red Hook Studios' Darkest Dungeon | https://www.gamedeveloper.com/audio/road-to-the-igf-red-hook-studios-i-darkest-dungeon-i- | 개발자 인터뷰 | △ | - |
 | 52 | Steam 상점 스크린샷 모음(게임별 6장, 1920x1080 원본을 2x3 으로 축소 배치) | 각 게임 상점 페이지 [7]~[24] | 스토어 이미지 | O(직접 봄) | steam/sheets/*.jpg, steam/ss/ |
 | 53 | 우리 게임 실행 화면(헤드리스 크롬, 1280x720, 2026-12-22) | 로컬 `game/` | 직접 플레이 | O | ours/*.png |
+| 54 | 메이플스토리 KMS 389 게임 데이터(maplestory.io API: 히어로·나이트로드 스킬북, 소비·기타 아이템 이름·설명, 퀘스트 이름) | https://api.maplestory.io/api/KMS/389/job/112/skillbook , …/job/412/skillbook , …/item?overallCategoryFilter=Use , …=Etc , …/quest | 데이터 추출(넥슨 한국 서버 클라이언트 문자열) | O | maple/skillbook_112.json, maple/skillbook_412.json, maple/items_use.json, maple/items_etc.json, maple/quests.json |
+| 55 | 로스트아크 인벤 스킬 DB(도화가·버서커·리퍼·소서리스 스킬 이름과 툴팁) | https://lostark.inven.co.kr/dataninfo/skill/ (?reqjob=102, 404, 205) | 게임 DB(인벤이 게임 툴팁을 옮김) | O | lostark/inven_skill*.html |
+| 56 | 로스트아크 인벤 아이템 DB(목록 화면의 툴팁 머리말·능력치 줄) | https://lostark.inven.co.kr/dataninfo/item/ | 게임 DB | O | lostark/inven_item.html |
+| 57 | 이터널 리턴 게임 데이터(닥지지 공개 API, hl=ko: 아이템, 스킬, 특성, 전술 스킬) | https://er.dakgg.io/api/v1/data/items?hl=ko (skills, trait-skills, tactical-skills 도 같은 꼴) | 데이터 추출(게임 클라이언트 문자열) | O | er/*.json |
+| 58 | Skul: The Hero Slayer 스팀 도전 과제(한국어) | https://steamcommunity.com/achievements/1147560?l=koreana | 개발사 문자열(스팀 도전 과제) | O | kr_steam/ach_1147560.html |
+| 59 | Dungreed 스팀 도전 과제(한국어) | https://steamcommunity.com/achievements/753420?l=koreana | 개발사 문자열(스팀 도전 과제) | O | kr_steam/ach_753420.html |
+| 60 | 산나비 스팀 도전 과제(한국어) | https://steamcommunity.com/achievements/1562700?l=koreana | 개발사 문자열(스팀 도전 과제) | O | kr_steam/ach_1562700.html |
+| 61 | Skul: The Hero Slayer 스팀 상점 요약(한국어) | https://store.steampowered.com/api/appdetails?appids=1147560&l=koreana&cc=KR | 상점 소개 | O | kr_steam/app_1147560.json |
+| 62 | Dungreed 스팀 상점 요약(한국어) | https://store.steampowered.com/api/appdetails?appids=753420&l=koreana&cc=KR | 상점 소개 | O | kr_steam/app_753420.json |
+| 63 | 산나비 스팀 상점 요약(한국어) | https://store.steampowered.com/api/appdetails?appids=1562700&l=koreana&cc=KR | 상점 소개 | O | kr_steam/app_1562700.json |
+| 64 | 이터널 리턴 스팀 상점 요약(한국어) | https://store.steampowered.com/api/appdetails?appids=1049590&l=koreana&cc=KR | 상점 소개 | O | kr_steam/app_1049590.json |
+| 65 | 림버스 컴퍼니 게임 한국어 문자열(KR 폴더: 메인·전투·상점·거울 던전·설정 UI, E.G.O 기프트, 버프, 전투 팁). 중국어 번역 팩 저장소가 게임 원본 KR/EN/JP 파일을 함께 싣는다. 커밋 231a8bc(2026-08-06) | https://github.com/LocalizeLimbusCompany/LocalizeLimbusCompany (KR/) | 데이터 추출(게임 원본 언어 파일) | O | limbus/*.json |
 
 ## 출처 품질 메모
 
@@ -67,4 +79,8 @@
 - 팬 위키 수치는 게임 데이터([2])와 겹치는 것은 대조했다(예: VS 강화 최대 랭크, 첫 가격이 [2] 와 [25] 에서 같음).
 - △ 표시 출처는 검색 결과 요약으로만 확인했다. 그 출처만 근거로 숫자를 쓰지 않았다.
 - 나무위키는 막혀 있어 쓰지 않았다. wiki.gg 계열(hades.wiki.gg 등)도 자동 접근이 차단돼 팬덤 위키로 대신했다.
+- [54]~[65] 는 한국 개발사가 한국어로 먼저 쓴 게임이다(2026-12-22 추가). 원어 판단 근거: 메이플스토리(넥슨, 2003 한국 서비스가 먼저), 로스트아크(스마일게이트, 2018 한국 출시가 먼저), 이터널 리턴(님블뉴런, 서울), 스컬(사우스포게임즈, 한국), 던그리드(팀 호레이, 한국), 산나비(원더포션, 한국), 림버스 컴퍼니(프로젝트 문, 서울). 게임별 표는 `ko-origin.tsv`.
+- [54][57][65] 를 말뭉치에 넣을 때 바꾼 것은 표시용 표기뿐이다: 색 표시(`#c…#`, `<color=…>`, `<style=…>`)를 지웠고, 메이플 변수(`#damR` 처럼 게임이 숫자로 바꿔 그리는 것)는 `{0}` 로 적었다. 메이플·이터널 리턴의 여러 줄 툴팁은 화면 한 줄을 말뭉치 한 줄로 나눴다. 이터널 리턴의 `?` 자리(숫자 미기재)가 있는 줄과 림버스의 키워드 꼬리표(`[Combustion]` 처럼 게임이 아이콘과 이름으로 바꿔 그리는 것)가 있는 줄은 넣지 않았다. `tools/verify_corpus.py` 가 같은 정리를 원문에 하고 대조한다.
+- [58]~[60] 도전 과제 문구는 개발사가 스팀에 올린 문자열이다. 플레이 중 스팀 오버레이 알림과 라이브러리에 보인다. 게임 자체 화면의 문구는 아니어서 '시스템'(조건 설명)과 '아이템명'(과제 이름)으로만 넣었다. 스컬·던그리드·산나비의 게임 안 문자열 파일은 공개본을 찾지 못했다.
+- 막힌 한국 게임 출처: 던전앤파이터 인벤 DB(df.inven.co.kr/db 404, dnf.inven 무응답), 쿠키런: 킹덤 인벤(무응답), 이터널 리턴 인벤(410), 메이플 인벤 아이템·스킬 DB와 로스트아크 인벤 각인·아크 패시브(스크립트로 그려 원문에 데이터 없음), 이터널 리턴 스팀 도전 과제(0개), 스컬·던그리드·이터널 리턴 번역 파일 GitHub 공개본(찾지 못함). 데이브 더 다이버·다크 앤 다커·P의 거짓은 처음 쓴 언어가 한국어인지 확인하지 못해 넣지 않았다.
 - 확인 못 한 것: Hades·Dead Cells·Darkest Dungeon·Blasphemous·Halls of Torment 의 게임 안 한국어 문구 파일(공개된 추출본을 찾지 못했다). 그래서 이 게임들은 말뭉치에 상점 소개문과 스크린샷 문구만 넣었다.
