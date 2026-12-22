@@ -1,570 +1,1463 @@
 {
  "clips": {
-  "boss": [
+  "banish": [
    {
-    "dur": 0.596,
-    "peak_db": -0.9,
-    "rms_db": -19.4,
-    "crest_db": 18.5,
-    "lufs_i": -20.5,
-    "lufs_m_max": -17.8,
-    "centroid_hz": 1486,
-    "lead_ms": 5,
-    "tail_ms": 218
+    "dur": 0.161,
+    "peak_db": -1.6,
+    "rms_db": -17.5,
+    "crest_db": 15.9,
+    "lufs_i": -22.0,
+    "lufs_m_max": -22.0,
+    "centroid_hz": 2286,
+    "lead_ms": 4,
+    "tail_ms": 24
    },
    {
-    "dur": 0.554,
+    "dur": 0.221,
+    "peak_db": -2.5,
+    "rms_db": -19.3,
+    "crest_db": 16.8,
+    "lufs_i": -22.0,
+    "lufs_m_max": -22.0,
+    "centroid_hz": 3168,
+    "lead_ms": 4,
+    "tail_ms": 55
+   }
+  ],
+  "bolt": [
+   {
+    "dur": 0.891,
+    "peak_db": -2.5,
+    "rms_db": -20.8,
+    "crest_db": 18.3,
+    "lufs_i": -19.7,
+    "lufs_m_max": -18.0,
+    "centroid_hz": 4739,
+    "lead_ms": 10,
+    "tail_ms": 34
+   },
+   {
+    "dur": 0.889,
     "peak_db": -4.4,
-    "rms_db": -18.5,
-    "crest_db": 14.1,
-    "lufs_i": -20.5,
-    "lufs_m_max": -17.7,
-    "centroid_hz": 1371,
-    "lead_ms": 3,
-    "tail_ms": 98
+    "rms_db": -20.3,
+    "crest_db": 15.9,
+    "lufs_i": -20.4,
+    "lufs_m_max": -18.0,
+    "centroid_hz": 4724,
+    "lead_ms": 1,
+    "tail_ms": 38
+   },
+   {
+    "dur": 0.9,
+    "peak_db": -6.0,
+    "rms_db": -20.5,
+    "crest_db": 14.5,
+    "lufs_i": -20.0,
+    "lufs_m_max": -17.9,
+    "centroid_hz": 5769,
+    "lead_ms": 1,
+    "tail_ms": 27
+   }
+  ],
+  "boss": [
+   {
+    "dur": 2.572,
+    "peak_db": -2.7,
+    "rms_db": -12.8,
+    "crest_db": 10.1,
+    "lufs_i": -14.2,
+    "lufs_m_max": -13.0,
+    "centroid_hz": 283,
+    "lead_ms": 1,
+    "tail_ms": 58
+   },
+   {
+    "dur": 1.239,
+    "peak_db": -1.7,
+    "rms_db": -15.9,
+    "crest_db": 14.2,
+    "lufs_i": -16.1,
+    "lufs_m_max": -13.0,
+    "centroid_hz": 556,
+    "lead_ms": 4,
+    "tail_ms": 93
    }
   ],
   "bossSwing": [
    {
-    "dur": 0.106,
-    "peak_db": 2.8,
-    "rms_db": -12.6,
-    "crest_db": 15.4,
-    "lufs_i": -19.0,
-    "lufs_m_max": -19.0,
-    "centroid_hz": 1814,
+    "dur": 0.345,
+    "peak_db": -1.8,
+    "rms_db": -15.5,
+    "crest_db": 13.7,
+    "lufs_i": -19.6,
+    "lufs_m_max": -16.0,
+    "centroid_hz": 5363,
     "lead_ms": 2,
-    "tail_ms": 20
+    "tail_ms": 35
    },
    {
-    "dur": 0.286,
-    "peak_db": -2.1,
-    "rms_db": -18.7,
-    "crest_db": 16.6,
-    "lufs_i": -19.1,
-    "lufs_m_max": -17.0,
-    "centroid_hz": 6833,
-    "lead_ms": 0,
-    "tail_ms": 75
+    "dur": 0.35,
+    "peak_db": -2.2,
+    "rms_db": -15.7,
+    "crest_db": 13.5,
+    "lufs_i": -19.5,
+    "lufs_m_max": -16.0,
+    "centroid_hz": 4247,
+    "lead_ms": 1,
+    "tail_ms": 11
+   },
+   {
+    "dur": 0.345,
+    "peak_db": -1.1,
+    "rms_db": -16.4,
+    "crest_db": 15.3,
+    "lufs_i": -19.4,
+    "lufs_m_max": -16.1,
+    "centroid_hz": 5758,
+    "lead_ms": 2,
+    "tail_ms": 35
    }
   ],
   "card": [
    {
-    "dur": 0.4,
-    "peak_db": -3.9,
-    "rms_db": -21.5,
-    "crest_db": 17.6,
-    "lufs_i": -19.3,
-    "lufs_m_max": -18.5,
-    "centroid_hz": 6671,
-    "lead_ms": 0,
-    "tail_ms": 2
+    "dur": 0.156,
+    "peak_db": -1.2,
+    "rms_db": -24.5,
+    "crest_db": 23.3,
+    "lufs_i": -25.5,
+    "lufs_m_max": -25.5,
+    "centroid_hz": 6651,
+    "lead_ms": 2,
+    "tail_ms": 39
    },
    {
-    "dur": 0.4,
-    "peak_db": -1.3,
-    "rms_db": -28.2,
-    "crest_db": 26.9,
-    "lufs_i": -28.0,
-    "lufs_m_max": -25.2,
-    "centroid_hz": 6029,
-    "lead_ms": 36,
-    "tail_ms": 30
+    "dur": 0.3,
+    "peak_db": -1.6,
+    "rms_db": -28.4,
+    "crest_db": 26.8,
+    "lufs_i": -29.6,
+    "lufs_m_max": -26.6,
+    "centroid_hz": 7178,
+    "lead_ms": 3,
+    "tail_ms": 15
    },
    {
-    "dur": 0.199,
-    "peak_db": -0.7,
-    "rms_db": -26.4,
-    "crest_db": 25.7,
-    "lufs_i": -28.7,
-    "lufs_m_max": -26.3,
-    "centroid_hz": 7338,
-    "lead_ms": 0,
-    "tail_ms": 16
+    "dur": 0.196,
+    "peak_db": -1.7,
+    "rms_db": -26.6,
+    "crest_db": 24.9,
+    "lufs_i": -28.9,
+    "lufs_m_max": -26.5,
+    "centroid_hz": 7745,
+    "lead_ms": 3,
+    "tail_ms": 20
+   }
+  ],
+  "cardEpic": [
+   {
+    "dur": 1.143,
+    "peak_db": -6.5,
+    "rms_db": -24.7,
+    "crest_db": 18.2,
+    "lufs_i": -19.9,
+    "lufs_m_max": -17.9,
+    "centroid_hz": 7343,
+    "lead_ms": 4,
+    "tail_ms": 150
+   }
+  ],
+  "cardRare": [
+   {
+    "dur": 0.273,
+    "peak_db": -1.5,
+    "rms_db": -20.0,
+    "crest_db": 18.5,
+    "lufs_i": -23.4,
+    "lufs_m_max": -21.1,
+    "centroid_hz": 3088,
+    "lead_ms": 4,
+    "tail_ms": 17
+   },
+   {
+    "dur": 0.228,
+    "peak_db": -1.6,
+    "rms_db": -22.7,
+    "crest_db": 21.1,
+    "lufs_i": -25.3,
+    "lufs_m_max": -22.7,
+    "centroid_hz": 4110,
+    "lead_ms": 2,
+    "tail_ms": 14
    }
   ],
   "charge": [
    {
-    "dur": 0.836,
-    "peak_db": -10.4,
-    "rms_db": -25.9,
-    "crest_db": 15.5,
-    "lufs_i": -24.4,
-    "lufs_m_max": -21.6,
-    "centroid_hz": 2223,
+    "dur": 0.997,
+    "peak_db": -9.6,
+    "rms_db": -20.1,
+    "crest_db": 10.5,
+    "lufs_i": -19.6,
+    "lufs_m_max": -18.0,
+    "centroid_hz": 2964,
     "lead_ms": 2,
-    "tail_ms": 252
+    "tail_ms": 33
+   },
+   {
+    "dur": 0.994,
+    "peak_db": -6.9,
+    "rms_db": -20.1,
+    "crest_db": 13.2,
+    "lufs_i": -19.9,
+    "lufs_m_max": -18.0,
+    "centroid_hz": 1404,
+    "lead_ms": 6,
+    "tail_ms": 32
    }
   ],
   "clear": [
    {
-    "dur": 0.506,
-    "peak_db": -9.4,
-    "rms_db": -24.7,
-    "crest_db": 15.3,
-    "lufs_i": -23.2,
-    "lufs_m_max": -20.4,
-    "centroid_hz": 5563,
-    "lead_ms": 0,
-    "tail_ms": 58
-   },
-   {
-    "dur": 0.562,
-    "peak_db": -0.7,
-    "rms_db": -23.0,
-    "crest_db": 22.3,
-    "lufs_i": -22.1,
-    "lufs_m_max": -20.3,
-    "centroid_hz": 5010,
-    "lead_ms": 9,
-    "tail_ms": 220
-   }
-  ],
-  "coin": [
-   {
-    "dur": 0.4,
-    "peak_db": -3.3,
-    "rms_db": -28.7,
-    "crest_db": 25.4,
-    "lufs_i": -26.1,
-    "lufs_m_max": -25.4,
-    "centroid_hz": 6690,
-    "lead_ms": 0,
-    "tail_ms": 112
-   },
-   {
-    "dur": 0.286,
-    "peak_db": -3.3,
-    "rms_db": -24.7,
-    "crest_db": 21.4,
-    "lufs_i": -23.9,
-    "lufs_m_max": -22.9,
-    "centroid_hz": 5789,
-    "lead_ms": 0,
-    "tail_ms": 42
-   },
-   {
-    "dur": 0.4,
-    "peak_db": -10.9,
-    "rms_db": -27.1,
-    "crest_db": 16.2,
-    "lufs_i": -25.2,
-    "lufs_m_max": -23.8,
-    "centroid_hz": 7391,
-    "lead_ms": 0,
-    "tail_ms": 3
-   },
-   {
-    "dur": 0.4,
-    "peak_db": -10.4,
+    "dur": 1.438,
+    "peak_db": -4.1,
     "rms_db": -27.4,
-    "crest_db": 17.0,
-    "lufs_i": -26.3,
-    "lufs_m_max": -24.1,
-    "centroid_hz": 7016,
-    "lead_ms": 0,
-    "tail_ms": 2
+    "crest_db": 23.3,
+    "lufs_i": -25.8,
+    "lufs_m_max": -19.0,
+    "centroid_hz": 4435,
+    "lead_ms": 16,
+    "tail_ms": 196
+   },
+   {
+    "dur": 1.333,
+    "peak_db": -3.2,
+    "rms_db": -22.5,
+    "crest_db": 19.3,
+    "lufs_i": -25.0,
+    "lufs_m_max": -19.0,
+    "centroid_hz": 430,
+    "lead_ms": 1,
+    "tail_ms": 113
    }
   ],
   "dash": [
    {
-    "dur": 0.5,
-    "peak_db": -2.0,
-    "rms_db": -24.8,
-    "crest_db": 22.8,
-    "lufs_i": -23.5,
+    "dur": 0.294,
+    "peak_db": -4.1,
+    "rms_db": -18.8,
+    "crest_db": 14.7,
+    "lufs_i": -21.0,
     "lufs_m_max": -21.0,
-    "centroid_hz": 6290,
-    "lead_ms": 0,
-    "tail_ms": 6
-   },
-   {
-    "dur": 0.363,
-    "peak_db": -2.0,
-    "rms_db": -20.6,
-    "crest_db": 18.6,
-    "lufs_i": -24.8,
-    "lufs_m_max": -21.7,
-    "centroid_hz": 2135,
-    "lead_ms": 17,
-    "tail_ms": 62
-   },
-   {
-    "dur": 0.353,
-    "peak_db": -2.0,
-    "rms_db": -21.1,
-    "crest_db": 19.1,
-    "lufs_i": -24.2,
-    "lufs_m_max": -21.4,
-    "centroid_hz": 3438,
-    "lead_ms": 0,
-    "tail_ms": 12
-   }
-  ],
-  "hit": [
-   {
-    "dur": 0.35,
-    "peak_db": -1.0,
-    "rms_db": -17.4,
-    "crest_db": 16.4,
-    "lufs_i": -16.3,
-    "lufs_m_max": -14.8,
-    "centroid_hz": 5956,
-    "lead_ms": 0,
-    "tail_ms": 35
-   },
-   {
-    "dur": 0.35,
-    "peak_db": 0.7,
-    "rms_db": -17.5,
-    "crest_db": 18.2,
-    "lufs_i": -15.5,
-    "lufs_m_max": -14.9,
-    "centroid_hz": 6338,
-    "lead_ms": 0,
-    "tail_ms": 9
+    "centroid_hz": 1789,
+    "lead_ms": 3,
+    "tail_ms": 50
    },
    {
     "dur": 0.3,
-    "peak_db": -3.9,
-    "rms_db": -31.2,
-    "crest_db": 27.3,
-    "lufs_i": -31.2,
-    "lufs_m_max": -29.7,
-    "centroid_hz": 5400,
-    "lead_ms": 88,
-    "tail_ms": 9
+    "peak_db": -3.8,
+    "rms_db": -19.1,
+    "crest_db": 15.3,
+    "lufs_i": -21.1,
+    "lufs_m_max": -21.1,
+    "centroid_hz": 1740,
+    "lead_ms": 2,
+    "tail_ms": 65
+   },
+   {
+    "dur": 0.294,
+    "peak_db": -2.7,
+    "rms_db": -18.7,
+    "crest_db": 16.0,
+    "lufs_i": -23.7,
+    "lufs_m_max": -20.9,
+    "centroid_hz": 1996,
+    "lead_ms": 2,
+    "tail_ms": 44
+   },
+   {
+    "dur": 0.3,
+    "peak_db": -2.5,
+    "rms_db": -18.9,
+    "crest_db": 16.4,
+    "lufs_i": -21.0,
+    "lufs_m_max": -21.0,
+    "centroid_hz": 1644,
+    "lead_ms": 4,
+    "tail_ms": 77
+   }
+  ],
+  "deny": [
+   {
+    "dur": 0.11,
+    "peak_db": -4.6,
+    "rms_db": -20.3,
+    "crest_db": 15.7,
+    "lufs_i": -27.0,
+    "lufs_m_max": -27.0,
+    "centroid_hz": 1352,
+    "lead_ms": 1,
+    "tail_ms": 37
+   },
+   {
+    "dur": 0.104,
+    "peak_db": -3.8,
+    "rms_db": -20.4,
+    "crest_db": 16.6,
+    "lufs_i": -27.0,
+    "lufs_m_max": -27.0,
+    "centroid_hz": 1430,
+    "lead_ms": 1,
+    "tail_ms": 32
+   }
+  ],
+  "die": [
+   {
+    "dur": 0.685,
+    "peak_db": -1.5,
+    "rms_db": -13.5,
+    "crest_db": 12.0,
+    "lufs_i": -15.9,
+    "lufs_m_max": -13.1,
+    "centroid_hz": 1134,
+    "lead_ms": 3,
+    "tail_ms": 47
+   },
+   {
+    "dur": 0.711,
+    "peak_db": -2.0,
+    "rms_db": -14.4,
+    "crest_db": 12.4,
+    "lufs_i": -16.1,
+    "lufs_m_max": -13.7,
+    "centroid_hz": 5734,
+    "lead_ms": 4,
+    "tail_ms": 81
+   }
+  ],
+  "gem": [
+   {
+    "dur": 0.21,
+    "peak_db": -3.3,
+    "rms_db": -23.1,
+    "crest_db": 19.8,
+    "lufs_i": -27.7,
+    "lufs_m_max": -25.0,
+    "centroid_hz": 2672,
+    "lead_ms": 4,
+    "tail_ms": 18
+   },
+   {
+    "dur": 0.185,
+    "peak_db": -1.7,
+    "rms_db": -25.0,
+    "crest_db": 23.3,
+    "lufs_i": -26.0,
+    "lufs_m_max": -26.0,
+    "centroid_hz": 4412,
+    "lead_ms": 4,
+    "tail_ms": 29
+   },
+   {
+    "dur": 0.164,
+    "peak_db": -4.9,
+    "rms_db": -25.6,
+    "crest_db": 20.7,
+    "lufs_i": -26.1,
+    "lufs_m_max": -26.1,
+    "centroid_hz": 10445,
+    "lead_ms": 1,
+    "tail_ms": 46
+   },
+   {
+    "dur": 0.168,
+    "peak_db": -6.0,
+    "rms_db": -22.6,
+    "crest_db": 16.6,
+    "lufs_i": -25.0,
+    "lufs_m_max": -25.0,
+    "centroid_hz": 1614,
+    "lead_ms": 1,
+    "tail_ms": 54
+   },
+   {
+    "dur": 0.164,
+    "peak_db": -6.2,
+    "rms_db": -22.5,
+    "crest_db": 16.3,
+    "lufs_i": -25.0,
+    "lufs_m_max": -25.0,
+    "centroid_hz": 1903,
+    "lead_ms": 1,
+    "tail_ms": 44
+   }
+  ],
+  "groan": [
+   {
+    "dur": 0.452,
+    "peak_db": -8.0,
+    "rms_db": -23.8,
+    "crest_db": 15.8,
+    "lufs_i": -23.9,
+    "lufs_m_max": -21.0,
+    "centroid_hz": 2189,
+    "lead_ms": 4,
+    "tail_ms": 67
+   },
+   {
+    "dur": 0.573,
+    "peak_db": -7.2,
+    "rms_db": -22.9,
+    "crest_db": 15.7,
+    "lufs_i": -23.2,
+    "lufs_m_max": -21.1,
+    "centroid_hz": 1434,
+    "lead_ms": 10,
+    "tail_ms": 55
+   },
+   {
+    "dur": 0.469,
+    "peak_db": -6.4,
+    "rms_db": -21.3,
+    "crest_db": 14.9,
+    "lufs_i": -22.9,
+    "lufs_m_max": -21.0,
+    "centroid_hz": 1108,
+    "lead_ms": 7,
+    "tail_ms": 98
+   },
+   {
+    "dur": 0.346,
+    "peak_db": -9.8,
+    "rms_db": -19.5,
+    "crest_db": 9.7,
+    "lufs_i": -24.2,
+    "lufs_m_max": -21.0,
+    "centroid_hz": 1060,
+    "lead_ms": 3,
+    "tail_ms": 26
+   },
+   {
+    "dur": 0.446,
+    "peak_db": -7.1,
+    "rms_db": -20.8,
+    "crest_db": 13.7,
+    "lufs_i": -23.5,
+    "lufs_m_max": -21.0,
+    "centroid_hz": 1384,
+    "lead_ms": 7,
+    "tail_ms": 71
+   }
+  ],
+  "groanBig": [
+   {
+    "dur": 0.83,
+    "peak_db": -7.8,
+    "rms_db": -19.8,
+    "crest_db": 12.0,
+    "lufs_i": -19.8,
+    "lufs_m_max": -18.0,
+    "centroid_hz": 703,
+    "lead_ms": 4,
+    "tail_ms": 105
+   },
+   {
+    "dur": 0.645,
+    "peak_db": -6.9,
+    "rms_db": -19.2,
+    "crest_db": 12.3,
+    "lufs_i": -21.1,
+    "lufs_m_max": -18.0,
+    "centroid_hz": 1029,
+    "lead_ms": 4,
+    "tail_ms": 107
+   },
+   {
+    "dur": 0.86,
+    "peak_db": -6.7,
+    "rms_db": -20.2,
+    "crest_db": 13.5,
+    "lufs_i": -20.1,
+    "lufs_m_max": -18.0,
+    "centroid_hz": 365,
+    "lead_ms": 13,
+    "tail_ms": 27
+   }
+  ],
+  "hitA": [
+   {
+    "dur": 0.315,
+    "peak_db": -2.7,
+    "rms_db": -17.4,
+    "crest_db": 14.7,
+    "lufs_i": -19.6,
+    "lufs_m_max": -17.0,
+    "centroid_hz": 5941,
+    "lead_ms": 1,
+    "tail_ms": 26
+   },
+   {
+    "dur": 0.333,
+    "peak_db": -2.8,
+    "rms_db": -18.1,
+    "crest_db": 15.3,
+    "lufs_i": -19.5,
+    "lufs_m_max": -17.0,
+    "centroid_hz": 8188,
+    "lead_ms": 1,
+    "tail_ms": 29
+   },
+   {
+    "dur": 0.32,
+    "peak_db": -0.8,
+    "rms_db": -17.2,
+    "crest_db": 16.4,
+    "lufs_i": -20.0,
+    "lufs_m_max": -17.3,
+    "centroid_hz": 5356,
+    "lead_ms": 1,
+    "tail_ms": 11
+   },
+   {
+    "dur": 0.341,
+    "peak_db": -1.0,
+    "rms_db": -17.9,
+    "crest_db": 16.9,
+    "lufs_i": -20.4,
+    "lufs_m_max": -17.6,
+    "centroid_hz": 5864,
+    "lead_ms": 1,
+    "tail_ms": 29
+   }
+  ],
+  "hitB": [
+   {
+    "dur": 0.26,
+    "peak_db": -1.5,
+    "rms_db": -15.1,
+    "crest_db": 13.6,
+    "lufs_i": -18.8,
+    "lufs_m_max": -17.3,
+    "centroid_hz": 2221,
+    "lead_ms": 2,
+    "tail_ms": 11
+   },
+   {
+    "dur": 0.26,
+    "peak_db": -1.2,
+    "rms_db": -15.5,
+    "crest_db": 14.3,
+    "lufs_i": -18.7,
+    "lufs_m_max": -17.1,
+    "centroid_hz": 3561,
+    "lead_ms": 3,
+    "tail_ms": 7
+   },
+   {
+    "dur": 0.258,
+    "peak_db": -1.6,
+    "rms_db": -15.1,
+    "crest_db": 13.5,
+    "lufs_i": -18.7,
+    "lufs_m_max": -17.0,
+    "centroid_hz": 2165,
+    "lead_ms": 2,
+    "tail_ms": 17
+   },
+   {
+    "dur": 0.26,
+    "peak_db": -1.7,
+    "rms_db": -15.5,
+    "crest_db": 13.8,
+    "lufs_i": -20.1,
+    "lufs_m_max": -17.0,
+    "centroid_hz": 3500,
+    "lead_ms": 3,
+    "tail_ms": 10
+   }
+  ],
+  "hitF": [
+   {
+    "dur": 0.291,
+    "peak_db": -1.5,
+    "rms_db": -15.8,
+    "crest_db": 14.3,
+    "lufs_i": -19.7,
+    "lufs_m_max": -17.2,
+    "centroid_hz": 3395,
+    "lead_ms": 1,
+    "tail_ms": 45
+   },
+   {
+    "dur": 0.289,
+    "peak_db": -2.5,
+    "rms_db": -15.9,
+    "crest_db": 13.4,
+    "lufs_i": -18.7,
+    "lufs_m_max": -17.1,
+    "centroid_hz": 4485,
+    "lead_ms": 1,
+    "tail_ms": 25
+   },
+   {
+    "dur": 0.293,
+    "peak_db": -2.3,
+    "rms_db": -15.7,
+    "crest_db": 13.4,
+    "lufs_i": -18.8,
+    "lufs_m_max": -17.0,
+    "centroid_hz": 4432,
+    "lead_ms": 2,
+    "tail_ms": 31
+   },
+   {
+    "dur": 0.278,
+    "peak_db": -1.7,
+    "rms_db": -15.5,
+    "crest_db": 13.8,
+    "lufs_i": -20.3,
+    "lufs_m_max": -17.6,
+    "centroid_hz": 2919,
+    "lead_ms": 1,
+    "tail_ms": 37
+   },
+   {
+    "dur": 0.294,
+    "peak_db": -1.7,
+    "rms_db": -15.3,
+    "crest_db": 13.6,
+    "lufs_i": -19.7,
+    "lufs_m_max": -17.1,
+    "centroid_hz": 2791,
+    "lead_ms": 1,
+    "tail_ms": 31
    }
   ],
   "hitH": [
    {
-    "dur": 0.217,
-    "peak_db": 1.7,
-    "rms_db": -16.9,
-    "crest_db": 18.6,
-    "lufs_i": -17.9,
-    "lufs_m_max": -17.9,
-    "centroid_hz": 2605,
-    "lead_ms": 22,
-    "tail_ms": 15
-   },
-   {
-    "dur": 0.4,
-    "peak_db": -5.0,
-    "rms_db": -21.6,
-    "crest_db": 16.6,
-    "lufs_i": -23.2,
-    "lufs_m_max": -22.9,
-    "centroid_hz": 3001,
+    "dur": 0.388,
+    "peak_db": -2.0,
+    "rms_db": -14.5,
+    "crest_db": 12.5,
+    "lufs_i": -19.3,
+    "lufs_m_max": -17.0,
+    "centroid_hz": 419,
     "lead_ms": 1,
-    "tail_ms": 131
+    "tail_ms": 26
    },
    {
-    "dur": 0.6,
-    "peak_db": -6.3,
-    "rms_db": -21.2,
-    "crest_db": 14.9,
-    "lufs_i": -21.7,
-    "lufs_m_max": -18.8,
-    "centroid_hz": 2987,
-    "lead_ms": 5,
-    "tail_ms": 2
+    "dur": 0.376,
+    "peak_db": -2.4,
+    "rms_db": -14.7,
+    "crest_db": 12.3,
+    "lufs_i": -18.5,
+    "lufs_m_max": -17.0,
+    "centroid_hz": 722,
+    "lead_ms": 1,
+    "tail_ms": 21
+   },
+   {
+    "dur": 0.377,
+    "peak_db": -2.7,
+    "rms_db": -14.8,
+    "crest_db": 12.1,
+    "lufs_i": -19.7,
+    "lufs_m_max": -17.0,
+    "centroid_hz": 270,
+    "lead_ms": 1,
+    "tail_ms": 56
+   },
+   {
+    "dur": 0.368,
+    "peak_db": -2.2,
+    "rms_db": -14.4,
+    "crest_db": 12.2,
+    "lufs_i": -19.5,
+    "lufs_m_max": -17.0,
+    "centroid_hz": 609,
+    "lead_ms": 1,
+    "tail_ms": 57
+   },
+   {
+    "dur": 0.376,
+    "peak_db": -1.7,
+    "rms_db": -14.5,
+    "crest_db": 12.8,
+    "lufs_i": -21.2,
+    "lufs_m_max": -17.0,
+    "centroid_hz": 524,
+    "lead_ms": 1,
+    "tail_ms": 21
    }
   ],
   "hover": [
    {
-    "dur": 0.12,
-    "peak_db": -9.4,
-    "rms_db": -26.6,
-    "crest_db": 17.2,
-    "lufs_i": -30.6,
-    "lufs_m_max": -30.6,
-    "centroid_hz": 2749,
+    "dur": 0.02,
+    "peak_db": -6.0,
+    "rms_db": -20.0,
+    "crest_db": 14.0,
+    "lufs_i": -30.2,
+    "lufs_m_max": -30.2,
+    "centroid_hz": 5377,
     "lead_ms": 0,
+    "tail_ms": 4
+   },
+   {
+    "dur": 0.033,
+    "peak_db": -8.9,
+    "rms_db": -22.3,
+    "crest_db": 13.4,
+    "lufs_i": -30.0,
+    "lufs_m_max": -30.0,
+    "centroid_hz": 3715,
+    "lead_ms": 3,
     "tail_ms": 3
+   },
+   {
+    "dur": 0.037,
+    "peak_db": -1.6,
+    "rms_db": -22.3,
+    "crest_db": 20.7,
+    "lufs_i": -31.1,
+    "lufs_m_max": -31.1,
+    "centroid_hz": 2901,
+    "lead_ms": 4,
+    "tail_ms": 6
    }
   ],
   "hurt": [
    {
-    "dur": 0.495,
-    "peak_db": -3.6,
-    "rms_db": -19.9,
-    "crest_db": 16.3,
-    "lufs_i": -19.7,
-    "lufs_m_max": -18.9,
-    "centroid_hz": 1801,
-    "lead_ms": 21,
-    "tail_ms": 110
+    "dur": 0.343,
+    "peak_db": -1.2,
+    "rms_db": -14.9,
+    "crest_db": 13.7,
+    "lufs_i": -17.4,
+    "lufs_m_max": -15.5,
+    "centroid_hz": 4845,
+    "lead_ms": 1,
+    "tail_ms": 24
    },
    {
-    "dur": 0.5,
-    "peak_db": -5.9,
-    "rms_db": -19.9,
-    "crest_db": 14.0,
-    "lufs_i": -20.7,
-    "lufs_m_max": -18.7,
-    "centroid_hz": 1903,
-    "lead_ms": 11,
-    "tail_ms": 4
+    "dur": 0.329,
+    "peak_db": -1.1,
+    "rms_db": -14.3,
+    "crest_db": 13.2,
+    "lufs_i": -17.1,
+    "lufs_m_max": -15.4,
+    "centroid_hz": 4453,
+    "lead_ms": 1,
+    "tail_ms": 26
    },
    {
-    "dur": 0.45,
-    "peak_db": -5.5,
-    "rms_db": -21.2,
-    "crest_db": 15.7,
-    "lufs_i": -22.5,
-    "lufs_m_max": -20.7,
-    "centroid_hz": 1726,
-    "lead_ms": 3,
-    "tail_ms": 11
+    "dur": 0.329,
+    "peak_db": -1.4,
+    "rms_db": -15.3,
+    "crest_db": 13.9,
+    "lufs_i": -18.4,
+    "lufs_m_max": -16.5,
+    "centroid_hz": 5357,
+    "lead_ms": 1,
+    "tail_ms": 27
+   },
+   {
+    "dur": 0.335,
+    "peak_db": -1.6,
+    "rms_db": -14.3,
+    "crest_db": 12.7,
+    "lufs_i": -17.4,
+    "lufs_m_max": -15.6,
+    "centroid_hz": 4488,
+    "lead_ms": 1,
+    "tail_ms": 34
    }
   ],
-  "kill": [
+  "killBat": [
    {
-    "dur": 0.404,
+    "dur": 0.276,
+    "peak_db": -1.8,
+    "rms_db": -22.0,
+    "crest_db": 20.2,
+    "lufs_i": -21.0,
+    "lufs_m_max": -21.0,
+    "centroid_hz": 4749,
+    "lead_ms": 4,
+    "tail_ms": 114
+   },
+   {
+    "dur": 0.286,
+    "peak_db": -3.2,
+    "rms_db": -22.4,
+    "crest_db": 19.2,
+    "lufs_i": -23.0,
+    "lufs_m_max": -21.0,
+    "centroid_hz": 4836,
+    "lead_ms": 1,
+    "tail_ms": 50
+   },
+   {
+    "dur": 0.28,
+    "peak_db": -3.4,
+    "rms_db": -22.4,
+    "crest_db": 19.0,
+    "lufs_i": -22.3,
+    "lufs_m_max": -21.0,
+    "centroid_hz": 5736,
+    "lead_ms": 2,
+    "tail_ms": 44
+   }
+  ],
+  "killBig": [
+   {
+    "dur": 0.558,
+    "peak_db": -3.7,
+    "rms_db": -16.8,
+    "crest_db": 13.1,
+    "lufs_i": -18.2,
+    "lufs_m_max": -15.9,
+    "centroid_hz": 5910,
+    "lead_ms": 2,
+    "tail_ms": 47
+   },
+   {
+    "dur": 0.585,
+    "peak_db": -3.8,
+    "rms_db": -17.0,
+    "crest_db": 13.2,
+    "lufs_i": -18.7,
+    "lufs_m_max": -16.0,
+    "centroid_hz": 5086,
+    "lead_ms": 1,
+    "tail_ms": 45
+   },
+   {
+    "dur": 0.566,
+    "peak_db": -3.8,
+    "rms_db": -16.9,
+    "crest_db": 13.1,
+    "lufs_i": -17.8,
+    "lufs_m_max": -15.9,
+    "centroid_hz": 4821,
+    "lead_ms": 3,
+    "tail_ms": 69
+   }
+  ],
+  "killBone": [
+   {
+    "dur": 0.496,
     "peak_db": -2.5,
-    "rms_db": -20.6,
-    "crest_db": 18.1,
-    "lufs_i": -22.6,
-    "lufs_m_max": -20.8,
-    "centroid_hz": 1464,
-    "lead_ms": 7,
-    "tail_ms": 95
+    "rms_db": -19.5,
+    "crest_db": 17.0,
+    "lufs_i": -21.5,
+    "lufs_m_max": -19.0,
+    "centroid_hz": 1624,
+    "lead_ms": 4,
+    "tail_ms": 13
+   },
+   {
+    "dur": 0.468,
+    "peak_db": -2.1,
+    "rms_db": -19.6,
+    "crest_db": 17.5,
+    "lufs_i": -21.5,
+    "lufs_m_max": -19.0,
+    "centroid_hz": 1645,
+    "lead_ms": 2,
+    "tail_ms": 43
+   },
+   {
+    "dur": 0.406,
+    "peak_db": -1.6,
+    "rms_db": -18.8,
+    "crest_db": 17.2,
+    "lufs_i": -21.2,
+    "lufs_m_max": -19.1,
+    "centroid_hz": 1778,
+    "lead_ms": 2,
+    "tail_ms": 56
+   },
+   {
+    "dur": 0.498,
+    "peak_db": -2.6,
+    "rms_db": -19.8,
+    "crest_db": 17.2,
+    "lufs_i": -21.3,
+    "lufs_m_max": -19.0,
+    "centroid_hz": 1869,
+    "lead_ms": 4,
+    "tail_ms": 18
+   }
+  ],
+  "killF": [
+   {
+    "dur": 0.45,
+    "peak_db": -3.9,
+    "rms_db": -20.2,
+    "crest_db": 16.3,
+    "lufs_i": -20.7,
+    "lufs_m_max": -19.0,
+    "centroid_hz": 5233,
+    "lead_ms": 3,
+    "tail_ms": 13
+   },
+   {
+    "dur": 0.45,
+    "peak_db": -3.8,
+    "rms_db": -20.7,
+    "crest_db": 16.9,
+    "lufs_i": -21.3,
+    "lufs_m_max": -19.0,
+    "centroid_hz": 5622,
+    "lead_ms": 4,
+    "tail_ms": 9
    },
    {
     "dur": 0.45,
     "peak_db": -3.6,
-    "rms_db": -22.0,
-    "crest_db": 18.4,
-    "lufs_i": -22.8,
-    "lufs_m_max": -21.3,
-    "centroid_hz": 1595,
-    "lead_ms": 0,
-    "tail_ms": 30
+    "rms_db": -20.9,
+    "crest_db": 17.3,
+    "lufs_i": -21.3,
+    "lufs_m_max": -19.0,
+    "centroid_hz": 5853,
+    "lead_ms": 3,
+    "tail_ms": 8
    },
    {
-    "dur": 0.5,
-    "peak_db": -4.9,
-    "rms_db": -22.3,
-    "crest_db": 17.4,
-    "lufs_i": -23.0,
-    "lufs_m_max": -21.0,
-    "centroid_hz": 1832,
-    "lead_ms": 28,
-    "tail_ms": 80
+    "dur": 0.45,
+    "peak_db": -2.7,
+    "rms_db": -20.5,
+    "crest_db": 17.8,
+    "lufs_i": -20.1,
+    "lufs_m_max": -18.8,
+    "centroid_hz": 6754,
+    "lead_ms": 4,
+    "tail_ms": 6
+   },
+   {
+    "dur": 0.45,
+    "peak_db": -3.8,
+    "rms_db": -21.4,
+    "crest_db": 17.6,
+    "lufs_i": -20.9,
+    "lufs_m_max": -19.0,
+    "centroid_hz": 5983,
+    "lead_ms": 4,
+    "tail_ms": 11
    }
   ],
   "lvl": [
    {
-    "dur": 1.1,
-    "peak_db": -8.0,
-    "rms_db": -22.1,
-    "crest_db": 14.1,
-    "lufs_i": -23.0,
-    "lufs_m_max": -20.9,
-    "centroid_hz": 1472,
-    "lead_ms": 6,
-    "tail_ms": 6
+    "dur": 1.326,
+    "peak_db": -5.3,
+    "rms_db": -23.7,
+    "crest_db": 18.4,
+    "lufs_i": -20.6,
+    "lufs_m_max": -17.9,
+    "centroid_hz": 6395,
+    "lead_ms": 103,
+    "tail_ms": 89
+   },
+   {
+    "dur": 1.195,
+    "peak_db": -6.2,
+    "rms_db": -25.9,
+    "crest_db": 19.7,
+    "lufs_i": -18.7,
+    "lufs_m_max": -18.1,
+    "centroid_hz": 7678,
+    "lead_ms": 25,
+    "tail_ms": 279
+   }
+  ],
+  "massKill": [
+   {
+    "dur": 2.236,
+    "peak_db": -3.9,
+    "rms_db": -18.5,
+    "crest_db": 14.6,
+    "lufs_i": -19.3,
+    "lufs_m_max": -14.0,
+    "centroid_hz": 1189,
+    "lead_ms": 3,
+    "tail_ms": 132
+   }
+  ],
+  "orb": [
+   {
+    "dur": 0.877,
+    "peak_db": -7.5,
+    "rms_db": -24.1,
+    "crest_db": 16.6,
+    "lufs_i": -22.2,
+    "lufs_m_max": -19.9,
+    "centroid_hz": 7587,
+    "lead_ms": 3,
+    "tail_ms": 58
+   },
+   {
+    "dur": 0.889,
+    "peak_db": -7.5,
+    "rms_db": -24.2,
+    "crest_db": 16.7,
+    "lufs_i": -22.0,
+    "lufs_m_max": -19.9,
+    "centroid_hz": 5968,
+    "lead_ms": 4,
+    "tail_ms": 54
    }
   ],
   "pick": [
    {
-    "dur": 0.292,
-    "peak_db": -2.2,
-    "rms_db": -22.4,
-    "crest_db": 20.2,
-    "lufs_i": -22.6,
-    "lufs_m_max": -20.5,
-    "centroid_hz": 5914,
-    "lead_ms": 0,
-    "tail_ms": 35
+    "dur": 0.193,
+    "peak_db": -1.1,
+    "rms_db": -22.0,
+    "crest_db": 20.9,
+    "lufs_i": -22.1,
+    "lufs_m_max": -22.1,
+    "centroid_hz": 6778,
+    "lead_ms": 2,
+    "tail_ms": 36
    },
    {
-    "dur": 0.246,
-    "peak_db": -0.4,
-    "rms_db": -22.9,
-    "crest_db": 22.5,
-    "lufs_i": -22.0,
-    "lufs_m_max": -22.0,
-    "centroid_hz": 6282,
-    "lead_ms": 23,
-    "tail_ms": 88
+    "dur": 0.24,
+    "peak_db": -1.6,
+    "rms_db": -24.7,
+    "crest_db": 23.1,
+    "lufs_i": -24.0,
+    "lufs_m_max": -23.6,
+    "centroid_hz": 9955,
+    "lead_ms": 3,
+    "tail_ms": 36
+   },
+   {
+    "dur": 0.387,
+    "peak_db": -2.1,
+    "rms_db": -25.2,
+    "crest_db": 23.1,
+    "lufs_i": -23.8,
+    "lufs_m_max": -22.1,
+    "centroid_hz": 7366,
+    "lead_ms": 4,
+    "tail_ms": 66
+   }
+  ],
+  "roar": [
+   {
+    "dur": 1.053,
+    "peak_db": -2.8,
+    "rms_db": -17.0,
+    "crest_db": 14.2,
+    "lufs_i": -16.6,
+    "lufs_m_max": -14.0,
+    "centroid_hz": 365,
+    "lead_ms": 16,
+    "tail_ms": 163
+   },
+   {
+    "dur": 1.13,
+    "peak_db": -2.1,
+    "rms_db": -15.5,
+    "crest_db": 13.4,
+    "lufs_i": -16.0,
+    "lufs_m_max": -14.0,
+    "centroid_hz": 726,
+    "lead_ms": 2,
+    "tail_ms": 29
+   },
+   {
+    "dur": 1.134,
+    "peak_db": -1.5,
+    "rms_db": -16.5,
+    "crest_db": 15.0,
+    "lufs_i": -16.1,
+    "lufs_m_max": -14.1,
+    "centroid_hz": 401,
+    "lead_ms": 7,
+    "tail_ms": 96
    }
   ],
   "shoot": [
    {
-    "dur": 0.3,
-    "peak_db": -8.4,
-    "rms_db": -21.2,
-    "crest_db": 12.8,
-    "lufs_i": -23.2,
-    "lufs_m_max": -21.1,
-    "centroid_hz": 2198,
+    "dur": 0.473,
+    "peak_db": -7.6,
+    "rms_db": -25.0,
+    "crest_db": 17.4,
+    "lufs_i": -26.0,
+    "lufs_m_max": -23.0,
+    "centroid_hz": 4328,
+    "lead_ms": 4,
+    "tail_ms": 43
+   },
+   {
+    "dur": 0.431,
+    "peak_db": -7.3,
+    "rms_db": -26.6,
+    "crest_db": 19.3,
+    "lufs_i": -25.2,
+    "lufs_m_max": -23.0,
+    "centroid_hz": 4591,
+    "lead_ms": 4,
+    "tail_ms": 45
+   },
+   {
+    "dur": 0.5,
+    "peak_db": -7.6,
+    "rms_db": -26.5,
+    "crest_db": 18.9,
+    "lufs_i": -25.9,
+    "lufs_m_max": -23.0,
+    "centroid_hz": 4918,
     "lead_ms": 1,
-    "tail_ms": 1
+    "tail_ms": 34
+   },
+   {
+    "dur": 0.472,
+    "peak_db": -9.8,
+    "rms_db": -23.6,
+    "crest_db": 13.8,
+    "lufs_i": -24.6,
+    "lufs_m_max": -23.0,
+    "centroid_hz": 2619,
+    "lead_ms": 16,
+    "tail_ms": 32
    }
   ],
   "slam": [
    {
-    "dur": 0.67,
-    "peak_db": -1.6,
-    "rms_db": -21.2,
-    "crest_db": 19.6,
-    "lufs_i": -17.4,
-    "lufs_m_max": -16.9,
-    "centroid_hz": 3701,
-    "lead_ms": 2,
-    "tail_ms": 248
-   },
-   {
-    "dur": 0.8,
-    "peak_db": -7.0,
-    "rms_db": -22.4,
-    "crest_db": 15.4,
-    "lufs_i": -18.5,
-    "lufs_m_max": -17.0,
-    "centroid_hz": 3281,
-    "lead_ms": 2,
-    "tail_ms": 180
-   },
-   {
-    "dur": 0.4,
-    "peak_db": -4.5,
-    "rms_db": -20.6,
-    "crest_db": 16.1,
-    "lufs_i": -22.2,
-    "lufs_m_max": -21.9,
-    "centroid_hz": 3011,
+    "dur": 0.85,
+    "peak_db": -3.5,
+    "rms_db": -14.1,
+    "crest_db": 10.6,
+    "lufs_i": -15.7,
+    "lufs_m_max": -14.0,
+    "centroid_hz": 3511,
     "lead_ms": 1,
-    "tail_ms": 131
+    "tail_ms": 22
+   },
+   {
+    "dur": 0.847,
+    "peak_db": -3.6,
+    "rms_db": -14.6,
+    "crest_db": 11.0,
+    "lufs_i": -15.7,
+    "lufs_m_max": -14.0,
+    "centroid_hz": 2660,
+    "lead_ms": 1,
+    "tail_ms": 30
+   },
+   {
+    "dur": 0.85,
+    "peak_db": -2.7,
+    "rms_db": -12.4,
+    "crest_db": 9.7,
+    "lufs_i": -15.1,
+    "lufs_m_max": -14.0,
+    "centroid_hz": 3010,
+    "lead_ms": 1,
+    "tail_ms": 20
+   },
+   {
+    "dur": 0.768,
+    "peak_db": -3.8,
+    "rms_db": -14.2,
+    "crest_db": 10.4,
+    "lufs_i": -16.3,
+    "lufs_m_max": -14.0,
+    "centroid_hz": 3120,
+    "lead_ms": 1,
+    "tail_ms": 86
    }
   ],
   "special": [
    {
-    "dur": 1.6,
-    "peak_db": -5.2,
-    "rms_db": -20.2,
-    "crest_db": 15.0,
-    "lufs_i": -20.3,
-    "lufs_m_max": -17.6,
-    "centroid_hz": 1507,
-    "lead_ms": 6,
-    "tail_ms": 13
+    "dur": 1.189,
+    "peak_db": -2.7,
+    "rms_db": -13.3,
+    "crest_db": 10.6,
+    "lufs_i": -14.2,
+    "lufs_m_max": -12.0,
+    "centroid_hz": 2328,
+    "lead_ms": 1,
+    "tail_ms": 64
    },
    {
-    "dur": 0.9,
-    "peak_db": -4.6,
-    "rms_db": -19.8,
-    "crest_db": 15.2,
-    "lufs_i": -20.6,
-    "lufs_m_max": -17.2,
-    "centroid_hz": 912,
-    "lead_ms": 0,
-    "tail_ms": 325
+    "dur": 1.233,
+    "peak_db": -2.2,
+    "rms_db": -13.2,
+    "crest_db": 11.0,
+    "lufs_i": -14.5,
+    "lufs_m_max": -12.0,
+    "centroid_hz": 2879,
+    "lead_ms": 1,
+    "tail_ms": 89
    }
   ],
   "swing": [
    {
-    "dur": 0.194,
-    "peak_db": 0.5,
-    "rms_db": -18.6,
-    "crest_db": 19.1,
-    "lufs_i": -22.3,
-    "lufs_m_max": -22.3,
-    "centroid_hz": 1596,
-    "lead_ms": 6,
-    "tail_ms": 95
-   },
-   {
-    "dur": 0.129,
-    "peak_db": 0.8,
-    "rms_db": -16.6,
-    "crest_db": 17.4,
-    "lufs_i": -22.2,
-    "lufs_m_max": -22.2,
-    "centroid_hz": 1436,
+    "dur": 0.109,
+    "peak_db": -1.5,
+    "rms_db": -15.2,
+    "crest_db": 13.7,
+    "lufs_i": -21.4,
+    "lufs_m_max": -21.4,
+    "centroid_hz": 2160,
     "lead_ms": 3,
-    "tail_ms": 61
+    "tail_ms": 22
    },
    {
-    "dur": 0.106,
-    "peak_db": 0.3,
-    "rms_db": -15.3,
-    "crest_db": 15.6,
-    "lufs_i": -21.7,
-    "lufs_m_max": -21.7,
-    "centroid_hz": 1867,
-    "lead_ms": 2,
+    "dur": 0.09,
+    "peak_db": -1.5,
+    "rms_db": -12.9,
+    "crest_db": 11.4,
+    "lufs_i": -19.9,
+    "lufs_m_max": -19.9,
+    "centroid_hz": 1877,
+    "lead_ms": 3,
     "tail_ms": 20
+   },
+   {
+    "dur": 0.069,
+    "peak_db": -1.5,
+    "rms_db": -13.3,
+    "crest_db": 11.8,
+    "lufs_i": -21.4,
+    "lufs_m_max": -21.4,
+    "centroid_hz": 1794,
+    "lead_ms": 3,
+    "tail_ms": 9
+   },
+   {
+    "dur": 0.065,
+    "peak_db": -1.2,
+    "rms_db": -12.3,
+    "crest_db": 11.1,
+    "lufs_i": -20.8,
+    "lufs_m_max": -20.8,
+    "centroid_hz": 2315,
+    "lead_ms": 3,
+    "tail_ms": 7
+   },
+   {
+    "dur": 0.076,
+    "peak_db": -1.6,
+    "rms_db": -13.0,
+    "crest_db": 11.4,
+    "lufs_i": -21.1,
+    "lufs_m_max": -21.1,
+    "centroid_hz": 1533,
+    "lead_ms": 2,
+    "tail_ms": 9
+   },
+   {
+    "dur": 0.108,
+    "peak_db": -2.0,
+    "rms_db": -13.3,
+    "crest_db": 11.3,
+    "lufs_i": -19.9,
+    "lufs_m_max": -19.9,
+    "centroid_hz": 1777,
+    "lead_ms": 2,
+    "tail_ms": 18
+   }
+  ],
+  "swingH": [
+   {
+    "dur": 0.123,
+    "peak_db": -2.9,
+    "rms_db": -12.8,
+    "crest_db": 9.9,
+    "lufs_i": -19.0,
+    "lufs_m_max": -19.0,
+    "centroid_hz": 1488,
+    "lead_ms": 3,
+    "tail_ms": 22
+   },
+   {
+    "dur": 0.119,
+    "peak_db": -2.4,
+    "rms_db": -12.7,
+    "crest_db": 10.3,
+    "lufs_i": -18.9,
+    "lufs_m_max": -18.8,
+    "centroid_hz": 1651,
+    "lead_ms": 1,
+    "tail_ms": 20
+   },
+   {
+    "dur": 0.109,
+    "peak_db": -1.5,
+    "rms_db": -13.3,
+    "crest_db": 11.8,
+    "lufs_i": -20.0,
+    "lufs_m_max": -20.0,
+    "centroid_hz": 1811,
+    "lead_ms": 2,
+    "tail_ms": 16
+   },
+   {
+    "dur": 0.159,
+    "peak_db": -1.6,
+    "rms_db": -13.9,
+    "crest_db": 12.3,
+    "lufs_i": -18.9,
+    "lufs_m_max": -18.9,
+    "centroid_hz": 1592,
+    "lead_ms": 4,
+    "tail_ms": 40
+   },
+   {
+    "dur": 0.117,
+    "peak_db": -1.9,
+    "rms_db": -12.7,
+    "crest_db": 10.8,
+    "lufs_i": -19.0,
+    "lufs_m_max": -19.0,
+    "centroid_hz": 1420,
+    "lead_ms": 3,
+    "tail_ms": 13
+   },
+   {
+    "dur": 0.154,
+    "peak_db": -2.3,
+    "rms_db": -14.0,
+    "crest_db": 11.7,
+    "lufs_i": -18.9,
+    "lufs_m_max": -18.9,
+    "centroid_hz": 2008,
+    "lead_ms": 2,
+    "tail_ms": 23
    }
   ],
   "ui": [
    {
-    "dur": 0.152,
-    "peak_db": -1.3,
-    "rms_db": -19.8,
-    "crest_db": 18.5,
-    "lufs_i": -23.8,
-    "lufs_m_max": -23.8,
-    "centroid_hz": 2566,
-    "lead_ms": 4,
-    "tail_ms": 62
+    "dur": 0.108,
+    "peak_db": -2.0,
+    "rms_db": -18.5,
+    "crest_db": 16.5,
+    "lufs_i": -24.0,
+    "lufs_m_max": -24.0,
+    "centroid_hz": 2552,
+    "lead_ms": 2,
+    "tail_ms": 23
    },
    {
     "dur": 0.2,
-    "peak_db": -1.3,
-    "rms_db": -14.6,
-    "crest_db": 13.3,
-    "lufs_i": -18.5,
-    "lufs_m_max": -16.2,
-    "centroid_hz": 2659,
-    "lead_ms": 2,
-    "tail_ms": 6
+    "peak_db": -8.9,
+    "rms_db": -22.3,
+    "crest_db": 13.4,
+    "lufs_i": -26.2,
+    "lufs_m_max": -24.0,
+    "centroid_hz": 2678,
+    "lead_ms": 4,
+    "tail_ms": 16
+   },
+   {
+    "dur": 0.04,
+    "peak_db": -1.5,
+    "rms_db": -16.8,
+    "crest_db": 15.3,
+    "lufs_i": -26.3,
+    "lufs_m_max": -26.3,
+    "centroid_hz": 2713,
+    "lead_ms": 1,
+    "tail_ms": 9
    }
   ],
   "wave": [
    {
-    "dur": 0.596,
-    "peak_db": -2.5,
-    "rms_db": -19.0,
-    "crest_db": 16.5,
-    "lufs_i": -20.9,
-    "lufs_m_max": -17.6,
-    "centroid_hz": 1125,
-    "lead_ms": 0,
-    "tail_ms": 140
+    "dur": 1.321,
+    "peak_db": -1.9,
+    "rms_db": -19.9,
+    "crest_db": 18.0,
+    "lufs_i": -20.8,
+    "lufs_m_max": -16.0,
+    "centroid_hz": 708,
+    "lead_ms": 1,
+    "tail_ms": 243
+   },
+   {
+    "dur": 1.985,
+    "peak_db": -2.8,
+    "rms_db": -21.5,
+    "crest_db": 18.7,
+    "lufs_i": -22.5,
+    "lufs_m_max": -16.0,
+    "centroid_hz": 1701,
+    "lead_ms": 1,
+    "tail_ms": 212
    }
   ],
   "whoosh": [
    {
-    "dur": 0.363,
-    "peak_db": -4.1,
-    "rms_db": -22.6,
-    "crest_db": 18.5,
-    "lufs_i": -26.8,
-    "lufs_m_max": -23.7,
-    "centroid_hz": 2132,
-    "lead_ms": 17,
-    "tail_ms": 62
+    "dur": 0.119,
+    "peak_db": -2.1,
+    "rms_db": -17.1,
+    "crest_db": 15.0,
+    "lufs_i": -23.0,
+    "lufs_m_max": -23.0,
+    "centroid_hz": 1931,
+    "lead_ms": 4,
+    "tail_ms": 32
+   },
+   {
+    "dur": 0.076,
+    "peak_db": -1.6,
+    "rms_db": -15.3,
+    "crest_db": 13.7,
+    "lufs_i": -23.1,
+    "lufs_m_max": -23.1,
+    "centroid_hz": 1605,
+    "lead_ms": 4,
+    "tail_ms": 13
    }
   ]
  },
- "music": {},
- "code": {
-  "01_core.js": {
-   "createOscillator": 1,
-   "sTone(": 8,
-   "sNoise(": 0
+ "music": {
+  "game/assets/music/battle.mp3": {
+   "dur": 83.222,
+   "peak_db": -3.7,
+   "rms_db": -16.7,
+   "crest_db": 13.0,
+   "lufs_i": -16.0,
+   "lufs_m_max": -14.5,
+   "centroid_hz": 2657,
+   "lead_ms": 0,
+   "tail_ms": 0
   },
-  "07_skills.js": {
-   "createOscillator": 0,
-   "sTone(": 1,
-   "sNoise(": 1
+  "game/assets/music/boss.mp3": {
+   "dur": 66.407,
+   "peak_db": -0.4,
+   "rms_db": -14.3,
+   "crest_db": 13.9,
+   "lufs_i": -15.0,
+   "lufs_m_max": -12.6,
+   "centroid_hz": 2259,
+   "lead_ms": 11,
+   "tail_ms": 0
+  },
+  "game/assets/music/title.mp3": {
+   "dur": 86.574,
+   "peak_db": -0.0,
+   "rms_db": -21.1,
+   "crest_db": 21.1,
+   "lufs_i": -18.1,
+   "lufs_m_max": -9.8,
+   "centroid_hz": 1088,
+   "lead_ms": 0,
+   "tail_ms": 0
+  },
+  "game/assets/music/wind.mp3": {
+   "dur": 30.2,
+   "peak_db": -13.2,
+   "rms_db": -29.7,
+   "crest_db": 16.5,
+   "lufs_i": -30.0,
+   "lufs_m_max": -27.4,
+   "centroid_hz": 882,
+   "lead_ms": 0,
+   "tail_ms": 0
   }
  },
+ "code": {},
  "total": {
-  "createOscillator": 1,
-  "sTone(": 9,
-  "sNoise(": 1
+  "createOscillator": 0,
+  "sTone(": 0,
+  "sNoise(": 0
  }
 }
