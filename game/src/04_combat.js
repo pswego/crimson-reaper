@@ -37,7 +37,7 @@ const COMBO = [
     hits: {
       2: { dmg: 9, near: -25, far: 155, depth: 62, kb: 220, stop: 0.04, shake: 3, gauge: 2,
         fx: ['fx_slashH', 30, -44, 0.8, 0.16] },
-      3: { dmg: 24, near: -35, far: 190, depth: 75, kb: 760, lift: 460, stop: 0.12, shake: 13, zoom: 0.07, heavy: true, gauge: 3,
+      3: { dmg: 24, near: -35, far: 190, depth: 75, kb: 760, lift: 460, stop: 0.12, shake: 13, heavy: true, gauge: 3,
         fx: ['fx_slashX', 22, -64, 1.2, 0.3] } } },
 ];
 const SPECIAL = {
@@ -47,7 +47,7 @@ const SPECIAL = {
   hits: {
     5: { dmg: 30, radius: 210, kb: 500, lift: 300, stop: 0.06, shake: 8, gauge: 0, fx: ['fx_slashU', 10, -70, 1.5, 0.22] },
     6: { dmg: 40, radius: 260, kb: 600, lift: 380, stop: 0.07, shake: 10, gauge: 0, fx: ['fx_slashX', 10, -70, 1.6, 0.26] },
-    7: { dmg: 50, radius: 320, kb: 1000, lift: 560, stop: 0.18, shake: 22, zoom: 0.12, heavy: true, gauge: 0, slam: true },
+    7: { dmg: 50, radius: 320, kb: 1000, lift: 560, stop: 0.18, shake: 22, heavy: true, gauge: 0, slam: true },
   },
 };
 
@@ -164,7 +164,7 @@ function enterFrame(p, fi) {
   // shadow clones repeat the hit a beat later from where it was thrown
   const cl = p.sk.clone;
   if (cl) {
-    const n = cl.evo ? 3 : cl.lv >= 5 ? 2 : 1, mul = cl.evo ? 1 : [0.3, 0.4, 0.5, 0.6, 0.7][cl.lv - 1];
+    const n = cl.evo ? 3 : cl.lv >= 5 ? 2 : 1, mul = cl.evo ? 1 : SKL.clone.mul[cl.lv - 1];
     const f = def.frames[fi];
     for (let k = 0; k < n; k++) cloneQ.push({ t: 0.3 + k * 0.12, h, o: { x: p.x - p.ax * 26 * (k + 1), y: p.y - p.ay * 18 * (k + 1), ax: p.ax, ay: p.ay }, mul, anim: f[0], fi: f[1], face: p.face });
   }
@@ -195,7 +195,6 @@ function doHit(h, o = P, mul = 1) {
   if (n > 0) {
     freeze = Math.max(freeze, h.stop * (n > 4 ? 1.25 : 1));
     addShake(h.shake + Math.min(n, 8) * 0.4);
-    if (h.zoom) cam.zoomKick = Math.max(cam.zoomKick, h.zoom);
     SFX.hit(h.heavy, first);
   }
 }
@@ -290,7 +289,7 @@ function pushDmgNum(e, dmg, crit, y, minor) {
   // nudge the new number up until it does not sit on another one
   let nx = e.x + rand(-16, 16), ny = y + rand(-6, 6);
   for (let k = 0; k < 4 && nums.some(n => n.e && Math.abs(n.x - nx) < 36 && Math.abs(n.y - ny) < 22); k++) { ny -= 22; nx += rand(-8, 8); }
-  nums.push({ e, x: nx, y: ny, v: dmg, crit, t0: time, popT: time, life: 0.75, max: 0.75, vy: -150 });
+  nums.push({ e, x: nx, y: ny, v: dmg, crit, t0: time, popT: time, life: 0.5, max: 0.5, vy: -150 });
 }
 function killEnemy(e, dir, h, o = P) {
   e.dead = true; e.deathT = 0; e.baseZ = 0;
@@ -329,16 +328,22 @@ function finishDeath(e) {
 }
 function stampDecal(x, y, s) {
   const f = pick(ATLAS.decal);
-  const [sx, sy, w, h, ax, ay] = f;
+  const [sx, sy, w, h, ax, ay] = f, k = texOf(f), n = Math.max(1, Math.round(s));
+  // one decal pixel = one texel: whole-texel position, whole-number scale (02_sprites.js buildWorld)
   dctx.save();
   dctx.globalAlpha = 0.45;
-  dctx.translate(x / 2, y / 2); dctx.scale(s / 2 * (Math.random() < 0.5 ? 1 : -1), s / 2 * 0.8);
-  dctx.drawImage(atlasImg[pageOf(f)], sx, sy, w, h, -ax, -ay, w, h);
+  dctx.translate(Math.round(x / ATLAS_PX), Math.round(y / ATLAS_PX)); dctx.scale(n * (Math.random() < 0.5 ? 1 : -1), n);
+  dctx.drawImage(atlasImg[pageOf(f)], sx, sy, Math.round(w / k), Math.round(h / k), -Math.round(ax / k), -Math.round(ay / k), Math.round(w / k), Math.round(h / k));
   dctx.restore();
 }
 function stampDrop(x, y, r, col) {
+  // a filled ellipse made of whole decal texels (a canvas path ellipse leaves anti-aliased half-texel edges)
   dctx.fillStyle = col; dctx.globalAlpha = 0.3;
-  dctx.beginPath(); dctx.ellipse(x / 2, y / 2, r / 2, r / 4, 0, 0, Math.PI * 2); dctx.fill();
+  const cx = Math.round(x / ATLAS_PX), cy = Math.round(y / ATLAS_PX), rx = r / ATLAS_PX, ry = Math.max(1, Math.round(r / ATLAS_PX / 2));
+  for (let j = -ry; j < ry; j++) {
+    const yy = (j + 0.5) / ry, hw = Math.round(rx * Math.sqrt(1 - yy * yy));
+    if (hw > 0) dctx.fillRect(cx - hw, cy + j, hw * 2, 1);
+  }
   dctx.globalAlpha = 1;
 }
 function addShake(a) { a *= optVal('shake'); cam.shake = Math.max(cam.shake, a); }

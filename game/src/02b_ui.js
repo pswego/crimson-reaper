@@ -1,10 +1,41 @@
 "use strict";
-// ================================================================ UI kit: fonts, easing, animated values, panels, buttons, menus
-// fonts come from Google Fonts (index.html); canvas falls back to system fonts until they load
-const FONT_UI = '"Noto Sans KR", "Malgun Gothic", sans-serif';
-const FONT_HEAD = '"Noto Serif KR", "Batang", serif';
-const FONT_DISP = '"Cinzel", "Noto Serif KR", serif';
-const GOLD = '#e8c27a', GOLD_D = '#8a6a32', CRIM = '#ff3355', INK = '#f3e6ea', MUTED = '#a8949c';
+// ================================================================ UI kit: pixel fonts, palette, frames, buttons, menus
+// Everything here is drawn on whole pixels in 2px steps (one sprite texel = 2 logical px, see 02_sprites.js):
+// flat fills, 2px outlines and bevels, notched corners. No gradients, blur or rounded boxes.
+// Fonts (index.html @font-face, assets/fonts): Galmuri bitmap fonts, used only at whole multiples of their pixel size
+// (Galmuri14 15px, Galmuri11 12px / bold, Galmuri9 10px); Jacquard 24 for the logo only.
+const FONT_UI = 'Galmuri11', FONT_HEAD = 'Galmuri11', FONT_DISP = 'Jacquard24';
+// palette: stone and iron for frames, bone for text, blood / ember / candle for meaning (hurt, power, ready).
+// Every colour is one of the sprites' 48 (game/assets/palette.json, ramp and index in the comment).
+const PAL = {
+  ink: '#060608', ink2: '#141013', stone: '#221c1a', stone2: '#322b28',          // outline, dark 1-3
+  stone3: '#423934', iron: '#5a4e44', iron2: '#796755',                         // bone 0-2
+  bone0: '#a08662', bone: '#c7b08b', bone2: '#e4d2aa',                          // bone 3-5
+  blood0: '#73172d', blood: '#b4202a', blood2: '#df3e23', blood3: '#e86a73',    // blood 0-3
+  ember: '#fa6a0a', candle: '#dba463', candle0: '#bb7547', flame: '#ffd541',    // fire 0, gold 2, gold 1, fire 2
+  moss: '#a6fcdb', teal: '#477d85', teal2: '#20d6c7', steel: '#6d758d', steel2: '#b3b9d1', // ghost 3, ghost 1-2, steel 2, 4
+};
+const GOLD = PAL.candle, GOLD_D = PAL.candle0, CRIM = PAL.blood2, INK = PAL.bone2, MUTED = PAL.bone0;
+// which face and size a requested size maps to: only the crisp sizes exist
+const FONT_STEPS = [
+  [10, 'Galmuri9', 400], [12, 'Galmuri11', 0], [15, 'Galmuri14', 400], [20, 'Galmuri9', 400], [24, 'Galmuri11', 0],
+  [30, 'Galmuri14', 400], [36, 'Galmuri11', 700], [48, 'Galmuri11', 700], [60, 'Galmuri11', 700],
+];
+function fontCss(size, weight = 700, family = FONT_UI) {
+  if (family === FONT_DISP) return `400 ${Math.max(43, Math.round(size / 43) * 43)}px ${FONT_DISP}`;
+  let st = FONT_STEPS[0];
+  for (const s of FONT_STEPS) if (size >= s[0] - (s[0] <= 15 ? 1.5 : 3)) st = s;
+  const w = st[2] || (weight >= 700 ? 700 : 400);
+  return `${w} ${st[0]}px ${st[1]}`;
+}
+const fontPx = css => +css.match(/(\d+)px/)[1];
+let fontsReady = !document.fonts;
+if (document.fonts) {
+  Promise.all(['400 12px Galmuri11', '700 12px Galmuri11', '15px Galmuri14', '10px Galmuri9', '43px Jacquard24']
+    .map(f => document.fonts.load(f))).then(() => { fontsReady = true; }, () => { fontsReady = true; });
+  setTimeout(() => { fontsReady = true; }, 4000);
+}
+const px2 = v => Math.round(v / 2) * 2;
 
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const ease = {
@@ -23,7 +54,38 @@ function anim(id, target, speed = 14) {
 }
 function animSet(id, v) { UIA[id] = v; }
 
-function setFont(size, weight = 700, family = FONT_UI) { ctx.font = `${weight} ${size}px ${family}`; }
+function setFont(size, weight = 700, family = FONT_UI) { ctx.font = fontCss(size, weight, family); }
+// pixel text: whole-pixel position whatever the alignment, optional 1-pixel outline (out) and hard drop shadow (sh).
+// The outline is the text stamped around itself, not strokeText (that one is anti-aliased and round).
+function ptext(str, x, y, col, o = {}) {
+  str = String(str);
+  if (o.size) setFont(o.size, o.weight == null ? 700 : o.weight, o.family);
+  const align = o.align || 'left', w = ctx.measureText(str).width;
+  const x0 = Math.round(align === 'center' ? x - w / 2 : align === 'right' ? x - w : x), y0 = Math.round(y);
+  const ta = ctx.textAlign, tb = ctx.textBaseline;
+  ctx.textAlign = 'left'; ctx.textBaseline = o.base || 'alphabetic';
+  const fp = fontPx(ctx.font), k = o.k || (fp >= 36 ? 3 : fp >= 20 ? 2 : 1);   // outline = one texel of the font
+  if (o.sh) { ctx.fillStyle = o.sh; ctx.fillText(str, x0 + (o.out ? 0 : k), y0 + k * (o.out ? 2 : 1)); }
+  if (o.out) {
+    ctx.fillStyle = o.out;
+    for (const [dx, dy] of [[-k, 0], [k, 0], [0, -k], [0, k], [-k, -k], [k, -k], [-k, k], [k, k]]) ctx.fillText(str, x0 + dx, y0 + dy);
+  }
+  ctx.fillStyle = col; ctx.fillText(str, x0, y0);
+  ctx.textAlign = ta; ctx.textBaseline = tb;
+  return w;
+}
+// several lines ('\n' or an array), one under another; returns the height used
+function plines(lines, x, y, col, lh, o = {}) {
+  const arr = Array.isArray(lines) ? lines : String(lines).split('\n');
+  arr.forEach((l, i) => ptext(l, x, y + i * lh, col, o));
+  return arr.length * lh;
+}
+// wraps each '\n' line to maxW with the current font
+function wrapLines(str, maxW) {
+  const out = [];
+  for (const line of String(str).split('\n')) out.push(...wrapText(line, maxW));
+  return out;
+}
 // wraps text to lines no wider than maxW with the current font
 function wrapText(str, maxW) {
   const words = String(str).split(' '), lines = [];
@@ -35,110 +97,88 @@ function wrapText(str, maxW) {
   if (cur) lines.push(cur);
   return lines;
 }
-function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
-
-// ornate dark panel: soft shadow, gradient body, double hairline border, corner studs, optional title plate
+// plain box on the 2px grid (kept under the old name for the few callers left; there is no radius any more)
+function prect(x, y, w, h) { ctx.beginPath(); ctx.rect(px2(x), px2(y), px2(w), px2(h)); }
+const rrect = prect;   // old name, for any caller left
+const box = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
+// a framed box in the sprites' 2px texels: dark outline with the corner texel cut, an iron band with light top-left /
+// dark bottom-right edge, a dark inner line, a flat fill. o.edge = band colour (rarity, focus), o.fill, o.thin = no band.
+function pframe(x, y, w, h, o = {}) {
+  x = px2(x); y = px2(y); w = px2(w); h = px2(h);
+  const u = 2, edge = o.edge || PAL.iron, hi = o.hi || (o.edge ? o.edge : PAL.iron2), lo = o.lo || PAL.ink2;
+  // outline (corners notched)
+  box(x + u, y, w - 2 * u, u, PAL.ink); box(x + u, y + h - u, w - 2 * u, u, PAL.ink);
+  box(x, y + u, u, h - 2 * u, PAL.ink); box(x + w - u, y + u, u, h - 2 * u, PAL.ink);
+  if (o.thin) { box(x + u, y + u, w - 2 * u, h - 2 * u, o.fill || PAL.stone); return; }
+  // band: light on top and left, dark on bottom and right
+  box(x + u, y + u, w - 2 * u, h - 2 * u, edge);
+  box(x + u, y + u, w - 2 * u, u, hi); box(x + u, y + u, u, h - 2 * u, hi);
+  box(x + 2 * u, y + h - 2 * u, w - 3 * u, u, lo); box(x + w - 2 * u, y + 2 * u, u, h - 3 * u, lo);
+  // inner line + fill
+  box(x + 2 * u, y + 2 * u, w - 4 * u, h - 4 * u, PAL.ink);
+  box(x + 3 * u, y + 3 * u, w - 6 * u, h - 6 * u, o.fill || PAL.stone);
+}
+// sunken well (icon boxes, bar troughs): dark top-left edge, light bottom-right
+function well(x, y, w, h, fill = PAL.ink2) {
+  x = px2(x); y = px2(y); w = px2(w); h = px2(h);
+  box(x, y, w, h, PAL.ink); box(x + 2, y + 2, w - 2, h - 2, PAL.stone3); box(x + 2, y + 2, w - 4, h - 4, fill);
+}
+// window panel: a frame and, optionally, a plain heading in its top band
 function panel(x, y, w, h, o = {}) {
-  const acc = o.accent || '232,194,122', a = o.alpha == null ? 1 : o.alpha, r = o.r == null ? 10 : o.r;
+  const a = o.alpha == null ? 1 : o.alpha;
   ctx.save(); ctx.globalAlpha *= a;
-  ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 28; ctx.shadowOffsetY = 8;
-  const g = ctx.createLinearGradient(0, y, 0, y + h);
-  g.addColorStop(0, o.top || 'rgba(34,14,22,0.96)'); g.addColorStop(1, o.bottom || 'rgba(12,5,10,0.96)');
-  ctx.fillStyle = g; rrect(x, y, w, h, r); ctx.fill();
-  ctx.shadowColor = 'transparent';
-  ctx.lineWidth = 1; ctx.strokeStyle = `rgba(${acc},0.55)`; rrect(x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,0.06)'; rrect(x + 5.5, y + 5.5, w - 11, h - 11, Math.max(2, r - 4)); ctx.stroke();
-  // top sheen
-  const sh = ctx.createLinearGradient(0, y, 0, y + 40); sh.addColorStop(0, 'rgba(255,255,255,0.06)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = sh; rrect(x + 1, y + 1, w - 2, 40, r); ctx.fill();
-  // corner studs
-  ctx.fillStyle = `rgba(${acc},0.9)`;
-  for (const [cx, cy] of [[x + 9, y + 9], [x + w - 9, y + 9], [x + 9, y + h - 9], [x + w - 9, y + h - 9]]) {
-    ctx.beginPath(); ctx.moveTo(cx, cy - 3.5); ctx.lineTo(cx + 3.5, cy); ctx.lineTo(cx, cy + 3.5); ctx.lineTo(cx - 3.5, cy); ctx.fill();
-  }
-  if (o.title) titlePlate(o.title, x + w / 2, y + 30, o.titleSize || 22, acc);
+  pframe(x, y, w, h, { edge: o.edge, fill: o.fill });
+  if (o.title) titlePlate(o.title, x + w / 2, y + 34, o.titleSize || 24);
   ctx.restore();
 }
-// centred heading with thin ornament lines and a diamond on each side
-function titlePlate(str, cx, y, size = 22, acc = '232,194,122') {
-  setFont(size, 700, FONT_HEAD);
-  const tw = ctx.measureText(str).width;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = `rgb(${acc})`; ctx.fillText(str, cx, y);
-  ctx.textBaseline = 'alphabetic';
-  const L = 46;
-  for (const s of [-1, 1]) {
-    const x0 = cx + s * (tw / 2 + 14), x1 = x0 + s * L;
-    const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, `rgba(${acc},0.8)`); g.addColorStop(1, `rgba(${acc},0)`);
-    ctx.fillStyle = g; ctx.fillRect(Math.min(x0, x1), y - 0.5, L, 1);
-    ctx.fillStyle = `rgba(${acc},0.9)`; ctx.beginPath(); ctx.moveTo(x0, y - 3); ctx.lineTo(x0 + s * 3, y); ctx.lineTo(x0, y + 3); ctx.lineTo(x0 - s * 3, y); ctx.fill();
-  }
+// window heading: just the words (no ornament lines or diamonds)
+function titlePlate(str, cx, y, size = 24, col = PAL.bone2) {
+  ptext(str, cx, y, col, { size, align: 'center', sh: PAL.ink });
 }
-function divider(cx, y, w, acc = '232,194,122', a = 0.6) {
-  const g = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
-  g.addColorStop(0, `rgba(${acc},0)`); g.addColorStop(0.5, `rgba(${acc},${a})`); g.addColorStop(1, `rgba(${acc},0)`);
-  ctx.fillStyle = g; ctx.fillRect(cx - w / 2, y, w, 1);
+// a groove between two parts of a window: a dark line with a light line under it
+function divider(cx, y, w) {
+  const x = px2(cx - w / 2); y = px2(y); w = px2(w);
+  box(x, y, w, 2, PAL.ink); box(x, y + 2, w, 2, PAL.stone3);
 }
-// small rounded pill with text, used for badges ("구매 가능 3")
-function pill(str, x, y, col = '#d8233f', size = 12, align = 'center') {
-  setFont(size, 800);
-  const w = ctx.measureText(str).width + size * 1.4, h = size + 10;
-  const x0 = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
-  ctx.fillStyle = col; rrect(x0, y - h / 2, w, h, h / 2); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(str, x0 + w / 2, y + 1); ctx.textBaseline = 'alphabetic';
+// small tag, for the few states that need one ('보유', '해금 가능'): a flat box with a 2px outline
+function pill(str, x, y, col = PAL.blood, size = 12, align = 'center') {
+  setFont(size, 700);
+  const w = px2(ctx.measureText(str).width + 16), h = 20;
+  const x0 = px2(align === 'center' ? x - w / 2 : align === 'right' ? x - w : x), y0 = px2(y - h / 2);
+  box(x0, y0, w, h, PAL.ink); box(x0 + 2, y0 + 2, w - 4, h - 4, col);
+  ptext(str, x0 + w / 2, y0 + 15, PAL.bone2, { align: 'center' });
   return w;
 }
-// key cap like [J], drawn as a small rounded box
+// key cap like [J]: a small key with a darker bottom edge
 function keycap(str, x, y, size = 12) {
-  setFont(size, 800);
-  const w = Math.max(size + 8, ctx.measureText(str).width + 10), h = size + 8;
-  ctx.fillStyle = 'rgba(255,255,255,0.08)'; rrect(x, y - h / 2, w, h, 4); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1; rrect(x + 0.5, y - h / 2 + 0.5, w - 1, h - 1, 4); ctx.stroke();
-  ctx.fillStyle = '#e8dce0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(str, x + w / 2, y + 1); ctx.textBaseline = 'alphabetic';
+  setFont(10, 400);
+  const w = px2(Math.max(18, ctx.measureText(str).width + 10)), h = 18, x0 = px2(x), y0 = px2(y - h / 2);
+  box(x0, y0, w, h, PAL.ink); box(x0 + 2, y0 + 2, w - 4, h - 6, PAL.stone3); box(x0 + 2, y0 + h - 4, w - 4, 2, PAL.iron);
+  ptext(str, x0 + w / 2, y0 + 12, PAL.bone2, { align: 'center' });
   return w;
 }
 // a row of hints: [['J','공격'], ['K','대시']] centred at (cx, y)
 function hintRow(items, cx, y, size = 12) {
-  setFont(size, 600);
-  let tw = 0;
-  const parts = items.map(([k, l]) => { setFont(size, 800); const kw = Math.max(size + 8, ctx.measureText(k).width + 10); setFont(size, 600); const lw = ctx.measureText(l).width; tw += kw + 6 + lw + 18; return [k, l, kw, lw]; });
-  tw -= 18;
+  const parts = items.map(([k, l]) => { setFont(10, 400); const kw = px2(Math.max(18, ctx.measureText(k).width + 10)); setFont(12, 400); return [k, l, kw, ctx.measureText(l).width]; });
+  const tw = parts.reduce((s, [, , kw, lw]) => s + kw + 6 + lw + 18, -18);
   let x = cx - tw / 2;
   for (const [k, l, kw, lw] of parts) {
     keycap(k, x, y, size);
-    setFont(size, 600); ctx.fillStyle = '#b8a6ae'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(l, x + kw + 6, y + 1); ctx.textBaseline = 'alphabetic';
+    setFont(12, 400); ptext(l, px2(x) + kw + 6, px2(y) + 5, PAL.bone0);
     x += kw + 6 + lw + 18;
   }
 }
 
 // clickable UI buttons: drawn each frame into uiBtns, clicks are checked against last frame's list.
-// hover and keyboard focus look the same on every button (crimson fill sweep, gold edge); col only tints the idle border
-const FOCUS_FILL = '#ff5577';
-function uiButton(id, x, y, w, h, label, on, col = '#ff5577', focus = false) {
+// hover and keyboard focus look the same on every button: the iron band turns candle-yellow and the face lightens.
+// A click sinks the face 2px for a moment. col is no longer used (one button look everywhere).
+function uiButton(id, x, y, w, h, label, on, col, focus = false) {
   const hov = on && (focus || PTR.on && mx >= x && mx <= x + w && my >= y && my <= y + h);
-  const k = anim('btn:' + id, hov ? 1 : 0, 18), pr = anim('btnp:' + id, 0, 10);
-  ctx.save();
-  if (pr > 0.01) { ctx.translate(x + w / 2, y + h / 2); ctx.scale(1 - pr * 0.04, 1 - pr * 0.04); ctx.translate(-x - w / 2, -y - h / 2); }
-  const g = ctx.createLinearGradient(0, y, 0, y + h);
-  g.addColorStop(0, on ? 'rgba(46,18,28,0.95)' : 'rgba(26,16,22,0.7)'); g.addColorStop(1, on ? 'rgba(20,7,13,0.95)' : 'rgba(16,10,14,0.7)');
-  ctx.fillStyle = g; rrect(x, y, w, h, 6); ctx.fill();
-  if (k > 0.01) {
-    ctx.save(); rrect(x, y, w, h, 6); ctx.clip();
-    const sg = ctx.createLinearGradient(x, 0, x + w, 0);
-    sg.addColorStop(0, hexA(FOCUS_FILL, 0.4 * k)); sg.addColorStop(1, hexA(FOCUS_FILL, 0.06 * k));
-    ctx.fillStyle = sg; ctx.fillRect(x, y, w * (0.25 + 0.75 * k), h);
-    ctx.fillStyle = hexA(GOLD, k); ctx.fillRect(x, y, 3, h);
-    ctx.restore();
-  }
-  ctx.lineWidth = 1; ctx.strokeStyle = !on ? 'rgba(255,255,255,0.1)' : k > 0.02 ? hexA(GOLD, 0.35 + 0.65 * k) : hexA(col, 0.35);
-  rrect(x + 0.5, y + 0.5, w - 1, h - 1, 6); ctx.stroke();
-  if (k > 0.02) { ctx.shadowColor = hexA(GOLD, 0.35 * k); ctx.shadowBlur = 10 * k; rrect(x + 0.5, y + 0.5, w - 1, h - 1, 6); ctx.stroke(); ctx.shadowBlur = 0; }
-  setFont(Math.min(16, h * 0.4), 700);
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = on ? (k > 0.5 ? '#ffffff' : '#e9dde1') : '#6a5a62';
-  ctx.fillText(label, x + w / 2 + k * 3, y + h / 2 + 1);
-  ctx.textBaseline = 'alphabetic';
-  ctx.restore();
+  const down = (UIA['btnp:' + id] || 0) > 0.5 ? 2 : 0;
+  UIA['btnp:' + id] = Math.max(0, (UIA['btnp:' + id] || 0) - uiDt * 8);
+  pframe(x, y + down, w, h - down, { edge: hov ? PAL.candle0 : PAL.iron, hi: hov ? PAL.candle : PAL.iron2, fill: !on ? PAL.ink2 : hov ? PAL.stone3 : PAL.stone2 });
+  setFont(h >= 40 ? 15 : 12, 700);
+  ptext(label, x + w / 2, y + down + Math.round(h / 2) + (h >= 40 ? 6 : 5), !on ? PAL.iron2 : hov ? PAL.bone2 : PAL.bone, { align: 'center', sh: PAL.ink });
   uiBtns.push({ id, x, y, w, h, on });
 }
 function clickedBtn() {
@@ -160,45 +200,36 @@ function hexA(col, a) {
 }
 
 // vertical menu (title, pause): items [{ id, label, sub?, badge?, on? }], returns the id activated this frame or null.
-// mouse hover moves the selection; a highlight bar glides to the selected row
+// mouse hover moves the selection; a pixel pointer stands left of the selected row (it nudges 2px, in steps).
+// The rows are there at once: no slide-in.
 function vMenu(key, items, x, y, w, rowH, sel, opts = {}) {
   let act = null;
-  const t0 = opts.appear == null ? 1 : opts.appear;
-  const hy = anim(key + ':bar', y + sel * rowH, 16);
-  // highlight bar
-  const bg = ctx.createLinearGradient(x - 20, 0, x + w, 0);
-  bg.addColorStop(0, 'rgba(200,30,60,0.38)'); bg.addColorStop(0.6, 'rgba(200,30,60,0.10)'); bg.addColorStop(1, 'rgba(200,30,60,0)');
-  ctx.globalAlpha = t0; ctx.fillStyle = bg; ctx.fillRect(x - 20, hy + 4, w + 20, rowH - 8);
-  ctx.fillStyle = CRIM; ctx.fillRect(x - 20, hy + 4, 3, rowH - 8);
-  ctx.globalAlpha = 1;
+  const big = (opts.size || 26) >= 22;
   items.forEach((it, i) => {
-    const iy = y + i * rowH, on = it.on !== false;
-    const ap = clamp01((t0 * (items.length + 2) - i) / 2);
-    if (ap <= 0) return;
-    const hov = mx >= x - 20 && mx <= x + w && my >= iy && my <= iy + rowH;
+    const iy = y + i * rowH, on = it.on !== false, cur = i === sel;
+    const hov = mx >= x - 30 && mx <= x + w && my >= iy && my <= iy + rowH;
     if (hov && mouseMoved && on) opts.onHover && opts.onHover(i);
-    const k = anim(key + ':' + i, i === sel ? 1 : 0, 16);
-    ctx.save(); ctx.globalAlpha = ap * (on ? 1 : 0.4);
-    const tx = x + k * 16 - (1 - ease.out(ap)) * 40;
-    if (k > 0.02) {
-      ctx.fillStyle = hexA(GOLD, k);
-      const dy = iy + rowH / 2;
-      ctx.beginPath(); ctx.moveTo(tx - 14, dy - 5); ctx.lineTo(tx - 9, dy); ctx.lineTo(tx - 14, dy + 5); ctx.lineTo(tx - 19, dy); ctx.fill();
-    }
-    setFont(opts.size || 26, 700, FONT_HEAD);
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 6;
-    ctx.fillStyle = k > 0.5 ? '#ffffff' : '#c9b6bd';
-    ctx.fillText(it.label, tx, iy + rowH / 2 - (it.sub ? 7 : 0));
-    ctx.shadowBlur = 0;
-    const lw = ctx.measureText(it.label).width;
-    if (it.sub) { setFont(12, 500); ctx.fillStyle = k > 0.5 ? '#e0b8c2' : '#7f6c74'; ctx.fillText(it.sub, tx, iy + rowH / 2 + 15); }
-    ctx.textBaseline = 'alphabetic';
-    if (it.badge) pill(it.badge, tx + lw + 14, iy + rowH / 2 - (it.sub ? 7 : 0), '#c8213d', 11, 'left');
-    ctx.restore();
+    const ly = iy + Math.round(rowH / 2) + (it.sub ? 0 : big ? 9 : 6);
+    if (cur) pointer(x - 22 + ((time * 3 | 0) % 2) * 2, ly - (big ? 9 : 6));
+    setFont(big ? 24 : 15, 700);
+    const lw = ptext(it.label, x, ly, !on ? PAL.iron2 : cur ? PAL.bone2 : PAL.bone0, { sh: PAL.ink });
+    if (it.sub) { setFont(12, 400); ptext(it.sub, x, ly + 18, cur ? PAL.bone : PAL.iron2); }
+    if (it.badge) tag(it.badge, x + lw + 14, ly - (big ? 9 : 6), PAL.candle);
     if (on && hov && okHit('Mouse0')) act = it.id;
   });
   return act;
+}
+// the menu pointer: a small right-pointing wedge in 2px texels, with a dark rim
+function pointer(x, y, col = PAL.candle) {
+  x = px2(x); y = px2(y);
+  const rows = [1, 2, 3, 4, 3, 2, 1];
+  rows.forEach((n, r) => { box(x - 2, y - 8 + r * 2, n * 2 + 4, 2, PAL.ink); });
+  rows.forEach((n, r) => { box(x, y - 8 + r * 2, n * 2, 2, col); });
+}
+// a short note next to a label ('해금 가능'): coloured text in square brackets, no box
+function tag(str, x, y, col = PAL.candle) {
+  setFont(12, 700);
+  return ptext(`[${str}]`, x, y + 5, col, { sh: PAL.ink });
 }
 
 // ---------------------------------------------------------------- confirm guard
@@ -252,41 +283,99 @@ function noteState() {
 }
 function drawTransition() {
   if (transT <= 0) return;
-  ctx.fillStyle = `rgba(4,1,4,${ease.in(transT / 0.32) * 0.95})`; ctx.fillRect(0, 0, W, H);
+  // stepped fade (four levels), like a palette fade rather than a smooth dissolve
+  const k = Math.ceil(ease.in(transT / 0.32) * 4) / 4;
+  ctx.fillStyle = `rgba(6,6,8,${k * 0.95})`; ctx.fillRect(0, 0, W, H);
 }
-// full-screen backdrop for menu screens: dim the world, warm vignette, slow fog
+// full-screen backdrop for menu screens: the graveyard stays behind a flat dark veil
 function menuBackdrop(dim = 0.72) {
-  ctx.fillStyle = `rgba(6,2,6,${dim})`; ctx.fillRect(0, 0, W, H);
-  const v = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.2, W / 2, H / 2, H * 0.95);
-  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.75)');
-  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-  ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 3; i++) {
-    const fx = ((titleT * (8 + i * 5)) % (W + 600)) - 300, fy = H * (0.7 + i * 0.1);
-    const g = ctx.createRadialGradient(fx, fy, 0, fx, fy, 380);
-    g.addColorStop(0, 'rgba(120,20,40,0.06)'); g.addColorStop(1, 'rgba(120,20,40,0)');
-    ctx.fillStyle = g; ctx.fillRect(fx - 380, fy - 380, 760, 760);
-  }
-  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = `rgba(6,6,8,${dim})`; ctx.fillRect(0, 0, W, H);
 }
-// screen header: big serif title at top-left with subtitle and a fading underline
+// screen header: the title at top-left in the large pixel face, a 2px rule under it, the subtitle under that
 function screenHeader(title, sub) {
-  setFont(40, 900, FONT_HEAD); ctx.textAlign = 'left';
-  ctx.shadowColor = 'rgba(200,20,50,0.5)'; ctx.shadowBlur = 18;
-  const g = ctx.createLinearGradient(0, 30, 0, 74); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#ff9aae');
-  ctx.fillStyle = g; ctx.fillText(title, 48, 72);
-  ctx.shadowBlur = 0;
-  const tw = ctx.measureText(title).width;
-  const lg = ctx.createLinearGradient(48, 0, 48 + tw + 220, 0); lg.addColorStop(0, 'rgba(232,60,90,0.9)'); lg.addColorStop(1, 'rgba(232,60,90,0)');
-  ctx.fillStyle = lg; ctx.fillRect(48, 84, tw + 220, 1.5);
-  if (sub) { setFont(14, 500); ctx.fillStyle = MUTED; ctx.fillText(sub, 48, 106); }
+  setFont(36, 700);
+  const tw = ptext(title, 48, 74, PAL.bone2, { sh: PAL.ink, k: 2 });
+  box(48, 86, px2(tw + 24), 2, PAL.iron);
+  if (sub) { setFont(12, 400); ptext(sub, 48, 108, PAL.bone0); }
 }
 // blood currency readout with icon, right-aligned at (x, y)
 function bloodReadout(x, y, size = 30) {
-  setFont(size, 800, FONT_DISP);
-  const s = SAVE.blood.toLocaleString(), w = ctx.measureText(s).width;
-  ctx.textAlign = 'right'; ctx.fillStyle = '#ffe2a8'; ctx.shadowColor = 'rgba(255,60,90,0.5)'; ctx.shadowBlur = 12;
-  ctx.fillText(s, x, y); ctx.shadowBlur = 0;
-  drawBloodIcon(x - w - size * 0.55, y - size * 0.34, size / 22);
+  setFont(size >= 28 ? 36 : 24, 700);
+  const s = SAVE.blood.toLocaleString();
+  const w = ptext(s, x, y, PAL.bone2, { align: 'right', sh: PAL.ink });
+  drawBloodIcon(x - w - 16, y - (size >= 28 ? 14 : 10), size >= 28 ? 2 : 2);
   return w;
+}
+// small hand-placed pixel pictures (icons the sprite sheets don't have): rows of characters, one per texel,
+// '.' = empty, other characters look up cols. Drawn once to a canvas and reused; (x, y) = centre.
+const PIXMAPS = {
+  crystal: ['...o...', '..oHo..', '.oHLMo.', 'oHLMMDo', 'oLMMMDo', 'oLMMDDo', '.oMDDo.', '..oDo..', '...o...'],
+  crystalS: ['..o..', '.oHo.', 'oLMDo', 'oLMDo', 'oMMDo', '.oDo.', '..o..'],
+  lock: ['..oooo..', '.oIIIIo.', '.oIooIo.', '.oIo.oI.', 'oooooooo', 'oBBBBBBo', 'oBBooBBo', 'oBBooBBo', 'oBBBBBBo', 'oooooooo'],
+};
+const PIXCOL = {
+  crystal: { o: PAL.ink, H: '#f5a097', L: PAL.blood2, M: PAL.blood, D: PAL.blood0 },
+  lock: { o: PAL.ink, I: PAL.iron2, B: PAL.iron },
+};
+const pixCache = {};
+function pixmap(name, x, y, t = 2, cols) {
+  const key = name + t + (cols ? JSON.stringify(cols) : '');
+  let c = pixCache[key];
+  if (!c) {
+    const rows = PIXMAPS[name], pal = cols || PIXCOL[name.replace(/S$/, '')] || {};
+    c = pixCache[key] = document.createElement('canvas'); c.width = rows[0].length * t; c.height = rows.length * t;
+    const g = c.getContext('2d');
+    rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.' && pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(i * t, j * t, t, t); } }));
+  }
+  ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2));
+}
+// 50% checkerboard in 2px cells (pixel-art dithering), for a soft edge between a dark area and the scene
+const ditherPat = {};
+function dither(x, y, w, h, col) {
+  let p = ditherPat[col];
+  if (!p) {
+    const c = document.createElement('canvas'); c.width = c.height = 4;
+    const g = c.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, 2, 2); g.fillRect(2, 2, 2, 2);
+    p = ditherPat[col] = ctx.createPattern(c, 'repeat');
+  }
+  ctx.fillStyle = p; ctx.fillRect(px2(x), px2(y), px2(w), px2(h));
+}
+// filled ellipse made of rows u high on a u grid (a pixel shadow / disc instead of an anti-aliased arc).
+// u = 2 on screen; in the world pass give ATLAS_PX so it sits on the sprites' texel grid.
+function pxEllipse(cx, cy, rx, ry, col, u = 2) {
+  ctx.fillStyle = col;
+  const g = v => Math.round(v / u) * u, r = Math.max(1, Math.round(ry / u)), x0 = g(cx), y0 = g(cy);
+  for (let j = -r; j < r; j++) {
+    const yy = (j + 0.5) / r, hw = g(rx * Math.sqrt(Math.max(0, 1 - yy * yy)));
+    if (hw > 0) ctx.fillRect(x0 - hw, y0 + j * u, hw * 2, u);
+  }
+}
+// direction arrow in 2px texels: oct = 0..7 (eighths of a turn, 0 = right, 2 = down). A triangle for the four sides,
+// a corner wedge for the diagonals, turned by whole quarter turns only so the texels stay square.
+const arrowCache = {};
+function pixArrow(x, y, oct, col) {
+  oct = ((oct % 8) + 8) % 8;
+  const diag = oct % 2, key = diag + col;
+  let c = arrowCache[key];
+  if (!c) {
+    const rows = [];
+    if (!diag) for (let r = 0; r < 13; r++) { const n = 7 - Math.abs(r - 6); rows.push('o' + 'x'.repeat(Math.max(0, n - 1)) + 'o' + '.'.repeat(8 - n)); }
+    else for (let r = 0; r < 9; r++) rows.push(r === 8 ? 'ooooooooo' : '.'.repeat(8 - r) + (r ? 'o' + 'x'.repeat(r - 1) : '') + 'o');
+    const t = 2, cw = Math.max(...rows.map(r => r.length));
+    c = arrowCache[key] = document.createElement('canvas'); c.width = cw * t; c.height = rows.length * t;
+    const g = c.getContext('2d');
+    rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') { g.fillStyle = ch === 'o' ? PAL.ink : col; g.fillRect(i * t, j * t, t, t); } }));
+  }
+  const quarter = diag ? (oct - 1) / 2 : oct / 2;
+  ctx.save(); ctx.translate(px2(x), px2(y)); ctx.rotate(quarter * Math.PI / 2);
+  ctx.drawImage(c, -c.width / 2 | 0, -c.height / 2 | 0);
+  ctx.restore();
+}
+// red screen border (hit taken, low HP): a 16px band and a dithered 16px band inside it
+function edgeTint(rgb, a) {
+  const c = `rgb(${rgb})`;
+  ctx.save(); ctx.globalAlpha *= Math.round(a * 20) / 20;
+  ctx.fillStyle = c; ctx.fillRect(0, 0, W, 16); ctx.fillRect(0, H - 16, W, 16); ctx.fillRect(0, 16, 16, H - 32); ctx.fillRect(W - 16, 16, 16, H - 32);
+  dither(16, 16, W - 32, 16, c); dither(16, H - 32, W - 32, 16, c); dither(16, 32, 16, H - 64, c); dither(W - 32, 32, 16, H - 64, c);
+  ctx.restore();
 }

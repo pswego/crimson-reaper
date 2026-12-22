@@ -2,35 +2,50 @@
 // ================================================================ skills (6 slots, Lv1-5, evolve from a boss chest)
 // evoCard = the stat card that must be taken 3 times, with the skill at Lv5, for the chest to evolve it
 // desc(lv) shows the numbers of that level, so two levels of one skill never read the same
-const BOLT_IV = [2, 2, 2, 1, 1], BOLT_N = [1, 1, 2, 2, 4];   // lightning: seconds between strikes, targets per strike
+// level tables, Lv1-Lv5 (index 0-4). A level moves one or two numbers and leaves the rest, the way Vampire Survivors'
+// weapon levels do (the sword wave gets a 2nd shot at Lv3, the lightning strikes every second from Lv4), instead of every
+// number creeping up a little each level. n = count, dmg = damage, iv = seconds between strikes, ch = chance, r = radius
+const SKL = {
+  wave:   { n: [1, 1, 2, 2, 3], dmg: [14, 18, 18, 20, 20], pierce: [2, 2, 3, 5, 99], evoDmg: 18 },
+  scythe: { n: [1, 2, 2, 3, 4], dmg: [8, 8, 11, 11, 14], r: [95, 95, 130, 130, 140] },
+  bolt:   { iv: [2, 2, 2, 1, 1], n: [1, 1, 2, 2, 4], dmg: [30, 40, 40, 45, 55] },
+  exec:   { pct: [0.08, 0.10, 0.12, 0.15, 0.18] },
+  boom:   { ch: [0.10, 0.15, 0.20, 0.25, 0.35], dmg: [22, 22, 30, 32, 38] },
+  clone:  { mul: [0.30, 0.40, 0.50, 0.65, 0.65] },   // Lv5: a 2nd clone
+  dash:   { dmg: [15, 20, 25, 32, 42] },
+  pool:   { ch: [0.25, 0.35, 0.35, 0.40, 0.45], dmg: [5, 5, 7, 8, 9], r: [55, 60, 70, 70, 90] },   // dmg every 0.4s
+  ring:   { dmg: [30, 35, 50, 60, 70] },
+  hunter: { pct: [0.15, 0.25, 0.30, 0.40, 0.50] },
+};
+const pctS = v => Math.round(v * 100);
 const SKILLS = [
-  { id: 'wave', name: '검기', ic: '≋', evoCard: 'aspd', evoName: '폭풍 검기', evoDesc: '모든 베기에서 검기 발사',
-    desc: lv => `3타에 검기 ${lv >= 5 ? 3 : lv >= 3 ? 2 : 1}발 · 피해 ${12 + lv * 2} · ${lv >= 5 ? '무한 관통' : `${lv + 1}명 관통`}` },
-  { id: 'scythe', name: '회전 낫', ic: '☽', evoCard: 'area', evoName: '사신의 원무', evoDesc: '낫 8개 · 벨 때 가끔 체력 회복',
-    desc: lv => `주위를 도는 낫 ${[1, 2, 2, 3, 4][lv - 1]}개 · 피해 ${Math.round(6 + lv * 1.5)}${lv >= 3 ? ' · 반경 확대' : ''}` },
-  { id: 'bolt', name: '낙뢰', ic: 'ϟ', evoCard: 'crit', evoName: '심판', evoDesc: '적 5명에게 더 자주 · 항상 치명타',
-    desc: lv => `${BOLT_IV[lv - 1]}초마다 적 ${BOLT_N[lv - 1]}명에게 낙뢰 · 피해 ${24 + lv * 6}` },
-  { id: 'exec', name: '처형', ic: '☠', evoCard: 'critDmg', evoName: '단죄', evoDesc: '처형한 적 주변이 폭발',
-    desc: lv => `체력 ${[8, 10, 12, 15, 18][lv - 1]}% 이하인 적 즉사 · 보스 제외` },
-  { id: 'boom', name: '시체 폭발', ic: '✹', evoCard: 'heat', evoName: '대폭발', evoDesc: '연타 50 이상이면 처치마다 폭발',
-    desc: lv => `처치 시 ${[10, 15, 20, 27, 35][lv - 1]}% 확률로 폭발 · 피해 ${18 + lv * 4}${lv >= 5 ? ' · 연쇄' : ''}` },
-  { id: 'clone', name: '그림자 분신', ic: '◐', evoCard: 'comboT', evoName: '그림자 군단', evoDesc: '분신 3명이 같은 위력으로 공격',
-    desc: lv => `분신${lv >= 5 ? ' 2명' : ''}이 ${[30, 40, 50, 60, 70][lv - 1]}% 위력으로 따라 베기` },
-  { id: 'dash', name: '대시 베기', ic: '➶', evoCard: 'spd', evoName: '섬광', evoDesc: '대시를 연속 2번 사용',
-    desc: lv => `대시로 지나간 적에게 피해 ${[14, 20, 26, 34, 42][lv - 1]}${lv >= 5 ? ' · 대시 쿨타임 -30%' : ''}` },
-  { id: 'pool', name: '피의 웅덩이', ic: '◍', evoCard: 'steal', evoName: '흡혈 늪', evoDesc: '웅덩이 2배 · 밟고 있으면 체력 회복',
-    desc: lv => `처치 시 ${[25, 30, 35, 40, 45][lv - 1]}% 확률로 웅덩이 · 초당 피해 ${Math.round((4 + lv) * 2.5)}${lv >= 5 ? ' · 넓고 적 둔화' : ''}` },
-  { id: 'ring', name: '반격의 고리', ic: '⊚', evoCard: 'armor', evoName: '가시 갑주', evoDesc: '3초마다 저절로 주변에 충격파',
-    desc: lv => `맞을 때마다 주변에 충격파${lv >= 5 ? ' 3번' : ''} · 피해 ${[30, 40, 50, 60, 70][lv - 1]}` },
-  { id: 'hunter', name: '거인 사냥꾼', ic: '♛', evoCard: 'rage', evoName: '처단자', evoDesc: '필살 게이지가 차면 필살기 자동 발동',
-    desc: lv => `보스·엘리트에게 피해 +${[15, 24, 33, 42, 50][lv - 1]}%` },
+  { id: 'wave', name: '초승달 검기', ic: '≋', evoCard: 'aspd', evoName: '폭풍 검기', evoDesc: '모든 베기에서 검기 발사',
+    desc: lv => `3타에 검기 ${SKL.wave.n[lv - 1]}발\n피해 ${SKL.wave.dmg[lv - 1]}, ${lv >= 5 ? '모든 적 관통' : `${SKL.wave.pierce[lv - 1]}명 관통`}` },
+  { id: 'scythe', name: '회전 낫', ic: '☽', evoCard: 'area', evoName: '사신의 원무', evoDesc: '낫 8개, 적중 시 15% 확률로 체력 1 회복',
+    desc: lv => `주위를 도는 낫 ${SKL.scythe.n[lv - 1]}개\n피해 ${SKL.scythe.dmg[lv - 1]}${lv >= 3 ? ', 반경 확대' : ''}` },
+  { id: 'bolt', name: '붉은 번개', ic: 'ϟ', evoCard: 'crit', evoName: '심판의 번개', evoDesc: '0.7초마다 적 5명에게 번개, 항상 치명타',
+    desc: lv => `${SKL.bolt.iv[lv - 1]}초마다 적 ${SKL.bolt.n[lv - 1]}명에게 번개\n피해 ${SKL.bolt.dmg[lv - 1]}` },
+  { id: 'exec', name: '단두대', ic: '☠', evoCard: 'critDmg', evoName: '공개 처형', evoDesc: '처형한 적 주변 폭발',
+    desc: lv => `체력 ${pctS(SKL.exec.pct[lv - 1])}% 이하인 적 즉사\n보스 제외` },
+  { id: 'boom', name: '시체 폭발', ic: '✹', evoCard: 'heat', evoName: '화약고', evoDesc: '연타 50 이상이면 처치마다 폭발',
+    desc: lv => `처치 시 ${pctS(SKL.boom.ch[lv - 1])}% 확률로 폭발\n피해 ${SKL.boom.dmg[lv - 1]}${lv >= 5 ? ', 연쇄 폭발' : ''}` },
+  { id: 'clone', name: '도플갱어', ic: '◐', evoCard: 'comboT', evoName: '거울의 방', evoDesc: '분신 3명이 같은 위력으로 공격',
+    desc: lv => `분신${lv >= 5 ? ' 2명' : ''}이 ${pctS(SKL.clone.mul[lv - 1])}% 위력으로 따라 베기` },
+  { id: 'dash', name: '대시 베기', ic: '➶', evoCard: 'spd', evoName: '제비 베기', evoDesc: '대시 연속 2회',
+    desc: lv => `대시로 지나간 적에게 피해 ${SKL.dash.dmg[lv - 1]}${lv >= 5 ? '\n대시 쿨타임 -30%' : ''}` },
+  { id: 'pool', name: '썩은 웅덩이', ic: '◍', evoCard: 'steal', evoName: '거머리 늪', evoDesc: '웅덩이 크기 2배, 위에 서 있으면 체력 회복',
+    desc: lv => `처치 시 ${pctS(SKL.pool.ch[lv - 1])}% 확률로 ${lv >= 5 ? '넓은 ' : ''}웅덩이\n초당 피해 ${Math.round(SKL.pool.dmg[lv - 1] * 2.5)}${lv >= 5 ? ', 적 둔화' : ''}` },
+  { id: 'ring', name: '가시 화관', ic: '⊚', evoCard: 'armor', evoName: '가시 갑주', evoDesc: '3초마다 주변에 충격파',
+    desc: lv => `맞을 때마다 주변에 충격파${lv >= 5 ? ' 3번' : ''}\n피해 ${SKL.ring.dmg[lv - 1]}` },
+  { id: 'hunter', name: '거인 사냥꾼', ic: '♛', evoCard: 'rage', evoName: '왕 사냥꾼', evoDesc: '필살 게이지가 차면 필살기 자동 발동',
+    desc: lv => `보스와 엘리트에게 피해 +${pctS(SKL.hunter.pct[lv - 1])}%` },
 ];
 const SK_BY = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 const lvAt = (arr, id) => { const s = P.sk[id]; return s ? arr[s.lv - 1] : 0; };
 function skVal(id) {
-  if (id === 'exec') return lvAt([0.08, 0.10, 0.12, 0.15, 0.18], id);
-  if (id === 'hunter') return lvAt([0.15, 0.24, 0.33, 0.42, 0.5], id);
-  if (id === 'dash') return lvAt([14, 20, 26, 34, 42], id);
+  if (id === 'exec') return lvAt(SKL.exec.pct, id);
+  if (id === 'hunter') return lvAt(SKL.hunter.pct, id);
+  if (id === 'dash') return lvAt(SKL.dash.dmg, id);
   return 0;
 }
 function addSkill(id, n) {
@@ -40,12 +55,12 @@ function addSkill(id, n) {
 }
 const canEvolve = s => { const o = P.sk[s.id]; return o && o.lv >= 5 && !o.evo && (P.cnt[s.evoCard] || 0) >= 3; };
 function fireWave(wv) {
-  const n = wv.evo ? 1 : wv.lv >= 5 ? 3 : wv.lv >= 3 ? 2 : 1;
+  const n = wv.evo ? 1 : SKL.wave.n[wv.lv - 1];
   const base = Math.atan2(P.ay, P.ax);
   for (let i = 0; i < n; i++) {
     const a = base + (i - (n - 1) / 2) * 0.22;
     shots.push({ x: P.x + Math.cos(a) * 40, y: P.y + Math.sin(a) * 30, vx: Math.cos(a) * 950, vy: Math.sin(a) * 950 * 0.75, life: 0.6, max: 0.6,
-      pierce: wv.lv >= 5 || wv.evo ? 99 : wv.lv + 1, hits: new Set(), dmg: (wv.evo ? 10 : 12) + wv.lv * 2 });
+      pierce: wv.evo ? 99 : SKL.wave.pierce[wv.lv - 1], hits: new Set(), dmg: wv.evo ? SKL.wave.evoDmg : SKL.wave.dmg[wv.lv - 1] });
   }
   SFX.swing(1.6);
 }
@@ -53,16 +68,16 @@ function onKillSkills(e, h) {
   const p = P;
   const bm = p.sk.boom;
   if (bm && (h.depth || 0) < (bm.lv >= 5 ? 4 : 1) && booms.length < 30) {
-    const ch = bm.evo && combo >= 50 ? 1 : [0.10, 0.15, 0.20, 0.27, 0.35][bm.lv - 1];
-    if (Math.random() < ch) booms.push({ x: e.x, y: e.y, t: 0.08, depth: (h.depth || 0) + 1, r: 110, dmg: 18 + bm.lv * 4 });
+    const ch = bm.evo && combo >= 50 ? 1 : SKL.boom.ch[bm.lv - 1];
+    if (Math.random() < ch) booms.push({ x: e.x, y: e.y, t: 0.08, depth: (h.depth || 0) + 1, r: 110, dmg: SKL.boom.dmg[bm.lv - 1] });
   }
   const pl = p.sk.pool;
-  if (pl && pools.length < 24 && Math.random() < [0.25, 0.30, 0.35, 0.40, 0.45][pl.lv - 1]) {
-    pools.push({ x: e.x, y: e.y, r: (pl.lv >= 5 ? 90 : 50 + pl.lv * 6) * (pl.evo ? 2 : 1) * (1 + p.st.area), t: 3, max: 3, tick: 0, dmg: 4 + pl.lv });
+  if (pl && pools.length < 24 && Math.random() < SKL.pool.ch[pl.lv - 1]) {
+    pools.push({ x: e.x, y: e.y, r: SKL.pool.r[pl.lv - 1] * (pl.evo ? 2 : 1) * (1 + p.st.area), t: 3, max: 3, tick: 0, dmg: SKL.pool.dmg[pl.lv - 1] });
   }
 }
-const scytheCount = () => { const s = P.sk.scythe; return s ? s.evo ? 8 : [1, 2, 2, 3, 4][s.lv - 1] : 0; };
-const scytheR = () => { const s = P.sk.scythe; return (s.evo ? 150 : 90 + (s.lv >= 3 ? 25 : 0) + s.lv * 5) * (1 + P.st.area); };
+const scytheCount = () => { const s = P.sk.scythe; return s ? s.evo ? 8 : SKL.scythe.n[s.lv - 1] : 0; };
+const scytheR = () => { const s = P.sk.scythe; return (s.evo ? 150 : SKL.scythe.r[s.lv - 1]) * (1 + P.st.area); };
 function scythePos(i, n) {
   const a = time * 3.6 + i * Math.PI * 2 / n, R = scytheR();
   return [P.x + Math.cos(a) * R, P.y + Math.sin(a) * R * 0.6, a];
@@ -100,7 +115,7 @@ function updateSkills(dt) {
   // orbiting scythes
   const n = scytheCount();
   if (n) {
-    const lvl = p.sk.scythe.lv, h = { dmg: 6 + lvl * 1.5, kb: 220, radius: 1, stop: 0, gauge: 0.3, skill: true };
+    const lvl = p.sk.scythe.lv, h = { dmg: SKL.scythe.dmg[lvl - 1], kb: 220, radius: 1, stop: 0, gauge: 0.3, skill: true };
     for (let i = 0; i < n; i++) {
       const [sx, sy] = scythePos(i, n);
       for (const e of enemies) {
@@ -114,14 +129,14 @@ function updateSkills(dt) {
   // blood lightning
   const bl = p.sk.bolt;
   if (bl && (p.boltT -= dt) <= 0) {
-    p.boltT = bl.evo ? 0.7 : BOLT_IV[bl.lv - 1];
-    const cnt = bl.evo ? 5 : BOLT_N[bl.lv - 1];
+    p.boltT = bl.evo ? 0.7 : SKL.bolt.iv[bl.lv - 1];
+    const cnt = bl.evo ? 5 : SKL.bolt.n[bl.lv - 1];
     const near = enemies.filter(e => !e.dead && e.spawnT <= 0 && Math.abs(e.x - p.x) < 620 && Math.abs(e.y - p.y) < 380);
     for (let i = 0; i < cnt && near.length; i++) {
       const e = near.splice((Math.random() * near.length) | 0, 1)[0];
       parts.push({ t: 'bolt', x: e.x, y: hitY(e), life: 0.22, max: 0.22, seed: Math.random() * 1000 });
       spawnFx('fx_burst', e.x, hitY(e), 1, 0.3, 0.55, { rt: true });
-      damageEnemy(e, { dmg: 24 + bl.lv * 6, kb: 120, radius: 1, stop: 0, gauge: 0.5, skill: true, forceCrit: bl.evo }, { x: e.x, y: e.y - 1, ax: 0, ay: 0 });
+      damageEnemy(e, { dmg: SKL.bolt.dmg[bl.lv - 1], kb: 120, radius: 1, stop: 0, gauge: 0.5, skill: true, forceCrit: bl.evo }, { x: e.x, y: e.y - 1, ax: 0, ay: 0 });
     }
     if (cnt) SFX.bolt();
   }
@@ -163,7 +178,7 @@ function updateSkills(dt) {
   // counter rings, thorn armour pulses
   const rg = p.sk.ring;
   for (const r of ringQ) r.t -= dt;
-  for (const r of ringQ.filter(r => r.t <= 0)) strikeRing(rg && rg.evo ? 230 : 170, rg ? [30, 40, 50, 60, 70][rg.lv - 1] : 30);
+  for (const r of ringQ.filter(r => r.t <= 0)) strikeRing(rg && rg.evo ? 230 : 170, rg ? SKL.ring.dmg[rg.lv - 1] : 30);
   ringQ = ringQ.filter(r => r.t > 0);
   if (rg && rg.evo && (p.thornT -= dt) <= 0) { p.thornT = 3; strikeRing(200, 50); }
   // executioner (evolved hunter): special fires itself when the gauge is full
@@ -203,10 +218,9 @@ function drawSkillGround() {
       drawA(atlasImg, 'sk_pool', ((time * 8 + pl.x) | 0) % f.length, pl.x, pl.y, 1, { s: pl.r * 2.2 / f[0][2], alpha: a * 0.9 });
       continue;
     }
-    const g = ctx.createRadialGradient(pl.x, pl.y, 0, pl.x, pl.y, pl.r);
-    g.addColorStop(0, `rgba(150,0,25,${0.55 * a})`); g.addColorStop(0.75, `rgba(110,0,20,${0.4 * a})`); g.addColorStop(1, 'rgba(80,0,10,0)');
-    ctx.fillStyle = g; ctx.save(); ctx.translate(pl.x, pl.y); ctx.scale(1, 0.6); ctx.translate(-pl.x, -pl.y);
-    ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    // no sprite: two flat blood discs on the floor grid
+    pxEllipse(pl.x, pl.y, pl.r, pl.r * 0.6, `rgba(115,23,45,${0.5 * a})`, ATLAS_PX);
+    pxEllipse(pl.x, pl.y, pl.r * 0.7, pl.r * 0.42, `rgba(180,32,42,${0.4 * a})`, ATLAS_PX);
   }
 }
 function drawShots() {
@@ -221,14 +235,14 @@ function drawShots() {
   ctx.globalCompositeOperation = 'source-over';
 }
 function drawChest(c) {
-  const y = c.y - c.z, bob = Math.sin(time * 4) * 3;
-  ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(c.x, c.y, 34, 10, 0, 0, Math.PI * 2); ctx.fill();
+  // bobs one texel up and down in steps; a flat gold pool under it switches between two sizes
+  const T = ATLAS_PX, y = c.y - c.z, bob = blink(2) ? 0 : -T, big = blink(3);
+  pxEllipse(c.x, c.y, 34, 10, 'rgba(0,0,0,0.45)', T);
   ctx.globalCompositeOperation = 'lighter';
-  const g = ctx.createRadialGradient(c.x, y - 30, 0, c.x, y - 30, 90);
-  g.addColorStop(0, `rgba(255,190,60,${0.45 + Math.sin(time * 6) * 0.15})`); g.addColorStop(1, 'rgba(255,60,40,0)');
-  ctx.fillStyle = g; ctx.fillRect(c.x - 90, y - 120, 180, 180);
+  pxEllipse(c.x, y - 30, big ? 76 : 70, big ? 60 : 56, 'rgba(219,164,99,0.08)', T);
+  pxEllipse(c.x, y - 30, big ? 46 : 42, big ? 38 : 34, 'rgba(255,213,65,0.1)', T);
   ctx.globalCompositeOperation = 'source-over';
-  if (ATLAS.it_chest) { drawA(atlasImg, 'it_chest', 0, c.x, y + bob, 1, { s: 1 + Math.max(0, 0.8 - c.t) * 0.3 }); return; }
+  if (ATLAS.it_chest) { drawA(atlasImg, 'it_chest', 0, c.x, y + bob, 1, { s: c.t < 0.8 ? 1.25 : 1 }); return; }
   const x0 = c.x - 30, y0 = y - 46 + bob;
   ctx.fillStyle = '#3a0a14'; ctx.fillRect(x0, y0 + 16, 60, 30);
   ctx.fillStyle = '#5c1020'; ctx.fillRect(x0 - 2, y0, 64, 18);
@@ -246,7 +260,7 @@ function chestRewards(n) {
   const out = [];
   for (let i = 0; i < n; i++) {
     const evo = SKILLS.find(s => canEvolve(s));
-    if (evo) { P.sk[evo.id].evo = true; out.push({ kind: 'evo', title: `${evo.evoName}`, sub: `${evo.name} 진화 · ${evo.evoDesc}`, ic: evo.ic, id: evo.id }); continue; }
+    if (evo) { P.sk[evo.id].evo = true; out.push({ kind: 'evo', title: `${evo.evoName}`, sub: `${evo.name} 진화\n${evo.evoDesc}`, ic: evo.ic, id: evo.id }); continue; }
     const ups = P.skOrder.filter(id => P.sk[id].lv < 5);
     if (ups.length) {
       const id = pick(ups); addSkill(id, 1); const s = SK_BY[id];
@@ -261,7 +275,7 @@ function chestRewards(n) {
   return out;
 }
 // why nothing evolved: the owned skill closest to its evolution and what it still lacks
-// ('진화 조건 미충족: 대시 베기 (Lv3/5 · 질주 카드 1/3)'), or null when there is nothing to say
+// ('대시 베기 진화까지 Lv3/5, 깃털 장화 1/3'), or null when there is nothing to say
 function chestEvoMiss() {
   let best = null, bs = -1;
   for (const id of P.skOrder) {
@@ -273,8 +287,8 @@ function chestEvoMiss() {
   if (!best) return null;
   const card = CARDS.find(c => c.id === best.s.evoCard), lack = [];
   if (best.lv < 5) lack.push(`Lv${best.lv}/5`);
-  if (best.n < 3) lack.push(`${card.name} 카드 ${best.n}/3`);
-  return `진화 조건 미충족: ${best.s.name} (${lack.join(' · ')})`;
+  if (best.n < 3) lack.push(`${card.name} ${best.n}/3`);
+  return `${best.s.name} 진화까지 ${lack.join(', ')}`;
 }
 function updateChest(dt) {
   const u = chestUI;
@@ -303,75 +317,42 @@ function updateChest(dt) {
 function drawChestUI() {
   const u = chestUI;
   if (!u) return;
-  const a = ease.out(u.t / 0.3);
-  ctx.fillStyle = `rgba(6,1,6,${0.8 * a})`; ctx.fillRect(0, 0, W, H);
-  ctx.save(); ctx.globalAlpha = a;
-  // god rays + chest at the centre top
+  ctx.fillStyle = 'rgba(6,6,8,0.8)'; ctx.fillRect(0, 0, W, H);
+  // the chest at the centre top on a flat pool of light (brighter once it is open)
   const cx = W / 2, cy = 248;
   ctx.globalCompositeOperation = 'lighter';
-  ctx.save(); ctx.translate(cx, cy - 40);
-  for (let i = 0; i < 14; i++) {
-    ctx.rotate(Math.PI / 7 + (i === 0 ? time * 0.2 : 0));
-    const rg = ctx.createLinearGradient(0, 0, 0, -300); rg.addColorStop(0, `rgba(255,190,90,${u.done ? 0.12 : 0.05})`); rg.addColorStop(1, 'rgba(255,190,90,0)');
-    ctx.fillStyle = rg; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(12, 0); ctx.lineTo(50, -300); ctx.lineTo(-50, -300); ctx.fill();
-  }
-  ctx.restore();
-  const glow = ctx.createRadialGradient(cx, cy - 40, 10, cx, cy - 40, 220);
-  glow.addColorStop(0, `rgba(255,${u.done ? 200 : 90},${u.done ? 90 : 90},${u.done ? 0.45 : 0.25})`); glow.addColorStop(1, 'rgba(255,60,40,0)');
-  ctx.fillStyle = glow; ctx.fillRect(cx - 240, cy - 280, 480, 480);
+  for (const [r, al] of [[180, 0.03], [110, 0.04]]) pxEllipse(cx, cy - 40, r, r * 0.8, `rgba(219,164,99,${al * (u.done ? 1.8 : 1)})`);
   ctx.globalCompositeOperation = 'source-over';
   if (ATLAS.it_chest) {
     const open = u.done && ATLAS.it_chest_open;
-    const sh = u.done ? 0 : Math.sin(u.t * 55) * 4 * Math.min(1, u.t), pop = u.done ? 1 + Math.max(0, 0.25 - (u.t - 1.8)) * 1.2 : 1;
-    drawA(atlasImg, open ? 'it_chest_open' : 'it_chest', 0, cx + sh, cy, 1, { s: 1.8 * pop });
+    // rattles 2px left and right while the numbers roll, then sits still (bigger by one step for a moment when it opens)
+    const sh = u.done ? 0 : ((u.t * 20) | 0) % 2 ? 2 : -2, pop = u.done && u.t - 1.8 < 0.12 ? 2.25 : 2;
+    drawA(atlasImg, open ? 'it_chest_open' : 'it_chest', 0, cx + sh, cy, 1, { s: pop });
   }
-  // title: '보스 상자' (the name used on cards and the floor label), in the same lettering as the other big words
-  // the two words are drawn apart: the lettering font's own space is so narrow it read as '보스상자'
-  if (typeof koWord === 'function') {
-    ctx.font = `900 ${Math.round(46 * 1.12)}px ${WORD_FONT}`;
-    const w1 = ctx.measureText('보스').width, w2 = ctx.measureText('상자').width, gap = 18, x0 = cx - (w1 + gap + w2) / 2;
-    koWord('보스', x0, 70, 46, 'left'); koWord('상자', x0 + w1 + gap, 70, 46, 'left');
-  } else text('보스 상자', cx, 70, 52, GOLD, 'center', 900, 7);
-  // roulette medallions
+  // title: '보스 상자' (the name used on cards and the floor label)
+  setFont(36, 700); ptext('보스 상자', cx, 74, PAL.candle, { align: 'center', out: PAL.ink, sh: PAL.candle0, k: 3 });
+  // roulette: three boxed numbers, the one the roll is on has a gold frame (the winner blinks)
   [1, 3, 5].forEach((v, i) => {
-    const on = u.idx === i, win = u.done && on, x = cx + (i - 1) * 120, y = cy + 66;
-    const k = anim('chestm:' + i, on ? 1 : 0, 22);
-    ctx.save(); ctx.translate(x, y); ctx.scale(1 + k * 0.12 + (win ? Math.sin(time * 8) * 0.03 : 0), 1 + k * 0.12);
-    ctx.shadowColor = win ? 'rgba(255,200,80,0.9)' : `rgba(255,60,90,${0.7 * k})`; ctx.shadowBlur = 8 + k * 20;
-    ctx.fillStyle = '#1a0a10'; ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-    ctx.lineWidth = 2; ctx.strokeStyle = win ? GOLD : hexA('#ff5577', 0.3 + 0.7 * k); ctx.stroke();
-    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(232,194,122,0.3)'; ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.stroke();
-    setFont(24, 900); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = win ? '#ffe2a8' : k > 0.5 ? '#fff' : '#6a5a62'; ctx.fillText(`×${v}`, 0, 1); ctx.textBaseline = 'alphabetic';
-    ctx.restore();
+    const on = u.idx === i, win = u.done && on, x = px2(cx + (i - 1) * 120), y = px2(cy + 66);
+    const lit = win ? blink(4) : on;
+    pframe(x - 36, y - 30, 72, 60, { edge: lit ? PAL.candle : PAL.iron, hi: lit ? PAL.flame : PAL.iron2, fill: on ? PAL.stone2 : PAL.ink2 });
+    setFont(24, 700); ptext(`×${v}`, x, y + 9, win ? PAL.flame : on ? PAL.bone2 : PAL.iron2, { align: 'center', sh: PAL.ink });
   });
   // what the number means, under the medallions
-  setFont(13, 600); ctx.textAlign = 'center'; ctx.fillStyle = '#c9b4bb';
-  ctx.fillText('멈춘 숫자만큼 보상  ·  진화할 수 있는 기술이 있으면 진화부터', cx, cy + 122);
-  // rewards slide in one by one
+  setFont(12, 400); ptext('멈춘 숫자만큼 보상', cx, cy + 122, PAL.bone, { align: 'center', sh: PAL.ink });
+  // rewards turn up one by one (no slide)
   if (u.done) u.rewards.slice(0, u.shown).forEach((rw, i) => {
-    const y = cy + 184 + i * (u.rewards.length >= 5 ? 54 : 60), evo = rw.kind === 'evo';
-    const col = evo ? GOLD : rw.kind === 'skill' ? '#ff5577' : RAR[rw.r || 2].col;
-    if (UIA['chestr:' + i] == null) animSet('chestr:' + i, 0);
-    const ap = ease.back(anim('chestr:' + i, 1, 9));
-    ctx.save(); ctx.globalAlpha = a * clamp01(ap); ctx.translate((1 - ap) * 80, 0);
-    const rx = cx - 300;
-    ctx.shadowColor = hexA(col, evo ? 0.8 : 0.4); ctx.shadowBlur = evo ? 26 : 10;
-    const g = ctx.createLinearGradient(rx, 0, rx + 600, 0); g.addColorStop(0, evo ? 'rgba(90,60,10,0.95)' : 'rgba(40,14,24,0.95)'); g.addColorStop(1, 'rgba(14,5,10,0.95)');
-    ctx.fillStyle = g; rrect(rx, y - 26, 600, 54, 8); ctx.fill(); ctx.shadowBlur = 0;
-    ctx.strokeStyle = hexA(col, 0.8); ctx.lineWidth = evo ? 2 : 1; rrect(rx + 0.5, y - 25.5, 599, 53, 8); ctx.stroke();
-    ctx.fillStyle = 'rgba(0,0,0,0.4)'; rrect(rx + 10, y - 19, 40, 40, 6); ctx.fill();
-    drawIcon(rw.id, rw.ic, rx + 30, y + 1, 36, col);
-    setFont(17, 800); ctx.textAlign = 'left'; ctx.fillStyle = evo ? '#ffe9b0' : '#fff'; ctx.fillText(rw.title, rx + 64, y - 2);
-    setFont(12, 500); ctx.fillStyle = '#d2bcc4'; ctx.fillText(rw.sub, rx + 64, y + 17);
-    if (evo && ATLAS.w_evolution) drawWord('w_evolution', rx + 500, y + 8, 26 + Math.sin(time * 8) * 2);
-    ctx.restore();
+    const y = px2(cy + 184 + i * (u.rewards.length >= 5 ? 54 : 60)), evo = rw.kind === 'evo';
+    const col = evo ? PAL.flame : rw.kind === 'skill' ? PAL.blood2 : RAR[rw.r || 2].col;
+    const rx = px2(cx - 300);
+    pframe(rx, y - 26, 600, 54, { edge: evo ? PAL.candle : col, hi: evo ? PAL.flame : col, fill: evo ? PAL.stone2 : PAL.stone });
+    well(rx + 10, y - 20, 44, 44);
+    drawIcon(rw.id, rw.ic, rx + 32, y + 2, 36, col);
+    setFont(15, 400); ptext(rw.title, rx + 66, y - 2, evo ? PAL.flame : PAL.bone2, { sh: PAL.ink });
+    setFont(12, 400); ptext(rw.sub.replace(/\n/g, ', '), rx + 66, y + 17, PAL.bone);   // one row: the facts joined with commas
+    if (evo && ATLAS.w_evolution) drawWord('w_evolution', rx + 560, y + 8, 26, 'right');
   });
   // no evolution this time: say what was missing, between the caption and the rewards
-  if (u.done && u.miss) {
-    setFont(13, 700); ctx.textAlign = 'center'; ctx.fillStyle = '#f0a8b6';
-    ctx.fillText(u.miss, cx, cy + 144);
-  }
-  ctx.restore();
+  if (u.done && u.miss) { setFont(12, 700); ptext(u.miss, cx, cy + 144, PAL.blood3, { align: 'center', sh: PAL.ink }); }
   if (u.done && u.shown >= u.rewards.length && u.revealT <= -0.4) hintRow([['Enter', '계속']], W / 2, H - 28, 11);
 }

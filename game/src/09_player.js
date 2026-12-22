@@ -143,7 +143,7 @@ let decalFadeT = 1;
 function updateProjs(dt) {
   for (const pr of projs) {
     pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
-    if (Math.random() < 0.4) parts.push({ t: 'spark', x: pr.x - pr.vx * 0.05, y: pr.y - pr.z, vx: rand(-30, 30), vy: rand(-30, 30), life: 0.2, max: 0.2, c: '#c49bff', w: 2 });
+    if (Math.random() < 0.4) parts.push({ t: 'spark', x: pr.x - pr.vx * 0.05, y: pr.y - pr.z, vx: rand(-30, 30), vy: rand(-30, 30), life: 0.2, max: 0.2, c: '#a6fcdb', w: 2 });
     if (Math.hypot(pr.x - P.x, (pr.y - P.y) * 1.4) < 26) { if (hurtPlayer(7, pr.x)) pr.dead = true; }
     if (pr.life <= 0 || pr.x < 0 || pr.x > ARENA.w || pr.y < 0 || pr.y > ARENA.h) pr.dead = true;
   }
@@ -181,15 +181,15 @@ function gameOver() {
 function buildTally() {
   const items = [
     // square root: combo multipliers make late scores explode, so score blood grows slower than score
-    ['점수', score.toLocaleString(), Math.floor(1.2 * Math.sqrt(score)), '√점수 × 1.2'],
-    ['도달 웨이브', run.skipped ? `${wave}  (건너뛴 ${run.skipped}웨이브는 절반)` : `${wave}`, Math.round(5 * (wave - run.skipped * 0.5)), '웨이브당 5'],
-    ['보스 처치', `${run.bossKills}`, 30 * run.bossKills, '보스당 30'],
-    ['최고 연타', `${bestCombo}`, Math.floor(Math.min(bestCombo, 500) / 10), '연타 10당 1 (최대 50)'],
+    ['점수', score.toLocaleString(), Math.floor(1.2 * Math.sqrt(score))],
+    ['도달 웨이브', run.skipped ? `${wave}, 건너뛴 ${run.skipped}웨이브는 절반` : `${wave}`, Math.round(5 * (wave - run.skipped * 0.5))],
+    ['보스 처치', `${run.bossKills}`, 30 * run.bossKills],
+    ['최고 연타', `${bestCombo}`, Math.floor(Math.min(bestCombo, 500) / 10)],
   ];
   const base = items.reduce((s, i) => s + i[2], 0), greed = M('greed'), curse = run.curse;
   const mults = [];
-  if (greed) mults.push(['탐욕', `×${(1 + greed).toFixed(2)}`]);
-  if (curse) mults.push([`저주 ${curse}단계`, `×${(1 + 0.15 * curse).toFixed(2)}`]);
+  if (greed) mults.push(['탐욕', `+${Math.round(greed * 100)}%`]);
+  if (curse) mults.push([`저주 ${curse}단계`, `+${Math.round(15 * curse)}%`]);
   const total = Math.round(base * (1 + greed) * (1 + 0.15 * curse));
   const rec = wave > SAVE.best.wave || score > SAVE.best.score;
   SAVE.blood += total;

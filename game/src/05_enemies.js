@@ -4,7 +4,7 @@
 const MT = {
   ghoul:  { name: '구울', hp: 30, speed: [75, 110], r: 20, dmg: 8, mass: 1, score: 10, fly: 0, fps: 9, deathDur: 0.6, rec: [3, 4, 5], blood: '#5a0a18', gib: ['#7d8a74', '#3c4436', '#4b3a5e', '#7a0f22'] },
   bat:    { name: '박쥐', hp: 14, speed: [150, 190], r: 16, dmg: 5, mass: 0.7, score: 8, fly: 52, fps: 12, deathDur: 0.5, rec: [5], blood: '#4a0a20', gib: ['#4d2140', '#7d3a5e', '#2a1420'] },
-  skull:  { name: '해골', hp: 26, speed: [55, 75], r: 18, dmg: 7, mass: 0.9, score: 15, fly: 46, fps: 8, deathDur: 0.5, rec: [3, 4, 5], blood: '#3a1a50', gib: ['#e9e2d0', '#a99f8c', '#8e5bd6'] },
+  skull:  { name: '해골', hp: 26, speed: [55, 75], r: 18, dmg: 7, mass: 0.9, score: 15, fly: 46, fps: 8, deathDur: 0.5, rec: [3, 4, 5], blood: '#3a1a50', gib: ['#e9e2d0', '#a99f8c', '#20d6c7'] },
   brute:  { name: '거한', hp: 260, speed: [48, 58], r: 42, dmg: 18, mass: 4, score: 60, fly: 0, fps: 7, deathDur: 0.9, rec: [3, 3, 5], armor: true, blood: '#5a0a18', gib: ['#7d5a6e', '#4d2140', '#a67080', '#2c2238', '#7a0f22'] },
   knight: { name: BOSS_NAME, hp: 1500, speed: [72, 72], r: 46, dmg: 14, mass: 9, score: 500, fly: 0, fps: 7, deathDur: 1.4, rec: [3, 4, 5], armor: true, boss: true, blood: '#3a0612', gib: ['#2a1a26', '#5a1020', '#8a2030', '#151018'] },
 };
@@ -14,7 +14,7 @@ const hpCurve = w => w <= 15 ? BAL.hpEarly ** (w - 1) : BAL.hpEarly ** 14 * BAL.
 // 2026-12-15: knight 22 -> 18 and dmgEarly 1.07 -> 1.085 together with MERCY, the brute cap and the wave-clear crystal pull:
 // the wave-5 boss is less of a wall for early runs, later waves hit a little harder so the campaign curve stays put
 // 2026-12-15 (3rd pass): dmgBase back to 1.4 with a steeper dmgEarly, so waves 1-5 hit softer and wave 12+ about the same
-const BAL = { bossHp: 0.75, poise: 0.6, dmgBase: 1.4, dmgEarly: 1.1, dmgExp: 1.18, hpEarly: 1.16, hpExp: 1.3, windup: 0.85, priceExp: 2.2 };
+const BAL = { bossHp: 0.75, poise: 0.6, dmgBase: 1.4, dmgEarly: 1.1, dmgExp: 1.18, hpEarly: 1.16, hpExp: 1.3, windup: 0.85 };
 const dmgCurve = w => BAL.dmgBase * (w <= 15 ? BAL.dmgEarly ** (w - 1) : BAL.dmgEarly ** 14 * BAL.dmgExp ** (w - 15));
 function spawnEnemy(type, x, y, elite = false) {
   const t = MT[type];
@@ -322,23 +322,35 @@ function edgeSpot() {
 }
 // the first two waves are a warm-up for someone who has never played: fewer and slower enemies in small groups,
 // the first group only after the wave banner, and a cap on how many are up at once
-// (n: share of the normal count, alive: cap, first: delay of the first group, gap: seconds between groups, size: group size,
+// (alive: cap, first: delay of the first group, gap: seconds between groups, size: group size,
 //  spd: enemy speed, inv: the player's invulnerability after a hit, normally 0.8s)
 const EARLY = {
-  1: { n: 0.5, alive: 12, first: 2.6, gap: 2.1, size: [3, 5], spd: 0.85, inv: 1.1 },
-  2: { n: 0.75, alive: 22, first: 1.6, gap: 1.6, size: [4, 7], spd: 0.93, inv: 0.95 },
+  1: { alive: 12, first: 2.6, gap: 2.1, size: [3, 5], spd: 0.85, inv: 1.1 },
+  2: { alive: 22, first: 1.6, gap: 1.6, size: [4, 7], spd: 0.93, inv: 0.95 },
 };
+// enemies per wave, 1-20, set by hand (boss waves: the adds that come with the boss). It goes up and down like Vampire
+// Survivors' minute table: a lighter wave after each boss, then a climb to the wave-20 boss, and two horde waves
+// that land on 7 or 8 and on 12 or 13, picked per run like Brotato's horde waves. Wave 20 is the peak.
+// After 20 the old formula carries on (40 + 8 per wave, boss waves 8 + 4 per wave)
+const WAVE_N = [0, 20, 36, 52, 68, 28, 60, 92, 96, 120, 45, 110, 140, 150, 160, 65, 145, 180, 195, 215, 90];
+// horde: more enemies (n: the first horde, the second), sent faster in bigger groups, with a higher cap on the field
+const HORDE = { at: [[7, 8], [12, 13]], n: [1.25, 1.6], gap: 0.6, size: 1.4, alive: 1.25 };
+const waveCount = w => WAVE_N[w] != null ? WAVE_N[w] : w % 5 === 0 ? 8 + w * 4 : 40 + 8 * (w - 1);
+const isHorde = w => (run.horde || []).includes(w);
+const hordeMul = w => { const i = (run.horde || []).indexOf(w); return i < 0 ? 1 : HORDE.n[i]; };
 // boss waves: fewer adds, and while the boss is up at most KNIGHT.alive + wave enemies (boss included), no brutes or elites
 const WAVE_REST = 5, WAVE_HEAL = 0.15;
 function nextWave() {
   wave++;
   const bossWave = wave % 5 === 0, ew = EARLY[wave];
-  toSpawn = Math.round((bossWave ? 8 + wave * 4 : 40 + 8 * (wave - 1)) * (ew ? ew.n : 1) * (1 + 0.1 * run.curse));
+  if (!run.horde) run.horde = HORDE.at.map(a => a[(Math.random() * a.length) | 0]);
+  const horde = isHorde(wave);
+  toSpawn = Math.round(waveCount(wave) * hordeMul(wave) * (1 + 0.1 * run.curse));
   DBG.waves.push({ w: wave, t: time, lv: P.lv, hp: Math.round(P.hp), dps: dpsNow() });
-  maxAlive = ew ? ew.alive : Math.min(34 + wave * 12, 220);
+  maxAlive = ew ? ew.alive : Math.round(Math.min(34 + wave * 12, 220) * (horde ? HORDE.alive : 1));
   spawnTimer = ew ? ew.first : bossWave ? 2.5 : 0.5; waveState = 'fight';
   waveKills0 = kills; clearHold = 0; huntT = 0;
-  banner = { text: `웨이브 ${wave}`, sub: waveInfo(wave, bossWave), t: 0, dur: bossWave ? 2.8 : 2.4, boss: bossWave };
+  banner = { text: `웨이브 ${wave}`, sub: waveInfo(wave, bossWave, horde), t: 0, dur: bossWave ? 2.8 : 2.4, boss: bossWave };
   if (bossWave) {
     const [sx, sy] = edgeSpot();
     boss = spawnEnemy('knight', sx, sy);
@@ -351,18 +363,17 @@ function nextWave() {
 const FIRST_SEEN = { 2: ['bat', 'brute'], 3: ['skull'] };
 let waveKills0 = 0, clearHold = 0, huntT = 0;
 const HUNT = { n: 3, after: 10 };
-function waveInfo(w, bossWave) {
-  const out = [];
-  if (bossWave) out.push(`보스 ${bossTier(w).name}`);
+// one line under the wave banner, the most useful thing first: the boss, a horde wave, else what is new, else how far the boss is
+function waveInfo(w, bossWave, horde) {
+  if (bossWave) return `보스 ${bossTier(w).name}`;
+  if (horde) return '대규모 습격';
   const fresh = (FIRST_SEEN[w] || []).map(t => MT[t].name);
   if (w === 8) fresh.push('엘리트');
-  if (fresh.length) out.push(`새 적 ${fresh.join('·')}`);
-  out.push(`적 ${toSpawn + (bossWave ? 1 : 0)}`);
-  if (!bossWave) out.push(5 - w % 5 === 1 ? '다음 웨이브 보스' : `보스까지 ${5 - w % 5}웨이브`);
-  return out.join('   ·   ');
+  if (fresh.length) return `새 적: ${fresh.join(', ')}`;
+  return 5 - w % 5 === 1 ? '다음 웨이브 보스' : `보스까지 ${5 - w % 5}웨이브`;
 }
 function spawnCluster(room = Infinity) {
-  const ew = EARLY[wave], n = Math.min(toSpawn, room, (ew ? rand(ew.size[0], ew.size[1] + 1) : rand(4, 9) + wave * 0.6) | 0);
+  const ew = EARLY[wave], n = Math.min(toSpawn, room, (ew ? rand(ew.size[0], ew.size[1] + 1) : (rand(4, 9) + wave * 0.6) * (isHorde(wave) ? HORDE.size : 1)) | 0);
   const [sx, sy] = edgeSpot();
   for (let i = 0; i < n; i++) {
     let type = 'ghoul';
@@ -388,7 +399,7 @@ function updateWaves(dt) {
     const cap = boss ? Math.min(maxAlive, KNIGHT.alive + wave) : maxAlive, ew = EARLY[wave];
     if (toSpawn > 0 && spawnTimer <= 0 && alive < cap) {
       spawnCluster(cap - alive);
-      spawnTimer = (ew ? ew.gap : Math.max(0.35, 1.5 - wave * 0.1)) * rand(0.6, 1.2) * (boss ? KNIGHT.addGap : 1);   // fewer adds while the boss is up
+      spawnTimer = (ew ? ew.gap : Math.max(0.35, 1.5 - wave * 0.1)) * rand(0.6, 1.2) * (boss ? KNIGHT.addGap : 1) * (isHorde(wave) ? HORDE.gap : 1);   // fewer adds while the boss is up
     }
     // the last few enemies: after 10s they stop keeping their distance, come at the player and get outlined
     huntT = toSpawn <= 0 && alive <= HUNT.n ? huntT + dt : 0;
@@ -405,7 +416,7 @@ function updateWaves(dt) {
         parts.push({ t: 'glow', x: P.x, y: P.y - 50, r: 110, life: 0.5, max: 0.5, c: '90,255,140' });
       }
       for (const g of gems) g.pull = true;
-      banner = { text: `웨이브 ${wave} 완료`, sub: `${heal > 0 ? `체력 +${heal}` : '체력 가득'}   ·   이번 웨이브 처치 ${kills - waveKills0}`, t: 0, dur: 2.4, clear: true };
+      banner = { text: `웨이브 ${wave} 완료`, sub: heal > 0 ? `체력 +${heal}` : '체력 가득', t: 0, dur: 2.4, clear: true };
       SFX.clear();
     }
   } else if (waveState === 'clear') {

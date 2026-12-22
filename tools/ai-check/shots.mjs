@@ -75,8 +75,8 @@ const SEED_SCRIPT = `(() => { let a = ${SEED} >>> 0; Math.random = function () {
     rows.push({ name, desc, file: path.basename(file), setup: r, ...st });
     console.log(`${path.basename(file)}  ${desc}  state=${st.state} wave=${st.wave} 적=${st.alive} ${r !== 'ok' ? r : ''}`);
   }
-  // 글꼴은 쓰인 뒤에야 받으므로 다 찍고 나서 확인한다(Google Fonts 를 못 받으면 대체 글꼴로 찍힌다)
-  const fonts = await page.evaluate(() => { const ok = new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, ''))); return ['Cinzel', 'Noto Sans KR', 'Noto Serif KR'].map(f => `${f}: ${ok.has(f) ? '받음' : '못 받음(대체 글꼴)'}`); });
+  // 글꼴은 쓰인 뒤에야 받으므로 다 찍고 나서 확인한다(assets/fonts 를 못 받으면 대체 글꼴로 찍힌다)
+  const fonts = await page.evaluate(() => { const ok = new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, ''))); return ['Galmuri11', 'Galmuri14', 'Galmuri9', 'Jacquard24'].map(f => `${f}: ${ok.has(f) ? '받음' : '못 받음(대체 글꼴)'}`); });
   let md = `# 화면 캡처 목록\n\n도구: \`node tools/ai-check/shots.mjs ${port}\`, 시드 ${SEED}, 1280×720\n\n`;
   md += `글꼴: ${fonts.join(', ')}\n\n| 파일 | 장면 | state | 웨이브 | 살아 있는 적 | 준비 |\n|---|---|---|---|---|---|\n`;
   for (const r of rows) md += `| ${r.file} | ${r.desc} | ${r.state} | ${r.wave} | ${r.alive} | ${r.setup} |\n`;

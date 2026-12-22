@@ -1,0 +1,15 @@
+{
+  "_comment": "마스터 팔레트 48색. build.py 가 모든 스프라이트(캐릭터·몬스터·보스·소품·아이템·아이콘·이펙트)를 이 색으로만 다시 칠한다. UI 색도 여기서 고른다. 줄 순서는 어두운 색 → 밝은 색. 출처: AAP-64 (Adigun A. Polack, https://lospec.com/palette-list/aap-64) 에서 우리 그림에 쓰이는 42색 + 무채색 회색 6색은 Endesga 64 (ENDESGA, https://lospec.com/palette-list/endesga-64). AAP-64 의 채도 높은 보라(793a80, bc4a9b)와 남보라(403353)는 뺐다(U-01).",
+  "outline": "060608",
+  "ramps": {
+    "dark":  ["060608", "141013", "221c1a", "322b28", "242234", "3b1725"],
+    "ash":   ["1b1b1b", "272727", "3d3d3d", "5d5d5d", "858585", "b4b4b4"],
+    "steel": ["333941", "4a5462", "6d758d", "8b93af", "b3b9d1", "dae0ea", "ffffff"],
+    "bone":  ["423934", "5a4e44", "796755", "a08662", "c7b08b", "e4d2aa"],
+    "flesh": ["422433", "5b3138", "8e5252", "ba756a", "e9b5a3", "fad6b8"],
+    "blood": ["73172d", "b4202a", "df3e23", "e86a73", "f5a097"],
+    "gold":  ["71413b", "bb7547", "dba463", "f4d29c"],
+    "fire":  ["fa6a0a", "f9a31b", "ffd541", "fef3c0"],
+    "ghost": ["122020", "477d85", "20d6c7", "a6fcdb"]
+  }
+}

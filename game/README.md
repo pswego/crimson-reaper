@@ -24,13 +24,15 @@ sprites/game/
   assets/music/           build_sfx.py 생성: 음악·바람 소리 mp3 + music.json(반복 구간)
   build_sfx.py            CC0 효과음·음악을 잘라 겹치고 음량을 맞춘다 (출처: assets/SFX_CREDITS.txt)
   sprites.json            생성 시트 목록 (캐릭터·아이콘·아이템·이펙트·단어)
+  assets/palette.json     마스터 팔레트 48색 (build.py 가 읽음. 02b_ui.js 의 PAL 은 여기서 고른 색)
+  assets/fonts/           Galmuri(본문 픽셀 글꼴), Jacquard 24(로고) — 둘 다 OFL, FONTS.txt 에 출처
 ```
 
 | 파일 | 내용 |
 |---|---|
 | `01_core.js` | 캔버스·화면 크기, 입력, 소리 재생(효과음·음악, 아래 '소리') |
 | `02_sprites.js` | 아틀라스 로드(여러 장), `drawA` / `drawNum` / `drawWord` / `drawIcon`, 월드 배경 |
-| `02b_ui.js` | UI 키트: 폰트, 이징·`anim()` 보간, `panel` / `uiButton` / `vMenu` / `pill` / `hintRow`, 화면 전환 페이드 |
+| `02b_ui.js` | UI 키트: 팔레트 `PAL`, 픽셀 글꼴 `setFont`(10/12/15/20/24/30/36px로 맞춤), 픽셀 테두리 `pframe`, 정수 좌표 글자 `ptext`·`plines`, `pxEllipse`·`dither`, 메뉴·버튼, 화면 전환 |
 | `03_state.js` | 게임 상태 변수, 저장(`SAVE`), 상점 강화(`UPG`), 캐릭터(`CHARS`), `newPlayer` / `resetGame` |
 | `04_combat.js` | 이펙트, 공격 판정(`COMBO`, `SPECIAL`, `doHit`, `damageEnemy`, `killEnemy`), 대시·필살기 |
 | `05_enemies.js` | 몬스터 정의(`MT`), 성장 곡선(`hpCurve`, `dmgCurve`, `BAL`), 몬스터 AI, 웨이브 |
@@ -54,17 +56,33 @@ sprites/game/
 2. 파일을 `sprites/` 에 두고 `sprites.json` 에 한 줄 추가한다. 줄 수가 요청과 다르게 나오면 `layout` 을 실제 줄에 맞춘다.
 3. `py -I build.py --preview C:/임시/pv` 로 프레임이 제대로 잘렸는지(노란 십자가 = 기준점) 확인하고, `py -I build.py` 로 아틀라스를 만든다.
 4. 게임에 연결한다.
-   - 캐릭터: `CHARS` 에 `ready: !!ATLAS.xx_idle, map: sheetMap('xx'), scale: 1, portrait: ['xx_idle', 0, 1.6]` (`03_state.js`)
+   - 캐릭터: `CHARS` 에 `ready: !!ATLAS.xx_idle, map: sheetMap('xx'), scale: 1, portrait: ['xx_idle', 0, PORTRAIT_S]` (`03_state.js`)
    - 아이콘: `sprites.json` 의 `ids` 순서가 카드·기술 `id` 와 같으면 자동으로 `ic_<id>` 가 쓰인다
    - 단어·이펙트: 그림이 없으면 글꼴·도형으로 그리는 대체 코드가 있으니, 새 이름을 쓰는 곳만 `ATLAS.이름` 으로 확인하고 그린다
+
+### 픽셀아트 규칙 (2026-12-22)
+
+ChatGPT 시트는 가짜 픽셀(격자가 없는 그림, 수만 색, 반투명 가장자리)이라 `build.py` 가 진짜 픽셀아트로 다시 찍는다.
+
+- 텍셀 하나 = 월드 1.6 단위(`ATLAS_PX`, `atlas.js` 맨 위). `cam.zoom = 2 / ATLAS_PX` 라 텍셀 하나가 화면 2px. 모든 캐릭터·몬스터가 같은 텍셀 크기다.
+- 축소는 칸마다 팔레트 색의 가중 최빈값(LANCZOS 같은 부드러운 보간 금지), 알파는 0/255 두 값, 바깥에 1텍셀 외곽선 `#060608`.
+- 색은 `assets/palette.json` 48색만 쓴다(AAP-64 + Endesga 64 회색 램프). 보라는 팔레트에 없다. 적 마법은 ghost(청록) 램프.
+- 프레임 = `[x, y, 월드폭, 월드높이, 기준x, 기준y, 장, k]`. `k` 는 텍셀 하나의 월드 크기(월드 스프라이트 1.6, 아이콘은 칸 크기/24 또는 /16). 아틀라스 안의 원본 칸 크기는 `월드폭 / k`.
+- `drawA` 는 배율을 '텍셀당 정수 화면 px' 로 반올림하고 위치를 그 격자에 맞춘다. 화면 공간에서 텍셀당 n px 로 그리려면 `{ s: n / ATLAS_PX }`. 0.97배 같은 미세 배율(찌그러짐·숨쉬기)은 효과가 없거나 픽셀이 튀니 쓰지 않는다. 회전은 그대로 그린다(투사체·검기만).
+- 아이콘은 24텍셀판 `ic_` 와 16텍셀판 `ics_` 두 벌. `drawIcon` 이 크기 40px 이하면 16텍셀판을 정수배로 고른다.
+- 반복 동작(구울·브루트·보스 걷기, 추가 캐릭터 대기·달리기·피격)은 `register_x` 가 몸통이 제자리에 오도록 가로 기준점을 다시 잡는다(시트 칸마다 그림 위치가 달라 몸이 좌우로 튀던 것).
+- 확인: `python3 -I ../tools/ai-check/pixel_stats.py` (아틀라스 색 48, 반투명 0 이어야 함). 아틀라스는 1:1 이라 격자 맞음은 0 으로 나온다. 2배 최근접으로 키운 사본이나 게임 캡처로 재면 0.9 이상.
 
 다운로드는 ChatGPT의 다운로드 버튼으로만 된다(페이지 보안 정책 때문에 자동 전송은 막힘). 이미지마다 저장 창에서 "저장"을 눌러야 한다. 무료 계정은 하루에 이미지 5장 정도로 제한된다.
 
 ## 밸런스 조절
 
-- `BAL` (`05_enemies.js`): 보스 체력 `bossHp`, 경직 저항 `poise`, 적 공격력 `dmgBase` / `dmgEarly` / `dmgExp`, 적 체력 `hpEarly` / `hpExp`, 공격 준비 `windup`, 강화 가격 지수 `priceExp`
+- `BAL` (`05_enemies.js`): 보스 체력 `bossHp`, 경직 저항 `poise`, 적 공격력 `dmgBase` / `dmgEarly` / `dmgExp`, 적 체력 `hpEarly` / `hpExp`, 공격 준비 `windup`
 - 조작감 (`04_combat.js`, `09_player.js`): 대시 쿨 `DASH_CD`, 필살기 쿨 `SPC_CD` · 게이지 `GAUGE_HIT` / `GAUGE_KILL`, 공속 상한 `aspdEff`, 3타 후딜 `comboRecover`
-- 상점 강화 `UPG` (`03_state.js`), 카드 `CARDS` (`06_levelup.js`), 기술 `SKILLS` (`07_skills.js`), 몬스터 `MT` (`05_enemies.js`)
+- 상점 강화 `UPG` (`03_state.js`): 항목마다 효과 `per`, 단계 수 `max`, 단계별 가격 목록 `cost`
+- 카드 `CARDS` (`06_levelup.js`): 카드마다 등급별 값 `t: [일반, 고급, 희귀, 영웅, 전설]`. 행운 한 단계 = 일반 -5%p (`LUCK`)
+- 기술 `SKILLS`, 레벨표 `SKL` (`07_skills.js`): 기술마다 Lv1~5 값 배열. 한 레벨에 한두 값만 오른다
+- 웨이브 (`05_enemies.js`): 1~20 적 수 `WAVE_N`(보스 웨이브는 함께 나오는 졸개 수), 물량 웨이브 `HORDE`(7·8 중 하나, 12·13 중 하나를 판마다 뽑음), 21부터는 40+8(w-1). 몬스터 `MT`
 - 혈정 공식: `buildTally` (`09_player.js`)
 - 게임 중 ` 키: 디버그 패널. 패널이 열린 상태에서 B = 봇이 플레이, N = 4배속
 - 브라우저 콘솔: `simRun(defSave())` 한 판, `simCampaign(40)` 강화를 사며 40판 연속. 저장 데이터는 건드리지 않는다
@@ -72,11 +90,13 @@ sprites/game/
 - 2026-12-15 블라인드 플레이테스트 반영: 캐릭터 해금가 500/800/1,200/2,000, `dmgEarly` 1.085, 큰 피해 직후 긴 무적 `MERCY` (`05_enemies.js`), 엘리트(브루트) 동시 수 상한 1+웨이브/4. 봇 캠페인 1~5판 7.0 · 6~10판 11.4 · 11~20판 15.1 웨이브(이전 7.9 · 9.4 · 12.4)
 - 2026-12-15 2차: 웨이브 5 보스 `KNIGHT` (`05_enemies.js`: 체력 ×1.45, 분노 페이즈, 공격력 `MT.knight.dmg` 14), 마지막 적 추적 `HUNT`, 스폰 최소 거리 `SPAWN_MIN`, 포기 정산 ×0.75. 봇 캠페인 7.5 · 12.3 · 15.2 웨이브
 - 2026-12-16 3차: 강화 가격은 단계별 배수 표(기본가 20 → 40 → 120 → 320 → 720, `03_state.js`), `dmgBase` 1.4 · `dmgEarly` 1.10, 웨이브 1~2 완화 표 `EARLY`, 웨이브 사이 휴식 5초 + 최대 체력 15% 회복, 보스 웨이브 졸개 8+4w. 웨이브 10 보스 '성기사단장', 15 이후 '각성한 성기사단장'. 봇 캠페인 8.2 · 12.0 · 15.6 웨이브
+- 2026-12-22 4차(공식으로 채운 표를 손으로 짠 표로, 규칙 G-01·G-02, docs/reference/patterns.md P-N1~P-N3). 상점은 모든 항목이 같이 쓰던 배율표(10단계에 377배)를 버리고 항목마다 가격 목록 `cost` 와 단계 수(1~8)를 따로 둔다. 효과는 단계당 +5%·+10%·+25% 처럼 크게, 옛 저장은 전액 환불. 카드는 등급 배율(1/1.3/1.6/2/3) 대신 카드마다 등급별 값, 기술은 레벨마다 한두 값만 오르는 표 `SKL`, 웨이브 1~20 은 표 `WAVE_N`(보스 뒤 쉬는 웨이브, 물량 웨이브 두 번, 16부터 20 까지 오르막). 화면의 % 수치 중 5의 배수 58% → 88%, 등차 레벨표 6 → 0. 봇 캠페인(156회) 7.9, 12.6, 15.7 웨이브(바꾸기 전 84회 8.0, 12.6, 15.7). 강화 없는 첫 판 봇 6.2, 사람 흉내 봇 4.7(각 180판). 40판 캠페인의 21~40판 19.2(전 18.2). 상점 전부 사는 값 236,650 → 65,395 혈정
 
 ## 저장 데이터
 
 - `localStorage` 키 `crimsonReaper.save.v1`, 구조는 `defSave()` (`03_state.js`)
 - 새 필드는 `defSave()` 에 기본값만 추가하면 된다. `loadSave()` 가 기존 저장에 기본값을 섞는다(객체는 한 단계 깊이까지)
+- `upV`: 상점 가격표 판. 없으면(2026-12-22 전 저장) `refundOldShop` 이 옛 가격표로 쓴 혈정을 모두 돌려주고 강화를 비운다. 상점을 처음 열 때 한 번 알린다(`refund`)
 - 구조를 크게 바꿀 때만 키 버전을 올리고 옛 데이터를 옮기는 코드를 넣는다
 
 ## 소리

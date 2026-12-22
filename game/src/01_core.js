@@ -3,12 +3,20 @@
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const W = 1280, H = 720;
 let SC = 1;
+// The canvas is drawn at a whole multiple of 1280x720 (SC = 1, 2, ...) so pixel fonts and sprite texels land on
+// whole device pixels; CSS then fits it to the window (nearest-neighbour when enlarging, smooth when shrinking).
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const s = Math.min(innerWidth / W, innerHeight / H);
-  cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px';
-  cv.width = Math.round(W * s * dpr); cv.height = Math.round(H * s * dpr);
-  SC = cv.width / W;
+  // whole multiple at or just under the window: 1.5x is drawn at 1x and enlarged (blocky, cheap: a 2x canvas costs
+  // four times the fill and dropped a crowded fight to ~20 fps in a software-rendered browser); 1.75x and up at 2x
+  const s = Math.min(innerWidth / W, innerHeight / H), k = Math.max(1, Math.floor(s * dpr + 0.25));
+  const cw = Math.round(W * s), ch = Math.round(H * s);
+  // whole-pixel position (a centred canvas at x.5 would be resampled and go soft)
+  cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+  cv.style.left = ((innerWidth - cw) / 2 | 0) + 'px'; cv.style.top = ((innerHeight - ch) / 2 | 0) + 'px';
+  cv.width = W * k; cv.height = H * k;
+  cv.style.imageRendering = s * dpr >= k ? 'pixelated' : 'auto';
+  SC = k;
 }
 addEventListener('resize', resize); resize();
 cv.focus();

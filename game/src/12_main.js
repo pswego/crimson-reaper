@@ -40,9 +40,9 @@ function titleItems() {
   const unlock = CHARS.some(c => c.ready && !SAVE.chars[c.id] && c.cond() && SAVE.blood >= c.price);
   const owned = CHARS.filter(c => c.ready && SAVE.chars[c.id]).length, total = CHARS.filter(c => c.ready).length;
   return [
-    { id: 'start', label: '출격', sub: mw.length > 1 ? `웨이브 ${sw}부터  ·  A/D 로 바꾸기` : `캐릭터: ${curChar().name}` },
+    { id: 'start', label: '출격', sub: mw.length > 1 ? `웨이브 ${sw}부터` : `캐릭터: ${curChar().name}` },
     { id: 'chars', label: '캐릭터', sub: `보유 ${owned}/${total}`, badge: unlock ? '해금 가능' : null },
-    { id: 'shop', label: '혈정 상점', sub: '영구 강화', badge: af ? `살 수 있는 강화 ${af}개` : null },
+    { id: 'shop', label: '혈정 상점', sub: '영구 강화', badge: af ? `구매 가능한 강화 ${af}개` : null },
     { id: 'options', label: '설정' },
   ];
 }
@@ -92,7 +92,7 @@ function cutTallyForGiveUp() {
   if (!tl || tl.gaveUp) return;
   const cut = Math.round(tl.total * GIVE_UP_RATE);
   SAVE.blood -= tl.total - cut; persist();
-  tl.mults.push(['포기', `×${GIVE_UP_RATE}`]);
+  tl.mults.push(['포기', `-${Math.round((1 - GIVE_UP_RATE) * 100)}%`]);
   tl.total = cut; tl.gaveUp = true; tl.rowsEnd += 0.35; tl.end += 0.35; tl.afford = affordCount();
 }
 function pauseGo(id) {
@@ -174,10 +174,10 @@ function updateOver(dt) {
 // ---------------------------------------------------------------- first run: a few tips during wave 1
 // only on the very first run (no run finished yet), one at a time in the free strip above the key hints.
 const FIRST_TIPS = [
-  [3, 'K 대시: 대시하는 동안은 맞지 않음'],
-  [10, 'J 를 이어 누르면 1타 · 2타 · 3타로 이어지고, 3타가 가장 셈'],
-  [17, '필살 게이지는 때리고 처치할수록 참  ·  가득 차면 L'],
-  [24, '적이 떨어뜨린 경험치 구슬은 가까이 가면 주움'],
+  [3, '대시(K) 중에는 무적'],
+  [10, '공격(J)을 연달아 누르면 3타까지, 3타가 가장 강력'],
+  [17, '필살 게이지가 가득 차면 L로 필살기 발동'],
+  [24, '경험치 구슬은 가까이 가면 자동으로 획득'],
 ];
 const FIRST_TIP_DUR = 6;
 // drawn by drawScreens (11_render.js) right above the HUD, under the debug panel and every window
@@ -187,14 +187,11 @@ function drawTutorial() {
   for (const [t0, msg] of FIRST_TIPS) {
     const d = t - t0;
     if (d < 0 || d > FIRST_TIP_DUR) continue;
-    const a = Math.min(1, d / 0.35, (FIRST_TIP_DUR - d) / 0.5);
-    ctx.save(); ctx.globalAlpha = a;
-    setFont(15, 700);
-    const w = ctx.measureText(msg).width + 40, x = W / 2 - w / 2, y = H - 92 + (1 - ease.out(d / 0.35)) * 10;
-    ctx.fillStyle = 'rgba(12,4,9,0.82)'; rrect(x, y, w, 34, 17); ctx.fill();
-    ctx.strokeStyle = 'rgba(232,194,122,0.5)'; ctx.lineWidth = 1; rrect(x + 0.5, y + 0.5, w - 1, 33, 17); ctx.stroke();
-    ctx.fillStyle = '#f3e6ea'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(msg, W / 2, y + 18); ctx.textBaseline = 'alphabetic';
-    ctx.restore();
+    // a small framed note above the key hints; it just appears and goes (no slide)
+    setFont(15, 400);
+    const w = px2(ctx.measureText(msg).width + 40), x = px2(W / 2 - w / 2), y = H - 96;
+    pframe(x, y, w, 38, { fill: PAL.ink2 });
+    ptext(msg, W / 2, y + 25, PAL.bone2, { align: 'center' });
     break;
   }
 }
@@ -261,8 +258,8 @@ function tick(dt) {
   const k = 1 - Math.exp(-(menu ? 0.8 : 7) * dt);
   cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   cam.shake = Math.max(0, cam.shake - dt * 45);
-  cam.zoomKick = Math.max(0, cam.zoomKick - dt * 0.5);
-  cam.zoom = lerp(cam.zoom, 1.25 + cam.zoomKick + (state === 'over' ? 0.15 : 0), 1 - Math.exp(-14 * dt));
+  // no zoom kicks: the camera scale stays at one texel = two screen pixels (03_state.js cam.zoom, P-02)
+  cam.zoomKick = 0;
   flashT = Math.max(0, flashT - dt); hurtFlash = Math.max(0, hurtFlash - dt); goldT = Math.max(0, goldT - dt);
   if (state === 'play') { DBG.t += dt; if (DBG.t >= 1) { DBG.t -= 1; DBG.hist.push(DBG.acc); DBG.acc = 0; if (DBG.hist.length > 5) DBG.hist.shift(); } }
 }

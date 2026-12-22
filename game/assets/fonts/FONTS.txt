@@ -1,0 +1,14 @@
+글꼴 (game/assets/fonts)
+
+Galmuri 2.40.3 — 이민서(quiple), SIL Open Font License 1.1 (LICENSE-Galmuri.txt)
+  https://github.com/quiple/galmuri  /  npm: galmuri
+  Galmuri11.woff2, Galmuri11-Bold.woff2, Galmuri14.woff2, Galmuri9.woff2
+  기준 크기: Galmuri14 15px, Galmuri11 12px, Galmuri9 10px. 이 크기의 정수배로만 쓴다.
+
+Jacquard 24 (Fontsource 5.3.1, latin) — The Soft Type Project Authors (Sarah Cadigan-Fried), SIL OFL 1.1 (LICENSE-Jacquard24.txt)
+  https://github.com/scfried/soft-type-jacquard  /  npm: @fontsource/jacquard-24
+  Jacquard24.woff2: 타이틀 로고에만. 격자 한 칸 = 30/1290 em 이라 43px 의 정수배(86px 등)에서 칸이 화면 픽셀에 맞는다.
+
+Galmuri 는 원본 TTF 에서 한글 음절 전체(U+AC00-D7A3)·자모·라틴·문장부호·기호 범위만 남겨 woff2 로 줄였다
+(fontTools pyftsubset --unicodes="U+0020-007E,U+00A0-00FF,U+2010-2027,U+2030-205E,U+2190-21FF,U+2200-22FF,U+2460-24FF,U+25A0-25FF,U+2600-26FF,U+3000-303F,U+3131-318E,U+AC00-D7A3,U+FF01-FF5E" --flavor=woff2 --no-hinting).
+OFL 에 따라 글꼴 이름은 바꾸지 않았고 글꼴만 따로 팔지 않는다.
