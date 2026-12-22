@@ -20,7 +20,7 @@
 | rules/[P-pixel-art.md](rules/P-pixel-art.md) | 픽셀아트 |
 | rules/[A-audio.md](rules/A-audio.md) | 소리 |
 | rules/[G-game-design.md](rules/G-game-design.md) | 게임 설계 |
-| [blind-test.md](blind-test.md), [blind-control.tsv](blind-control.tsv) | 블라인드 판별 절차, 대조군 문구 |
+| [blind-test.md](blind-test.md), [blind-control.tsv](blind-control.tsv), [blind-mask.tsv](blind-mask.tsv) | 블라인드 판별 절차, 대조군 문구, 세트에서 뺄 고유명사 목록 |
 | [baseline.md](baseline.md) | 첫 진단(2026-12-22). 다음 단계의 작업 목록 |
 | [sources.md](sources.md) | 출처 번호표 |
 | `_raw/` | 받은 원문(커밋 안 함) |
@@ -37,7 +37,7 @@
 | `node tools/ai-check/shots.mjs <포트>` | 화면 17장 캡처(타이틀부터 사망 정산까지) | out/shots/*.png, index.md |
 | `python3 -I tools/ai-check/pixel_stats.py` | 시트·아틀라스의 격자 맞음, 색 수, 반투명, 그라데이션 | out/pixel.md |
 | `python3 -I tools/ai-check/audio_stats.py` | 효과음·음악 길이, 피크, 음량(LUFS), 무게중심, 변형 수, 합성음 호출 | out/audio.md, audio.json |
-| `node tools/ai-check/blindmix.mjs make` / `score 답.tsv` | 블라인드 판별 세트 만들기와 채점 | out/blind/ |
+| `node tools/ai-check/blindmix.mjs make --seed N` / `score 답a.tsv 답b.tsv` | 블라인드 판별 세트 만들기(자리표시자 채우기, 고유명사 빼기, 분류 비율 맞추기)와 채점(판정자 여럿 합산) | out/blind/set.md, meta.md, score.md (key.tsv 는 커밋 안 함) |
 | `node tools/ai-check/checklist.mjs` | rules/ 에서 CHECKLIST.md 다시 만들기 | docs/ai-check/CHECKLIST.md |
 
 예외는 `tools/ai-check/allow.json` 에 규칙 ID, 정규식, 이유(근거 번호)를 적는다. 근거 없는 예외는 넣지 않는다.

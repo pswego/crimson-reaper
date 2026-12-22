@@ -39,18 +39,21 @@ function extractStrings(src) {
     while (j < n && src[j] !== q) { if (src[j] === '\\') { s += unesc(src[j + 1]); j += 2; continue; } if (src[j] === '\n') break; s += src[j++]; }
     return [j + 1, s];
   }
+  let lastExprs = [];                  // 마지막으로 읽은 템플릿의 \${…} 식(블라인드 세트가 자리표시자 종류를 알 때 쓴다)
   function readTemplate(i) {
     let j = i + 1, s = '';
+    const exprs = [];
     while (j < n) {
       const c = src[j];
       if (c === '\\') { s += unesc(src[j + 1]); j += 2; continue; }
-      if (c === '`') return [j + 1, s];
-      if (c === '$' && src[j + 1] === '{') { s += '{}'; j = scanCode(j + 2, true); continue; }
+      if (c === '`') { lastExprs = exprs; return [j + 1, s]; }
+      if (c === '$' && src[j + 1] === '{') { s += '{}'; const e = scanCode(j + 2, true); exprs.push(src.slice(j + 2, e - 1).replace(/\s+/g, ' ').trim()); j = e; continue; }
       s += c; j++;
     }
+    lastExprs = exprs;
     return [j, s];
   }
-  function push(start, end, text, kind) { out.push({ start, end, line: lineOf(start), text, kind }); }
+  function push(start, end, text, kind) { out.push({ start, end, line: lineOf(start), text, kind, exprs: kind === 'tpl' ? lastExprs : [] }); }
   // 코드 구간을 훑는다. inExpr 이면 짝이 맞는 } 에서 멈추고 그 다음 위치를 돌려준다.
   function scanCode(i, inExpr) {
     let depth = 0, prev = '', prevWord = '';
@@ -293,7 +296,7 @@ function collect() {
       const pre = src.slice(Math.max(ls, s.start - 160), s.start);
       if (!isDisplay(s, pre)) continue;
       const key = (pre.match(/\b(\w+)\s*:\s*$/) || [])[1] || '';
-      items.push({ file: f, line: s.line, text: s.text, key, isName: key === 'name' || key === 'evoName', isDesc: /^(desc|sub|evoDesc|info|note|hint|lab|totLab)$/.test(key) });
+      items.push({ file: f, line: s.line, text: s.text, key, exprs: s.exprs || [], isName: key === 'name' || key === 'evoName', isDesc: /^(desc|sub|evoDesc|info|note|hint|lab|totLab)$/.test(key) });
     }
   }
   // index.html 의 제목과 메타 설명도 사람이 읽는 글이다
@@ -420,5 +423,6 @@ md += `\n</details>\n`;
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, 'lint.md'), md);
 fs.writeFileSync(path.join(OUT, 'lint.json'), JSON.stringify({ textScore, codeScore, sev: { S1: sevCount('S1'), S2: sevCount('S2'), S3: sevCount('S3') }, metrics: met, rules: ruleRows.map(r => ({ id: r.rule, sev: r.sev, count: r.count })), code: code.map(r => ({ id: r.id, sev: r.sev, total: r.total })), hits: hits.map(h => ({ rule: h.rule, file: h.file, line: h.line, match: h.match, text: h.text })) }, null, 1));
-fs.writeFileSync(path.join(OUT, 'strings.tsv'), items.map(s => `${s.file}\t${s.line}\t${s.key}\t${s.text.replace(/\t|\n/g, ' ')}`).join('\n') + '\n');
+// 열: 파일, 줄, 키, 문자열, 자리표시자({})마다 원래 식(' ‖ ' 로 구분)
+fs.writeFileSync(path.join(OUT, 'strings.tsv'), items.map(s => `${s.file}\t${s.line}\t${s.key}\t${s.text.replace(/\t|\n/g, ' ')}\t${(s.exprs || []).join(' ‖ ').replace(/\t|\n/g, ' ')}`).join('\n') + '\n');
 console.log(`문구 점수 ${textScore} (S1 ${sevCount('S1')}, S2 ${sevCount('S2')}, S3 ${sevCount('S3')}), 코드 신호 점수 ${codeScore}, 문자열 ${items.length}개 → ${path.relative(ROOT, path.join(OUT, 'lint.md'))}`);
