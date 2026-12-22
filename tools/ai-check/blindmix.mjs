@@ -107,8 +107,17 @@ const squash = (t) => t.replace(/\s+/g, ' ').trim();
 const PCT = [5, 10, 15, 20, 25, 30, 40, 50];
 const fmtN = (v) => v >= 1000 ? v.toLocaleString('en-US') : String(v);
 // 원래 식(우리 문구만)에서 종류를 읽는다. null = 문맥으로 정한다
+// 조사 붙이기: 게임의 josa(값, '을', '를') 는 값 뒤에 조사를 붙인다. 값만 넣으면 '혈정 200 받았습니다' 처럼 조사가 빠진 문장이 된다.
+const hasFinalK = w => { const ch = String(w).trim().slice(-1); if (/[0-9]/.test(ch)) return '013678'.includes(ch); const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 && c % 28 > 0; };
 function exprKind(e, namePool) {
   if (!e) return null;
+  const jm = e.match(/^josa\(([\s\S]+),\s*(['"])(.*?)\2,\s*(['"])(.*?)\4\)$/);
+  if (jm) {
+    const inner = exprKind(jm[1].trim(), namePool);
+    if (inner && inner.drop) return inner;
+    const v = inner && inner.lit != null ? inner.lit : fmtN(ri(2, 60) * 10);
+    return { lit: `${v}${hasFinalK(v) ? jm[3] : jm[5]}` };
+  }
   const tern = splitTernary(e);
   if (tern) {
     const opts = [tern[0], tern[1]].map(b => branchValue(b.trim(), namePool)).filter(x => x != null);
