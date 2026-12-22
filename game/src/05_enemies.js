@@ -101,7 +101,7 @@ function inBossFan(e, x, y) {
 }
 function bossRoar(e, ph) {
   e.phase = ph; e.roar = 1.1; e.atk = 0; e.dash = 0; e.rec = 0; e.stun = 0; e.slamCd = 0.6;
-  addShake(14); SFX.boss();
+  addShake(14); SFX.roar(e.x);
   spawnFx('fx_ring', e.x, e.y, 1, 0.6, 3.2, { rt: true, alpha: 0.8 });
   nums.push({ x: e.x, y: e.y - e.hgt - 40, txt: '분노', size: 34, life: 1.2, max: 1.2, vy: -40 });
   // the roar shoves the player out of reach (no damage), so the next phase starts with room to read its attacks
@@ -181,7 +181,7 @@ function updateEnemy(e, dt) {
           const ox = e.x + e.face * 26;
           const ax = P.x - ox, ay = P.y - e.y, ad = Math.hypot(ax, ay) || 1;
           projs.push({ x: ox, y: e.y, z: e.z, vx: ax / ad * sp, vy: ay / ad * sp, life: 4, dead: false });
-          SFX.shoot(); e.fire = rand(2.2, 3.2);
+          SFX.shoot(e.x); e.fire = rand(2.2, 3.2);
           startRec(e, 0.35);
         }
       } else {
@@ -201,7 +201,7 @@ function updateEnemy(e, dt) {
         e.atk -= dt;
         if (e.atk <= 0) {
           e.atkCd = rand(2.2, 3);
-          addShake(11); SFX.slam();
+          addShake(11); SFX.slam(e.x);
           const sx = e.x + e.face * 40;
           spawnFx('fx_ring', sx, e.y, 1, 0.4, 1.8, { rt: true });
           spawnFx('fx_dust', sx + 30, e.y, 1, 0.45, 0.8, { add: false });
@@ -230,13 +230,13 @@ function updateEnemy(e, dt) {
         e.atk -= dt;
         if (e.atk <= 0) {
           if (e.wkind === 'swing') {
-            SFX.bossSwing(); addShake(12);
+            SFX.bossSwing(e.x); addShake(12);
             spawnFx('fx_slashX', e.x + e.face * 70, e.y - 80, e.face, 0.3, 1.5);
             if (inBossFan(e, P.x, P.y)) hurtPlayer(e.dmg, e.x);
             e.kx = e.face * 260; e.atkCd = rand(1.4, 2.0) / fast;
             startRec(e, 0.45);
           } else if (e.wkind === 'bslam') {
-            addShake(14); SFX.slam();
+            addShake(14); SFX.slam(e.x);
             spawnFx('fx_ring', e.x, e.y, 1, 0.45, KNIGHT.slamR * 2 / 150, { rt: true });
             spawnFx('fx_dust', e.x + 50, e.y, 1, 0.5, 1.1, { add: false }); spawnFx('fx_dust', e.x - 50, e.y, -1, 0.5, 1.1, { add: false });
             if (Math.hypot(P.x - e.x, (P.y - e.y) * 1.4) < KNIGHT.slamR) hurtPlayer(Math.round(e.dmg * KNIGHT.slamMul), e.x);
@@ -244,7 +244,7 @@ function updateEnemy(e, dt) {
             startRec(e, 0.6);
           } else {
             e.dash = 0.5; e.dvx = nx * 760; e.dvy = ny * 560; e.hitP = false; e.face = Math.sign(nx) || e.face;
-            SFX.dash(); SFX.bossSwing();
+            SFX.bossSwing(e.x);
           }
         }
       } else {
@@ -344,7 +344,7 @@ function nextWave() {
     boss = spawnEnemy('knight', sx, sy);
     const bt = boss.bt = bossTier(wave);
     boss.r *= bt.scale; boss.hgt *= bt.scale;
-    SFX.boss();
+    SFX.boss(sx);
   } else SFX.wave();
 }
 // the wave-start subtitle is information: enemies that show up for the first time, the count, distance to the boss

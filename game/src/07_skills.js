@@ -83,7 +83,7 @@ function updateSkills(dt) {
     if (p.spK >= 30) {
       freeze = Math.max(freeze, 0.12); addShake(16); flashT = Math.max(flashT, 0.15);
       nums.push({ x: p.x, y: p.y - 170, txt: `×${p.spK}`, life: 1.4, max: 1.4, vy: -40, col: '#ff2a4a', size: 72 });
-      SFX.boss();
+      SFX.massKill();
     }
     p.spK = 0;
   }
@@ -123,7 +123,7 @@ function updateSkills(dt) {
       spawnFx('fx_burst', e.x, hitY(e), 1, 0.3, 0.55, { rt: true });
       damageEnemy(e, { dmg: 24 + bl.lv * 6, kb: 120, radius: 1, stop: 0, gauge: 0.5, skill: true, forceCrit: bl.evo }, { x: e.x, y: e.y - 1, ax: 0, ay: 0 });
     }
-    if (cnt) { sTone(1800, 200, 0.15, 0.18, 'sawtooth'); sNoise(0.2, 6000, 800, 0.6, 0.35, 'highpass'); }
+    if (cnt) SFX.bolt();
   }
   // explosions (queued so chains ripple outward)
   for (const b of booms) b.t -= dt;

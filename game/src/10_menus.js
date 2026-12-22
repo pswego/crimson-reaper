@@ -37,9 +37,9 @@ function buyUp(u) {
   if (u.free) { SAVE.curse = (SAVE.curse + 1) % (u.max + 1); persist(); SFX.card(SAVE.curse ? 2 : 0); shop.pop[u.id] = 1; shop.lockId = u.id; shop.lockT = SHOP_REBUY_LOCK; return; }
   const r = rk(u.id);
   if (r >= u.max) { shopMsg('최대 단계'); return; }
-  if (upLocked(u)) { shopMsg(`웨이브 ${upReq(u)} 도달 시 해금`); SFX.hurt(); return; }
+  if (upLocked(u)) { shopMsg(`웨이브 ${upReq(u)} 도달 시 해금`); SFX.deny(); return; }
   const p = upPrice(u, r);
-  if (p > SAVE.blood) { shopMsg(`혈정 ${(p - SAVE.blood).toLocaleString()} 부족`); SFX.hurt(); return; }
+  if (p > SAVE.blood) { shopMsg(`혈정 ${(p - SAVE.blood).toLocaleString()} 부족`); SFX.deny(); return; }
   SAVE.blood -= p; SAVE.up[u.id] = r + 1; persist();
   shop.pop[u.id] = 1; SFX.pick(); shop.lockId = u.id; shop.lockT = SHOP_REBUY_LOCK;
   shopMsg(u.max === 1 ? `${u.name} 구매` : `${u.name} ${r + 1}단계 구매`, true);
@@ -110,7 +110,8 @@ function updateShop(dt) {
 const OPTS = [
   { id: 'nums', name: '피해 숫자', labels: ['전부', '치명타만', '끄기'], vals: [0, 1, 2], note: '숫자가 화면을 가리면 줄이기' },
   { id: 'fx', name: '이펙트 세기', labels: ['보통', '약하게', '아주 약하게'], vals: [1, 0.65, 0.35], note: '베기·폭발이 적을 가리면 줄이기' },
-  { id: 'vol', name: '소리', labels: ['보통', '작게', '끄기'], vals: [1, 0.45, 0], note: '효과음 크기' },
+  { id: 'vol', name: '효과음', labels: ['보통', '작게', '끄기'], vals: [1, 0.45, 0], note: '타격·처치·메뉴 소리' },
+  { id: 'music', name: '음악', labels: ['보통', '작게', '끄기'], vals: [1, 0.45, 0], note: '효과음이 잘 안 들리면 줄이기' },
   { id: 'shake', name: '화면 흔들림', labels: ['보통', '약하게', '끄기'], vals: [1, 0.5, 0], note: '멀미가 나면 줄이기' },
 ];
 // saves from before the 3-step sound row (100/60/30/off): 60%, 30% -> 작게, off -> 끄기
@@ -123,7 +124,7 @@ function openOptions(from) { optUI = { from, row: 0, t: 0 }; state = 'options'; 
 function setOpt(id, i) {
   const o = OPT_BY[id];
   SAVE.opt[id] = (i + o.labels.length) % o.labels.length; persist();
-  if (id === 'vol' && master) master.gain.value = 0.55 * optVal('vol');
+  if (id === 'vol' || id === 'music') audioOpts();
   if (id === 'shake') addShake(8);
   SFX.card(0);
 }
@@ -189,9 +190,9 @@ function chooseChar(i) {
   const c = CHARS[i], st = charStatus(c), u = charUI;
   if (st === 'owned') { SAVE.char = c.id; persist(); SFX.pick(); u.pop = 0.3; }
   else if (st === 'soon') charMsg('준비 중인 캐릭터');
-  else if (st === 'locked') { charMsg(`해금 조건: ${c.condTxt()}`); SFX.hurt(); }
+  else if (st === 'locked') { charMsg(`해금 조건: ${c.condTxt()}`); SFX.deny(); }
   else if (st === 'buyable') {
-    if (SAVE.blood < c.price) { charMsg(`조건 달성 · 혈정 ${(c.price - SAVE.blood).toLocaleString()} 부족`); SFX.hurt(); return; }
+    if (SAVE.blood < c.price) { charMsg(`조건 달성 · 혈정 ${(c.price - SAVE.blood).toLocaleString()} 부족`); SFX.deny(); return; }
     if (u.buy !== i) { u.buy = i; charMsg(`한 번 더 누르면 해금 (혈정 ${c.price.toLocaleString()})`); SFX.card(1); return; }
     SAVE.blood -= c.price; SAVE.chars[c.id] = true; SAVE.char = c.id; persist(); u.buy = -1;
     SFX.card(4); flashT = 0.15; u.pop = 0.5; charMsg(`${c.name} 해금`);

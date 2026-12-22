@@ -1,0 +1,26 @@
+{
+ "title": {
+  "file": "title.mp3?v=cf9d22c390",
+  "loopStart": 0.1,
+  "loopEnd": 86.473741,
+  "lufs": -18.1
+ },
+ "battle": {
+  "file": "battle.mp3?v=aa9c9a1194",
+  "loopStart": 0.1,
+  "loopEnd": 83.122041,
+  "lufs": -16.0
+ },
+ "boss": {
+  "file": "boss.mp3?v=ceccb37f79",
+  "loopStart": 39.82415,
+  "loopEnd": 66.306916,
+  "lufs": -15.0
+ },
+ "wind": {
+  "file": "wind.mp3?v=2dbc75078c",
+  "loopStart": 0.1,
+  "loopEnd": 30.1,
+  "lufs": -30.0
+ }
+}

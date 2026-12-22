@@ -174,7 +174,7 @@ function gameOver() {
   state = 'over'; overT = 0;
   slowT = 1.2; slowScale = 0.2; flashT = 0.2;
   P.state = 'dead'; P.deathT = 0;
-  addShake(16);
+  addShake(16); SFX.die();
   buildTally();
 }
 // blood = (score/100 + 5·wave + 30·bosses + combo/10) × (1+greed) × (1+0.15·curse); skipped (start-wave) waves pay half

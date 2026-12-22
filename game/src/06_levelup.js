@@ -259,7 +259,7 @@ function updateLevelUp(dt) {
     const k = u.cards[u.sel]; P.banned[k.c.id] = true; P.banishes--; u.arm = -1;
     const nw = rollCards(1, u.cards)[0];
     if (nw) { nw.at = u.t + 0.05; u.cards[u.sel] = nw; } else { u.cards.splice(u.sel, 1); u.sel = 0; }
-    SFX.hurt();
+    SFX.banish();
     return;
   }
   if (pick >= 0) { u.arm = -1; u.armSkip = false; }

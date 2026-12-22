@@ -1,4 +1,23 @@
-효과음 출처 (둘 다 CC0)
-- Kenney RPG Audio — Kenney Vleugels (kenney.nl) — https://opengameart.org/content/50-rpg-sound-effects
+소리 출처 — 전부 CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). 표기 의무는 없지만 적어 둔다.
+다시 만들기: python3 -I game/build_sfx.py <원본 폴더> [--fetch]   (팩 목록과 받는 주소는 build_sfx.py 의 PACKS)
+
+효과음 (assets/sfx.js)
+- RPG Audio, Impact Sounds, Interface Sounds, UI Audio — Kenney — https://kenney.nl/assets
 - RPG Sound Pack — artisticdude — https://opengameart.org/content/rpg-sound-pack
-재생성: game/build_sfx.py
+- Swishes Sound Pack — artisticdude — https://opengameart.org/content/swishes-sound-pack
+- 20 Sword Sound Effects (Attacks and Clashes) — StarNinjas — https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+- Squish Sounds Effects — EZduzziteh — https://opengameart.org/content/squish-sounds-effects
+- Fleshy Bone Break/Snap SFX, Deep Bone Crack/Break SFX — Zane Little Music — https://opengameart.org/content/fleshy-bone-breaksnap-sfx , https://opengameart.org/content/deep-bone-crackbreak-sfx
+- Bones rattle — congusbongus — https://opengameart.org/content/bones-rattle
+- 80 CC0 creature SFX, 80 CC0 creture SFX #2, 80 CC0 RPG SFX, 100 CC0 SFX — rubberduck — https://opengameart.org/users/rubberduck
+- CC0 Deep Monster Roar — trazzz123 — https://opengameart.org/content/cc0-deep-monster-roar
+- Magic Spell SFX — JaggedStone — https://opengameart.org/content/magic-spell-sfx
+- Gem collect SFX — Bobjt — https://opengameart.org/content/gem-collect-sfx
+- 150 Combat Sound Effects — untamedpixels (모음집) — https://opengameart.org/content/150-combat-sound-effects
+  그 안에서 쓴 것의 원작자: Kenney (RPG Audio, Sci-fi Sounds), CoMiGo (Bleeps and Bloops), lentikula (Basic / Druid / Healing Spell Impacts)
+
+음악·환경음 (assets/music/)
+- title.mp3: Kokopelli's Graveyard Theme — Cleyton Kauffman — https://opengameart.org/content/kokopellis-graveyard-theme
+- battle.mp3: Heavy Battle 2 — MintoDog — https://opengameart.org/content/heavy-battle-2
+- boss.mp3: Boss Battle #2 [Symphonic Metal] — nene — https://opengameart.org/content/boss-battle-2-symphonic-metal
+- wind.mp3: wind1 — Luke.RUSTLTD — https://opengameart.org/content/wind1

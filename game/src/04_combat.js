@@ -181,10 +181,10 @@ function inHitbox(h, ex, ey, er, o = P) {
   return rel > h.near - er && rel < h.far * A + er && perp < h.depth * 1.4 * A + er * 0.5;
 }
 function doHit(h, o = P, mul = 1) {
-  let n = 0;
+  let n = 0, first = null;
   for (const e of enemies) {
     if (e.dead || e.spawnT > 0.2 || !inHitbox(h, e.x, e.y, e.r, o)) continue;
-    n++; damageEnemy(e, h, o, mul);
+    n++; first = first || e; damageEnemy(e, h, o, mul);
   }
   if (o !== P) return;
   for (const pr of projs) {
@@ -196,7 +196,7 @@ function doHit(h, o = P, mul = 1) {
     freeze = Math.max(freeze, h.stop * (n > 4 ? 1.25 : 1));
     addShake(h.shake + Math.min(n, 8) * 0.4);
     if (h.zoom) cam.zoomKick = Math.max(cam.zoomKick, h.zoom);
-    SFX.hit(h.heavy);
+    SFX.hit(h.heavy, first);
   }
 }
 function burstSparks(x, y, dir, count, col) {
@@ -303,7 +303,7 @@ function killEnemy(e, dir, h, o = P) {
   score += Math.round(e.score * (1 + Math.floor(combo / 10) * 0.2));
   addGauge(GAUGE_KILL);
   dropGems(e);
-  SFX.kill();
+  SFX.kill(e);
   const hy = hitY(e);
   parts.push({ t: 'glow', x: e.x, y: hy, r: 38 * Math.sqrt(e.mass), life: 0.12, max: 0.12, c: '255,60,90' });
   for (let i = 0; i < 4 * Math.sqrt(e.mass); i++) {

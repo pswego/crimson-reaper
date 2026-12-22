@@ -8,7 +8,7 @@ let booms = [], pools = [], shots = [], cloneQ = [], ringQ = [], chests = [], ch
 
 // ================================================================ meta progression (blood crystals, saved in localStorage)
 const SAVE_KEY = 'crimsonReaper.save.v1';
-const defSave = () => ({ blood: 0, up: {}, best: { wave: 0, score: 0, combo: 0 }, curse: 0, startWave: 1, totals: { runs: 0, bosses: 0, brutes: 0, kills: 0 }, chars: { reaper: true }, char: 'reaper', opt: { nums: 0, fx: 0, vol: 0, shake: 0 } });
+const defSave = () => ({ blood: 0, up: {}, best: { wave: 0, score: 0, combo: 0 }, curse: 0, startWave: 1, totals: { runs: 0, bosses: 0, brutes: 0, kills: 0 }, chars: { reaper: true }, char: 'reaper', opt: { nums: 0, fx: 0, vol: 0, music: 0, shake: 0 } });
 function loadSave() {
   try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) { const d = defSave(); return { ...d, ...s, best: { ...d.best, ...s.best }, totals: { ...d.totals, ...s.totals }, up: s.up || {}, chars: { reaper: true, ...s.chars }, opt: { ...d.opt, ...s.opt } }; } } catch (e) {}
   return defSave();
