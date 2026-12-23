@@ -143,7 +143,7 @@ let decalFadeT = 1;
 function updateProjs(dt) {
   for (const pr of projs) {
     pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
-    if (Math.random() < 0.4) parts.push({ t: 'spark', x: pr.x - pr.vx * 0.05, y: pr.y - pr.z, vx: rand(-30, 30), vy: rand(-30, 30), life: 0.2, max: 0.2, c: '#a6fcdb', w: 2 });
+    if (Math.random() < 0.4) parts.push({ t: 'spark', x: pr.x - pr.vx * 0.05, y: pr.y - pr.z, vx: rand(-30, 30), vy: rand(-30, 30), life: 0.2, max: 0.2, c: '#fa6a0a', w: 2 });   // ember trail (the bolt is fire-coloured now)
     if (Math.hypot(pr.x - P.x, (pr.y - P.y) * 1.4) < 26) { if (hurtPlayer(7, pr.x)) pr.dead = true; }
     if (pr.life <= 0 || pr.x < 0 || pr.x > ARENA.w || pr.y < 0 || pr.y > ARENA.h) pr.dead = true;
   }

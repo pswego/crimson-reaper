@@ -154,6 +154,8 @@ function bossRoar(e, ph) {
   addShake(14); SFX.roar(e.x);
   spawnFx('fx_ring', e.x, e.y, 1, 0.6, 3.2, { rt: true, alpha: 0.8 });
   nums.push({ x: e.x, y: e.y - e.hgt - 40, txt: '분노', size: 34, life: 1.2, max: 1.2, vy: -40 });
+  // what the phase step means (player test: the two marks on the boss bar were never explained)
+  nums.push({ x: e.x, y: e.y - e.hgt - 8, txt: '공격 속도 증가', size: 15, life: 1.6, max: 1.6, vy: -40 });
   // the roar shoves the player out of reach (no damage), so the next phase starts with room to read its attacks
   const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
   if (d < 300) { P.kx = dx / d * 900; P.ky = dy / d * 500; }

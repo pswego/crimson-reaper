@@ -70,7 +70,7 @@ function shopBar(id) {
   const s = shop;
   if (id === 'back') { SFX.ui(); closeShop(); return true; }
   if (id === 'start') { SFX.ui(); shop = null; startRun(); return true; }
-  if (id === 'refundAll') { if (s.refundT > 0) { refundAll(); s.refundT = 0; } else { s.refundT = 2; shopMsg('한 번 더 누르면 전액 환불'); } }
+  if (id === 'refundAll') { if (s.refundT > 0) { refundAll(); s.refundT = 0; } else { s.refundT = 1e9; shopMsg('한 번 더 누르면 전액 환불'); } }
   return false;
 }
 function updateShop(dt) {
@@ -80,7 +80,8 @@ function updateShop(dt) {
   s.fly = s.fly.filter(f => f.t < 0.9);
   for (const k in s.pop) s.pop[k] = Math.max(0, s.pop[k] - dt * 4);
   const cols = shopCols(), hv = shopRowAt(mx, my), b = clickedBtn();
-  // Esc while the refund-all confirm is up only cancels that confirm
+  // the refund-all confirm waits until answered (it used to time out after 2s, and a late Esc then closed the whole shop);
+  // Esc, or moving off the button, only cancels it
   if (navBack()) { if (s.refundT > 0) { s.refundT = 0; shopMsg('전액 환불 취소'); SFX.hover(); return; } SFX.ui(); closeShop(); return; }
   if (b && SHOP_BAR.some(q => q[0] === b)) { if (shopBar(b)) return; }
   // keyboard: grid of upgrades, S past the last row drops to the button bar
@@ -89,12 +90,14 @@ function updateShop(dt) {
     if (navLeft()) s.bar = (s.bar + SHOP_BAR.length - 1) % SHOP_BAR.length;
     if (navRight()) s.bar = (s.bar + 1) % SHOP_BAR.length;
     if (navUp()) { s.bar = -1; s.r = cols[s.c].length - 1; }
+    else if (navDown()) { s.bar = -1; s.r = 0; }   // wraps to the top row
     else if (navOk()) { if (shopBar(SHOP_BAR[s.bar][0])) return; }
   } else {
     if (navLeft()) s.c = (s.c + 3) % 4;
     if (navRight()) s.c = (s.c + 1) % 4;
-    if (navUp()) s.r = Math.max(0, s.r - 1);
-    if (navDown()) { if (s.r >= cols[s.c].length - 1) s.bar = s.c === 0 ? 0 : s.c === 1 ? 1 : 2; else s.r++; }
+    if (navUp()) { if (s.r > 0) s.r--; else s.bar = s.c === 0 ? 0 : 2; }   // the top row wraps to the buttons
+    // down past the last row lands on '뒤로' (first column) or '출격', never on '전액 환불' (reach it with A/D)
+    if (navDown()) { if (s.r >= cols[s.c].length - 1) s.bar = s.c === 0 ? 0 : 2; else s.r++; }
     s.r = clamp(s.r, 0, cols[s.c].length - 1);
     if (s.bar < 0) {
       if (navOk()) buyUp(cols[s.c][s.r]);
@@ -107,7 +110,7 @@ function updateShop(dt) {
     else { s.c = hv[0]; s.r = hv[1]; s.bar = -1; }
   }
   if (hit('Mouse2') && hv) { s.c = hv[0]; s.r = hv[1]; s.bar = -1; refundOne(cols[hv[0]][hv[1]]); }
-  if (prev[0] !== s.c || prev[1] !== s.r || prev[2] !== s.bar) SFX.hover();
+  if (prev[0] !== s.c || prev[1] !== s.r || prev[2] !== s.bar) { SFX.hover(); if (s.bar !== 1) s.refundT = 0; }
 }
 // ---------------------------------------------------------------- options (saved with the meta progress)
 // every row: three choices, strongest first (보통 / 약하게 / 끄기 or the closest fit)
@@ -257,12 +260,12 @@ function updateChars(dt) {
   if (b === 'start') { SFX.ui(); startRun(); return; }
   if (u.bar >= 0) {
     if (navLeft() || navRight()) u.bar = 1 - u.bar;
-    if (navUp()) u.bar = -1;
+    if (navUp() || navDown()) u.bar = -1;   // up and down both lead back to the portraits
     else if (navOk()) { SFX.ui(); if (u.bar === 0) state = 'title'; else startRun(); return; }
   } else {
     if (navLeft()) u.sel = (u.sel + CHARS.length - 1) % CHARS.length;
     if (navRight()) u.sel = (u.sel + 1) % CHARS.length;
-    if (navDown()) u.bar = 1;
+    if (navDown() || navUp()) u.bar = 1;
     else if (navOk()) chooseChar(u.sel);
   }
   let hov = -1;

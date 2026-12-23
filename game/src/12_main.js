@@ -70,8 +70,9 @@ function stepStartWave(d) {
 function updateTitle() {
   const n = titleItems().length;
   // no wrap-around: pressing W at the top must not land on the bottom item
-  if (navUp() && titleUI.sel > 0) { titleUI.sel--; SFX.hover(); }
-  if (navDown() && titleUI.sel < n - 1) { titleUI.sel++; SFX.hover(); }
+  // the cursor wraps at both ends (final player test, item 13)
+  if (navUp()) { titleUI.sel = (titleUI.sel + n - 1) % n; SFX.hover(); }
+  if (navDown()) { titleUI.sel = (titleUI.sel + 1) % n; SFX.hover(); }
   if (titleUI.sel === 0) { if (navLeft()) stepStartWave(-1); if (navRight()) stepStartWave(1); }
   if (titleUI.click) { titleGo(titleUI.click); titleUI.click = null; return; }
   if (navOk()) return titleGo(titleItems()[titleUI.sel].id);
@@ -117,8 +118,9 @@ function updatePause() {
     if (pauseUI.confirm) pauseGo('quitNo'); else { state = 'play'; SFX.ui(); }
     return;
   }
-  if (navUp() && pauseUI.sel > 0) { pauseUI.sel--; SFX.hover(); }
-  if (navDown() && pauseUI.sel < n - 1) { pauseUI.sel++; SFX.hover(); }
+  // the cursor wraps at both ends (final player test, item 13)
+  if (navUp()) { pauseUI.sel = (pauseUI.sel + n - 1) % n; SFX.hover(); }
+  if (navDown()) { pauseUI.sel = (pauseUI.sel + 1) % n; SFX.hover(); }
   if (pauseUI.click) { const c = pauseUI.click; pauseUI.click = null; return pauseGo(c); }
   if (navOk()) return pauseGo(pauseItems()[pauseUI.sel].id);
 }
@@ -141,8 +143,9 @@ function winGo(id) {
 }
 function updateWin() {
   const n = winItems().length;
-  if (navUp() && winUI.sel > 0) { winUI.sel--; SFX.hover(); }
-  if (navDown() && winUI.sel < n - 1) { winUI.sel++; SFX.hover(); }
+  // the cursor wraps at both ends (final player test, item 13)
+  if (navUp()) { winUI.sel = (winUI.sel + n - 1) % n; SFX.hover(); }
+  if (navDown()) { winUI.sel = (winUI.sel + 1) % n; SFX.hover(); }
   if (winUI.click) { const c = winUI.click; winUI.click = null; return winGo(c); }
   if (winUI.t > 0.6 && navOk()) return winGo(winItems()[winUI.sel].id);
 }
@@ -186,7 +189,7 @@ function updateOver(dt) {
   const back = navOn && (navLeft() || navUp()), fwd = navOn && (navRight() || navDown());
   if (back || fwd) {
     const s0 = overUI.sel;
-    overUI.sel = s0 < 0 ? OVER_FOCUS0 : clamp(s0 + (fwd ? 1 : -1), 0, n - 1);
+    overUI.sel = s0 < 0 ? OVER_FOCUS0 : (s0 + (fwd ? 1 : n - 1)) % n;   // wraps, like the other menus
     if (overUI.sel !== s0) SFX.hover();
   }
   const b = clickedBtn();

@@ -263,7 +263,7 @@ function chestOptions() {
   const pool = CARDS.filter(c => !P.banned[c.id] && !(c.cap != null && P.st[c.id] >= c.cap - 1e-9)).sort(() => Math.random() - 0.5);
   while (out.length < CHEST.n && pool.length) {
     const c = pool.pop(), k = { c, r: CHEST.statR, kind: 'stat' };
-    out.push({ kind: 'stat', k, id: c.id, ic: c.ic, r: k.r, title: `${RAR[k.r].name} ${c.name}`, sub: c.fmt(cardVal(k)) });
+    out.push({ kind: 'stat', k, id: c.id, ic: c.ic, r: k.r, title: c.name, sub: c.fmt(cardVal(k)) });
   }
   return out;
 }
@@ -291,8 +291,8 @@ function chestEvoMiss() {
   if (!best) return null;
   const card = CARDS.find(c => c.id === best.s.evoCard), lack = [];
   if (best.lv < 5) lack.push(`기술 Lv${best.lv}/5`);
-  if (best.n < 3) lack.push(`${card.name} 보유 ${best.n}/3장`);
-  return `${best.s.name} 진화 조건: ${lack.join(', ')}`;
+  if (best.n < 3) lack.push(`${card.name} 카드 ${best.n}/3장`);
+  return `${best.s.name} 진화까지: ${lack.join(', ')}`;
 }
 // option rows of the chest window (screen space): the chest above, three rows under it
 const CHEST_ROW = { w: 600, h: 58, gap: 14, y: 408 };
@@ -307,7 +307,7 @@ function updateChest(dt) {
   if (u.t > 0.45 && !u.openT) { u.openT = u.t; SFX.lvl(); flashT = 0.12; }
   if (u.picked >= 0) {
     u.pickT += dt;
-    if (u.pickT > CHEST.close) { chestUI = null; state = 'play'; P.inv = Math.max(P.inv, 0.6); P.buf = 0; P.sbuf = 0; }
+    if (u.pickT > CHEST.close) { chestUI = null; state = 'play'; P.inv = Math.max(P.inv, afterWindowInv()); P.buf = 0; P.sbuf = 0; }
     return;
   }
   const n = u.opts.length, hv = chestRowAt(mx, my), prev = u.sel;
@@ -355,6 +355,8 @@ function drawChestUI() {
     setFont(15, 400); ptext(o.title, rx + 90, y - 4, evo ? PAL.flame : PAL.bone2, { sh: PAL.ink });
     setFont(12, 400); ptext(o.sub, rx + 90, y + 16, PAL.bone);
     if (evo && ATLAS.w_evolution) drawWord('w_evolution', rx + CHEST_ROW.w - 16, y + 6, 26, 'right');
+    // a stat card's rarity sits on the right in its colour (not '영웅 소 심장 한 근' in front of the name)
+    else if (o.kind === 'stat') { setFont(12, 700); ptext(RAR[o.r].name, rx + CHEST_ROW.w - 16, y + 6, RAR[o.r].col, { align: 'right', sh: PAL.ink }); }
   });
   if (u.picked < 0 && u.t > CHEST.lock) hintRow([['1-' + u.opts.length, '바로 선택'], ['W/S', '이동'], ['Enter', '선택']], W / 2, H - 28, 11);
 }

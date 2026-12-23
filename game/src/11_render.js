@@ -292,13 +292,32 @@ function drawOrb(o) {
   ctx.globalCompositeOperation = 'source-over';
   drawA(atlasImg, 'heart', ((time * 8) | 0) % NF('heart'), o.x, y, 1, { s: 0.9, alpha: o.life < 2 ? (time * 10 | 0) % 2 : 1 });
 }
+// enemy magic in the fire ramp: the 'proj' frames repainted by brightness into blood -> ember -> flame. It was ghost-teal,
+// the same as the experience gems on the floor, so what to dodge and what to pick up looked alike (final player test, item 8)
+let projPages = null;
+function projSrc() {
+  if (projPages || !ready || !ATLAS.proj) return projPages || atlasImg;
+  const ramp = [PAL.blood0, PAL.blood, PAL.blood2, PAL.ember, PAL.flame].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+  projPages = atlasImg.map(img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); return c; });
+  for (const f of ATLAS.proj) {
+    const g = projPages[f[6] || 0].getContext('2d', { willReadFrequently: true }), k = f[7] || 1;
+    const w = Math.round(f[2] / k), h = Math.round(f[3] / k), d = g.getImageData(f[0], f[1], w, h);
+    for (let n = 0; n < d.data.length; n += 4) {
+      if (!d.data[n + 3]) continue;
+      const l = (d.data[n] * 0.3 + d.data[n + 1] * 0.59 + d.data[n + 2] * 0.11) / 255, c = ramp[Math.min(4, (l * 5) | 0)];
+      d.data[n] = c[0]; d.data[n + 1] = c[1]; d.data[n + 2] = c[2];
+    }
+    g.putImageData(d, f[0], f[1]);
+  }
+  return projPages;
+}
 function drawProj(pr) {
   const y = pr.y - pr.z;
   pxEllipse(pr.x, pr.y, 8, 3, 'rgba(0,0,0,0.35)', ATLAS_PX);
-  // enemy magic is ghost-teal (palette ramp 'ghost'): dithered light behind the bolt
+  // dithered ember light behind the bolt
   ctx.globalCompositeOperation = 'lighter';
-  pxLight(pr.x, y, 20, '16,64,58', ATLAS_PX);
-  drawA(atlasImg, 'proj', ((time * 12) | 0) % NF('proj'), pr.x, y, 1, { rot: Math.atan2(pr.vy, pr.vx) });
+  pxLight(pr.x, y, 20, '60,22,2', ATLAS_PX);
+  drawA(projSrc(), 'proj', ((time * 12) | 0) % NF('proj'), pr.x, y, 1, { rot: Math.atan2(pr.vy, pr.vx) });
   ctx.globalCompositeOperation = 'source-over';
 }
 function drawPart(q) {
@@ -888,18 +907,20 @@ function drawWin() {
 }
 function drawPaused() {
   const cf = pauseUI.confirm;
-  ctx.fillStyle = 'rgba(6,6,8,0.62)'; ctx.fillRect(0, 0, W, H);
-  const pw = 420, ph = cf ? 280 : 330, px = px2(W / 2 - pw / 2), py = px2(H / 2 - ph / 2);
+  // the window sits on the left and the damage table on the right, with a lighter dim, so the hero and the enemies around
+  // it in the middle of the screen stay visible while paused (final player test, item 6)
+  ctx.fillStyle = 'rgba(6,6,8,0.42)'; ctx.fillRect(0, 0, W, H);
+  const pw = 420, ph = cf ? 280 : 330, px = 40, py = px2(H / 2 - ph / 2);
   panel(px, py, pw, ph, { title: cf ? '포기 확인' : '일시정지' });
   const items = pauseItems();
   const act = vMenu(cf ? 'pauseq' : 'pause', items, px + 70, py + 70, pw - 110, 58, pauseUI.sel, { size: 22,
     onHover: i => { if (pauseUI.sel !== i) { pauseUI.sel = i; SFX.hover(); } } });
   if (act) pauseUI.click = act;
   // what has been doing the damage so far, small, beside the window
-  drawDmgTable(px + pw + 20, py, 300, 4, true);
+  drawDmgTable(W - 40 - 300, Math.max(py, 236), 300, 4, true);   // under the combo counter
   // run summary
-  divider(W / 2, py + ph - 62, pw - 60);
+  divider(px + pw / 2, py + ph - 62, pw - 60);
   const sumCells = [`웨이브 ${wave}`, `레벨 ${P.lv}`, `처치 ${kills}`, `시간 ${fmtClock(runClock)}`];
-  setFont(12, 400); sumCells.forEach((t, i) => ptext(t, W / 2 + (i - (sumCells.length - 1) / 2) * 92, py + ph - 32, PAL.bone, { align: 'center' }));
+  setFont(12, 400); sumCells.forEach((t, i) => ptext(t, px + pw / 2 + (i - (sumCells.length - 1) / 2) * 92, py + ph - 32, PAL.bone, { align: 'center' }));
   hintRow(cf ? [['W/S', '이동'], ['Enter', '선택'], ['Esc', '뒤로']] : [['P/Esc', '계속'], ['W/S', '이동'], ['Enter', '선택']], W / 2, H - 30, 11);
 }

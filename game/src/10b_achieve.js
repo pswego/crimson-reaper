@@ -148,9 +148,10 @@ function updateAch(dt) {
   if (u.bar >= 0) {
     if (navLeft() || navRight()) u.bar = 1 - u.bar;
     if (navUp()) u.bar = -1;
+    else if (navDown()) { u.sel = u.bar * ACH_ROWS; u.bar = -1; }   // wraps to the top row of that side
     else if (navOk()) { if (u.bar === 0) { SFX.ui(); state = 'title'; return; } claimAll(); }
   } else {
-    if (navUp() && r > 0) u.sel--;
+    if (navUp()) { if (r > 0) u.sel--; else u.bar = c; }   // the top row wraps to the buttons
     if (navDown()) { if (r < colN(c) - 1) u.sel++; else u.bar = c; }
     if (navLeft() || navRight()) { const c2 = 1 - c; u.sel = c2 * ACH_ROWS + Math.min(r, colN(c2) - 1); }
     if (navOk()) one(u.sel);
@@ -216,11 +217,13 @@ function drawAch() {
     }
     box(x0 + 56, ACH_TOP + 6, 2, 4 + n * ACH_RH, PAL.blood0);   // the ledger's margin line
   }
-  // the claimed amount rises off the row in 2px steps (as in the shop)
-  for (const f of u.fly) {
-    const i = ACH.findIndex(a => a.id === f.id), c = i < ACH_ROWS ? 0 : 1, r = i % ACH_ROWS, k = f.t / 0.9;
-    if (i < 0 || k > 0.85) continue;
-    setFont(12, 700); ptext(f.txt, ACH_X[c] + ACH_W - 20, ACH_TOP + 12 + r * ACH_RH + 16 - px2(ease.out(k) * 14), PAL.candle, { align: 'right', out: PAL.ink });
+  // the claimed amount rises into the blood counter at the top right, one line per claim (rising off the row put it on
+  // the row above: final player test, item 12)
+  // several claims at once ('모두 수령') show as one sum
+  const live = u.fly.filter(f => f.t < 0.9 * 0.85);
+  if (live.length) {
+    const k = Math.min(...live.map(f => f.t)) / 0.9, sum = live.reduce((a, f) => a + (parseInt(String(f.txt).replace(/[^0-9]/g, '')) || 0), 0);
+    setFont(15, 700); ptext('+' + sum.toLocaleString(), W - 48, 112 - px2(ease.out(k) * 8), PAL.candle, { align: 'right', out: PAL.ink });
   }
   uiButton('back', 44, H - 58, 160, 40, '뒤로', true, null, u.bar === 0);
   uiButton('claimAll', W - 244, H - 58, 200, 40, open ? `모두 수령 (${open})` : '모두 수령', open > 0, null, u.bar === 1);

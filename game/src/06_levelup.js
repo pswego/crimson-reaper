@@ -208,6 +208,13 @@ function applyCard(k) {
   if (c.id === 'hp') { const hv = Math.round(v); p.maxHp = Math.round(p.maxHp + hv); p.hp = Math.min(p.maxHp, p.hp + hv); }
   p.cnt[c.id] = (p.cnt[c.id] || 0) + 1;
 }
+// cover after a card window closes: 0.6s, or until a wind-up already aimed near the hero has gone off (the cards hid
+// a brute's slam circle and it landed right after the pick: final player test, item 4), at most 1.5s
+function afterWindowInv() {
+  let t = 0.6;
+  for (const e of enemies) if (!e.dead && e.atk > 0 && Math.hypot(e.x - P.x, (e.y - P.y) * 1.4) < 420) t = Math.max(t, e.atk + 0.15);
+  return Math.min(1.5, t);
+}
 function openLevelUp() {
   state = 'levelup';
   lvUI = { cards: rollCards(), t: 0, sel: 1, picked: -1, pickT: 0, left: pendingLv, arm: -1, armSkip: false };
@@ -240,7 +247,7 @@ function updateLevelUp(dt) {
     if (u.pickT > PICK_T) {
       if (pendingLv > 0) { lvUI = { cards: rollCards(), t: 0.15, sel: 1, picked: -1, pickT: 0, left: pendingLv, arm: -1, armSkip: false }; if (typeof gateInput === 'function') gateInput(0.45); }
       else {
-        lvUI = null; state = 'play'; P.inv = Math.max(P.inv, 0.6); P.buf = 0; P.sbuf = 0;
+        lvUI = null; state = 'play'; P.inv = Math.max(P.inv, afterWindowInv()); P.buf = 0; P.sbuf = 0;
         if (lvHealShow > 0) { nums.push({ x: P.x, y: P.y - 130, v: '+' + Math.round(lvHealShow), heal: true, life: 0.9, max: 0.9, vy: -120 }); lvHealShow = 0; }
       }
     }
@@ -425,7 +432,7 @@ function cardRows(k, w) {
   let extra = w.extra.slice();
   // evolution: two short lines, the skill's own level and the stat card's count, each with its subject
   // (one line 'Lv5 + [icon] 깃털 장화 1/3' left players unsure whose level and whose count it was)
-  if (w.evo) { const col = w.evo.cnt >= 3 ? PAL.moss : PAL.candle; extra = [{ t: '진화 조건: 이 기술 Lv5', col, keep: 3 }, { pre: '', ic: w.evo.card, t: `${w.evo.card.name} 보유 ${w.evo.cnt}/3장`, col, keep: 3 }]; }
+  if (w.evo) { const col = w.evo.cnt >= 3 ? PAL.moss : PAL.candle; extra = [{ t: '진화: 이 기술 Lv5와 카드 3장', col, keep: 3 }, { pre: '', ic: w.evo.card, t: `${w.evo.card.name} 카드 ${w.evo.cnt}/3장`, col, keep: 3 }]; }
   // too many lines: drop the least useful extra line (keep = priority), and keep the rest in their order
   while (rows.length + extra.length > 4) { let lo = 0; extra.forEach((e, j) => { if ((e.keep || 0) < (extra[lo].keep || 0)) lo = j; }); extra.splice(lo, 1); }
   return rows.concat(extra.map(e => ({ ...e, size: 13, weight: 600 })));

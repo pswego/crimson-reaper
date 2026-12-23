@@ -37,11 +37,12 @@ sprites/game/
 | `04_combat.js` | 이펙트, 공격 판정(`COMBO`, `SPECIAL`, `doHit`, `damageEnemy`, `killEnemy`), 대시·필살기 |
 | `05_enemies.js` | 몬스터 정의(`MT`), 성장 곡선(`hpCurve`, `dmgCurve`, `BAL`), 몬스터 AI, 웨이브 |
 | `06_levelup.js` | 경험치 결정, 등급·카드(`RAR`, `CARDS`), 레벨업 화면 |
-| `07_skills.js` | 기술 10종(`SKILLS`), 진화, 보스 상자 룰렛 |
+| `07_skills.js` | 기술 10종(`SKILLS`), 진화, 보스 상자(`CHEST`: 셋 중 하나 고르기) |
 | `08_debug.js` | 디버그 패널, 자동 플레이 봇, 밸런스 시뮬레이터 |
 | `09_player.js` | 플레이어 이동·상태, 파티클 갱신, 사망 정산 |
 | `10_menus.js` | 상점, 설정, 캐릭터 선택 화면 |
-| `11_render.js` | 월드·HUD 그리기 |
+| `10b_achieve.js` | 도전 과제(`ACH`) 목록·판정·보상 수령 화면, 달성 알림 |
+| `11_render.js` | 월드·HUD 그리기, 정산·승리 화면(피해 출처 표 `run.dmg`) |
 | `12_main.js` | 타이틀·일시정지 메뉴 로직, 매 프레임 `tick()` 과 `frame()` |
 
 모든 파일은 일반 `<script>` 라서 맨 위 `const` / `let` / `function` 이 서로 보인다. 단, 파일이 로드되는 순간에 바로 실행되는 코드는 앞 파일에 있는 것만 쓸 수 있다.
@@ -106,6 +107,8 @@ ChatGPT 시트는 가짜 픽셀(격자가 없는 그림, 수만 색, 반투명 �
 - `localStorage` 키 `crimsonReaper.save.v1`, 구조는 `defSave()` (`03_state.js`)
 - 새 필드는 `defSave()` 에 기본값만 추가하면 된다. `loadSave()` 가 기존 저장에 기본값을 섞는다(객체는 한 단계 깊이까지)
 - `upV`: 상점 가격표 판. 없으면(2026-12-22 전 저장) `refundOldShop` 이 옛 가격표로 쓴 혈정을 모두 돌려주고 강화를 비운다. 상점을 처음 열 때 한 번 알린다(`refund`)
+- `totals`: 누적 기록(도전 과제와 캐릭터 해금 조건이 읽는다. `ghoulC`·`batX`·`evos`·`cleanBoss`·`wins` 는 판 중에 바로 오른다), `ach`: 받은 도전 과제 보상, `best.winCurse`·`best.winChars`: 이긴 저주 단계와 캐릭터
+- `opt`: 설정. 효과음·음악은 0~10 단계, `flash` 는 화면 번쩍임(보통/약하게/끄기)
 - 구조를 크게 바꿀 때만 키 버전을 올리고 옛 데이터를 옮기는 코드를 넣는다
 
 ## 소리
@@ -134,3 +137,13 @@ Artifact 는 여러 파일로 올린다: `index.html` + `assets/atlas.js` + `ass
 ## GitHub Pages
 
 Settings → Pages 는 "Deploy from a branch / main / (root)" 로 둔다. 저장소 루트의 `index.html` 이 `game/` 으로 넘겨주고, `.nojekyll` 이 Jekyll 처리를 끈다. `main` 에 푸시하면 몇 분 안에 반영된다. 주소: `https://pswego.github.io/crimson-reaper/`
+
+## AI 티 점검 (`tools/ai-check/`, 기준 문서 `docs/ai-check/`)
+
+문구·화면·그림이 'AI 가 만든 티' 를 내는지 사람이 만든 게임과 대조해 재는 도구. 규칙과 근거는 `docs/ai-check/`(규칙 문서, 판정 기준), 실제 게임 문구는 `docs/reference/`(한국어 원작 게임 말뭉치 `ko-corpus.tsv`, 원어 표 `ko-origin.tsv`).
+
+- `node tools/ai-check/lint.mjs`: 게임 문구를 뽑아(`out/strings.tsv`) 규칙과 대조한다. 문구 점수 목표 5 이하(S1 0). 정당한 예외는 `allow.json` 에 근거와 함께
+- `python3 -I tools/ai-check/pixel_stats.py`: 아틀라스 색 수·반투명 비율
+- `node tools/ai-check/blindmix.mjs make --seed N --real ko`: 우리 문구, 한국어 원작 게임 문구, 클로드 대조군을 섞은 블라인드 세트(줄 단위). `score 답.tsv …` 로 채점
+- `node tools/ai-check/blindmix.mjs make-src --seed N` / `score-src 답.tsv …`: 출처(게임)별로 묶어 보여 주고 묶음마다 AI 확률을 매기는 판정. 줄 단위에서는 우리 문구만 한 게임이라 덩어리로 알아보이는 문제를 막는다
+- 판정자는 저장소를 모르는 에이전트로 띄우고 `out/blind/set*.md` 한 파일만 읽게 한다. 정답(`key*.tsv`)은 판정자에게 주지 않는다. 절차와 합격 기준은 `docs/ai-check/blind-test.md`
