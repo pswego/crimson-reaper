@@ -49,7 +49,7 @@ IMG = {k: np.array(Image.open(os.path.join(SRC, v)).convert('RGBA')) for k, v in
 #  1. 기준점이 텍셀 모서리에 오도록 격자를 놓는다 → 같은 동작의 프레임끼리 기준점이 흔들리지 않는다(P-12)
 #  2. 칸마다 원본 픽셀을 팔레트 색으로 바꿔 세고, 가장 많은 색 하나를 고른다(채도 높은 색·밝은 색에 가중: 눈·칼날 빛 보존)
 #  3. 알파는 0/255 만(P-07). 칸의 반 넘게 불투명해야 칠한다
-#  4. 주변과 다른 외톨이 텍셀을 이웃 색으로(얼룩 줄이기), 원래의 검은 테두리를 한 겹 걷고 같은 색 1텍셀 외곽선을 새로 두른다(P-11)
+#  4. 주변과 다른 외톨이 텍셀·1~2 텍셀 얼룩을 이웃 색으로(_despeckle, P-05·P-13), 원래의 검은 테두리를 한 겹 걷고 같은 색 1텍셀 외곽선을 새로 두른다(P-11)
 PX = 1.6        # 텍셀 하나 = 월드 1.6 단위. 게임 카메라가 1.25배라 화면 논리 2px (03_state.js cam.zoom, 02_sprites.js drawA)
 PAL_DOC = json.load(open(os.path.join(HERE, 'assets', 'palette.json'), encoding='utf-8'))
 PAL_HEX = [h for r in PAL_DOC['ramps'].values() for h in r]
@@ -145,6 +145,63 @@ def _denoise(idx):
     return out
 
 
+_D8 = [(dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx]
+_WK = np.array([0.7 if dy and dx else 1.0 for dy, dx in _D8])             # 가로세로 이웃 1, 대각 0.7
+_DE = np.sqrt(((PAL_LAB[:, None] - PAL_LAB[None]) ** 2).sum(-1))
+ACCENT = np.hypot(PAL_LAB[:, 1], PAL_LAB[:, 2]) >= 0.13                    # 눈의 빨강, 불꽃 주황·노랑, 유령 청록
+SIM = _DE < 0.1                                                            # 거의 같은 색(램프 한 칸보다 가까움)
+_FAM = np.array([{'ash': 'grey', 'steel': 'grey', 'dark': 'grey', 'flesh': 'red', 'blood': 'red', 'bone': 'tan', 'gold': 'tan'}.get(k, k)
+                 for k, r in PAL_DOC['ramps'].items() for _ in r])
+KIN = (_FAM[:, None] == _FAM[None]) & (_DE < 0.16)                         # 같은 계열 이웃 칸(회색·붉은·누런 램프는 둘씩 한 계열)
+CONN = SIM | KIN                                                           # 한 덩어리로 치는 색
+
+
+def _nb8(a, fill):
+    H, W = a.shape
+    p = np.pad(a, 1, constant_values=fill)
+    return np.stack([p[1 + dy:H + 1 + dy, 1 + dx:W + 1 + dx] for dy, dx in _D8], -1)
+
+
+def _vote(v, rel, own):
+    """v: 대상마다 8 이웃 색, rel[own, 이웃]: 표를 줄 이웃. 돌려줌: (고른 색, 그 표 수)"""
+    votes = np.zeros((len(own), len(PAL)))
+    for k in range(8):
+        ok = (v[:, k] >= 0) & rel[own, np.maximum(v[:, k], 0)]
+        votes[np.nonzero(ok)[0], v[ok, k]] += _WK[k]
+    votes = votes + (votes @ SIM - votes) * 0.5         # 거의 같은 색의 표는 반만 보탠다(섞인 둘레에서 다수 색 찾기)
+    best = (votes - 0.01 * _DE[own]).argmax(-1)         # 비기면 원래 색에 가까운 쪽
+    return best, votes[np.arange(len(own)), best]
+
+
+def _despeckle(idx, rounds=3):
+    """얼룩 정리(P-05·P-13, 블라인드 감사 4번). 손 픽셀아트는 색을 덩어리로 모으고, 낱개 점은 눈·빛 같은 강조에만 쓴다.
+     1. 대비 얼룩: 거의 같은 색·같은 계열 이웃 칸(CONN)끼리 8방향으로 이어진 덩어리가 1~2 텍셀뿐 → 둘레에서 가장 많이 닿은 색으로
+     2. 램프 얼룩: 같은 색 이웃이 하나도 없는 텍셀 → 같은 계열 이웃 칸(KIN) 중 가장 많이 닿은 색으로(회색 머리의 잿빛 점 등)
+    칙칙한 둘레 속의 강조색 점(얼굴의 빨간 눈 등)은 남기고, 강조색에 둘러싸인 강조색 점(불덩이 얼룩)만 정리한다.
+    색만 바꾸고 알파(실루엣)는 건드리지 않는다"""
+    for _ in range(rounds):
+        nb = _nb8(idx, -1)
+        own0 = np.maximum(idx, 0)
+        nbc = np.maximum(nb, 0)
+        keep = ACCENT[own0] & ((ACCENT[nbc] & (nb >= 0)).sum(-1) <= 2)
+        near = (nb >= 0) & CONN[own0[..., None], nbc]
+        cnt = near.sum(-1)
+        pair = (cnt == 1) & (near & (_nb8(cnt, 0) == 1)).any(-1)
+        hard = (idx >= 0) & ((cnt == 0) | pair) & ~keep
+        soft = (idx >= 0) & ~(nb == idx[..., None]).any(-1) & ~hard & ~keep
+        new = idx.copy()
+        for tgt, rel, need in ((hard, ~CONN, 2.0), (soft, KIN & ~np.eye(len(PAL), dtype=bool), 1.7)):
+            if tgt.any():
+                ty, tx = np.nonzero(tgt)
+                best, n = _vote(nb[ty, tx], rel, idx[ty, tx])
+                ok = n >= need
+                new[ty[ok], tx[ok]] = best[ok]
+        if (new == idx).all():
+            break
+        idx = new
+    return idx
+
+
 def pixelate(sub, ax, ay, f, outline=True, add=False, shift=None, cov=0.5, lift=1.0):
     """sub: RGBA 원본 조각, (ax, ay): 기준점(원본 px), f: 텍셀 하나에 드는 원본 px 수.
     add: 가산 합성 이펙트(밝기 = 빛). 알파를 색에 곱해 불투명한 어두운~밝은 색으로 만든다(검정 = 안 보임).
@@ -185,6 +242,8 @@ def pixelate(sub, ax, ay, f, outline=True, add=False, shift=None, cov=0.5, lift=
     tot = cnt.sum(-1)
     idx = np.where(tot - cnt[..., P] >= np.maximum(1, tot * cov), wc[..., :P].argmax(-1), -1)
     idx = _denoise(idx)
+    if outline and not add:                            # 얼룩 정리는 외곽선을 두르는 그림만(빛 이펙트의 낱개 점은 불티라 둔다)
+        idx = _despeckle(idx)
     m = idx >= 0
     p = np.pad(m, 1)
     m &= (p[:-2, :-2] | p[:-2, 1:-1] | p[:-2, 2:] | p[1:-1, :-2] | p[1:-1, 2:] | p[2:, :-2] | p[2:, 1:-1] | p[2:, 2:])  # 외톨이 텍셀
@@ -264,7 +323,7 @@ def register_x(subs, axs, ays):
 
 
 def anim(sheet, y0, y1, x0, x1, n, mode, scale, take=None, hero=False, reg=False, **pix):
-    """mode: head | cell | feet | center | bottom | mid. scale: 원본 px → 월드 단위. reg: 반복 동작이면 몸통 위치 맞추기.
+    """mode: head | cell | feet | center | bottom | mid | lying | propfeet | blob. scale: 원본 px → 월드 단위. reg: 반복 동작이면 몸통 위치 맞추기.
     pix: pixelate 옵션"""
     A = IMG[sheet]
     slots = splits(A, x0, y0, x1, y1, n)
@@ -310,6 +369,8 @@ def anim(sheet, y0, y1, x0, x1, n, mode, scale, take=None, hero=False, reg=False
             ax, ay = r['slotc'], row_mid
         elif mode == 'propfeet':
             ax, ay = r['m'][0].mean(), r['m'][1].max() + 1
+        elif mode == 'lying':     # 대시처럼 몸이 거의 눕는 자세: 기준점(= 게임의 발밑 그림자)을 몸 한가운데 밑, 가장 낮은 픽셀에 둔다
+            ax, ay = bxs.mean(), r['m'][1].max() + 1
         elif mode == 'blob':
             ax, ay = r['m'][0].mean(), r['m'][1].mean()
         r['ax'], r['ay'] = ax, ay
@@ -342,9 +403,11 @@ add('run', anim('old', 55, 245, 770, 1530, 4, 'head', HS, hero=True) + anim('old
 add('idle', anim('hx', 5, 215, 130, 1250, 6, 'head', S_HX, hero=True))
 add('hurt', anim('hx', 220, 415, 145, 690, 3, 'head', S_HX, hero=True))
 d1 = anim('hx', 418, 612, 125, 1505, 7, 'head', S_HX, hero=True, take=[0, 1, 2])
-d2 = anim('hx', 418, 612, 125, 1505, 7, 'feet', S_HX, hero=True, take=[3, 4, 5, 6])
-add('death', d1 + d2)
-add('dash', anim('hx', 620, 776, 125, 1175, 4, 'head', S_HX, hero=True))
+# 시트의 마지막 두 칸(5, 6)은 서 있는 그림을 옆으로 눕힌 모양이라(블라인드 감사 6번, P-09) 팔을 뻗고 엎어진 4번에서 멈춘다.
+# 칸 수는 7 그대로 둔다(09_player.js 가 주인공 칸 수로 모든 캐릭터의 쓰러짐 시간을 나눈다). 그래서 4번을 두 번 더 둔다
+d2 = anim('hx', 418, 612, 125, 1505, 7, 'feet', S_HX, hero=True, take=[3, 4])
+add('death', d1 + d2 + [d2[-1]] * 2)
+add('dash', anim('hx', 620, 776, 125, 1175, 4, 'lying', S_HX, hero=True))
 add('charge', anim('hx', 780, 1012, 118, 980, 4, 'head', S_HX, hero=True))
 for nm, (y0, y1) in zip(['atk1', 'atk2', 'atk3', 'spc'], [(15, 245), (245, 520), (520, 760), (760, 1024)]):
     add(nm, anim('ha', y0, y1, 0, 1536, 6, 'cell', S_HA, hero=True))
@@ -374,6 +437,50 @@ add('knight_walk', anim('boss', 640, 823, 0, 1212, 6, 'feet', KS, shift=WINE, re
 add('knight_atk', anim('boss', 823, 995, 0, 1212, 6, 'feet', KS, shift=WINE))
 add('knight_dash', anim('boss', 995, 1134, 0, 1212, 6, 'feet', KS, shift=WINE))
 add('knight_death', anim('boss', 1134, 1297, 0, 1212, 6, 'feet', KS, shift=WINE))
+
+# ---------------- 색 바꾼 변종(palette swap): 같은 그림을 다른 램프로 다시 칠한다. 48색 팔레트 안의 색만 쓴다.
+# 원래 색을 밝기(OKLab L) 단계로 나눠, 단계마다 새 램프의 색 하나로 바꾼다. keep 보다 어두운 색(외곽선·가장 깊은 그림자)은 그대로.
+# accent: 채도 높은 빨강(눈, 피)을 따로 바꿀 색(밝기 단계별). keep_red: 채도 높은 빨강(눈, 핏자국)은 그대로 둔다.
+def ramp_lut(keep, tones, accent=None, keep_red=False):
+    rgb = PAL.astype(int)
+    lab = PAL_LAB
+    table = {}
+    for i, h in enumerate(PAL_HEX):
+        L, C = lab[i, 0], float(np.hypot(lab[i, 1], lab[i, 2]))
+        hue = float(np.degrees(np.arctan2(lab[i, 2], lab[i, 1])) % 360)
+        red = C >= 0.045 and (hue >= 340 or hue <= 35)
+        if L < keep or (keep_red and red and C >= 0.1):
+            continue
+        if accent and red and C >= 0.12:
+            t = next(c for u, c in accent if L < u)
+        else:
+            t = next(c for u, c in tones if L < u)
+        table[tuple(rgb[i])] = tuple(int(t[j:j + 2], 16) for j in (0, 2, 4))
+    return {k: v for k, v in table.items() if k != v}
+
+
+def recolor(img, lut):
+    a = np.array(img.convert('RGBA')); o = a.copy()     # 원래 색으로 찾는다(바꾼 색이 다시 바뀌지 않게)
+    for k, v in lut.items():
+        m = (o[..., 3] > 0) & (o[..., 0] == k[0]) & (o[..., 1] == k[1]) & (o[..., 2] == k[2])
+        a[m, :3] = v
+    return Image.fromarray(a, 'RGBA')
+
+
+def ramp_swap(src, dst, keep, tones, accent=None, keep_red=False):
+    lut = ramp_lut(keep, tones, accent, keep_red)
+    for an in [n for n in A if n.startswith(src + '_')]:
+        add(dst + an[len(src):], [(recolor(fr[0], lut),) + tuple(fr[1:]) for fr in A[an]])
+# 돌진형 구울: 녹슨 주황(어두운 갈색 → 녹 → 주황, 눈은 노랑)
+ramp_swap('ghoul', 'ghoulC', 0.2, [(0.29, '322b28'), (0.40, '71413b'), (0.52, '8e5252'), (0.62, 'bb7547'), (0.75, 'fa6a0a'), (9, 'f9a31b')],
+          accent=[(0.55, 'f9a31b'), (9, 'ffd541')])
+# 자폭형 박쥐: 독 빛(청록 막, 밝은 민트, 노란 눈·반점). 팔레트에 순수한 녹색은 없어서 ghost 램프와 노랑으로 만든다.
+# 터지는 적이라 바닥(어두운 회색)에서 잘 보이게 보통 박쥐보다 한 단계 밝게 칠한다
+ramp_swap('bat', 'batX', 0.2, [(0.24, '122020'), (0.34, '477d85'), (0.45, '20d6c7'), (9, 'a6fcdb')],
+          accent=[(0.55, 'ffd541'), (9, 'fef3c0')])
+# 최종 보스: 창백한 판(어두운 쪽은 잿빛, 밝은 쪽은 뼈 색, 붉은 눈과 핏자국은 그대로)
+ramp_swap('knight', 'knightP', 0.13, [(0.2, '3d3d3d'), (0.25, '5d5d5d'), (0.31, '858585'), (0.38, 'a08662'), (0.5, 'c7b08b'), (0.66, 'e4d2aa'), (9, 'ffffff')],
+          keep_red=True)
 
 # ---------------- 이펙트: 빛(가산 합성)은 외곽선 없이 불투명 팔레트 색으로, 피·먼지는 알파 0/1 로
 VS = 0.85
@@ -684,24 +791,26 @@ def char_sheet(prefix, fname, layout):
         return yy, xx
     hs = [np.ptp(bbox(s)[0]) for s in slots[0]]
     sc = OLD_H * 1.05 / float(np.median(hs))
-    def frames(subs, reg=False):
+    def frames(subs, reg=False, lying=False):
         base = max(bbox(s)[0].max() + 1 for s in subs)
-        axs = []
+        axs, ays = [], []
         for sub in subs:
             yy, xx = bbox(sub)
             bt = yy.max() + 1
             feet = yy > bt - (bt - yy.min()) * 0.22
-            axs.append(xx[feet].mean())
+            # lying(대시): 발 평균은 뒤로 뻗은 다리에 끌려 그림자가 몸 뒤에 남는다. 몸 한가운데 밑, 그 프레임의 가장 낮은 픽셀에 둔다
+            axs.append(xx.mean() if lying else xx[feet].mean())
+            ays.append(bt if lying else base)
         if reg:
-            axs = register_x(subs, axs, [base] * len(subs))
+            axs = register_x(subs, axs, ays)
         out = []
-        for sub, ax in zip(subs, axs):
-            img, tx, ty = pixelate(sub, ax, base, PX / sc)
+        for sub, ax, ay in zip(subs, axs, ays):
+            img, tx, ty = pixelate(sub, ax, ay, PX / sc)
             out.append((img, tx * PX, ty * PX, PX))
         return out
     for nm, row in zip(layout, slots):
         if nm == 'dash+hurt':
-            add(f'{prefix}_dash', frames(row[:4])); add(f'{prefix}_hurt', frames(row[4:], True))
+            add(f'{prefix}_dash', frames(row[:4], lying=True)); add(f'{prefix}_hurt', frames(row[4:], True))
         else:
             add(f'{prefix}_{nm}', frames(row, nm in ('idle', 'run')))
     print(' ', fname, '->', prefix, len(layout), 'rows', f'scale {sc:.3f}')
@@ -723,22 +832,57 @@ def icon_sheet(fname, ids, n_rows, n_cols, size=96):
     got = [b for r in rows for b in r]
     if len(rows) != n_rows or any(len(r) != n_cols for r in rows):
         print('  !', fname, 'icon grid', [len(r) for r in rows], '- skipped'); return
-    # 픽셀 아이콘 두 벌: ic_ = 24텍셀(상점·레벨업 카드), ics_ = 16텍셀(HUD 기술 칸처럼 작은 자리). 프레임 크기는 둘 다 월드 size
     for nm, (x0, y0, x1, y1) in zip(ids, got):
-        sub = G[y0:y1, x0:x1]
-        ys, xs = np.where(sub[..., 3] > 60)
-        sub = sub[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-        h, w = sub.shape[:2]
-        for pre, T in (('ic_', 24), ('ics_', 16)):
-            f = max(w, h) / (T - 2)
-            img, tx, ty = pixelate(sub, w / 2, h / 2, f, lift=ICON_LIFT)
-            k = size / T
-            add(pre + nm, [(img, tx * k, ty * k, k)])
+        sub = trim(G[y0:y1, x0:x1])
+        ICON_SRC[nm] = sub
+        make_icon(nm, sub, size)
     print(' ', fname, '-> icons', len(got))
+
+
+def trim(sub, a=60):
+    ys, xs = np.where(sub[..., 3] > a)
+    return sub[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
+def make_icon(nm, sub, size=96, lut=None, **pix):
+    """픽셀 아이콘 두 벌: ic_ = 24텍셀(상점·레벨업 카드), ics_ = 16텍셀(HUD 기술 칸처럼 작은 자리). 프레임 크기는 둘 다 월드 size.
+    lut: 찍은 뒤 다시 칠할 색표(ramp_lut). pix: pixelate 옵션(기본 lift=ICON_LIFT)"""
+    pix.setdefault('lift', ICON_LIFT)
+    h, w = sub.shape[:2]
+    for pre, T in (('ic_', 24), ('ics_', 16)):
+        img, tx, ty = pixelate(sub, w / 2, h / 2, max(w, h) / (T - 2), **pix)
+        k = size / T
+        add(pre + nm, [(recolor(img, lut) if lut else img, tx * k, ty * k, k)])
+
+
+ICON_SRC, ITEM_SRC = {}, {}
 for c in MANIFEST['icons']:
     icon_sheet(c['file'], c['ids'], c['rows'], c['cols'])
 
 # ---------------- 아이템 시트 (2x2: 닫힌 상자, 열린 상자, 회복 구슬, 피의 자석) — 상자는 바닥 기준, 나머지는 가운데
+def thicken_gold(sub, f):
+    """칸(텍셀)보다 가는 금테·징(상자 모서리 쇠붙이)을 줄이기 전에 f/6 px 만큼 넓힌다. 그냥 줄이면 칸마다 많은 색(검붉은 판자)이
+    이겨 금테가 끊긴 점으로만 남고, 상자가 상자 모양 대신 붉은 덩어리로 보인다(블라인드 감사 4번 '보스 상자 = 불덩이')"""
+    a = sub.copy()
+    lab = oklab(a[..., :3].reshape(-1, 3)).reshape(a.shape[:2] + (3,))
+    hue = np.degrees(np.arctan2(lab[..., 2], lab[..., 1])) % 360
+    m = (a[..., 3] > 128) & (lab[..., 0] > 0.55) & (np.hypot(lab[..., 1], lab[..., 2]) > 0.05) & (hue > 50) & (hue < 110)
+    op = a[..., 3] > 128
+    H, W = m.shape
+    for _ in range(max(1, round(f / 6))):
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):     # 이웃 금 픽셀의 색을 한 칸 옮겨 칠한다(가장자리 너머는 없음)
+            ys, yd = (slice(0, H - dy), slice(dy, H)) if dy >= 0 else (slice(-dy, H), slice(0, H + dy))
+            xs, xd = (slice(0, W - dx), slice(dx, W)) if dx >= 0 else (slice(-dx, W), slice(0, W + dx))
+            put = np.zeros_like(m)
+            put[yd, xd] = m[ys, xs]
+            put &= ~m & op
+            src = np.zeros_like(a)
+            src[yd, xd] = a[ys, xs]
+            a[put] = src[put]
+            m = m | put
+    return a
+
+
 def item_sheet(fname):
     path = os.path.join(SRC, fname)
     if not os.path.exists(path):
@@ -749,16 +893,293 @@ def item_sheet(fname):
         print('  !', fname, 'item grid', [len(r) for r in rows], '- skipped'); return
     spec = [('it_chest', 92, 'bottom'), ('it_chest_open', 92, 'bottom'), ('it_orb', 40, 'center'), ('it_magnet', 38, 'center')]
     for (nm, size, anc), (x0, y0, x1, y1) in zip(spec, [b for r in rows for b in r]):
-        sub = G[y0:y1, x0:x1]
-        ys, xs = np.where(sub[..., 3] > 60)
-        sub = sub[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        sub = ITEM_SRC[nm] = trim(G[y0:y1, x0:x1])
         h, w = sub.shape[:2]
         k = size / w if anc == 'bottom' else size / max(w, h)       # 원본 px → 월드
-        img, tx, ty = pixelate(sub, w / 2, h if anc == 'bottom' else h / 2, PX / k)
+        img, tx, ty = pixelate(thicken_gold(sub, PX / k) if nm.startswith('it_chest') else sub, w / 2, h if anc == 'bottom' else h / 2, PX / k)
         add(nm, [(img, tx * PX, ty * PX, PX)])
     print(' ', fname, '-> items')
 for c in MANIFEST['items']:
     item_sheet(c['file'])
+
+# ---------------- 상점 아이콘 ic_u_<상점 id> (블라인드 감사 29번: 상점 '행운' 이 카드 '가시 화관' 그림을 쓰는 식의 돌려쓰기)
+# 규칙: 레벨 업 카드와 뜻이 같은 상점 항목은 같은 물건을 금빛으로 다시 칠한다(상점 = 영구 강화라는 표시, 카드는 은빛 그대로).
+# 뜻이 다른 항목은 다른 그림: 타일셋·아이템 시트의 물건(무덤, 켈트 십자가, 촛대, 물약, 열린 상자 …), 시트에 맞는 물건이
+# 없는 카드 조작 항목(선택지·다시 뽑기·지우기·건너뛰기)과 깃발·이중 조준선은 텍셀을 직접 찍는다(_HAND)
+GOLD_TONES = [(0.3, '322b28'), (0.4, '423934'), (0.5, '71413b'), (0.62, 'bb7547'), (0.75, 'dba463'), (9, 'f4d29c')]
+GILD = ramp_lut(0.2, GOLD_TONES, keep_red=True)                                         # 붉은 눈·피는 그대로
+GILD_ALL = ramp_lut(0.2, GOLD_TONES, accent=[(0.45, '71413b'), (0.58, 'dba463'), (9, 'f4d29c')])   # 거의 붉은 그림(조준선)
+
+
+def world_cell(y0, y1, n, i):
+    sx0, sx1 = splits(IMG['world'], 0, y0, 1536, y1, n)[i]
+    return trim(IMG['world'][y0:y1, sx0:sx1])
+
+
+def _ci(h):
+    return PAL_HEX.index(h)
+
+
+class _Can:
+    """손으로 찍는 아이콘 판: n x n 팔레트 번호(-1 = 빈칸)"""
+    def __init__(self, n):
+        self.n, self.a = n, np.full((n, n), -1, int)
+
+    def rect(self, x0, y0, x1, y1, h):                    # 양 끝 포함
+        self.a[max(0, y0):y1 + 1, max(0, x0):x1 + 1] = _ci(h)
+
+    def px(self, x, y, h):
+        if 0 <= x < self.n and 0 <= y < self.n:
+            self.a[y, x] = _ci(h)
+
+    def line(self, x0, y0, x1, y1, h, t=1):               # 브레즌햄, t = 굵기(정사각 붓)
+        dx, dy = abs(x1 - x0), -abs(y1 - y0)
+        sx, sy = (1 if x0 < x1 else -1), (1 if y0 < y1 else -1)
+        e = dx + dy
+        while True:
+            for u in range(t):
+                for v in range(t):
+                    self.px(x0 + u, y0 + v, h)
+            if x0 == x1 and y0 == y1:
+                break
+            e2 = 2 * e
+            if e2 >= dy:
+                e += dy; x0 += sx
+            if e2 <= dx:
+                e += dx; y0 += sy
+
+    def ring(self, cx, cy, r0, r1, h, a0=0, a1=360):     # r0 <= 거리 < r1, 각도는 화면 기준(0 = 오른쪽, 시계 방향)
+        for y in range(self.n):
+            for x in range(self.n):
+                d = np.hypot(x + 0.5 - cx, y + 0.5 - cy)
+                ang = np.degrees(np.arctan2(y + 0.5 - cy, x + 0.5 - cx)) % 360
+                if r0 <= d < r1 and (a0 <= ang <= a1 or a0 <= ang + 360 <= a1):
+                    self.a[y, x] = _ci(h)
+
+
+def _card(c, x, y, w, h, face=True):
+    """카드 한 장: 검은 테 + 앞면(뼈색, 붉은 마름모) 또는 뒷면(검붉은 바탕, 금 마름모). 빛은 왼쪽 위에서"""
+    c.rect(x, y, x + w - 1, y + h - 1, '060608')
+    if face:
+        c.rect(x + 1, y + 1, x + w - 2, y + h - 2, 'c7b08b')
+        c.rect(x + 1, y + 1, x + w - 2, y + 1, 'e4d2aa'); c.rect(x + 1, y + 1, x + 1, y + h - 2, 'e4d2aa')
+        c.rect(x + w - 2, y + 2, x + w - 2, y + h - 2, 'a08662'); c.rect(x + 2, y + h - 2, x + w - 2, y + h - 2, 'a08662')
+        mid, cen = ('b4202a', 'df3e23')
+    else:
+        c.rect(x + 1, y + 1, x + w - 2, y + h - 2, '5b3138')
+        c.rect(x + 1, y + 1, x + w - 2, y + 1, '8e5252'); c.rect(x + 1, y + 1, x + 1, y + h - 2, '8e5252')
+        c.rect(x + w - 2, y + 2, x + w - 2, y + h - 2, '3b1725'); c.rect(x + 2, y + h - 2, x + w - 2, y + h - 2, '3b1725')
+        mid, cen = ('bb7547', 'dba463')
+    mx, my = x + (w - 1) // 2, y + (h - 1) // 2
+    r = 2 if w >= 10 else 1
+    for d in range(-r, r + 1):
+        for e in range(-(r - abs(d)), r - abs(d) + 1):
+            c.px(mx + d, my + e, mid)
+    c.px(mx, my, cen)
+
+
+def _hand_choices(c, n):                       # 카드 선택지: 펼친 석 장
+    w, h = (11, 15) if n > 16 else (7, 10)
+    _card(c, 0, 1, w, h, False); _card(c, n - w, 1, w, h, False); _card(c, (n - w) // 2, n - h, w, h)
+
+
+def _path(c, pts, t, h):
+    """굵기 t 의 꺾은선(검은 테 1텍셀 포함). pts: 가운데 줄 꼭짓점"""
+    for col, tt, o in (('060608', t + 2, -1), (h, t, 0)):
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            c.line(x0 + o, y0 + o, x1 + o, y1 + o, col, tt)
+
+
+def _head(c, x, y, k, dx, dy, h):
+    """화살촉: (x, y) 가 뾰족한 끝, (dx, dy) 가 가리키는 방향(가로 또는 세로 하나), 길이 k. 검은 테를 먼저 한 칸 크게 깐다"""
+    for col, x0, y0, kk in (('060608', x + dx, y + dy, k + 1), (h, x, y, k)):
+        for i in range(kk + 1):
+            for j in range(-i, i + 1):
+                c.px(*((x0 - dx * i, y0 + j) if dx else (x0 + j, y0 - dy * i)), col)
+
+
+def _hand_reroll(c, n):                        # 다시 뽑기: 카드 한 장 + 되돌아 나오는 화살표
+    w, h = (11, 15) if n > 16 else (7, 10)
+    _card(c, 0, n - h, w, h)
+    big = n > 16
+    t, xa, xb, yt, yb = (2, 12, 19, 1, 9) if big else (1, 8, 12, 1, 6)
+    _path(c, [(xa, yt), (xb, yt), (xb, yb), (xa + 3, yb)], t, 'dba463')
+    _head(c, xa if big else xa + 1, yb + (t - 1) // 2, 3 if big else 2, -1, 0, 'f4d29c')
+
+
+def _gem(c, cx, top, w, h):
+    """피 수정(02b_ui.js 혈정 그림과 같은 색): 위 1/3 까지 넓어지고 아래로 좁아지는 육각, 왼쪽이 밝다"""
+    half = w // 2
+    rows = []
+    for y in range(h):
+        u = y / max(1, h - 1)
+        hw = round(half * (u / 0.34 if u < 0.34 else (1 - u) / 0.66))
+        rows.append(hw)
+    for y, hw in enumerate(rows):
+        c.rect(cx - hw - 1, top + y, cx + hw + 1, top + y, '060608')
+    c.rect(cx, top - 1, cx, top - 1, '060608'); c.rect(cx, top + h, cx, top + h, '060608')
+    for y, hw in enumerate(rows):
+        for x in range(-hw, hw + 1):
+            col = ('f5a097' if y < h * 0.34 and x < 0 else 'e86a73') if x < 0 else ('b4202a' if x <= hw // 2 or y < h * 0.34 else '73172d')
+            c.px(cx + x, top + y, col)
+    c.px(cx - max(1, half // 2), top + max(1, h // 4), 'fad6b8')
+
+
+def _hand_greed(c, n):                         # 탐욕(혈정 더 받기): 피 수정 무더기
+    if n > 16:
+        _gem(c, 5, 9, 7, 11); _gem(c, 16, 8, 7, 12); _gem(c, 11, 2, 9, 17)
+    else:
+        _gem(c, 3, 6, 5, 7); _gem(c, 10, 5, 5, 8); _gem(c, 7, 1, 7, 12)
+
+
+def _hand_dashcd(c, n):                       # 대시 쿨타임: 겹친 금빛 갈매기표(≫). 대시 베기(dashHit)가 금빛 대시 그림을 쓴다
+    big = n > 16
+    k, t = (7, 3) if big else (5, 2)                  # 꺾쇠 반높이, 굵기
+    my = n // 2
+    for x0 in ((2, 10) if big else (1, 7)):
+        for col, grow in (('060608', 1), ('dba463', 0)):
+            for i in range(k + 1):                     # 위 팔과 아래 팔: x 가 i 만큼 오른쪽으로
+                for u in range(-grow, t + grow):
+                    for y in (my - k + i, my + k - i):
+                        for v in range(-grow, grow + 1):
+                            c.px(x0 + i + u, y + v, col)
+        for i in range(k + 1):
+            c.px(x0 + i, my - k + i, 'f4d29c')          # 위 팔 윗변에 빛
+
+
+def _hand_third(c, n):                         # 3타 위력: 나란히 그은 세 줄 베기(가운데가 가장 길고 밝다)
+    big = n > 16
+    t, gap = (2, 6) if big else (1, 4)
+    segs = []
+    for k, l in ((0, 0.7), (1, 1.0), (2, 0.7)):
+        L = round((n - 3) * l)
+        x0, y0 = 1 + gap * k, n - 2 - (0 if l == 1 else 2)
+        segs.append((x0, y0, x0 + round(L * 0.45), y0 - L, 'f4d29c' if l == 1 else 'df3e23'))
+    for x0, y0, x1, y1, _ in segs:
+        c.line(x0 - 1, y0 - 1, x1 - 1, y1 - 1, '060608', t + 2)
+    for x0, y0, x1, y1, col in segs:
+        c.line(x0, y0, x1, y1, col, t)
+
+
+def _hand_gauge(c, n):                         # 시작 필살기 게이지: 금빛 번개
+    s = n / 22
+    pts = [(14, 0), (4, 12), (10, 12), (6, 21), (18, 8), (12, 8), (17, 0)]
+    pts = [(round(x * s), round(y * s)) for x, y in pts]
+    from PIL import ImageDraw as _D
+    for col, grow in (('060608', 1), ('dba463', 0)):
+        m = Image.new('L', (n, n), 0)
+        _D.Draw(m).polygon(pts, fill=255)
+        a = np.array(m) > 0
+        for _ in range(grow):
+            a = _dilate4(a)
+        c.a[a] = _ci(col)
+    m = Image.new('L', (n, n), 0)
+    _D.Draw(m).line(pts[:3], fill=255)            # 왼쪽 위 가장자리에 밝은 줄
+    c.a[(np.array(m) > 0) & (c.a == _ci('dba463'))] = _ci('f4d29c')
+
+
+def _hand_startlv(c, n):                       # 시작 카드: 카드 한 장 + 위로 오르는 화살표
+    w, h = (11, 15) if n > 16 else (7, 10)
+    _card(c, 0, n - h, w, h)
+    t = 2 if n > 16 else 1
+    x = n - 3 - t
+    _path(c, [(x, n - 2), (x, 5 if n > 16 else 4)], t, 'dba463')
+    _head(c, x + (t - 1) // 2, 1, 3 if n > 16 else 2, 0, -1, 'f4d29c')
+
+
+def _hand_banish(c, n):                        # 지우기: 카드 위 붉은 X
+    w, h = (13, 18) if n > 16 else (9, 12)
+    _card(c, (n - w) // 2, (n - h) // 2, w, h)
+    t = 2 if n > 16 else 1
+    for (x0, y0, x1, y1) in ((1, 2, n - 2 - t, n - 1 - t), (n - 2 - t, 2, 1, n - 1 - t)):
+        c.line(x0, y0, x1, y1, '060608', t + 2)
+    for (x0, y0, x1, y1) in ((2, 3, n - 3 - t + 1, n - 2 - t + 1), (n - 3 - t + 1, 3, 2, n - 2 - t + 1)):
+        c.line(x0, y0, x1, y1, 'df3e23', t)
+
+
+def _hand_skip(c, n):                          # 건너뛰기: 엎어 둔 카드 위로 지나가는 화살표
+    w, h = (11, 15) if n > 16 else (7, 10)
+    _card(c, 1, (n - h) // 2, w, h, False)
+    my = n // 2
+    t = 2 if n > 16 else 1
+    c.rect(0, my - t - 1, n - 5, my + t - 1, '060608')         # 화살대: 검은 테 안에 금빛 t 줄
+    c.rect(1, my - t, n - 6, my - 1, 'dba463')
+    k = 6 if n > 16 else 4
+    for i in range(k + 1):                    # 화살촉(오른쪽 끝이 뾰족)
+        x = n - 1 - k + i
+        c.line(x, my - (k - i) - 1, x, my + (k - i), '060608')
+        if i < k:
+            c.line(x, my - (k - i), x, my + (k - i) - 1, 'f4d29c' if i < 2 else 'dba463')
+
+
+def _hand_march(c, n):                         # 시작 웨이브: 깃대와 제비꼬리 군기
+    s = n / 22
+    p0 = round(4 * s)
+    c.rect(p0 - 1, round(2 * s), p0 + 1, n - 1, '060608')
+    c.rect(p0, round(3 * s), p0, n - 1, '796755')
+    c.rect(p0 - 1, 0, p0 + 1, round(2 * s), 'dba463'); c.px(p0, 0, 'f4d29c')
+    x0, x1, y0, y1 = p0 + 1, n - 1, round(3 * s), round(14 * s)
+    c.rect(x0, y0, x1, y1, '060608')
+    c.rect(x0, y0 + 1, x1 - 1, y1 - 1, 'b4202a')
+    c.rect(x0, y0 + 1, x1 - 1, y0 + 1, 'df3e23')
+    c.rect(x0, y1 - 1, x1 - 1, y1 - 1, '73172d')
+    my, d = (y0 + y1) // 2, round(4 * s)
+    for i in range(d + 1):                    # 오른쪽 가운데를 V 로 파낸다
+        for y in range(my - (d - i), my + (d - i) + 1):
+            c.a[y, x1 - i] = -1
+        c.px(x1 - i - 1, my - (d - i), '060608'); c.px(x1 - i - 1, my + (d - i), '060608')
+
+
+def _hand_overcrit(c, n):                      # 이중 치명타: 금 고리 안의 붉은 고리, 십자선
+    cx = cy = n / 2
+    c.ring(cx, cy, n * 0.5 - 2.2, n * 0.5, '060608')
+    c.ring(cx, cy, n * 0.5 - 1.6, n * 0.5 - 0.5, 'dba463')
+    c.ring(cx, cy, n * 0.25 - 1.0, n * 0.25 + 1.0, '060608')
+    c.ring(cx, cy, n * 0.25 - 0.5, n * 0.25 + 0.5, 'df3e23')
+    m = n // 2
+    for a, b in ((0, m - 3), (m + 2, n - 1)):
+        c.rect(a, m - 1, b, m, '060608'); c.rect(m - 1, a, m, b, '060608')
+    for a, b in ((1, m - 4), (m + 3, n - 2)):
+        c.rect(a, m - 1, b, m - 1, 'f4d29c'); c.rect(a, m, b, m, 'bb7547')
+        c.rect(m - 1, a, m - 1, b, 'f4d29c'); c.rect(m, a, m, b, 'bb7547')
+    c.rect(m - 1, m - 1, m, m, 'ffffff')
+
+
+_HAND = {'choices': _hand_choices, 'reroll': _hand_reroll, 'banish': _hand_banish, 'skip': _hand_skip,
+         'march': _hand_march, 'overcrit': _hand_overcrit, 'greed': _hand_greed, 'startLv': _hand_startlv,
+         'gauge': _hand_gauge, 'dashCd': _hand_dashcd, 'third': _hand_third}
+
+
+def hand_icon(nm, paint, size=96):
+    for pre, T in (('ic_', 24), ('ics_', 16)):
+        c = _Can(T - 2)
+        paint(c, T - 2)
+        idx = np.pad(c.a, 1, constant_values=-1)
+        m = idx >= 0
+        idx[_dilate4(m) & ~m] = OUT_I                 # 1텍셀 외곽선
+        out = np.zeros(idx.shape + (4,), np.uint8)
+        out[idx >= 0, :3] = PAL[idx[idx >= 0]]; out[idx >= 0, 3] = 255
+        k = size / T
+        add(pre + nm, [(Image.fromarray(out, 'RGBA'), T / 2 * k, T / 2 * k, k)])
+
+
+# 상점 id → (그림 출처, 금빛 여부). ICON_SRC = 아이콘 시트, ITEM_SRC = 아이템 시트, world_cell = 타일셋(소품 줄 y 290~560, 심장 줄 585~770)
+SHOP_ICONS = {
+    'dmg': (ICON_SRC.get('dmg'), GILD), 'crit': (ICON_SRC.get('crit'), GILD_ALL), 'critDmg': (ICON_SRC.get('critDmg'), GILD),
+    'aspd': (ICON_SRC.get('aspd'), GILD), 'heat': (ICON_SRC.get('heat'), GILD), 'spc': (ICON_SRC.get('rage'), GILD),
+    'boss': (ICON_SRC.get('hunter'), GILD), 'hp': (ICON_SRC.get('hp'), GILD), 'armor': (ICON_SRC.get('armor'), GILD),
+    'dashHit': (ICON_SRC.get('dash'), GILD), 'comboKeep': (ICON_SRC.get('comboT'), GILD), 'xp': (ICON_SRC.get('xp'), GILD),
+    'regen': (ITEM_SRC.get('it_orb'), None),              # 심장 모양 피 물약
+    'revive': (world_cell(290, 560, 8, 1), None),         # 십자가 새긴 묘비
+    'curse': (world_cell(585, 770, 8, 5), None),          # 저주 불꽃(보라 → 검붉게)
+}
+for nm, (sub, lut) in SHOP_ICONS.items():
+    if sub is not None:
+        # 아이콘 시트(검붉은 그림)는 아이콘과 같은 감마, 타일셋·아이템 그림은 원래 밝아서 조금만 올린다
+        make_icon('u_' + nm, sub, lut=lut, lift=ICON_LIFT if any(sub is v for v in ICON_SRC.values()) else 0.8,
+                  shift=WINE if nm == 'curse' else None)
+for nm, paint in _HAND.items():
+    hand_icon('u_' + nm, paint)
 
 # ---------------- 기술 이펙트 시트 (검은 배경 → 밝기를 알파로, 가산 합성용). 줄마다 6프레임
 def fx_sheet(fname, names):

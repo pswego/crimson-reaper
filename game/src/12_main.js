@@ -40,15 +40,16 @@ function titleItems() {
   const unlock = CHARS.some(c => c.ready && !SAVE.chars[c.id] && c.cond() && SAVE.blood >= c.price);
   const owned = CHARS.filter(c => c.ready && SAVE.chars[c.id]).length, total = CHARS.filter(c => c.ready).length;
   return [
-    { id: 'start', label: '출격', sub: mw.length > 1 ? `웨이브 ${sw}에서 시작` : `캐릭터: ${curChar().name}` },
+    { id: 'start', label: '출격', sub: mw.length > 1 ? `시작 웨이브 ${sw}` : `캐릭터: ${curChar().name}` },
     { id: 'chars', label: '캐릭터', sub: `보유 ${owned}/${total}`, badge: unlock ? '해금 가능' : null },
     { id: 'shop', label: '혈정 상점', sub: '영구 강화', badge: af ? `구매 가능한 강화 ${af}개` : null },
+    { id: 'ach', label: '도전 과제', sub: `달성 ${ACH.filter(a => achDone(a)).length}/${ACH.length}`, badge: achClaimable().length ? `미수령 보상 ${achClaimable().length}개` : null },
     { id: 'options', label: '설정' },
   ];
 }
 // key hints for the title footer (drawn by drawTitle)
 function titleHints() {
-  const h = [['W/S', '선택'], ['Enter', '결정']];
+  const h = [['W/S', '이동'], ['Enter', '선택']];
   if (marchWaves().length > 1) h.push(['A/D', '시작 웨이브']);
   return h;
 }
@@ -57,6 +58,7 @@ function titleGo(id) {
   if (id === 'start') startRun();
   else if (id === 'chars') openChars();
   else if (id === 'shop') openShop('title');
+  else if (id === 'ach') openAch();
   else if (id === 'options') openOptions('title');
 }
 function stepStartWave(d) {
@@ -77,8 +79,8 @@ function updateTitle() {
   if (b === 'swPrev' || b === 'swNext') stepStartWave(b === 'swNext' ? 1 : -1);
 }
 function pauseItems() {
-  if (pauseUI.confirm) return [{ id: 'quitYes', label: '포기하고 정산', sub: `지금 정산하면 혈정을 ${Math.round(GIVE_UP_RATE * 100)}%만 받습니다.` }, { id: 'quitNo', label: '뒤로', sub: '전투로 돌아갑니다.' }];
-  return [{ id: 'resume', label: '계속하기' }, { id: 'options', label: '설정' }, { id: 'quit', label: '포기하고 정산', sub: `혈정을 ${Math.round(GIVE_UP_RATE * 100)}%만 받고 이번 판을 끝냅니다.` }];
+  if (pauseUI.confirm) return [{ id: 'quitYes', label: '포기하고 정산', sub: `획득 혈정의 ${Math.round(GIVE_UP_RATE * 100)}%만 정산` }, { id: 'quitNo', label: '뒤로', sub: '전투 재개' }];
+  return [{ id: 'resume', label: '계속하기' }, { id: 'options', label: '설정' }, { id: 'quit', label: '포기하고 정산', sub: `획득 혈정의 ${Math.round(GIVE_UP_RATE * 100)}%를 정산하고 종료` }];
 }
 function openPause() {
   state = 'paused'; pauseUI.t = 0; pauseUI.sel = 0; pauseUI.confirm = false; SFX.ui();
@@ -120,14 +122,38 @@ function updatePause() {
   if (pauseUI.click) { const c = pauseUI.click; pauseUI.click = null; return pauseGo(c); }
   if (navOk()) return pauseGo(pauseItems()[pauseUI.sel].id);
 }
+// ---- after the last boss (05_enemies.js winRun): settle now, or carry on into the endless waves
+const winUI = { t: 0, sel: 0, click: null };
+function winItems() {
+  return [{ id: 'settle', label: '정산', sub: `정산 시 승리 보너스 혈정 +${WIN.bonus}` },
+    { id: 'cont', label: '계속하기', sub: '승리 기록과 보너스를 유지한 채 웨이브 21부터 계속' }];
+}
+function openWin() {
+  run.winAt = 0; state = 'win'; winUI.t = 0; winUI.sel = 0; winUI.click = null;
+  nums = nums.filter(n => !n.txt && !n.word);
+  SFX.clear(); gateInput(0.6);
+}
+function winGo(id) {
+  SFX.ui();
+  if (id === 'cont') { state = 'play'; run.cont = true; P.buf = 0; P.sbuf = 0; return; }
+  // the tally of a won run: no death beat, the hero stays standing
+  state = 'over'; overT = 1.2; buildTally();
+}
+function updateWin() {
+  const n = winItems().length;
+  if (navUp() && winUI.sel > 0) { winUI.sel--; SFX.hover(); }
+  if (navDown() && winUI.sel < n - 1) { winUI.sel++; SFX.hover(); }
+  if (winUI.click) { const c = winUI.click; winUI.click = null; return winGo(c); }
+  if (winUI.t > 0.6 && navOk()) return winGo(winItems()[winUI.sel].id);
+}
 
 // ---------------------------------------------------------------- game over / give-up result
 // (replaces updateTally in 09_player.js: the count-up can only be skipped with Enter/Space/Esc/click, never the attack key.)
 // One press does one thing: a press that skips the count-up only skips it. The buttons wake up a moment after the count-up ends,
-// and after a skip only once every confirm key has been let go. They start with no focus: the first key just shows it
-// (on '혈정 상점', the harmless one), so a key held or mashed at the moment of death never starts a run.
+// and after a skip only once every confirm key has been let go. Focus starts on '혈정 상점' (the harmless one, shown from the
+// start: with no focus a first-time player could not tell what Enter would do), so a key mashed at death never starts a run.
 // For the first half second direction keys are ignored too (taps still coming from the fight), and the row does not wrap.
-const OVER_BTNS = [['retry', '다시 출격'], ['shop', '혈정 상점'], ['title', '타이틀로']];
+const OVER_BTNS = [['retry', '다시 출격'], ['shop', '혈정 상점'], ['title', '타이틀']];
 const OVER_FOCUS0 = 1, OVER_NAV_LOCK = 0.5;
 const overUI = { sel: -1, of: null, wait: false, liveT: 0 };
 function overGo(id) {
@@ -140,7 +166,7 @@ function updateOver(dt) {
   const tl = tally;
   if (!tl) return;
   // a new result screen: no focus, nothing carried over from the last one
-  if (overUI.of !== tl) { overUI.of = tl; overUI.sel = -1; overUI.wait = false; overUI.liveT = 0; }
+  if (overUI.of !== tl) { overUI.of = tl; overUI.sel = OVER_FOCUS0; overUI.wait = false; overUI.liveT = 0; }
   const was = tl.t;
   tl.t += dt;
   if (was < tl.end) {
@@ -174,10 +200,10 @@ function updateOver(dt) {
 // ---------------------------------------------------------------- first run: a few tips during wave 1
 // only on the very first run (no run finished yet), one at a time in the free strip above the key hints.
 const FIRST_TIPS = [
-  [3, 'K로 대시하는 동안은 무적입니다.'],
-  [10, 'J를 연달아 누르면 3타까지 이어집니다. 3타가 가장 강합니다.'],
-  [17, '게이지가 가득 차면 L로 필살기를 씁니다.'],
-  [24, '경험치 구슬은 가까이 가면 저절로 빨려 옵니다.'],
+  [3, '대시(K) 중에는 무적 상태가 됩니다.'],
+  [10, '공격(J)은 3타까지 이어지며 3타의 피해가 가장 큽니다.'],
+  [17, '필살기 게이지가 가득 차면 L로 필살기를 사용합니다.'],
+  [24, '경험치 구슬은 가까이 가면 자동으로 획득합니다.'],
 ];
 const FIRST_TIP_DUR = 6;
 // drawn by drawScreens (11_render.js) right above the HUD, under the debug panel and every window
@@ -209,9 +235,15 @@ function tick(dt) {
   } else if (state === 'chars') {
     titleT += dt;
     updateChars(dt);
+  } else if (state === 'ach') {
+    titleT += dt;
+    updateAch(dt);
   } else if (state === 'paused') {
     pauseUI.t += dt;
     updatePause();
+  } else if (state === 'win') {
+    winUI.t += dt;
+    updateWin();
   } else if (state === 'options') {
     updateOptions(dt);
   } else if (state === 'levelup') {
@@ -223,13 +255,14 @@ function tick(dt) {
   } else {
     if (state === 'play' && pendingLv > 0 && !lvUI) { lvT -= dt; if (lvT <= 0) openLevelUp(); }
     if (state === 'play' && hit('KeyP', 'Escape')) openPause();
+    if (state === 'play' && run.winAt && time >= run.winAt) openWin();
     if (state === 'over') { overT += dt; P.deathT += dt; updateOver(dt); }
     let gdt = dt;
     if (slowT > 0) { slowT -= dt; gdt *= slowScale; }
     if (freeze > 0) { freeze -= dt; gdt = 0; }
     if (state !== 'paused') {
       if (gdt > 0) {
-        if (P.state !== 'dead') updatePlayer(gdt);
+        if (P.state !== 'dead' && state !== 'over') updatePlayer(gdt);
         for (const e of enemies) updateEnemy(e, gdt);
         enemies = enemies.filter(e => !e.remove);
         separate();
@@ -252,7 +285,7 @@ function tick(dt) {
   P.hpLag = P.hpLag > P.hp ? Math.max(P.hp, P.hpLag - 40 * dt) : P.hp;
   const hw = W / 2 / cam.zoom, hh = H / 2 / cam.zoom;
   // menu screens: the camera drifts slowly over the graveyard behind the UI
-  const menu = state === 'title' || state === 'shop' || state === 'chars' || state === 'options' && optUI && optUI.from === 'title';
+  const menu = state === 'title' || state === 'shop' || state === 'chars' || state === 'ach' || state === 'options' && optUI && optUI.from === 'title';
   const tx = clamp(menu ? ARENA.w / 2 + Math.sin(titleT * 0.05) * 700 : P.x, hw, ARENA.w - hw);
   const ty = clamp(menu ? ARENA.h / 2 + Math.cos(titleT * 0.037) * 380 : P.y - 50, hh, ARENA.h - hh);
   const k = 1 - Math.exp(-(menu ? 0.8 : 7) * dt);
@@ -261,6 +294,7 @@ function tick(dt) {
   // no zoom kicks: the camera scale stays at one texel = two screen pixels (03_state.js cam.zoom, P-02)
   cam.zoomKick = 0;
   flashT = Math.max(0, flashT - dt); hurtFlash = Math.max(0, hurtFlash - dt); goldT = Math.max(0, goldT - dt);
+  achTick(dt);
   if (state === 'play') { DBG.t += dt; if (DBG.t >= 1) { DBG.t -= 1; DBG.hist.push(DBG.acc); DBG.acc = 0; if (DBG.hist.length > 5) DBG.hist.shift(); } }
 }
 requestAnimationFrame(frame);

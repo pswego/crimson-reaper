@@ -8,11 +8,19 @@ let booms = [], pools = [], shots = [], cloneQ = [], ringQ = [], chests = [], ch
 
 // ================================================================ meta progression (blood crystals, saved in localStorage)
 const SAVE_KEY = 'crimsonReaper.save.v1';
-const defSave = () => ({ blood: 0, up: {}, upV: 2, best: { wave: 0, score: 0, combo: 0 }, curse: 0, startWave: 1, totals: { runs: 0, bosses: 0, brutes: 0, kills: 0 }, chars: { reaper: true }, char: 'reaper', opt: { nums: 0, fx: 0, vol: 0, music: 0, shake: 0 } });
+const defSave = () => ({ blood: 0, up: {}, upV: 2, best: { wave: 0, score: 0, combo: 0, winCurse: -1, winChars: {} }, curse: 0, startWave: 1, totals: { runs: 0, bosses: 0, brutes: 0, kills: 0, wins: 0, evos: 0, ghoulC: 0, batX: 0, cleanBoss: 0 }, chars: { reaper: true }, char: 'reaper', ach: {}, opt: { nums: 0, fx: 0, vol: 0, music: 0, shake: 0, flash: 0 } });
 function loadSave() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (s) { const d = defSave(), o = { ...d, ...s, best: { ...d.best, ...s.best }, totals: { ...d.totals, ...s.totals }, up: s.up || {}, chars: { reaper: true, ...s.chars }, opt: { ...d.opt, ...s.opt } }; return s.upV ? o : refundOldShop(o); }
+    if (s) {
+      const d = defSave(), o = { ...d, ...s, best: { ...d.best, ...s.best }, totals: { ...d.totals, ...s.totals }, up: s.up || {}, chars: { reaper: true, ...s.chars }, opt: { ...d.opt, ...s.opt } };
+      // saves from before the win rule (no best.winCurse): the curse step chosen then stays open
+      if (!s.best || s.best.winCurse == null) o.curseKeep = s.curse || 0;
+      o.curse = Math.min(o.curse || 0, curseMaxOf(o));
+      // magnet and luck left the shop on 2026-12-22 (audit G-10) before any save with upV had shipped
+      for (const id of ['magnet', 'luck']) delete o.up[id];
+      return s.upV ? o : refundOldShop(o);
+    }
   } catch (e) {}
   return defSave();
 }
@@ -34,7 +42,10 @@ function refundOldShop(s) {
   if (n > 0) s.refund = n;
   return s;
 }
+// curse steps open one at a time: a win at step N opens N+1 (Brotato's danger levels). curseKeep: see loadSave
+function curseMaxOf(s) { return Math.min(5, Math.max(s.best.winCurse + 1, s.curseKeep || 0)); }
 let SAVE = loadSave();
+const curseMax = () => curseMaxOf(SAVE);
 function persist() { if (SIM) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
 const fmtPct = v => Math.round(v * 100) + '%';
 // Korean particle after a name or a number: josa('광전사', '을', '를') -> '광전사를'. A number reads by its last digit
@@ -42,61 +53,63 @@ const fmtPct = v => Math.round(v * 100) + '%';
 const hasFinal = w => { const ch = String(w).trim().slice(-1); if (/[0-9]/.test(ch)) return '013678'.includes(ch); const c = ch.charCodeAt(0) - 0xAC00; return c >= 0 && c < 11172 && c % 28 > 0; };
 const josa = (w, withFinal, without) => `${w}${hasFinal(w) ? withFinal : without}`;
 // 5th-wave boss: one name for the banner, the boss bar and any other text (the playable '망령 기사' is a different character)
-const BOSS_NAME = '타락한 성기사';
+const BOSS_NAME = '파문 기사 오스발트';
 // shop upgrades ('단계' on screen). per = effect per step; fmt(total) = '<name> <value>' (the shop row drops the name and shows the value);
 // desc = one plain line on how it works (shop detail panel). Price: see upPrice.
 const UPG = [
-  { id: 'dmg', col: 0, name: '공격력', max: 8, per: 0.05, cost: [25, 60, 300, 650, 950, 1300, 1900, 2600], fmt: v => `공격력 +${fmtPct(v)}`,
-    desc: '모든 공격과 기술에 적용됩니다.' },
+  { id: 'dmg', col: 0, name: '공격력', max: 8, per: 0.05, cost: [25, 80, 200, 450, 950, 1400, 2000, 2700], fmt: v => `공격력 +${fmtPct(v)}`,
+    desc: '모든 공격과 기술의 피해가 증가한다.' },
   { id: 'crit', col: 0, name: '치명타 확률', max: 4, per: 0.05, cost: [60, 560, 1100, 2000], fmt: v => `치명타 확률 +${fmtPct(v)}`,
-    desc: '기본 치명타 확률 15%에 더해집니다.' },
-  { id: 'critDmg', col: 0, name: '치명타 피해', max: 5, per: 0.2, cost: [30, 200, 700, 1100, 1800], fmt: v => `치명타 피해 +${fmtPct(v)}`,
-    desc: '치명타 피해는 기본 180%에서 시작합니다.' },
+    desc: '공격과 기술이 치명타로 적중할 확률이 증가한다.' },
+  { id: 'critDmg', col: 0, name: '치명타 피해', max: 5, per: 0.2, cost: [30, 110, 450, 1100, 1800], fmt: v => `치명타 피해 +${fmtPct(v)}`,
+    desc: '치명타 적중 시 피해 배율이 증가한다.' },
   { id: 'aspd', col: 0, name: '공격 속도', max: 5, per: 0.05, cost: [45, 340, 700, 1200, 2000], fmt: v => `공격 속도 +${fmtPct(v)}`,
-    desc: '레벨 업 카드와 합쳐 +60%까지 오릅니다.' },
+    desc: '기본 공격 속도가 증가한다. 단, 레벨 업 카드를 포함해 최대 +60%까지만 적용된다.' },
   { id: 'heat', col: 0, name: '콤보 피해', max: 4, per: 0.005, cost: [45, 280, 650, 1100], fmt: v => `콤보 피해 +${fmtPct(v * 10)}`,
-    desc: '콤보 100마다 피해가 이만큼 늘어납니다(최대 +60%).' },
+    desc: '콤보 100당 모든 피해가 증가한다(최대 +60%).' },
   { id: 'spc', col: 0, name: '필살기 피해', max: 4, per: 0.1, cost: [30, 170, 650, 1100], fmt: v => `필살기 피해 +${fmtPct(v)}`,
-    desc: '필살기(L)에만 적용됩니다.' },
+    desc: '필살기 사용 중 주는 피해가 증가한다.' },
   { id: 'boss', col: 0, name: '엘리트 피해', max: 3, per: 0.1, cost: [100, 480, 1100], fmt: v => `엘리트 피해 +${fmtPct(v)}`,
-    desc: '보스에게도 효과가 있습니다.' },
+    desc: '엘리트와 보스에게 주는 피해가 증가한다.' },
   { id: 'overcrit', col: 0, name: '이중 치명타', max: 1, per: 1, cost: [1500], req: [8],
     fmt: v => `이중 치명타 ${v ? '보유' : '없음'}`,
-    desc: '치명타 확률이 100%를 넘으면 넘은 만큼의 확률로 치명타가 한 번 더 터집니다.' },
-  { id: 'hp', col: 1, name: '최대 체력', max: 8, per: 10, cost: [20, 55, 270, 600, 900, 1200, 1700, 2300], fmt: v => `최대 체력 +${v}`,
-    desc: '기본 체력은 100입니다.' },
-  { id: 'regen', col: 1, name: '체력 재생', max: 3, per: 0.5, cost: [80, 400, 900], fmt: v => `체력 재생 10초마다 +${Math.round(v * 10)}`,
-    desc: '전투 중에 조금씩 회복합니다.' },
-  { id: 'armor', col: 1, name: '방어력', max: 5, per: 4, cost: [30, 140, 400, 700, 1150], fmt: v => `방어력 +${v}`,
-    desc: '받는 피해를 줄입니다.\n방어력 20이면 피해를 29% 덜 받습니다.' },
+    desc: '치명타 확률이 100%를 넘으면 초과한 만큼의 확률로 치명타 배율이 한 번 더 곱해진다.' },
+  { id: 'hp', col: 1, name: '최대 체력', max: 8, per: 10, cost: [20, 70, 180, 420, 900, 1300, 1800, 2400], fmt: v => `최대 체력 +${v}`,
+    desc: '최대 체력이 증가한다.' },
+  { id: 'regen', col: 1, name: '체력 재생', max: 3, per: 0.5, cost: [100, 450, 1000], fmt: v => `체력 재생 10초마다 +${Math.round(v * 10)}`,
+    desc: '전투 중 체력이 서서히 회복된다.' },
+  { id: 'dashHit', col: 1, name: '대시 베기', max: 3, per: 10, cost: [120, 450, 1000], fmt: v => v ? `대시 베기 피해 ${v}` : '없음',
+    desc: '대시 경로에 닿은 모든 적에게 피해를 준다.' },
+  { id: 'armor', col: 1, name: '방어력', max: 5, per: 4, cost: [30, 100, 250, 700, 1200], fmt: v => `방어력 +${v}`,
+    desc: '받는 피해가 감소하며 방어력 50일 때 받는 피해가 50% 줄어든다.' },
   { id: 'dashCd', col: 1, name: '대시 쿨타임', max: 2, per: 0.1, cost: [150, 600], fmt: v => `대시 쿨타임 ${v ? '-' + fmtPct(v) : '0%'}`,
     desc: '' },
   { id: 'revive', col: 1, name: '부활', max: 2, per: 1, cost: [800, 1600], req: [5, 10], fmt: v => `부활 ${v}회`,
-    desc: '쓰러지면 체력 절반으로 일어나고 주변 적을 밀쳐 냅니다.' },
-  { id: 'xp', col: 2, name: '경험치', max: 5, per: 0.1, cost: [30, 230, 580, 1100, 1800], fmt: v => `경험치 +${fmtPct(v)}`,
-    desc: '경험치 구슬에서 얻는 경험치가 늘어납니다.' },
-  { id: 'magnet', col: 2, name: '획득 범위', max: 3, per: 0.25, cost: [30, 150, 450], fmt: v => `획득 범위 +${fmtPct(v)}`,
-    desc: '경험치 구슬을 더 먼 곳에서 끌어옵니다.' },
+    desc: '체력이 0이 되면 최대 체력의 50%로 부활해 주변 적을 밀쳐 내고 2.2초 동안 무적이 된다.' },
+  { id: 'xp', col: 2, name: '경험치', max: 5, per: 0.1, cost: [30, 110, 400, 1100, 1800], fmt: v => `경험치 +${fmtPct(v)}`,
+    desc: '경험치 구슬로 얻는 경험치가 증가한다.' },
+  { id: 'comboKeep', col: 2, name: '콤보 유지', max: 3, per: 0.36, cost: [40, 220, 600], fmt: v => `콤보 유지 시간 +${fmtPct(v / 2.4)}`,
+    desc: '' },
   { id: 'greed', col: 2, name: '탐욕', max: 6, per: 0.1, cost: [60, 320, 650, 1100, 1700, 2500], fmt: v => `혈정 +${fmtPct(v)}`,
-    desc: '판이 끝날 때 받는 혈정이 늘어납니다.' },
-  { id: 'luck', col: 2, name: '행운', max: 4, per: 1, cost: [100, 480, 1000, 1800], fmt: v => `행운 +${v * LUCK_STEP}%`,
-    desc: '레벨 업 카드가 고급 이상으로 더 자주 나옵니다.' },
+    desc: '판 종료 시 정산되는 혈정이 증가한다.' },
+  { id: 'third', col: 2, name: '3타 위력', max: 4, per: 0.15, cost: [80, 400, 900, 1600], fmt: v => `3타 피해 +${fmtPct(v)}`,
+    desc: '3타 적중 시 주는 피해가 증가한다.' },
   { id: 'startLv', col: 2, name: '시작 카드', max: 3, per: 1, cost: [200, 500, 1200], fmt: v => `시작 카드 ${v}장`,
-    desc: '판을 시작하자마자 레벨 업 카드를 고릅니다.' },
+    desc: '판 시작 시 레벨 업 카드를 먼저 받는다.' },
   { id: 'gauge', col: 2, name: '시작 필살기 게이지', max: 4, per: 0.25, cost: [35, 200, 500, 950], fmt: v => `시작 필살기 게이지 ${fmtPct(v)}`,
-    desc: '필살기 게이지가 이만큼 찬 채로 시작합니다.' },
+    desc: '판 시작 시 필살기 게이지가 채워진 상태로 출격한다.' },
   { id: 'choices', col: 3, name: '카드 선택지', max: 1, per: 1, cost: [1200], req: [8], fmt: v => `레벨 업 카드 ${3 + v}장`,
-    desc: '레벨 업 때 카드가 3장 대신 4장 나옵니다.' },
+    desc: '레벨 업 시 카드가 4장 나온다.' },
   { id: 'reroll', col: 3, name: '다시 뽑기', max: 4, per: 1, cost: [60, 200, 450, 900], fmt: v => `다시 뽑기 ${v}회`,
-    desc: 'R을 누르면 레벨 업 카드를 모두 새로 뽑습니다.\n횟수는 판마다 다시 채워집니다.' },
+    desc: '판마다 이 횟수만큼 레벨 업 카드를 모두 다시 뽑는다.' },
   { id: 'banish', col: 3, name: '지우기', max: 3, per: 1, cost: [60, 250, 550], fmt: v => `지우기 ${v}회`,
-    desc: 'Q를 두 번 눌러 고른 카드를 지웁니다.\n지운 카드는 그 판 동안 사라집니다.' },
+    desc: '판마다 이 횟수만큼 레벨 업 카드 하나를 그 판의 후보에서 제외한다.' },
   { id: 'skip', col: 3, name: '건너뛰기', max: 3, per: 1, cost: [40, 100, 300], fmt: v => `건너뛰기 ${v}회`,
-    desc: '카드를 고르는 대신 체력을 20 회복합니다.\n레벨 업 화면에서 E를 두 번 누르면 됩니다.' },
-  { id: 'march', col: 3, name: '시작 웨이브', max: 3, per: 1, cost: [300, 700, 1800], req: [10, 15, 20], fmt: v => v ? `웨이브 ${[1, 4, 7, 11][v]}에서 시작 가능` : '없음',
-    desc: '출격할 때 A/D로 시작 웨이브를 고릅니다.\n건너뛴 웨이브의 혈정은 절반만 받습니다.' },
+    desc: '판마다 이 횟수만큼 카드 대신 체력을 20 회복한다.' },
+  { id: 'march', col: 3, name: '시작 웨이브', max: 3, per: 1, cost: [300, 700, 1800], req: [10, 15, 20], fmt: v => v ? `최대 웨이브 ${[1, 4, 7, 11][v]}` : '없음',
+    desc: '출격 시 시작 웨이브를 고른다. 단, 건너뛴 웨이브의 혈정은 절반만 정산된다.' },
   { id: 'curse', col: 3, name: '저주', max: 5, free: true, per: 1, fmt: v => v ? `적 +${v * 10}%, 혈정 +${v * 15}%` : '꺼짐',
-    desc: '단계마다 적의 체력과 수가 10% 늘어납니다.\n대신 경험치 +10%, 혈정 +15%를 받습니다.' },
+    desc: '단계마다 적의 체력과 수가 10%, 획득 경험치가 10%, 정산 혈정이 15% 증가한다.' },
 ];
 const UPG_BY = Object.fromEntries(UPG.map(u => [u.id, u]));
 const rk = id => id === 'curse' ? SAVE.curse : SAVE.up[id] || 0;
@@ -146,18 +159,18 @@ const PORTRAIT_S = 2 / ATLAS_PX;
 const CHARS = [
   { id: 'reaper', name: '사신', price: 0, ready: true, traits: ['체력 100', '치명타 확률 15%'],
     cond: () => true, condTxt: () => '' },
-  { id: 'berserker', name: '광전사', price: 500, ready: !!ATLAS.bz_idle, map: sheetMap('bz'), scale: 1, portrait: ['bz_idle', 0, PORTRAIT_S], traits: ['공격 속도 +25%', '최대 체력 -30%', '체력이 낮을수록 공격력이 오릅니다.'],
+  { id: 'berserker', name: '광전사', price: 500, ready: !!ATLAS.bz_idle, map: sheetMap('bz'), scale: 1, portrait: ['bz_idle', 0, PORTRAIT_S], traits: ['잃은 체력 10%당 피해 +10%', '최대 체력 -30%'],
     cond: () => SAVE.best.combo >= 100, condTxt: () => `콤보 100 달성 (${Math.min(100, SAVE.best.combo)}/100)`,
-    mod: p => { p.st.aspd += 0.25; p.maxHp = p.hp = Math.round(p.maxHp * 0.7); p.lowHpDmg = 0.6; } },
-  { id: 'gravekeeper', name: '묘지기', price: 800, ready: !!ATLAS.gk_idle, map: sheetMap('gk'), scale: 1, portrait: ['gk_idle', 0, PORTRAIT_S], traits: ['넉백과 공격 범위 +30%', '이동 속도 -15%', '3타가 땅을 내리쳐 주변 적을 띄웁니다.'],
+    mod: p => { p.maxHp = p.hp = Math.round(p.maxHp * 0.7); p.lowHpDmg = 1; } },
+  { id: 'gravekeeper', name: '묘지기', price: 800, ready: !!ATLAS.gk_idle, map: sheetMap('gk'), scale: 1, portrait: ['gk_idle', 0, PORTRAIT_S], traits: ['3타 시 지면을 내리쳐 주변 적 띄우기', '넉백 거리 +100%'],
     cond: () => SAVE.totals.brutes >= 100, condTxt: () => `엘리트 100마리 처치 (${Math.min(100, SAVE.totals.brutes)}/100)`,
-    mod: p => { p.st.kb += 0.3; p.st.area += 0.3; p.st.spd -= 0.15; p.quake = true; } },
-  { id: 'dancer', name: '칼춤꾼', price: 1200, ready: !!ATLAS.dn_idle, map: sheetMap('dn'), scale: 1, portrait: ['dn_idle', 0, PORTRAIT_S], traits: ['치명타 확률 +15%', '대시가 2회까지 충전됩니다.', '최대 체력 -20%'],
+    mod: p => { p.st.kb += 1; p.quake = true; } },
+  { id: 'dancer', name: '칼춤꾼', price: 1200, ready: !!ATLAS.dn_idle, map: sheetMap('dn'), scale: 1, portrait: ['dn_idle', 0, PORTRAIT_S], traits: ['대시 2회 충전', '치명타 확률 30%'],
     cond: () => SAVE.best.wave >= 15, condTxt: () => `웨이브 15 도달 (${Math.min(15, SAVE.best.wave)}/15)`,
-    mod: p => { p.st.crit += 0.15; p.dash2 = true; p.maxHp = p.hp = Math.round(p.maxHp * 0.8); } },
-  { id: 'knight', name: '흑기사', price: 2000, ready: true, traits: ['방어력 +10', '대시가 닿은 적은 피해 18을 받습니다.', '3타 돌진 거리 1.7배'],
+    mod: p => { p.st.crit += 0.15; p.dash2 = true; } },
+  { id: 'knight', name: '흑기사', price: 2000, ready: true, traits: ['받는 피해 -25%', '대시 경로의 적에게 피해 20'],
     cond: () => SAVE.totals.bosses >= 10, condTxt: () => `보스 10마리 처치 (${Math.min(10, SAVE.totals.bosses)}/10)`,
-    mod: p => { p.st.armor += 10; p.dashSlash = 18; p.lungeMul = 1.7; },
+    mod: p => { p.hurtMul = 0.75; p.dashSlash += 20; },
     ...(ATLAS.kn_idle ? { map: sheetMap('kn'), scale: 1, portrait: ['kn_idle', 0, PORTRAIT_S] } : { scale: 0.6, portrait: ['knight_walk', 0, 0.95], map: (an, fi) => {
       switch (an) {
         case 'run': return ['knight_walk', fi % 6];
@@ -189,13 +202,13 @@ function newPlayer() {
     def: null, step: 0, buf: 0, sbuf: 0, lungeT: 0, lungeV: 0, ax: 1, ay: 0, sinceHit: 0, hitDone: false,
     dashT: 0, dashCd: 0, dashMax: 1, atkLock: 0, spcCd: 0, dx: 1, dy: 0, inv: 0, ghostT: 0, dustT: 0, hurtT: 0, deathT: 0,
     lv: 1, xp: 0, stealCd: 0, cnt: {},
-    st: { dmg: M('dmg'), aspd: M('aspd'), crit: M('crit'), critDmg: M('critDmg'), hp: 0, spd: 0, area: 0, comboT: 0, heat: M('heat'), steal: 0, armor: M('armor'), magnet: M('magnet'), xp: M('xp'), rage: 0, kb: 0 },
+    st: { dmg: M('dmg'), aspd: M('aspd'), crit: M('crit'), critDmg: M('critDmg'), hp: 0, spd: 0, area: 0, comboT: M('comboKeep'), heat: M('heat'), steal: 0, armor: M('armor'), magnet: 0, xp: M('xp'), rage: 0, kb: 0 },
     // shop upgrades that are not level-up stats
-    spc: M('spc'), bossDmg: M('boss'), regen: M('regen'), dashMul: 1 - M('dashCd'), revives: rk('revive'), overcrit: rk('overcrit') > 0,
-    luck: rk('luck'), choices: 3 + rk('choices'), rerolls: rk('reroll'), banishes: rk('banish'), skips: rk('skip'), banned: {},
+    spc: M('spc'), bossDmg: M('boss'), regen: M('regen'), third: M('third'), dashMul: 1 - M('dashCd'), revives: rk('revive'), overcrit: rk('overcrit') > 0,
+    choices: 3 + rk('choices'), rerolls: rk('reroll'), banishes: rk('banish'), skips: rk('skip'), banned: {},
     sk: {}, skOrder: [], dashCd2: 0, dashHit: null, boltT: 1, thornT: 3,
     char: CHAR_BY[SAVE.char] && CHAR_BY[SAVE.char].ready && SAVE.chars[SAVE.char] ? SAVE.char : 'reaper',
-    dashSlash: 0, lungeMul: 1, lowHpDmg: 0, dash2: false,
+    dashSlash: M('dashHit'), hurtMul: 1, lowHpDmg: 0, dash2: false,
   };
   const c = CHAR_BY[p.char];
   if (c.mod) c.mod(p);
@@ -209,7 +222,7 @@ function resetGame() {
   booms = []; pools = []; shots = []; cloneQ = []; ringQ = []; chests = []; chestUI = null; goldT = 0;
   wave = 0; kills = 0; score = 0; combo = 0; comboT = 0; comboPop = 0; bestCombo = 0;
   // best0: the records before this run, so the result screen can say what was beaten
-  run = { bossKills: 0, brutes: 0, skipped: 0, curse: SAVE.curse, best0: { ...SAVE.best } };
+  run = { bossKills: 0, brutes: 0, skipped: 0, curse: SAVE.curse, best0: { ...SAVE.best }, dmg: {} };
   // march: start later, with the level a player would have there; start-level upgrade adds picks
   const sw = Math.min(SAVE.startWave || 1, marchWaves().at(-1));
   let bonus = rk('startLv');

@@ -82,7 +82,7 @@ function updatePlayer(dt) {
       p.dashT -= dt;
       p.x += p.dx * 1050 * dt; p.y += p.dy * 820 * dt;
       if ((p.sk.dash || p.dashSlash) && p.dashHit) {
-        const dh = { dmg: Math.max(skVal('dash'), p.dashSlash), kb: 300, radius: 1, stop: 0, gauge: 1, skill: true };
+        const dh = { dmg: Math.max(skVal('dash'), p.dashSlash), kb: 300, radius: 1, stop: 0, gauge: 1, skill: true, src: 'dash' };
         for (const e of enemies) {
           if (e.dead || p.dashHit.has(e) || Math.hypot(e.x - p.x, (e.y - p.y) * 1.4) > 60 + e.r) continue;
           p.dashHit.add(e); damageEnemy(e, dh);
@@ -177,13 +177,14 @@ function gameOver() {
   addShake(16); SFX.die();
   buildTally();
 }
-// blood = (score/100 + 5·wave + 30·bosses + combo/10) × (1+greed) × (1+0.15·curse); skipped (start-wave) waves pay half
+// blood = (1.2·√score + 5·wave + 30·bosses + min(combo, 500)/10 + WIN.bonus if won) × (1+greed) × (1+0.15·curse); skipped (start-wave) waves pay half
 function buildTally() {
   const items = [
     // square root: combo multipliers make late scores explode, so score blood grows slower than score
     ['점수', score.toLocaleString(), Math.floor(1.2 * Math.sqrt(score))],
-    ['도달 웨이브', run.skipped ? `${wave}, 건너뛴 ${run.skipped}웨이브는 절반` : `${wave}`, Math.round(5 * (wave - run.skipped * 0.5))],
+    ['도달 웨이브', run.skipped ? `${wave}, 생략 ${run.skipped}웨이브 50%` : `${wave}`, Math.round(5 * (wave - run.skipped * 0.5))],
     ['보스 처치', `${run.bossKills}`, 30 * run.bossKills],
+    ...(run.win ? [['승리', fmtClock(run.winT), WIN.bonus]] : []),
     ['최고 콤보', `${bestCombo}`, Math.floor(Math.min(bestCombo, 500) / 10)],
   ];
   const base = items.reduce((s, i) => s + i[2], 0), greed = M('greed'), curse = run.curse;
@@ -193,9 +194,9 @@ function buildTally() {
   const total = Math.round(base * (1 + greed) * (1 + 0.15 * curse));
   const rec = wave > SAVE.best.wave || score > SAVE.best.score;
   SAVE.blood += total;
-  SAVE.best = { wave: Math.max(SAVE.best.wave, wave), score: Math.max(SAVE.best.score, score), combo: Math.max(SAVE.best.combo, bestCombo) };
+  SAVE.best = { ...SAVE.best, wave: Math.max(SAVE.best.wave, wave), score: Math.max(SAVE.best.score, score), combo: Math.max(SAVE.best.combo, bestCombo) };
   const T = SAVE.totals; T.runs++; T.bosses += run.bossKills; T.brutes += run.brutes; T.kills += kills;
   persist();
   const rowsEnd = 0.35 * (items.length + mults.length);
-  tally = { items, mults, total, rec, t: -1.4, rowsEnd, end: rowsEnd + 1.2, afford: affordCount(), counted: 0, ticks: 0 };
+  tally = { items, mults, total, rec, win: !!run.win, t: -1.4, rowsEnd, end: rowsEnd + 1.2, afford: affordCount(), counted: 0, ticks: 0 };
 }

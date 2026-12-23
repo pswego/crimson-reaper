@@ -12,7 +12,7 @@ function botInput(dt) {
     lvUI.cards.forEach((k, i) => { const sc = k.r * 2 + (k.kind === 'skill' ? 1.5 : 0) + Math.random(); if (sc > bs) { bs = sc; bi = i; } });
     pressed['Digit' + (bi + 1)] = true; return;
   }
-  if (state === 'chest') { if (chestUI && chestUI.done) pressed.Enter = true; return; }
+  if (state === 'chest') { if (chestUI && chestUI.picked < 0 && chestUI.t > CHEST.lock) pressed.Enter = true; return; }
   if (state !== 'play') return;
   if (BOT.human) {
     // re-decide every 0.22s and hold that input in between, like a person's reaction time
@@ -56,21 +56,27 @@ function botInput(dt) {
   if (l > 0.2) { mx2 /= l; my2 /= l; keys.KeyD = mx2 > 0.38; keys.KeyA = mx2 < -0.38; keys.KeyS = my2 > 0.38; keys.KeyW = my2 < -0.38; }
   BOT.last = { KeyW: keys.KeyW, KeyA: keys.KeyA, KeyS: keys.KeyS, KeyD: keys.KeyD, atk };
 }
-// one headless run with the bot; meta = save object to play with (its blood / bests are updated like a real run)
+// one headless run with the bot; meta = save object to play with (its blood / bests are updated like a real run).
+// After the last boss the bot settles (simRun.cont = true: it carries on into the endless waves).
+// win: the run was won, winT: play time at the win, fbT: seconds the last boss took
 function simRun(meta, maxT = 1500, dt = 1 / 30) {
   const keep = SAVE, keepState = state;
   SIM = true; SAVE = meta;
   resetGame(); state = 'play'; time = 0; DBG.waves = []; DBG.hist = []; DBG.acc = 0;
+  run.go = true;   // the first-run wait for a key press (05_enemies.js FIRST_KEYS) is for people
   let t = 0;
   try {
     while (t < maxT && state !== 'over') {
+      if (state === 'win') winGo(simRun.cont ? 'cont' : 'settle');
       botInput(dt); tick(dt);
       for (const k in pressed) delete pressed[k];
       t += dt;
     }
   } finally { SIM = false; SAVE = keep; }
   for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) keys[k] = false;
-  const r = { wave, t: Math.round(t), lv: P.lv, kills, blood: tally ? tally.total : 0, waves: DBG.waves.map(w => [w.w, Math.round(w.t), w.lv]) };
+  const r = { wave, t: Math.round(t), lv: P.lv, kills, blood: tally ? tally.total : 0, win: !!run.win, winT: Math.round(run.winT || 0), fbT: run.fbT || 0, fbIn: run.fbT0 ? Math.round(runClock - run.fbT0) : 0, waves: DBG.waves.map(w => [w.w, Math.round(w.t), w.lv]),
+    // a run that ran out of time: what was left on the field (a wave that never ends shows up here)
+    stall: t >= maxT ? { state, waveState, toSpawn, chests: chests.length, P: [P.x | 0, P.y | 0, P.state], en: enemies.filter(e => !e.dead).slice(0, 8).map(e => [e.type, e.x | 0, e.y | 0, e.hp | 0, e.state, e.wkind || '']) } : null };
   resetGame(); state = keepState === 'play' ? 'title' : keepState;
   return r;
 }
@@ -78,6 +84,8 @@ function simRun(meta, maxT = 1500, dt = 1 / 30) {
 function simShop(meta) {
   const keep = SAVE; SAVE = meta;
   try {
+    // achievement blood first (10b_achieve.js), as a player would collect it on the list screen
+    if (typeof ACH !== 'undefined') { achSaveInit(); for (const a of achClaimable()) { meta.blood += a.reward; meta.ach[a.id] = 1; } }
     for (;;) {
       const c = UPG.filter(u => !u.free && rk(u.id) < u.max && !upLocked(u) && upPrice(u, rk(u.id)) <= meta.blood)
         .sort((a, b) => upPrice(a, rk(a.id)) - upPrice(b, rk(b.id)))[0];
@@ -92,7 +100,7 @@ function simCampaign(n, maxT) {
   for (let i = 0; i < n; i++) {
     const r = simRun(meta, maxT);
     simShop(meta);
-    out.push({ run: i + 1, wave: r.wave, lv: r.lv, t: r.t, blood: r.blood, spent: Object.values(meta.up).reduce((a, b) => a + b, 0) });
+    out.push({ run: i + 1, wave: r.wave, lv: r.lv, t: r.t, blood: r.blood, win: r.win, winT: r.winT, fbT: r.fbT, spent: Object.values(meta.up).reduce((a, b) => a + b, 0) });
   }
   return { out, meta };
 }

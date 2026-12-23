@@ -15,26 +15,26 @@ const RAR = [
 // then note = a short plain description when there is room.
 const pc = v => Math.round(v * 100) + '%';
 const CARDS = [
-  { id: 'dmg', name: '백정의 칼', ic: '⚔', t: [0.08, 0.10, 0.12, 0.20, 0.30], lab: '공격력', val: v => `+${pc(v)}`, note: '기술 피해도 같이 오릅니다.' },
-  { id: 'aspd', name: '칼바람', ic: '≫', t: [0.05, 0.06, 0.08, 0.10, 0.15], cap: 0.6, lab: '공격 속도', val: v => `+${pc(v)}` },
-  { id: 'crit', name: '해부학 도감', ic: '◎', t: [0.04, 0.05, 0.06, 0.10, 0.15], lab: '치명타 확률', val: v => `+${pc(v)}`, tot: t => pc(0.15 + t), base: true },
+  { id: 'dmg', name: '백정의 칼', ic: '⚔', t: [0.05, 0.10, 0.15, 0.20, 0.30], lab: '공격력', val: v => `+${pc(v)}` },
+  { id: 'aspd', name: '칼바람', ic: '≫', t: [0.04, 0.05, 0.10, 0.15, 0.20], cap: 0.6, lab: '공격 속도', val: v => `+${pc(v)}` },
+  { id: 'crit', name: '급소는 여기', ic: '◎', t: [0.03, 0.04, 0.05, 0.10, 0.15], lab: '치명타 확률', val: v => `+${pc(v)}`, tot: t => pc(0.15 + t), base: true },
   { id: 'critDmg', name: '충혈된 눈', ic: '✸', t: [0.20, 0.25, 0.35, 0.45, 0.60], lab: '치명타 피해', val: v => `+${pc(v)}`, tot: t => pc(1.8 + t), base: true },
-  { id: 'hp', name: '황소 심장', ic: '♥', t: [15, 18, 25, 32, 45], lab: '최대 체력', val: v => `+${Math.round(v)}`, tot: t => String(Math.round(P.maxHp - P.st.hp + t)), base: true, note: '늘어난 만큼 바로 회복합니다.' },
-  { id: 'spd', name: '깃털 장화', ic: '➤', t: [0.05, 0.08, 0.10, 0.15, 0.20], cap: 0.6, lab: '이동 속도', val: v => `+${pc(v)}` },
-  { id: 'area', name: '넓은 베기', ic: '◠', t: [0.08, 0.10, 0.12, 0.18, 0.25], cap: 0.8, lab: '공격 범위', val: v => `+${pc(v)}`, note: '기술 범위도 넓어집니다.' },
-  { id: 'comboT', name: '멈춘 모래시계', ic: '♪', t: [0.36, 0.432, 0.6, 0.72, 1.08], cap: 3, lab: '콤보 유지 시간', val: v => `+${Math.round(v / 2.4 * 100)}%` },
-  { id: 'heat', name: '불붙은 해골', ic: '♨', t: [0.010, 0.012, 0.015, 0.020, 0.030], lab: '콤보 피해', val: v => `+${pc(v * 10)}`, note: '콤보 100마다 오릅니다(최대 +60%).' },
-  { id: 'steal', name: '박쥐 송곳니', ic: '✚', t: [0.03, 0.04, 0.05, 0.07, 0.10], cap: 0.15, lab: '흡혈 확률', val: v => `+${pc(v)}`, note: '적중하면 이 확률로 체력이 1 찹니다.' },
-  { id: 'armor', name: '사슬 방패', ic: '⛨', t: [8, 10, 14, 18, 25], lab: '방어력', val: v => `+${Math.round(v)}`, totLab: '받는 피해', tot: t => `-${Math.round(t / (t + 50) * 100)}%` },
+  { id: 'hp', name: '소 심장 한 근', ic: '♥', t: [15, 20, 25, 30, 45], lab: '최대 체력', val: v => `+${Math.round(v)}`, tot: t => String(Math.round(P.maxHp - P.st.hp + t)), base: true, note: '획득 시 증가량만큼 회복' },
+  { id: 'spd', name: '깃털 장화', ic: '➤', t: [0.05, 0.10, 0.15, 0.25, 0.30], cap: 0.6, lab: '이동 속도', val: v => `+${pc(v)}` },
+  { id: 'area', name: '넓은 베기', ic: '◠', t: [0.05, 0.10, 0.20, 0.25, 0.35], cap: 0.8, lab: '공격 범위', val: v => `+${pc(v)}` },
+  { id: 'comboT', name: '모래 한 줌 더', ic: '♪', t: [0.36, 0.48, 0.6, 0.72, 1.08], cap: 3, lab: '콤보 유지 시간', val: v => `+${Math.round(v / 2.4 * 100)}%` },
+  { id: 'heat', name: '불붙은 해골', ic: '♨', t: [0.010, 0.015, 0.020, 0.025, 0.035], lab: '콤보 피해', val: v => `+${pc(v * 10)}`, note: '콤보 100당 적용(최대 +60%)' },
+  { id: 'steal', name: '송곳니 빨대', ic: '✚', t: [0.02, 0.03, 0.04, 0.05, 0.10], cap: 0.15, lab: '흡혈 확률', val: v => `+${pc(v)}`, note: '적중 시 이 확률로 체력 1 회복' },
+  { id: 'armor', name: '사슬 방패', ic: '⛨', t: [5, 10, 15, 20, 30], lab: '방어력', val: v => `+${Math.round(v)}`, totLab: '받는 피해', tot: t => `-${Math.round(t / (t + 50) * 100)}%` },
   { id: 'magnet', name: '말굽 자석', ic: '◉', t: [0.20, 0.25, 0.35, 0.45, 0.70], cap: 2, lab: '획득 범위', val: v => `+${pc(v)}` },
-  { id: 'xp', name: '제3의 눈', ic: '✦', t: [0.08, 0.10, 0.15, 0.18, 0.25], lab: '경험치 획득량', val: v => `+${pc(v)}` },
-  { id: 'rage', name: '움켜쥔 주먹', ic: '⚡', t: [0.12, 0.15, 0.20, 0.25, 0.35], cap: 1, lab: '필살기 충전량', val: v => `+${pc(v)}` },
+  { id: 'xp', name: '제3의 눈', ic: '✦', t: [0.05, 0.10, 0.15, 0.20, 0.35], lab: '경험치 획득량', val: v => `+${pc(v)}` },
+  { id: 'rage', name: '움켜쥔 주먹', ic: '⚡', t: [0.10, 0.15, 0.20, 0.25, 0.35], cap: 1, lab: '필살기 충전량', val: v => `+${pc(v)}` },
   { id: 'kb', name: '묵직한 일격', ic: '✺', t: [0.15, 0.20, 0.25, 0.35, 0.50], lab: '넉백 거리', val: v => `+${pc(v)}` },
 ];
 for (const c of CARDS) c.fmt = v => `${c.lab} ${c.val(v)}`;
 const needXp = L => Math.round(0.35 * L * L + 5.25 * L - 0.6);
 const comboMax = () => 2.4 + P.st.comboT;
-const GEMV = { ghoul: 1, bat: 1, skull: 2, brute: 8, knight: 60 };
+const GEMV = { ghoul: 1, bat: 1, skull: 2, ghoulC: 2, batX: 2, brute: 8, knight: 60 };
 // blood gems (only the magnet pickup still uses drawGem; the experience orbs are drawn in 11_render.js drawXpOrb)
 const GEMT = [
   { c: ['#f5a097', '#df3e23', '#73172d'] },
@@ -133,11 +133,9 @@ function drawGem(g) {
   const s = gemSprites[g.tier], w = s.width * T, h = s.height * T;
   ctx.drawImage(s, Math.round((g.x - w / 2) / T) * T, Math.round((y - h / 2) / T) * T, w, h);
 }
-// rarity chance shift per step of luck: common -5, the rest +5 together (the shop shows '+5%' per step, 4 steps)
-const LUCK = [-5, 2.5, 1.5, 0.75, 0.25], LUCK_STEP = 5;
 function rollRarity() {
   let r = Math.random() * 100;
-  for (let i = 0; i < RAR.length; i++) { const p = RAR[i].p + LUCK[i] * (P.luck || 0); if (r < p) return i; r -= p; }
+  for (let i = 0; i < RAR.length; i++) { const p = RAR[i].p; if (r < p) return i; r -= p; }
   return 0;
 }
 function rollCards(n = P.choices || 3, keep = []) {
@@ -146,26 +144,40 @@ function rollCards(n = P.choices || 3, keep = []) {
   // skills: new ones while a slot is free (6 max), otherwise only upgrades of owned ones
   const free = P.skOrder.length < 6;
   const skills = SKILLS.filter(s => !taken.has(s.id) && !P.banned[s.id] && (P.sk[s.id] ? P.sk[s.id].lv < 5 : free)).map(c => ({ c, kind: 'skill' }));
-  const out = [], take = arr => arr.splice((Math.random() * arr.length) | 0, 1)[0];
+  // a card dealt on the last screen and not picked comes back at REPEAT_W of the usual weight (a first player saw the
+  // same unpicked skill three screens in a row)
+  const wOf = e => P.lastDealt && P.lastDealt.has(e.c.id) ? REPEAT_W : 1;
+  const out = [], take = arr => {
+    let r = Math.random() * arr.reduce((t, e) => t + wOf(e), 0), i = 0;
+    while (i < arr.length - 1 && (r -= wOf(arr[i])) > 0) i++;
+    return arr.splice(i, 1)[0];
+  };
   if (skills.length && !keep.some(k => k.kind === 'skill')) out.push(take(skills));   // at least one skill card
   const all = stats.concat(skills);
   while (out.length < n && all.length) out.push(take(all));
   for (let i = out.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [out[i], out[j]] = [out[j], out[i]]; }
-  return out.map((e, i) => withView({ c: e.c, kind: e.kind, r: rollRarity(), shown: false, at: 0.12 + i * 0.09 }));
+  P.lastDealt = new Set([...keep.map(k => k.c.id), ...out.map(e => e.c.id)]);
+  // a skill the player doesn't have yet comes plain: no rarity, always Lv1 (Vampire Survivors' new weapons, audit 33)
+  const rOf = e => e.kind !== 'skill' ? rollRarity() : P.sk[e.c.id] ? SKILL_RAR[rollRarity()] : 0;
+  return out.map((e, i) => withView({ c: e.c, kind: e.kind, r: rOf(e), plain: e.kind === 'skill' && !P.sk[e.c.id], shown: false, at: 0.12 + i * 0.09 }));
 }
-// skill cards: higher rarity = more levels at once (common/uncommon +1, rare/epic +2, legendary +3)
+const REPEAT_W = 0.3;
+// owned skill cards: higher rarity = more levels at once. Only three steps exist (+1, +2, +3), so a skill card is common,
+// rare or legendary: an uncommon roll counts as common and an epic one as rare (same odds of each gain as before,
+// and no '고급' card that does exactly what the '일반' one does)
+const SKILL_RAR = [0, 0, 2, 2, 4];
 const skillGain = k => 1 + (k.r >= 4 ? 2 : k.r >= 2 ? 1 : 0);
 const cardVal = k => k.c.t[k.r];
 // everything a card shows, worked out once when it is dealt, so the card reads the same before and after the pick.
-// desc = main effect (up to 2 lines); extra = small lines under it. The card body never goes past 3 lines (see cardRows).
+// desc = main effect (up to 2 lines); extra = small lines under it. The card body never goes past 4 lines (see cardRows).
 function cardView(k) {
   const R = RAR[k.r], c = k.c, w = { extra: [] };
   if (k.kind === 'skill') {
     const own = P.sk[c.id], from = own ? own.lv : 0, to = Math.min(5, from + skillGain(k));
-    // the tag says the level the skill ends up at (the HUD slot shows where it is now)
-    w.tag = own ? `Lv${to}` : to > 1 ? `새 기술 Lv${to}` : '새 기술';
+    // owned: both levels ('Lv3' alone read as 'needs Lv3'); no arrow between them (C-32)
+    w.tag = own ? `Lv${from}에서 Lv${to}` : to > 1 ? `새 기술 Lv${to}` : '새 기술';
     w.tagCol = own ? PAL.blood : PAL.teal;
-    w.head = R.name;
+    w.head = k.plain ? '' : R.name;
     w.desc = c.desc(to);
     const card = CARDS.find(x => x.id === c.evoCard), cnt = Math.min(3, P.cnt[c.evoCard] || 0);
     // the stat card named here may not have been seen yet: its icon is drawn in front of its name
@@ -182,12 +194,13 @@ function cardView(k) {
     if (c.note) w.extra.push({ t: c.note, col: '#a8949c', keep: 1 });
     // material for an owned skill's evolution: same form as the skill cards' line, with the count it moves to
     const ev = SKILLS.find(s => s.evoCard === c.id && P.sk[s.id] && !P.sk[s.id].evo);
-    if (ev) { const n0 = Math.min(3, P.cnt[c.id] || 0); w.extra.push({ pre: '진화 재료: ', ic: ev, t: `${ev.name} ${n0}/3`, col: '#e8c27a', keep: 3 }); }
+    if (ev) { const n0 = Math.min(3, P.cnt[c.id] || 0); w.extra.push({ pre: '', ic: ev, t: `${ev.name} 진화 재료`, col: '#e8c27a', keep: 3 }, { t: `이 카드 ${n0}/3장`, col: '#e8c27a', keep: 3 }); }
   }
   return w;
 }
 const withView = k => { k.view = cardView(k); return k; };
 function applyCard(k) {
+  if (P.lastDealt) P.lastDealt.delete(k.c.id);
   if (k.kind === 'skill') { addSkill(k.c.id, skillGain(k)); return; }
   const p = P, c = k.c, v = cardVal(k);
   p.st[c.id] = c.cap != null ? Math.min(c.cap, p.st[c.id] + v) : p.st[c.id] + v;
@@ -343,16 +356,16 @@ function drawLevelUp() {
     uiButton('banish', W / 2 - bw / 2, by, bw, 36, armed ? 'Q  지우기 확인' : `Q  지우기 ${P.banishes}회`, on && P.banishes > 0 && n > 1, null, armed);
     uiButton('skip', W / 2 + bw / 2 + 14, by, bw, 36, u.armSkip ? 'E  건너뛰기 확인' : `E  건너뛰기 ${P.skips}회`, on && P.skips > 0, null, u.armSkip);
     // what the armed skip will do, under the buttons
-    if (u.armSkip) { setFont(12, 700); ptext(full ? '체력이 가득 차 있어 회복은 없습니다.' : `카드를 받지 않고 체력을 ${Math.round(Math.min(20, P.maxHp - P.hp))} 회복합니다.`, W / 2, by + 58, full ? PAL.blood3 : PAL.moss, { align: 'center', sh: PAL.ink }); }
+    if (u.armSkip) { setFont(12, 700); ptext(full ? '회복할 체력이 없습니다.' : `카드 대신 체력을 ${Math.round(Math.min(20, P.maxHp - P.hp))} 회복합니다.`, W / 2, by + 58, full ? PAL.blood3 : PAL.moss, { align: 'center', sh: PAL.ink }); }
   }
   if (u.t > 0.5 && u.picked < 0) {
-    const hints = [[n === 4 ? '1-4' : '1-3', '바로 고르기'], ['A/D', '이동'], ['Enter', '고르기']];
+    const hints = [[n === 4 ? '1-4' : '1-3', '바로 선택'], ['A/D', '이동'], ['Enter', '선택']];
     if (rk('reroll')) hints.push(['R', '다시 뽑기']); if (rk('banish')) hints.push(['Q', '지우기']); if (rk('skip')) hints.push(['E', '건너뛰기']);
     hintRow(hints, W / 2, H - 26, 11);
   }
 }
 // one level-up card. Cards turn up one after another (the rarity sound plays then) but don't fly in, flip or tilt.
-// The selected card rises 4px and its frame turns candle-gold; the picked card stays while the others go.
+// The selected card rises 4px inside a bone-white outer frame; the picked card stays while the others go.
 function drawCard(u, k, i, n) {
   if (u.t < k.at) return;
   if (u.picked >= 0 && u.picked !== i) return;
@@ -361,20 +374,28 @@ function drawCard(u, k, i, n) {
   const sel = u.sel === i && u.picked < 0, x0 = px2(bx), y0 = px2(by) - (sel || u.picked === i ? 4 : 0);
   ctx.save(); ctx.translate(x0 + CW / 2, y0 + CH / 2);
   drawCardFace(u, k, i, R, sel ? 1 : 0);
+  // selection: a thick bone-white frame 6px outside the card (a gold frame looked like the '영웅' rarity band)
+  if (sel) {
+    const o = 6, X = -CW / 2 - o, Y = -CH / 2 - o, w = CW + 2 * o, h = CH + 2 * o;
+    for (const [c, d] of [[PAL.ink, 0], [PAL.bone2, 2]]) {
+      box(X + d, Y + d, w - 2 * d, 4, c); box(X + d, Y + h - 4 - d, w - 2 * d, 4, c);
+      box(X + d, Y + d, 4, h - 2 * d, c); box(X + w - 4 - d, Y + d, 4, h - 2 * d, c);
+    }
+  }
   if (u.arm === i && u.picked < 0) {   // first Q press: mark the card that the second press will erase
     const on = blink(4);
     pframe(-CW / 2, -CH / 2, CW, CH, { edge: on ? PAL.blood2 : PAL.blood, hi: on ? PAL.blood3 : PAL.blood2, fill: 'rgba(0,0,0,0)' });
     const my0 = -CH / 2 + ART_Y + ART_H / 2;   // over the art window, clear of the text
     box(-CW / 2 + 16, my0 - 30, CW - 32, 62, PAL.ink);
-    setFont(12, 700); ptext('한 번 더 누르면 지웁니다.', 0, my0 - 4, PAL.blood3, { align: 'center' });
-    setFont(12, 400); ptext('이번 판 동안 사라집니다.', 0, my0 + 18, PAL.bone, { align: 'center' });
+    setFont(12, 700); ptext('다시 누르면 제거', 0, my0 - 4, PAL.blood3, { align: 'center' });
+    setFont(12, 400); ptext('이번 판의 후보에서 제외', 0, my0 + 18, PAL.bone, { align: 'center' });
   }
   ctx.restore();
 }
 function drawCardFace(u, k, i, R, hv) {
   const x0 = -CW / 2, y0 = -CH / 2;
-  // frame: the band is the rarity colour (candle gold while selected), then a dark inner line and the stone face
-  pframe(x0, y0, CW, CH, { edge: hv ? PAL.candle : R.col, hi: hv ? PAL.flame : R.col, fill: PAL.stone });
+  // frame: the band is always the rarity colour (selection is drawn outside it, see drawCard), then the stone face
+  pframe(x0, y0, CW, CH, { edge: R.col, hi: R.col, fill: PAL.stone });
   // header: the rarity name
   const w = k.view || cardView(k);
   setFont(12, 700); ptext(w.head, 0, y0 + 30, R.col, { align: 'center', sh: PAL.ink });
@@ -391,7 +412,7 @@ function drawCardFace(u, k, i, R, hv) {
   // key number
   setFont(15, 400); ptext(String(i + 1), 0, CH / 2 - 12, hv ? PAL.bone2 : PAL.bone0, { align: 'center' });
 }
-// card body under the name: the effect (1-2 lines) and at most 3 lines in all.
+// card body under the name: the effect (1-2 lines) and at most 4 lines in all.
 // skills: effect + the evolution condition
 // stats: effect + current total and cap + evolution material
 const BODY_W = CW - 28;
@@ -401,10 +422,11 @@ function cardRows(k, w) {
   while (dl.length > 2 && ds > 13) { setFont(--ds, 700); dl = descLines(w.desc, BODY_W); }
   const rows = dl.slice(0, 2).map(t => ({ t, size: ds, weight: 700, main: true }));
   let extra = w.extra.slice();
-  // evolution: always the same single line, '진화: Lv5 + [icon] 깃털 장화 1/3'
-  if (w.evo) extra = [{ pre: '진화: Lv5 + ', ic: w.evo.card, t: `${w.evo.card.name} ${w.evo.cnt}/3`, col: w.evo.cnt >= 3 ? PAL.moss : PAL.candle, keep: 3 }];
+  // evolution: two short lines, the skill's own level and the stat card's count, each with its subject
+  // (one line 'Lv5 + [icon] 깃털 장화 1/3' left players unsure whose level and whose count it was)
+  if (w.evo) { const col = w.evo.cnt >= 3 ? PAL.moss : PAL.candle; extra = [{ t: '진화 조건: 이 기술 Lv5', col, keep: 3 }, { pre: '', ic: w.evo.card, t: `${w.evo.card.name} 보유 ${w.evo.cnt}/3장`, col, keep: 3 }]; }
   // too many lines: drop the least useful extra line (keep = priority), and keep the rest in their order
-  while (rows.length + extra.length > 3) { let lo = 0; extra.forEach((e, j) => { if ((e.keep || 0) < (extra[lo].keep || 0)) lo = j; }); extra.splice(lo, 1); }
+  while (rows.length + extra.length > 4) { let lo = 0; extra.forEach((e, j) => { if ((e.keep || 0) < (extra[lo].keep || 0)) lo = j; }); extra.splice(lo, 1); }
   return rows.concat(extra.map(e => ({ ...e, size: 13, weight: 600 })));
 }
 function cardBody(k, w, R) {

@@ -17,8 +17,8 @@ function updateFx(dt, gdt) {
 function drawFx(f, additive) {
   if (f.add !== additive) return;
   const i = Math.min(NF(f.n) - 1, (f.t / f.d * NF(f.n)) | 0);
-  const fade = f.t / f.d > 0.8 ? 1 - (f.t / f.d - 0.8) / 0.2 : 1;
-  drawA(atlasImg, f.n, i, f.x, f.y, f.face, { s: f.s, rot: f.rot, alpha: f.alpha * fade * optVal('fx') });
+  // no fade-out: the frames themselves thin out (a per-frame alpha ramp blended the art into hundreds of tints)
+  drawA(atlasImg, f.n, i, f.x, f.y, f.face, { s: f.s, rot: f.rot, alpha: f.alpha * optVal('fx') });
 }
 
 // ================================================================ attacks
@@ -37,7 +37,7 @@ const COMBO = [
     hits: {
       2: { dmg: 9, near: -25, far: 155, depth: 62, kb: 220, stop: 0.04, shake: 3, gauge: 2,
         fx: ['fx_slashH', 30, -44, 0.8, 0.16] },
-      3: { dmg: 24, near: -35, far: 190, depth: 75, kb: 760, lift: 460, stop: 0.12, shake: 13, heavy: true, gauge: 3,
+      3: { dmg: 24, near: -35, far: 190, depth: 75, kb: 760, lift: 460, stop: 0.12, shake: 13, heavy: true, fin: true, gauge: 3,
         fx: ['fx_slashX', 22, -64, 1.2, 0.3] } } },
 ];
 const SPECIAL = {
@@ -71,7 +71,7 @@ function nearestEnemy(maxD) {
 }
 function beginMove(p, def) {
   p.def = def; p.fi = 0; p.ft = 0; p.buf = 0; p.hitDone = false; p.sinceHit = 0;
-  p.lungeT = def.lungeAt ? 0 : def.lungeT; p.lungeV = def.lunge * (def === COMBO[2] ? p.lungeMul : 1);
+  p.lungeT = def.lungeAt ? 0 : def.lungeT; p.lungeV = def.lunge;
 }
 // attack direction: held input wins, otherwise auto-aim at the nearest enemy, otherwise straight ahead
 function aimAt(p, ix, iy, range) {
@@ -155,7 +155,7 @@ function enterFrame(p, fi) {
     spawnFx('fx_ring', qx, qy, 1, 0.45, R / 60, { rt: true });
     spawnFx('fx_dust', qx + 40, qy, 1, 0.5, 1.1, { add: false }); spawnFx('fx_dust', qx - 40, qy, -1, 0.5, 1.1, { add: false });
     addShake(12); SFX.slam();
-    const qh = { dmg: 16, kb: 520, radius: 1, lift: 380, stop: 0.05, gauge: 1, skill: true };
+    const qh = { dmg: 16, kb: 520, radius: 1, lift: 380, stop: 0.05, gauge: 1, skill: true, src: 'quake' };
     for (const e of enemies) if (!e.dead && Math.hypot(e.x - qx, (e.y - qy) * 1.4) < R + e.r) damageEnemy(e, qh, { x: qx, y: qy, ax: 0, ay: 0 });
   }
   // sword wave: the 3rd swing's heavy hit (evolved: every hit) throws a flying slash
@@ -204,6 +204,14 @@ function burstSparks(x, y, dir, count, col) {
     parts.push({ t: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80, life: rand(0.12, 0.3), max: 0.3, c: col || (Math.random() < 0.3 ? '#ffe6ea' : '#ff4466'), w: rand(1.5, 3) });
   }
 }
+// result-screen damage table: run.dmg[key] adds up the damage that landed (overkill left out).
+// key: a skill id ('_evo' once evolved), 'atk' basic swings, 'ult' the ultimate, 'clone' shadow copies, 'quake', 'dash'
+function dmgTally(h, o, v) {
+  if (!(v > 0) || !run.dmg) return;
+  let k = h.src || (h.skill ? 'etc' : o !== P ? 'clone' : P.state === 'special' ? 'ult' : 'atk');
+  if (P.sk[k] && P.sk[k].evo) k += '_evo';
+  run.dmg[k] = (run.dmg[k] || 0) + v;
+}
 function hitY(e) { return e.y - e.z - (e.fly ? 0 : e.hgt * 0.5); }
 function damageEnemy(e, h, o = P, m0 = 1) {
   // boss roaring between phases: blows glance off
@@ -216,16 +224,17 @@ function damageEnemy(e, h, o = P, m0 = 1) {
     if (cc > 2 && Math.random() < cc - 2) crit = 3;   // crit 3 = MEGA
   }
   const mul = m0 * (1 + S.dmg) * (1 + Math.min(0.6, Math.floor(combo / 10) * S.heat)) * cm ** crit
-    * (1 + P.lowHpDmg * (1 - P.hp / P.maxHp)) * (P.state === 'special' && !h.skill ? 1 + P.spc : 1) * (e.boss || e.armor || e.elite ? (1 + P.bossDmg) * (1 + skVal('hunter')) : 1);
+    * (1 + P.lowHpDmg * (1 - P.hp / P.maxHp)) * (P.state === 'special' && !h.skill ? 1 + P.spc : 1) * (h.fin ? 1 + P.third : 1) * (e.boss || e.armor || e.elite ? (1 + P.bossDmg) * (1 + skVal('hunter')) : 1);
   const dmg = Math.max(1, Math.round(h.dmg * mul * rand(0.9, 1.1)));
+  dmgTally(h, o, Math.min(dmg, Math.max(0, e.hp)));
   e.hp -= dmg; e.flash = 0.12; e.sq = 1; DBG.acc += dmg;
   // execute: low-HP non-boss enemies die on the spot
   if (e.hp > 0 && !e.boss && P.sk.exec && e.hp <= e.maxHp * skVal('exec')) {
-    e.hp = 0; freeze = Math.max(freeze, 0.05);
+    dmgTally({ src: 'exec' }, o, e.hp); e.hp = 0; freeze = Math.max(freeze, 0.05);
     for (let i = 0; i < 10; i++) parts.push({ t: 'blood', x: e.x, y: e.y, z: e.hgt * 0.6, vx: rand(-260, 260), vy: rand(-80, 80), vz: rand(300, 650), r: rand(2.5, 5), life: 2, max: 2, c: e.blood });
     if (nums.filter(n => n.word === 'w_execute').length < 3) nums.push({ x: e.x, y: hitY(e) - 70, word: 'w_execute', wh: 18, ev: true, life: 0.6, max: 0.6, vy: -110 });
     score += e.score;
-    if (P.sk.exec.evo) booms.push({ x: e.x, y: e.y, t: 0.04, depth: 9, r: 150, dmg: 40 });
+    if (P.sk.exec.evo) booms.push({ x: e.x, y: e.y, t: 0.04, depth: 9, r: 150, dmg: 40, src: 'exec' });
   }
   if (S.steal > 0 && P.stealCd <= 0 && Math.random() < S.steal && P.hp < P.maxHp) {
     P.hp = Math.min(P.maxHp, P.hp + 1); P.stealCd = 0.1;
@@ -251,8 +260,9 @@ function damageEnemy(e, h, o = P, m0 = 1) {
     e.poise = time + st + BAL.poise;
   }
   const hy = hitY(e), lite = h.skill && !crit;
-  // hit sparks stay small and short so a crowd being hit does not turn into a white cloud
-  const busy = fxs.length > 40;
+  // hit sparks stay small and short so a crowd being hit does not turn into a white cloud; right around the hero the
+  // cap is lower, so the hero stays readable in a pile-up (AI-tell audit, item 27)
+  const busy = fxs.length > 40 || fxs.length > 20 && Math.abs(e.x - P.x) < 100 && Math.abs(e.y - P.y) < 80;
   if (!(lite && busy)) spawnFx('fx_spark', e.x + rand(-8, 8), hy + rand(-10, 10), dir, 0.13, crit ? 0.5 : 0.34, { rt: true, rot: rand(-0.6, 0.6), alpha: 0.8 });
   if (!lite && !busy) spawnFx('fx_blood', e.x + dir * 18, hy, dir, 0.26, crit ? 0.52 : 0.38, { add: false, rt: true, rot: rand(-0.3, 0.3), alpha: 0.75 });
   burstSparks(e.x, hy, dir, crit ? 5 : lite ? 1 : 3);
@@ -310,16 +320,23 @@ function killEnemy(e, dir, h, o = P) {
     parts.push({ t: 'chunk', x: e.x, y: e.y, z: Math.max(4, e.z + e.hgt * 0.4), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.5, vz: rand(150, 450), r: rand(2, 5), life: rand(0.6, 1.1), max: 1.1, c: pick(e.gib) });
   }
   if (e.type === 'brute') run.brutes++;
+  if (e.type === 'ghoulC' || e.type === 'batX') SAVE.totals[e.type]++;
   if (e.boss) {
-    boss = null; run.bossKills++;
+    boss = null; run.bossKills++; run.bossDown = { w: wave, name: bossName(e) };
+    freeze = Math.max(freeze, 0.22);   // a beat of stillness before the slow motion
+    if (!run.bossHit) SAVE.totals.cleanBoss++;
+    if (e.bt && e.bt.final && !run.win) winRun(e);
     slowT = 1.6; slowScale = 0.15; flashT = 0.3; addShake(26); cam.zoomKick = 0.18;
     SFX.boss(); SFX.special();
     for (let i = 0; i < 6; i++) setTimeout(() => spawnFx('fx_burst', e.x + rand(-80, 80), e.y - rand(20, 160), 1, 0.6, rand(1, 1.6), { rt: true }), i * 120);
     score += 2000;
     orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 15, heal: 50 });
-    chests.push({ x: e.x + 40, y: e.y + 10, z: 40, vz: 420, t: 0 });
+    // kept 80 units inside the walls: a boss killed in a corner left the chest where the player could not touch it,
+    // and the next wave waits for the chest (seen in bot runs that stalled at wave 10)
+    chests.push({ x: clamp(e.x + 40, 80, ARENA.w - 80), y: clamp(e.y + 10, 100, ARENA.h - 60), z: 40, vz: 420, t: 0 });
   }
-  if (Math.random() < (e.type === 'brute' || e.elite ? 0.3 : 0.04)) orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 12, heal: 10 });
+  if (e.type === 'brute' && wave <= BRUTE_EARLY.to) orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 15, heal: BRUTE_EARLY.orb });
+  else if (Math.random() < (e.type === 'brute' || e.elite ? 0.3 : 0.04)) orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 12, heal: 10 });
 }
 function finishDeath(e) {
   spawnFx('fx_burst', e.x, e.y - e.hgt * 0.35 - e.z, 1, 0.4, 0.36 * Math.sqrt(e.mass), { rt: true, alpha: 0.7 });

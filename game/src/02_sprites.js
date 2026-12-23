@@ -32,7 +32,7 @@ const texOf = f => f[7] || 1;
 // Pixel art (k != 1): a whole number of screen pixels per texel and the texel corners on one grid that starts at the
 // world origin, so every sprite shares the floor's pixel grid and moves in whole art pixels (P-01, P-02, P-04).
 // A scale that is not a whole number of pixels per texel is rounded to the nearest one (elites 1.3x -> 1.5x).
-// Rotated sprites keep their exact transform.
+// Rotated pixel sprites are turned at one pixel per texel first (rotFrame), then drawn the same way.
 // size variants built for effects ('fx_ring@2.8' = fx_ring redrawn 2.8x bigger, build.py FX_VARS): name -> [[scale, name], ...]
 const SIZE_VARS = {};
 for (const n in ATLAS) { const m = /^(.+)@([\d.]+)$/.exec(n); if (m) (SIZE_VARS[m[1]] = SIZE_VARS[m[1]] || [[1, m[1]]]).push([+m[2], n]); }
@@ -50,8 +50,23 @@ function drawA(src, name, i, x, y, face, o) {
   if (!gx || !gy) return;
   ctx.save();
   if (o && o.alpha != null) ctx.globalAlpha = o.alpha;
-  const m = k !== 1 && !(o && o.rot) ? ctx.getTransform() : null;
-  if (m && !m.b && !m.c) {
+  let m = k !== 1 ? ctx.getTransform() : null;
+  if (m && o && o.rot) {
+    // a turned pixel sprite: turned at one pixel per texel (in 1/32-turn steps, cached, hard edges) and then drawn on the
+    // same texel grid as everything else, instead of rotating the scaled-up art with smooth edges (P-01; AI-tell audit, item 3)
+    if (!m.b && !m.c) {
+      const q = ((Math.round(o.rot / (Math.PI / 16)) % 32) + 32) % 32, fc = face * gx * m.a < 0 ? -1 : 1;
+      const c = q ? rotFrame(src, name, i, f, q, fc, k) : null;
+      if (c) {
+        const px = Math.max(1, Math.round(Math.abs(m.a * k * gx))), py = Math.max(1, Math.round(Math.abs(m.d * k * gy)));
+        const dx = m.a * x + m.e, dy = m.d * y + m.f;
+        ctx.setTransform(px, 0, 0, py, m.e + Math.round((dx - m.e) / px) * px, m.f + Math.round((dy - m.f) / py) * py);
+        ctx.drawImage(c, -c.width / 2, -c.height / 2);
+        ctx.restore(); return;
+      }
+    } else m = null;
+  }
+  if (m && !m.b && !m.c && !(o && o.rot && Math.round(o.rot / (Math.PI / 16)) % 32)) {
     const px = Math.max(1, Math.round(Math.abs(m.a * k * gx))), py = Math.max(1, Math.round(Math.abs(m.d * k * gy)));
     const dx = m.a * x + m.e, dy = m.d * y + m.f;
     const X = m.e + Math.round((dx - m.e) / px) * px, Y = m.f + Math.round((dy - m.f) / py) * py;
@@ -64,6 +79,27 @@ function drawA(src, name, i, x, y, face, o) {
     ctx.drawImage(src[pageOf(f)], sx, sy, tw, th, -ax, -ay, w, h);
   }
   ctx.restore();
+}
+
+// turned copies of pixel frames, one pixel per texel, alpha cut to on/off; keyed by sheet, frame, step and facing
+const rotCache = new Map(), srcIds = new WeakMap();
+function rotFrame(src, name, i, f, q, fc, k) {
+  if (!srcIds.has(src)) srcIds.set(src, srcIds.n = (srcIds.n || 0) + 1);
+  const key = srcIds.get(src) + name + '|' + i + '|' + q + '|' + fc;
+  let c = rotCache.get(key);
+  if (c !== undefined) return c;
+  if (rotCache.size > 4000) rotCache.clear();
+  const [sx, sy, w, h, ax, ay] = f, tw = Math.round(w / k), th = Math.round(h / k);
+  const D = 2 * Math.ceil(Math.hypot(Math.max(ax / k, tw - ax / k), Math.max(ay / k, th - ay / k))) + 2;
+  c = document.createElement('canvas'); c.width = c.height = D;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false;
+  g.translate(D / 2, D / 2); g.rotate(q * Math.PI / 16); g.scale(fc, 1);
+  g.drawImage(src[pageOf(f)], sx, sy, tw, th, -Math.round(ax / k), -Math.round(ay / k), tw, th);
+  const img = g.getImageData(0, 0, D, D), d = img.data;
+  for (let n = 3; n < d.length; n += 4) d[n] = d[n] >= 110 ? 255 : 0;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(img, 0, 0);
+  rotCache.set(key, c);
+  return c;
 }
 
 // card / skill icon: the pixel icon sheet when present, else a text glyph. Two sizes of the same icon:
@@ -181,12 +217,27 @@ function drawParts(parts, x, y, h) {
 
 // ================================================================ world assets
 const ARENA = { w: 2600, h: 1500 };
-let floorTiles = [], decal, dctx, vignette, propList = [];
-// floor tile: 60 texels = 96 world units, the same pixel grid as the sprites (ATLAS_PX), colours from assets/palette.json
-// (dark, ash ramps). Each slab: fill, a lighter top/left edge, a darker bottom/right edge, a few pits, sometimes a crack.
-const FLOOR = { gap: '#141013', pit: '#141013', crack: '#060608', blood: '#3b1725',
-  slabs: [['#1b1b1b', '#272727', '#141013'], ['#221c1a', '#322b28', '#141013'], ['#1b1b1b', '#221c1a', '#141013']] };
-function makeFloorTile(seed) {
+let floorSets = [], decal, dctx, vignette, propList = [];
+// floor tile: 60 texels = 96 world units, the same pixel grid as the sprites (ATLAS_PX), colours from assets/palette.json.
+// Each slab: fill, a lighter top/left edge, a darker bottom/right edge, a few pits, sometimes a crack.
+// One floor colour per boss stretch (waves 1-5, 6-10, 11-15, 16-20+; docs/reference/patterns.md P-A2: every area has its
+// own dominant colour), so beating a boss moves the fight somewhere else: grey crypt stone, cold blue slate,
+// brown catacomb sandstone, then a wine-dark blood vault under the pale last boss. All stay dark (P-A3: the floor
+// sits behind the sprites, which keep their 1-texel outline on every one of them)
+const FLOORS = [
+  { gap: '#141013', pit: '#141013', crack: '#060608', blood: '#3b1725',
+    slabs: [['#1b1b1b', '#272727', '#141013'], ['#221c1a', '#322b28', '#141013'], ['#1b1b1b', '#221c1a', '#141013']] },
+  // later sets keep one fill and vary only the slab edges, so the colour reads as one place and not as a checkerboard
+  { gap: '#141013', pit: '#141013', crack: '#060608', blood: '#3b1725',
+    slabs: [['#242234', '#333941', '#141013'], ['#242234', '#272727', '#141013'], ['#242234', '#333941', '#1b1b1b']] },
+  { gap: '#141013', pit: '#221c1a', crack: '#141013', blood: '#3b1725',
+    slabs: [['#322b28', '#423934', '#221c1a'], ['#322b28', '#5a4e44', '#221c1a'], ['#322b28', '#423934', '#141013']] },
+  { gap: '#060608', pit: '#141013', crack: '#060608', blood: '#73172d',
+    slabs: [['#3b1725', '#5b3138', '#141013'], ['#3b1725', '#422433', '#141013'], ['#3b1725', '#5b3138', '#221c1a']] },
+];
+const floorSeg = w => clamp(Math.floor((w - 1) / 5), 0, FLOORS.length - 1);
+const floorTilesFor = w => floorSets[floorSeg(w)];
+function makeFloorTile(seed, FLOOR) {
   const s = 60, h = s / 2, c = document.createElement('canvas'); c.width = c.height = s;
   const g = c.getContext('2d');
   g.fillStyle = FLOOR.gap; g.fillRect(0, 0, s, s);
@@ -211,7 +262,7 @@ function makeFloorTile(seed) {
   return c;
 }
 function buildWorld() {
-  floorTiles = [0, 1, 2, 3, 4, 5].map(makeFloorTile);
+  floorSets = FLOORS.map(f => [0, 1, 2, 3, 4, 5].map(i => makeFloorTile(i, f)));
   // blood stains: one decal pixel = one texel (ATLAS_PX world units), stamped without smoothing
   decal = document.createElement('canvas'); decal.width = Math.ceil(ARENA.w / ATLAS_PX); decal.height = Math.ceil(ARENA.h / ATLAS_PX);
   dctx = decal.getContext('2d'); dctx.imageSmoothingEnabled = false;

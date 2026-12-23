@@ -311,11 +311,13 @@ function bloodReadout(x, y, size = 30) {
 const PIXMAPS = {
   crystal: ['...o...', '..oHo..', '.oHLMo.', 'oHLMMDo', 'oLMMMDo', 'oLMMDDo', '.oMDDo.', '..oDo..', '...o...'],
   crystalS: ['..o..', '.oHo.', 'oLMDo', 'oLMDo', 'oMMDo', '.oDo.', '..o..'],
+  check: ['......ooo', '.....oCCo', 'oo..oCCo.', 'oCooCCo..', 'oCCCCo...', '.oCCo....', '..oo.....'],
   lock: ['..oooo..', '.oIIIIo.', '.oIooIo.', '.oIo.oI.', 'oooooooo', 'oBBBBBBo', 'oBBooBBo', 'oBBooBBo', 'oBBBBBBo', 'oooooooo'],
 };
 const PIXCOL = {
   crystal: { o: PAL.ink, H: '#f5a097', L: PAL.blood2, M: PAL.blood, D: PAL.blood0 },
   lock: { o: PAL.ink, I: PAL.iron2, B: PAL.iron },
+  check: { o: PAL.ink, C: PAL.candle },
 };
 const pixCache = {};
 function pixmap(name, x, y, t = 2, cols) {
@@ -349,6 +351,27 @@ function pxEllipse(cx, cy, rx, ry, col, u = 2) {
     const yy = (j + 0.5) / r, hw = g(rx * Math.sqrt(Math.max(0, 1 - yy * yy)));
     if (hw > 0) ctx.fillRect(x0 - hw, y0 + j * u, hw * 2, u);
   }
+}
+// light as dithered bands on the texel grid, the way pixel-art lighting is painted: sparse dots on the outside, a
+// checkerboard inside that, solid at the centre. The caller draws it with 'lighter', so rgb is how much each lit texel
+// brightens (an opaque colour, no translucent disc). sy squashes it for the floor.
+const lightPat = {};
+function lightFill(kind, rgb, u) {
+  const key = kind + rgb + u;
+  let p = lightPat[key];
+  if (!p) {
+    const c = document.createElement('canvas'); c.width = c.height = 2;
+    const g = c.getContext('2d'); g.fillStyle = `rgb(${rgb})`;
+    g.fillRect(0, 0, 1, 1); if (kind === 'h') g.fillRect(1, 1, 1, 1);
+    p = lightPat[key] = ctx.createPattern(c, 'repeat'); p.setTransform(new DOMMatrix([u, 0, 0, u, 0, 0]));
+  }
+  return p;
+}
+function pxLight(cx, cy, r, rgb, u = 2, sy = 1) {
+  if (Array.isArray(rgb)) rgb = rgb.map(v => Math.max(0, Math.round(v))).join(',');
+  pxEllipse(cx, cy, r, r * sy, lightFill('q', rgb, u), u);
+  pxEllipse(cx, cy, r * 0.66, r * 0.66 * sy, lightFill('h', rgb, u), u);
+  pxEllipse(cx, cy, r * 0.36, r * 0.36 * sy, `rgb(${rgb})`, u);
 }
 // direction arrow in 2px texels: oct = 0..7 (eighths of a turn, 0 = right, 2 = down). A triangle for the four sides,
 // a corner wedge for the diagonals, turned by whole quarter turns only so the texels stay square.

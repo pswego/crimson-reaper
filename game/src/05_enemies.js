@@ -5,6 +5,11 @@ const MT = {
   ghoul:  { name: '구울', hp: 30, speed: [75, 110], r: 20, dmg: 8, mass: 1, score: 10, fly: 0, fps: 9, deathDur: 0.6, rec: [3, 4, 5], blood: '#5a0a18', gib: ['#7d8a74', '#3c4436', '#4b3a5e', '#7a0f22'] },
   bat:    { name: '박쥐', hp: 14, speed: [150, 190], r: 16, dmg: 5, mass: 0.7, score: 8, fly: 52, fps: 12, deathDur: 0.5, rec: [5], blood: '#4a0a20', gib: ['#4d2140', '#7d3a5e', '#2a1420'] },
   skull:  { name: '해골', hp: 26, speed: [55, 75], r: 18, dmg: 7, mass: 0.9, score: 15, fly: 46, fps: 8, deathDur: 0.5, rec: [3, 4, 5], blood: '#3a1a50', gib: ['#e9e2d0', '#a99f8c', '#20d6c7'] },
+  // variants: the base sheet repainted (ghoulC_*, batX_*; 11_render.js skinAnim) and a move of their own.
+  // ghoulC stops, shows a straight band and charges along it (wave 9 on); batX hovers over the player, shows a ring on
+  // the floor and bursts (wave 13 on). Killed before it bursts, it gives its xp and score like any other kill
+  ghoulC: { name: '돌진 구울', base: 'ghoul', hp: 34, speed: [60, 85], r: 20, dmg: 9, mass: 1.1, score: 14, fly: 0, fps: 9, deathDur: 0.6, rec: [3, 4, 5], blood: '#5a0a18', gib: ['#bb7547', '#71413b', '#3c4436', '#7a0f22'] },
+  batX:   { name: '자폭 박쥐', base: 'bat', hp: 18, speed: [125, 155], r: 16, dmg: 12, mass: 0.7, score: 12, fly: 52, fps: 12, deathDur: 0.5, rec: [5], blood: '#122020', gib: ['#477d85', '#20d6c7', '#122020'] },
   brute:  { name: '거한', hp: 260, speed: [48, 58], r: 42, dmg: 18, mass: 4, score: 60, fly: 0, fps: 7, deathDur: 0.9, rec: [3, 3, 5], armor: true, blood: '#5a0a18', gib: ['#7d5a6e', '#4d2140', '#a67080', '#2c2238', '#7a0f22'] },
   knight: { name: BOSS_NAME, hp: 1500, speed: [72, 72], r: 46, dmg: 14, mass: 9, score: 500, fly: 0, fps: 7, deathDur: 1.4, rec: [3, 4, 5], armor: true, boss: true, blood: '#3a0612', gib: ['#2a1a26', '#5a1020', '#8a2030', '#151018'] },
 };
@@ -14,7 +19,7 @@ const hpCurve = w => w <= 15 ? BAL.hpEarly ** (w - 1) : BAL.hpEarly ** 14 * BAL.
 // 2026-12-15: knight 22 -> 18 and dmgEarly 1.07 -> 1.085 together with MERCY, the brute cap and the wave-clear crystal pull:
 // the wave-5 boss is less of a wall for early runs, later waves hit a little harder so the campaign curve stays put
 // 2026-12-15 (3rd pass): dmgBase back to 1.4 with a steeper dmgEarly, so waves 1-5 hit softer and wave 12+ about the same
-const BAL = { bossHp: 0.75, poise: 0.6, dmgBase: 1.4, dmgEarly: 1.1, dmgExp: 1.18, hpEarly: 1.16, hpExp: 1.3, windup: 0.85 };
+const BAL = { bossHp: 0.75, poise: 0.6, dmgBase: 1.4, dmgEarly: 1.1, dmgExp: 1.18, hpEarly: 1.18, hpExp: 1.3, windup: 0.85 };
 const dmgCurve = w => BAL.dmgBase * (w <= 15 ? BAL.dmgEarly ** (w - 1) : BAL.dmgEarly ** 14 * BAL.dmgExp ** (w - 15));
 function spawnEnemy(type, x, y, elite = false) {
   const t = MT[type];
@@ -25,7 +30,7 @@ function spawnEnemy(type, x, y, elite = false) {
     hp: t.hp * hpMul, maxHp: t.hp * hpMul, r: t.r, dmg: Math.round(t.dmg * dmgCurve(wave)), mass: t.mass, score: t.score, fly: t.fly,
     armor: !!t.armor, boss: !!t.boss, fps: t.fps * rand(0.82, 1.18), deathDur: t.deathDur, recSeq: t.rec,
     speed: rand(...t.speed) * (1 + Math.min(wave, 12) * 0.02) * (EARLY[wave] ? EARLY[wave].spd : 1), blood: t.blood, gib: t.gib,
-    hgt: ATLAS[type + '_walk'][0][5], flash: 0, sq: 0, stun: 0,
+    hgt: ATLAS[(t.base || type) + '_walk'][0][5], flash: 0, sq: 0, stun: 0,
     atk: 0, atkDur: 1, wkind: '', rec: 0, recDur: 1, dash: 0, dvx: 0, dvy: 0, hitP: false,
     atkCd: rand(0.5, 1.5), dashCd: 3, fire: rand(1.5, 3), anim: rand(0, 6),
     wob: rand(0, 6.28), dead: false, spawnT: 0.35,
@@ -42,10 +47,11 @@ const MERCY = { at: 0.4, inv: 1.35 };
 function hurtPlayer(dmg, sx) {
   const p = P;
   if (state !== 'play' || p.inv > 0 || p.state === 'dash' || p.state === 'special') return false;
-  dmg *= 1 - p.st.armor / (p.st.armor + 50);
+  dmg *= (1 - p.st.armor / (p.st.armor + 50)) * p.hurtMul;
   // burst guard: once 40% of max HP has gone within ~2s, the next hits wait a little longer,
   // so a pile-up drains HP over several seconds instead of 50 -> 9 -> 0 in a blink
   p.burst = (p.burst || 0) + dmg;
+  if (boss && !boss.dead) run.bossHit = true;
   p.hp -= dmg; p.inv = p.burst > p.maxHp * MERCY.at ? MERCY.inv : EARLY[wave] ? EARLY[wave].inv : 0.8; hurtFlash = 0.4;
   addShake(9); freeze = Math.max(freeze, 0.07);
   p.kx = (Math.sign(p.x - sx) || 1) * 420;
@@ -90,9 +96,53 @@ const KNIGHT = { ph: [0.67, 0.34], slamR: 190, slamMul: 0.7, fanR: 235, fanHalf:
 const BOSS_TIERS = [
   { name: BOSS_NAME, fast: 0, slam0: false, scale: 1 },
   { name: '성기사단장', fast: 0.08, slam0: true, scale: 1.08, tint: 'red' },
-  { name: '각성한 성기사단장', fast: 0.14, slam0: true, scale: 1.14, tint: 'gold' },
+  { name: '성기사단장, 두 번째 목숨', fast: 0.14, slam0: true, scale: 1.14, tint: 'gold' },
+  // wave 20 only: the last boss (FINAL). Pale copy of the sheet (knightP_*), drawn at 3 screen px per texel like elites
+  { name: '성기사단 총장', fast: 0.18, slam0: true, scale: 1.5, skin: 'P', final: true, ph: [0.75, 0.5, 0.25] },
 ];
-const bossTier = w => BOSS_TIERS[clamp(Math.floor(w / 5) - 1, 0, BOSS_TIERS.length - 1)];
+// wave 20 gets the last boss; the endless waves after a win (25, 30 ...) bring the third one again, on the HP curve
+const FINAL_WAVE = 20;
+const bossTier = w => w === FINAL_WAVE ? BOSS_TIERS[3] : BOSS_TIERS[clamp(Math.floor(w / 5) - 1, 0, 2)];
+// the last boss: 4 phases and a 4th attack, a line of ground bursts running from the boss toward the player
+// (3 lines, fanned out, from the 3rd phase on). Each burst is a ring on the floor before it goes off; a dash goes through.
+// hp, dmg: x the usual boss HP and hit at wave 20 (bot campaigns: first win around run 33, fight about 70 s). qN bursts per line, qR radius, q0 first one's distance, qGap between them,
+// qDt seconds between them, qMul share of the boss's hit, qWind wind-up, qCd cooldown, qFan angle between lines
+const FINAL = { hp: 1, dmg: 0.7, qN: 4, qR: 80, q0: 110, qGap: 115, qDt: 0.14, qMul: 0.6, qWind: 1.05, qCd: [5, 7], qFan: 0.6, qNear: 200, qFar: 560 };
+function startQuake(e) {
+  const gx = P.x - e.x, gy = (P.y - e.y) * 1.4, a0 = Math.atan2(gy, gx);
+  const lines = (e.phase || 0) >= 2 ? [-FINAL.qFan, 0, FINAL.qFan] : [0];
+  e.qk = [];
+  for (const da of lines) for (let i = 0; i < FINAL.qN; i++) {
+    const d = FINAL.q0 + i * FINAL.qGap, a = a0 + da;
+    e.qk.push({ x: clamp(e.x + Math.cos(a) * d, 30, ARENA.w - 30), y: clamp(e.y + Math.sin(a) * d / 1.4, 40, ARENA.h - 20), t: i * FINAL.qDt, first: i === 0 });
+  }
+  e.face = Math.sign(gx) || e.face;
+  startWindup(e, 'quake', FINAL.qWind);
+}
+function quakeTick(e, dt) {
+  for (const q of e.qq) {
+    if (q.done || (q.t -= dt) > 0) continue;
+    q.done = true;
+    spawnFx('fx_ring', q.x, q.y, 1, 0.35, FINAL.qR * 2 / 150, { rt: true });
+    spawnFx('fx_dust', q.x, q.y, Math.random() < 0.5 ? 1 : -1, 0.45, 0.9, { add: false });
+    addShake(4); if (q.first) SFX.slam(q.x);
+    if (Math.hypot(P.x - q.x, (P.y - q.y) * 1.4) < FINAL.qR + 12) hurtPlayer(Math.round(e.dmg * FINAL.qMul), q.x);
+  }
+  if (e.qq.every(q => q.done)) e.qq = null;
+}
+// ghoulC: 140-420 away it stops (wind), a band shows its path, then it runs along it (spd, dur) and stands open (rec).
+// batX: within near it stops over the player, blinks over a ring on the floor (r) and bursts; a hit cancels the wind-up
+const CHARGER = { near: 140, far: 420, wind: 0.75, spd: 640, dur: 0.42, rec: 0.7, cd: [2.4, 3.4], share: [[9, 0.15], [11, 0.2], [14, 0.25]] };
+const BOMBER = { near: 115, wind: 1.1, r: 115, share: [[13, 0.3], [16, 0.4]] };
+// share of ghouls (bats) that come as the variant, by wave: the last row whose wave has been reached
+const varShare = tbl => tbl.reduce((v, [w, k]) => wave >= w ? k : v, 0);
+function batBurst(e) {
+  addShake(8); SFX.slam(e.x);
+  spawnFx('fx_burst', e.x, e.y - 20, 1, 0.4, 1.2, { rt: true });
+  spawnFx('fx_ring', e.x, e.y, 1, 0.35, BOMBER.r * 2 / 150, { rt: true });
+  if (Math.hypot(P.x - e.x, (P.y - e.y) * 1.4) < BOMBER.r + 12) hurtPlayer(e.dmg, e.x);
+  e.dead = true; e.remove = true;   // gone with the blast: no xp, no score, not a kill
+}
 const bossName = e => (e && e.bt ? e.bt : BOSS_TIERS[0]).name;
 // the swing hits a fan in front of the boss (ground distance uses the usual 1.4 depth scale)
 function inBossFan(e, x, y) {
@@ -196,6 +246,34 @@ function updateEnemy(e, dt) {
       }
       break;
     }
+    case 'ghoulC':
+      if (e.dash > 0) {
+        e.dash -= dt; e.x += e.dvx * dt; e.y += e.dvy * dt;
+        if (!e.hitP && Math.hypot(P.x - e.x, (P.y - e.y) * 1.4) < e.r + 24) e.hitP = hurtPlayer(e.dmg, e.x);
+        if (e.dash <= 0) { e.atkCd = rand(...CHARGER.cd); startRec(e, CHARGER.rec); }
+      } else if (e.atk > 0) {
+        e.atk -= dt;
+        if (e.atk > 0) break;
+        if (e.wkind === 'charge') { e.dash = CHARGER.dur; e.dvx = e.cdx * CHARGER.spd; e.dvy = e.cdy * CHARGER.spd * 0.75; e.hitP = false; }
+        else { e.kx = e.face * 330; e.ky = ny * 200; e.atkCd = rand(1.0, 1.6); if (dist < e.r + 55) hurtPlayer(e.dmg, e.x); startRec(e, 0.3); }
+      } else {
+        const hs = e.hunt ? 1.4 : 1;
+        e.x += nx * e.speed * hs * dt; e.y += ny * e.speed * hs * 0.8 * dt;
+        if (dist < e.r + 46 && e.atkCd <= 0) startWindup(e, 'claw', 0.38);
+        else if (dist > CHARGER.near && dist < CHARGER.far && e.atkCd <= 0) { e.cdx = nx; e.cdy = ny; e.face = Math.sign(nx) || e.face; startWindup(e, 'charge', CHARGER.wind); }
+      }
+      break;
+    case 'batX': {
+      e.z = e.baseZ + Math.sin(e.anim * 0.5) * 8;
+      if (e.atk > 0) { e.atk -= dt; if (e.atk <= 0) batBurst(e); }
+      else {
+        e.wob += dt * 6;
+        const px = -ny, py = nx, w = Math.sin(e.wob) * 0.6;
+        e.x += (nx + px * w) * e.speed * dt; e.y += (ny + py * w) * e.speed * 0.8 * dt;
+        if (dist < BOMBER.near) startWindup(e, 'blow', BOMBER.wind);
+      }
+      break;
+    }
     case 'brute':
       if (e.atk > 0) {
         e.atk -= dt;
@@ -206,18 +284,20 @@ function updateEnemy(e, dt) {
           spawnFx('fx_ring', sx, e.y, 1, 0.4, 1.8, { rt: true });
           spawnFx('fx_dust', sx + 30, e.y, 1, 0.45, 0.8, { add: false });
           spawnFx('fx_dust', sx - 30, e.y, -1, 0.45, 0.8, { add: false });
-          if (Math.hypot(P.x - sx, (P.y - e.y) * 1.5) < 135) hurtPlayer(e.dmg, e.x);
+          if (Math.hypot(P.x - sx, (P.y - e.y) * 1.5) < 135) hurtPlayer(Math.round(e.dmg * (wave <= BRUTE_EARLY.to ? BRUTE_EARLY.dmg : 1)), e.x);
           startRec(e, 0.5);
         }
       } else {
-        e.x += nx * e.speed * dt; e.y += ny * e.speed * 0.8 * dt;
-        if (dist < 145 && e.atkCd <= 0) startWindup(e, 'slam', 0.75);
+        const hs = e.hunt ? HUNT.brute : 1;
+        e.x += nx * e.speed * hs * dt; e.y += ny * e.speed * hs * 0.8 * dt;
+        if (dist < 145 && e.atkCd <= 0) startWindup(e, 'slam', wave <= BRUTE_EARLY.to ? BRUTE_EARLY.wind : 0.75);
       }
       break;
     case 'knight': {
       // three phases (100-67-34%): each step down starts with a short roar (no damage taken, pushes the player back),
       // then the boss gets quicker and adds a ground slam around itself
-      const ph = e.hp < e.maxHp * KNIGHT.ph[1] ? 2 : e.hp < e.maxHp * KNIGHT.ph[0] ? 1 : 0;
+      if (e.qq) quakeTick(e, dt);
+      const ph = ((e.bt && e.bt.ph) || KNIGHT.ph).filter(k => e.hp < e.maxHp * k).length;
       if (ph > (e.phase || 0)) bossRoar(e, ph);
       if (e.roar > 0) { e.roar -= dt; break; }
       const bt = e.bt || BOSS_TIERS[0], fast = 1 + (e.phase || 0) * 0.12 + bt.fast;
@@ -242,6 +322,10 @@ function updateEnemy(e, dt) {
             if (Math.hypot(P.x - e.x, (P.y - e.y) * 1.4) < KNIGHT.slamR) hurtPlayer(Math.round(e.dmg * KNIGHT.slamMul), e.x);
             e.slamCd = rand(4.5, 6) / fast; e.atkCd = Math.max(e.atkCd, 0.8);
             startRec(e, 0.6);
+          } else if (e.wkind === 'quake') {
+            e.qq = e.qk; e.qk = null; addShake(10); SFX.bossSwing(e.x);
+            e.quakeCd = rand(...FINAL.qCd) / fast; e.atkCd = Math.max(e.atkCd, 0.7);
+            startRec(e, 0.5);
           } else {
             e.dash = 0.5; e.dvx = nx * 760; e.dvy = ny * 560; e.hitP = false; e.face = Math.sign(nx) || e.face;
             SFX.bossSwing(e.x);
@@ -249,9 +333,11 @@ function updateEnemy(e, dt) {
         }
       } else {
         e.slamCd = (e.slamCd == null ? 2 : e.slamCd) - dt;
+        e.quakeCd = (e.quakeCd == null ? 3 : e.quakeCd) - dt;
         e.x += nx * e.speed * fast * dt; e.y += ny * e.speed * fast * 0.8 * dt;
         if ((e.phase || bt.slam0) && dist < KNIGHT.slamR - 20 && e.slamCd <= 0) startWindup(e, 'bslam', 0.95);
         else if (dist < 205 && e.atkCd <= 0) startWindup(e, 'swing', 0.6);
+        else if (bt.final && e.quakeCd <= 0 && dist > FINAL.qNear && dist < FINAL.qFar) startQuake(e);
         else if (dist > 330 && e.dashCd <= 0) startWindup(e, 'dash', 0.5);
       }
       break;
@@ -259,7 +345,7 @@ function updateEnemy(e, dt) {
   }
 }
 function enemyFrame(e) {
-  const T = e.type;
+  const T = MT[e.type].base || e.type;   // a variant names the base sheet; skinAnim draws its own copy
   if (e.dead) return [T + '_death', Math.min(NF(T + '_death') - 1, (e.deathT / e.deathDur * NF(T + '_death')) | 0)];
   if (e.roar > 0) return [T + '_atk', e.roar > 0.8 ? 0 : 1];
   if (e.stun > 0.1 && !e.armor) return [T + '_hurt', e.stun > 0.28 ? 0 : 1];
@@ -268,9 +354,11 @@ function enemyFrame(e) {
     const p = 1 - e.atk / e.atkDur;
     if (e.wkind === 'dash') return ['knight_dash', 0];
     if (e.wkind === 'dive') return ['bat_atk', Math.min(1, (p * 2) | 0)];
+    if (e.wkind === 'charge') return [T + '_atk', 0];
+    if (e.wkind === 'blow') return [T + '_walk', ((e.anim * 2) | 0) % NF(T + '_walk')];
     return [T + '_atk', Math.min(2, (p * 3) | 0)];
   }
-  if (e.dash > 0) return T === 'knight' ? ['knight_dash', 1 + ((e.anim * 1.6) | 0) % 5] : ['bat_atk', 2 + ((e.anim) | 0) % 4];
+  if (e.dash > 0) return T === 'knight' ? ['knight_dash', 1 + ((e.anim * 1.6) | 0) % 5] : T === 'ghoul' ? [T + '_walk', ((e.anim * 2.5) | 0) % NF(T + '_walk')] : ['bat_atk', 2 + ((e.anim) | 0) % 4];
   if (e.rec > 0) {
     const p = 1 - e.rec / e.recDur, s = e.recSeq;
     return [T + '_atk', s[Math.min(s.length - 1, (p * s.length) | 0)]];
@@ -339,7 +427,7 @@ const waveCount = w => WAVE_N[w] != null ? WAVE_N[w] : w % 5 === 0 ? 8 + w * 4 :
 const isHorde = w => (run.horde || []).includes(w);
 const hordeMul = w => { const i = (run.horde || []).indexOf(w); return i < 0 ? 1 : HORDE.n[i]; };
 // boss waves: fewer adds, and while the boss is up at most KNIGHT.alive + wave enemies (boss included), no brutes or elites
-const WAVE_REST = 5, WAVE_HEAL = 0.15;
+const WAVE_REST = 5, WAVE_HEAL = 0.15, WAVE_HEAL_EARLY = { to: 3, k: 0.3 };   // waves 1-3 give back 30%
 function nextWave() {
   wave++;
   const bossWave = wave % 5 === 0, ew = EARLY[wave];
@@ -356,21 +444,47 @@ function nextWave() {
     boss = spawnEnemy('knight', sx, sy);
     const bt = boss.bt = bossTier(wave);
     boss.r *= bt.scale; boss.hgt *= bt.scale;
+    if (bt.final) { boss.hp *= FINAL.hp; boss.maxHp *= FINAL.hp; boss.dmg *= FINAL.dmg; run.fbT0 = runClock; }
+    run.bossHit = false;
     SFX.boss(sx);
   } else SFX.wave();
 }
+// ---- the run is won when the wave-20 boss falls. The rest of the field falls with it (no xp, no score), the win is
+// saved at once (a death later in the endless waves keeps it), and WIN.wait seconds later the player picks: settle,
+// with WIN.bonus blood on the tally, or carry on from wave 21 (12_main.js openWin / winGo)
+const WIN = { wait: 2.4, bonus: 250 };
+function winRun(e) {
+  run.win = true; run.winT = runClock; run.fbT = Math.round(runClock - (run.fbT0 || runClock)); run.winAt = time + WIN.wait;
+  for (const o of enemies) if (!o.dead && o !== e) {
+    o.dead = true; o.deathT = 0; o.baseZ = 0;
+    spawnFx('fx_burst', o.x, o.y - o.hgt * 0.4 - o.z, 1, 0.4, 0.4 * Math.sqrt(o.mass), { rt: true, alpha: 0.7 });
+  }
+  toSpawn = 0;
+  const T = SAVE.totals, B = SAVE.best;
+  T.wins++; B.winCurse = Math.max(B.winCurse, run.curse);
+  B.winChars = { ...B.winChars, [P.char]: (B.winChars[P.char] || 0) + 1 };
+  persist();
+}
 // the wave-start subtitle is information: enemies that show up for the first time, the count, distance to the boss
-const FIRST_SEEN = { 2: ['bat', 'brute'], 3: ['skull'] };
+const FIRST_SEEN = { 2: ['bat'], 3: ['skull', 'brute'], [CHARGER.share[0][0]]: ['ghoulC'], [BOMBER.share[0][0]]: ['batX'] };
 let waveKills0 = 0, clearHold = 0, huntT = 0;
-const HUNT = { n: 3, after: 10 };
-// one line under the wave banner, the most useful thing first: the boss, a horde wave, else what is new, else how far the boss is
+// the last few enemies (n or fewer, none left to spawn): after 'after' seconds they come at the player, brutes walk
+// 'brute' times faster, and any farther than 'far' is moved in to that distance (still off screen), so the end of a
+// wave is never a search of the whole arena (first-player test, 2026-12-22: a minute spent looking for the last two)
+const HUNT = { n: 3, after: 4, brute: 1.6, far: 640 };
+// the first meetings with a brute (waves 3-4): a lighter slam with a longer wind-up, and it always drops a heal orb.
+// Before, the first brute came at the end of wave 2 and hit for 28 of 110 HP; 5 of 7 first-player runs broke there
+const BRUTE_EARLY = { to: 4, dmg: 0.65, wind: 1.05, orb: 20 };
+// the first run of a new save: no enemy before the first key press (the first player died reading the key hints)
+const FIRST_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyJ', 'KeyK', 'KeyL', 'KeyZ', 'KeyX', 'Space', 'Mouse0'];
+// one line under the wave banner, the most useful thing first: the boss, what is new, a horde wave, else how far the boss is
 function waveInfo(w, bossWave, horde) {
-  if (bossWave) return `${josa(bossTier(w).name, '이', '가')} 나타납니다.`;
-  if (horde) return '대규모 습격';
+  if (bossWave) return `${bossTier(w).name} 등장`;
   const fresh = (FIRST_SEEN[w] || []).map(t => MT[t].name);
   if (w === 8) fresh.push('엘리트');
-  if (fresh.length) return `${josa(fresh.join(', '), '이', '가')} 나타납니다.`;
-  return 5 - w % 5 === 1 ? '다음 웨이브에 보스가 옵니다.' : `보스까지 ${5 - w % 5}웨이브`;
+  if (fresh.length) return `${fresh.join(', ')} 등장`;
+  if (horde) return '대규모 습격';
+  return 5 - w % 5 === 1 ? '다음 웨이브에 보스 등장' : `보스까지 ${5 - w % 5}웨이브`;
 }
 function spawnCluster(room = Infinity) {
   const ew = EARLY[wave], n = Math.min(toSpawn, room, (ew ? rand(ew.size[0], ew.size[1] + 1) : (rand(4, 9) + wave * 0.6) * (isHorde(wave) ? HORDE.size : 1)) | 0);
@@ -380,6 +494,8 @@ function spawnCluster(room = Infinity) {
     const r = Math.random();
     if (wave >= 2 && r < 0.28) type = 'bat';
     else if (wave >= 3 && r < 0.40) type = 'skull';
+    if (type === 'ghoul' && Math.random() < varShare(CHARGER.share)) type = 'ghoulC';
+    if (type === 'bat' && Math.random() < varShare(BOMBER.share)) type = 'batX';
     // brutes: at most 1 + wave/4 alive at once, so wave 6+ does not turn into a wall of slams
     if (wave >= 3 && !boss && Math.random() < 0.025 + wave * 0.006 && bruteCount() < 1 + Math.floor(wave / 4)) type = 'brute';
     const elite = type !== 'brute' && !boss && wave >= 8 && Math.random() < Math.min(0.1, 0.03 + (wave - 8) * 0.006);
@@ -389,12 +505,13 @@ function spawnCluster(room = Infinity) {
     spawnEnemy(type, ex, ey, elite);
     toSpawn--;
   }
-  if (wave >= 2 && wave % 2 === 0 && toSpawn < 8 && !boss && !bruteCount() && (wave === 2 || Math.random() < 0.5)) spawnEnemy('brute', sx, sy);
+  if (wave >= 3 && (wave === 3 || wave % 2 === 0) && toSpawn < 8 && !boss && !bruteCount() && (wave === 3 || Math.random() < 0.5)) spawnEnemy('brute', sx, sy);
 }
 const bruteCount = () => enemies.reduce((n, e) => n + (e.type === 'brute' && !e.dead ? 1 : 0), 0);
 function updateWaves(dt) {
   const alive = enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0);
   if (waveState === 'fight') {
+    if (wave === 1 && !SAVE.totals.runs && !run.go && !(run.go = P.state !== 'idle' || FIRST_KEYS.some(k => keys[k]))) return;
     spawnTimer -= dt;
     const cap = boss ? Math.min(maxAlive, KNIGHT.alive + wave) : maxAlive, ew = EARLY[wave];
     if (toSpawn > 0 && spawnTimer <= 0 && alive < cap) {
@@ -403,13 +520,18 @@ function updateWaves(dt) {
     }
     // the last few enemies: after 10s they stop keeping their distance, come at the player and get outlined
     huntT = toSpawn <= 0 && alive <= HUNT.n ? huntT + dt : 0;
-    if (huntT >= HUNT.after) for (const e of enemies) if (!e.dead) e.hunt = true;
+    if (huntT >= HUNT.after) for (const e of enemies) {
+      if (e.dead) continue;
+      e.hunt = true;
+      const dx = e.x - P.x, dy = (e.y - P.y) * 1.4, d = Math.hypot(dx, dy);
+      if (d > HUNT.far) { e.x = P.x + dx / d * HUNT.far; e.y = P.y + dy / d * HUNT.far / 1.4; }
+    }
     if (toSpawn <= 0 && alive === 0) {
       // breather: 5s with nothing on the field and some HP back (shown over the hero and on the HP bar);
       // leftover crystals fly to the player
       waveState = 'clear'; waveTimer = WAVE_REST;
       slowT = Math.max(slowT, 0.7); slowScale = Math.min(slowScale, 0.25);
-      const heal = Math.round(Math.min(P.maxHp - P.hp, Math.max(20, P.maxHp * WAVE_HEAL)));
+      const heal = Math.round(Math.min(P.maxHp - P.hp, Math.max(20, P.maxHp * (wave <= WAVE_HEAL_EARLY.to ? WAVE_HEAL_EARLY.k : WAVE_HEAL))));
       if (heal > 0) {
         P.hp += heal; P.healT = time;
         nums.push({ x: P.x, y: P.y - 135, v: '+' + heal, heal: true, life: 1.3, max: 1.3, vy: -70 });

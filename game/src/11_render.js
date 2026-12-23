@@ -16,8 +16,8 @@ function render() {
   const vx0 = cam.x - W / 2 / z - 160, vx1 = cam.x + W / 2 / z + 160, vy0 = cam.y - H / 2 / z - 150, vy1 = cam.y + H / 2 / z + 260;
   const inView = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
 
-  // floor: 60-texel tiles (02_sprites.js makeFloorTile)
-  const T = 60 * ATLAS_PX;
+  // floor: 60-texel tiles (02_sprites.js makeFloorTile), one colour set per boss stretch (floorTilesFor)
+  const T = 60 * ATLAS_PX, floorTiles = floorTilesFor(wave);
   for (let ty = Math.max(0, Math.floor(vy0 / T)); ty <= Math.min(ARENA.h / T, vy1 / T); ty++)
     for (let tx = Math.max(0, Math.floor(vx0 / T)); tx <= Math.min(ARENA.w / T, vx1 / T); tx++)
       ctx.drawImage(floorTiles[tileHash(tx, ty) % floorTiles.length], tx * T, ty * T, T, T);
@@ -73,9 +73,9 @@ function render() {
   // candle light: a small warm pool centred on the flames of the candelabra
   ctx.globalCompositeOperation = 'lighter';
   for (const c of propList) if (c.ph != null && inView(c.x, c.y)) {
-    // three stacked flat pools (pixel-art banded light); the flicker changes the size in 4-unit steps a few times a second
+    // dithered bands on the texel grid (no translucent disc); the flicker changes the size by a texel or two a few times a second
     const fl = ((time * 6 + c.ph) | 0) % 3, gy = c.y - 84;
-    for (const [r, al] of [[64 + fl * 4, 0.035], [44 + fl * 2, 0.045], [24, 0.06]]) pxEllipse(c.x, gy, r, r * 0.8, `rgba(250,106,10,${al})`, ATLAS_PX);
+    pxLight(c.x, gy, 64 + fl * 4, '26,11,1', ATLAS_PX, 0.8);
   }
   ctx.globalCompositeOperation = 'source-over';
   // telegraph outlines and the player marker sit above every effect so they are never buried
@@ -95,11 +95,18 @@ function render() {
   // by one size step. Each starts 0-2 frames late so a burst of hits doesn't pop up on the same frame.
   // Numbers that would land on the HUD are not drawn, and they fade out under a window (level-up, pause, chest, result).
   const HR = hudRects(), uncover = 1 - modalCover();
+  // heals picked up together read as one number ('+30', not '+10 +10+10 +10' stacked on each other)
+  for (let i = nums.length - 1; i > 0; i--) {
+    const n = nums[i];
+    if (!n.heal || n.steal) continue;
+    const m = nums.find((q, j) => j < i && q.heal && !q.steal && q.life > q.max * 0.35);
+    if (m) { m.v = '+' + ((parseInt(m.v) || 0) + (parseInt(n.v) || 0)); m.life = m.max; m.popT = time; nums.splice(i, 1); }
+  }
   for (const n of nums) {
     if (uncover <= 0.01) break;
     const sx = Math.round((n.x - cam.x) * z + W / 2), sy = Math.round((n.y - cam.y) * z + H / 2);
     if (inRects(HR, sx, sy, 12)) continue;
-    if (n.dl == null) n.dl = (Math.random() * 3 | 0) / 60;
+    if (n.dl == null) n.dl = n.hurt ? 0 : (Math.random() * 3 | 0) / 60;
     const age = n.max - n.life;
     if (age < n.dl) continue;
     const a = (n.life / n.max < 0.25 ? 0.5 : 1) * uncover;
@@ -112,7 +119,9 @@ function render() {
     const col = n.heal ? PAL.moss : n.hurt || n.crit === 3 ? PAL.blood2 : n.crit === 2 ? PAL.ember : n.crit ? PAL.flame : PAL.bone2;
     // a merged hit (popT) steps up 2px for two frames instead of scaling
     const bump = n.popT != null && time - n.popT < 0.05 ? 2 : 0;
-    // 12px bold: digits 11px = 1.5% of the height; the big crits (×2, ×3) one step up, 20px (digits 18px, 2.5%)
+    // 12px bold: digits 11px = 1.5% of the height; the big crits (×2, ×3) one step up, 20px (digits 18px, 2.5%).
+    // Hits taken are the one number about the player: 24px bold with a minus, so they are not lost among the enemies' numbers
+    if (n.hurt) { setFont(24, 700); ptext('-' + n.v, sx, sy - 24, PAL.blood2, { align: 'center', out: PAL.ink }); ctx.globalAlpha = 1; continue; }
     setFont(n.crit >= 2 ? 20 : 12, n.crit >= 2 ? 400 : 700);
     ptext(String(n.v), sx, sy - bump, col, { align: 'center', out: PAL.ink });
     ctx.globalAlpha = 1;
@@ -126,36 +135,48 @@ function render() {
   ctx.globalCompositeOperation = 'source-over';
   ctx.drawImage(vignette, 0, 0);
   // hit taken / low HP: the screen border turns red in two flat bands (not a soft radial glow)
-  if (hurtFlash > 0) edgeTint('180,32,42', Math.min(0.6, hurtFlash * 1.4));
-  if (P.hp > 0 && P.hp < P.maxHp * 0.3 && state === 'play') edgeTint('115,23,45', blink(2) ? 0.3 : 0.15);
+  // '화면 번쩍임' option scales every full-screen flash; off keeps the low-HP border but stops it blinking
+  const fm = optVal('flash');
+  if (hurtFlash > 0 && fm > 0) edgeTint('180,32,42', Math.min(0.6, hurtFlash * 1.4) * fm);
+  if (P.hp > 0 && P.hp < P.maxHp * 0.3 && state === 'play') edgeTint('115,23,45', fm === 1 && blink(2) ? 0.3 : fm === 1 ? 0.15 : 0.2);
   // white flash: short and capped, weaker still with the effect-strength option (it used to wash the screen out)
-  if (flashT > 0) { ctx.fillStyle = `rgba(255,240,245,${Math.min(0.4, flashT * 3) * (0.3 + 0.7 * optVal('fx'))})`; ctx.fillRect(0, 0, W, H); }
-  if (goldT > 0) { ctx.fillStyle = `rgba(255,190,50,${Math.min(0.55, goldT * 0.6)})`; ctx.fillRect(0, 0, W, H); }
+  if (flashT > 0 && fm > 0) { ctx.fillStyle = `rgba(255,240,245,${Math.min(0.4, flashT * 3) * (0.3 + 0.7 * optVal('fx')) * fm})`; ctx.fillRect(0, 0, W, H); }
+  if (goldT > 0 && fm > 0) { ctx.fillStyle = `rgba(255,190,50,${Math.min(0.55, goldT * 0.6) * fm})`; ctx.fillRect(0, 0, W, H); }
   drawScreens();
+  drawAchNote();
   drawTransition();
 }
 function drawScreens() {
   if (state === 'title') drawTitle();
   else if (state === 'shop') drawShop();
   else if (state === 'chars') drawChars();
+  else if (state === 'ach') drawAch();
   else if (state === 'options') { if (optUI.from === 'paused') { drawHUD(); } drawOptions(); }
   else {
     // layers, bottom to top: HUD, first-run tips, debug, then the windows that darken everything under them
-    drawHUD();
+    if (state !== 'chest') drawHUD();   // the chest window's title sat on the HUD's wave line
     if (typeof drawTutorial === 'function') drawTutorial();
     drawDebug();
-    if (state === 'over') drawOver(); if (state === 'paused') drawPaused(); if (state === 'levelup') drawLevelUp(); if (state === 'chest') drawChestUI();
+    if (state === 'over') drawOver(); if (state === 'paused') drawPaused(); if (state === 'win') drawWin(); if (state === 'levelup') drawLevelUp(); if (state === 'chest') drawChestUI();
   }
 }
 // 0..1: how far a window (level-up, pause, its settings, boss chest, run result) covers the field.
 // Bright world markers (damage numbers, the combo counter) fade with it instead of shining through the backdrop.
 function modalCover() {
-  const on = state === 'levelup' || state === 'paused' || state === 'chest' || state === 'options' && optUI && optUI.from === 'paused'
+  const on = state === 'levelup' || state === 'paused' || state === 'win' || state === 'chest' || state === 'options' && optUI && optUI.from === 'paused'
     || state === 'over' && overT > 1.1;
   return anim('modalCover', on ? 1 : 0, 18);
 }
+// colour variants (build.py ramp_swap): 'ghoulC_walk' is ghoul_walk repainted in rust, 'batX_*' in poison teal, 'knightP_*'
+// the pale final boss. enemyFrame can name the base sheet ('bat_atk', 'knight_dash'); draw the variant's copy when it exists.
+// A variant type ('ghoulC', 'batX') picks its own sheet; a boss tier picks one with skin ('P' -> knightP_*).
+function skinAnim(an, e) {
+  const i = an.indexOf('_'), base = an.slice(0, i);
+  const v = (e.type !== base && e.type.startsWith(base) ? e.type : base + ((e.bt && e.bt.skin) || '')) + an.slice(i);
+  return v !== an && ATLAS[v] ? v : an;
+}
 function drawEnemy(e) {
-  const [an, fi] = enemyFrame(e);
+  const [an0, fi] = enemyFrame(e), an = skinAnim(an0, e);
   // sprites keep whole pixels per texel (02_sprites.js drawA): no squash on hits, no scale-in on spawn (fade only),
   // elites at 1.5x (three screen pixels per texel instead of two)
   let sx = 1, sy = 1, jx = 0, alpha = 1;
@@ -194,6 +215,10 @@ function drawEnemy(e) {
   }
   if ((e.type === 'brute' || e.elite) && !e.dead && e.hp < e.maxHp) {
     const w = e.elite ? 60 : 80, top = y - e.hgt * (e.elite ? 1.3 : 1) - 14;
+    // an enemy below or beside the screen edge left its bar on screen next to the skill slots, where it read as a
+    // cooldown bar: the bar shows only while the feet are on screen and the bar is clear of the HUD (the edge arrow points at it)
+    const [fx, fy] = toScreen(e.x, y), [tx, ty] = toScreen(e.x, top);
+    if (fx < 0 || fx > W || fy < 0 || fy > H || inRects(hudRects(), tx, ty, 24)) return;
     // small HP bar on the texel grid: dark rim, fill in fire gold (elite) or blood red
     const T = ATLAS_PX, bx = Math.round((e.x - w / 2) / T) * T, by = Math.round(top / T) * T, bw = Math.round(w / T) * T;
     ctx.fillStyle = PAL.ink; ctx.fillRect(bx, by, bw, 4 * T);
@@ -233,18 +258,18 @@ function drawGhost(g) {
 function drawOrb(o) {
   const y = o.y - o.z, big = blink(4);
   pxEllipse(o.x, o.y, 12, 4, 'rgba(0,0,0,0.4)', ATLAS_PX);
-  // a flat halo that switches between two sizes (no soft glow, no scaling of the sprite)
+  // a dithered halo that switches between two sizes (no soft glow, no scaling of the sprite)
   ctx.globalCompositeOperation = 'lighter';
-  pxEllipse(o.x, y, big ? 26 : 22, big ? 26 : 22, 'rgba(223,62,35,0.18)', ATLAS_PX);
+  pxLight(o.x, y, big ? 26 : 22, '40,11,6', ATLAS_PX);
   ctx.globalCompositeOperation = 'source-over';
   drawA(atlasImg, 'heart', ((time * 8) | 0) % NF('heart'), o.x, y, 1, { s: 0.9, alpha: o.life < 2 ? (time * 10 | 0) % 2 : 1 });
 }
 function drawProj(pr) {
   const y = pr.y - pr.z;
   pxEllipse(pr.x, pr.y, 8, 3, 'rgba(0,0,0,0.35)', ATLAS_PX);
-  // enemy magic is ghost-teal (palette ramp 'ghost'): two flat pools of light behind the bolt
+  // enemy magic is ghost-teal (palette ramp 'ghost'): dithered light behind the bolt
   ctx.globalCompositeOperation = 'lighter';
-  pxEllipse(pr.x, y, 20, 20, 'rgba(32,214,199,0.08)', ATLAS_PX); pxEllipse(pr.x, y, 12, 12, 'rgba(166,252,219,0.14)', ATLAS_PX);
+  pxLight(pr.x, y, 20, '16,64,58', ATLAS_PX);
   drawA(atlasImg, 'proj', ((time * 12) | 0) % NF('proj'), pr.x, y, 1, { rot: Math.atan2(pr.vy, pr.vx) });
   ctx.globalCompositeOperation = 'source-over';
 }
@@ -252,9 +277,11 @@ function drawPart(q) {
   const k = q.life / q.max;
   switch (q.t) {
     case 'spark': {
-      ctx.strokeStyle = q.c; ctx.globalAlpha = Math.min(1, k * 1.5); ctx.lineWidth = q.w;
-      ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - q.vx * 0.035, q.y - q.vy * 0.035); ctx.stroke();
-      ctx.globalAlpha = 1; break;
+      // a short streak of whole texels (no anti-aliased stroke); it shortens instead of fading
+      const u = ATLAS_PX, n = Math.max(1, Math.round(Math.hypot(q.vx, q.vy) * 0.035 * Math.min(1, k * 1.5) / u)), sz = q.w > 2.5 ? 2 * u : u;
+      ctx.fillStyle = q.c;
+      for (let i = 0; i < n; i++) ctx.fillRect(Math.round((q.x - q.vx * 0.035 * i / n) / u) * u, Math.round((q.y - q.vy * 0.035 * i / n) / u) * u, sz, sz);
+      break;
     }
     case 'bolt': {
       if (ATLAS.sk_bolt) {
@@ -275,9 +302,9 @@ function drawPart(q) {
       ctx.globalAlpha = 1; break;
     }
     case 'glow': {
-      // a burst of light as three flat discs (banded, like pixel-art light), fading in quarter steps
+      // a burst of light as dithered bands on the texel grid, dimming in quarter steps
       const al = Math.ceil(k * 4) / 4 * (q.a == null ? 1 : q.a);
-      for (const [f, a] of [[1, 0.1], [0.66, 0.14], [0.33, 0.2]]) pxEllipse(q.x, q.y, q.r * f, q.r * f, `rgba(${q.c},${a * al})`, ATLAS_PX);
+      pxLight(q.x, q.y, q.r, q.c.split(',').map(v => v * 0.25 * al), ATLAS_PX);
       break;
     }
   }
@@ -287,9 +314,9 @@ function drawPartNormal(q) {
   if (q.t === 'dust') {
     pxEllipse(q.x, q.y - q.r * 0.3, q.r, q.r * 0.8, `rgba(90,78,68,${(Math.ceil(k * 3) / 3) * 0.4})`, ATLAS_PX);
   } else {
-    ctx.fillStyle = q.c; ctx.globalAlpha = Math.min(1, k * 2);
-    ctx.fillRect(q.x - q.r / 2, q.y - q.z - q.r / 2, q.r, q.r);
-    ctx.globalAlpha = 1;
+    // square drops on the texel grid; they shrink to one texel at the end instead of fading
+    const u = ATLAS_PX, s = Math.max(1, Math.round(q.r * Math.min(1, k * 2) / u)) * u;
+    ctx.fillStyle = q.c; ctx.fillRect(Math.round((q.x - s / 2) / u) * u, Math.round((q.y - q.z - s / 2) / u) * u, s, s);
   }
 }
 
@@ -364,7 +391,7 @@ function drawHUD() {
   setFont(12, 700); ptext('웨이브 ', wx, 30, PAL.bone0, { out: PAL.ink });
   setFont(15, 400); ptext(String(wave), wx + ww, 31, PAL.bone2, { out: PAL.ink });
   const chestWait = waveState === 'clear' && chests.length > 0;
-  const brk = waveState === 'clear' ? (chestWait ? '보스 상자를 열면 다음 웨이브가 시작됩니다.' : `다음 웨이브까지 ${Math.max(1, Math.ceil(waveTimer))}초`) : `남은 적 ${toSpawn + alive}`;
+  const brk = waveState === 'clear' ? (chestWait ? '보스 상자 개봉 시 다음 웨이브 시작' : `다음 웨이브까지 ${Math.max(1, Math.ceil(waveTimer))}초`) : `남은 적 ${toSpawn + alive}`;
   setFont(12, 400); ptext(brk, W / 2, 50, PAL.bone, { align: 'center', out: PAL.ink });
   // the chest holds the next wave: once the clear banner is gone, a plain prompt under the wave line
   if (chestWait && !banner && state === 'play' && blink(2)) { setFont(15, 400); ptext('보스 상자 열기', W / 2, 74, PAL.candle, { align: 'center', out: PAL.ink }); }
@@ -378,7 +405,7 @@ function drawHUD() {
     boss.lag = boss.lag == null ? boss.hp : boss.lag > boss.hp ? Math.max(boss.hp, boss.lag - boss.maxHp * 0.25 * (1 / 60)) : boss.hp;
     bar(bx2, by, bw2, 12, boss.hp / boss.maxHp, boss.lag / boss.maxHp, PAL.blood2, PAL.blood0);
     // phase marks: the boss roars and changes pace when the bar crosses them
-    for (const k of KNIGHT.ph) box(px2(bx2 + bw2 * k) - 2, by - 4, 2, 20, boss.hp / boss.maxHp > k ? PAL.bone2 : PAL.iron);
+    for (const k of (boss.bt && boss.bt.ph) || KNIGHT.ph) box(px2(bx2 + bw2 * k) - 2, by - 4, 2, 20, boss.hp / boss.maxHp > k ? PAL.bone2 : PAL.iron);
   }
   // ---- combo (right): count, '콤보', and a Korean rank word
   const comboA = Math.min(1, comboT / 0.5) * (1 - modalCover());
@@ -399,11 +426,14 @@ function drawHUD() {
     const t = banner.t, d = banner.dur, cy = bannerY();
     const a = t < 0.06 ? 0.5 : t > d - 0.12 ? 0.5 : t > d ? 0 : 1;
     ctx.save(); ctx.globalAlpha = hudA * a;
-    ctx.fillStyle = banner.boss ? 'rgba(115,23,45,0.55)' : 'rgba(6,6,8,0.55)'; ctx.fillRect(px2(W * 0.2), cy - 48, px2(W * 0.6), 82);
-    const rule = banner.boss ? PAL.blood : PAL.iron;
+    const big = banner.boss || banner.clear && run.bossDown && run.bossDown.w === wave;
+    ctx.fillStyle = big ? 'rgba(115,23,45,0.55)' : 'rgba(6,6,8,0.55)'; ctx.fillRect(px2(W * 0.2), cy - 48, px2(W * 0.6), 82);
+    const rule = big ? PAL.blood : PAL.iron;
     box(px2(W * 0.2), cy - 50, px2(W * 0.6), 2, rule); box(px2(W * 0.2), cy + 34, px2(W * 0.6), 2, rule);
-    koWord(banner.text, W / 2, cy + 6, 44, 'center', 1, banner.boss);
-    setFont(15, 400); ptext(banner.sub, W / 2, cy + 26, PAL.bone, { align: 'center', out: PAL.ink });
+    // the clear after a boss kill names the boss instead of the plain 'wave N cleared'
+    const bk = banner.clear && run.bossDown && run.bossDown.w === wave;
+    koWord(bk ? `${run.bossDown.name} 처치` : banner.text, W / 2, cy + 6, 44, 'center', 1, banner.boss || bk);
+    setFont(15, 400); ptext(bk ? `웨이브 ${wave} 완료, ${banner.sub}` : banner.sub, W / 2, cy + 26, PAL.bone, { align: 'center', out: PAL.ink });
     ctx.restore();
   }
   // ---- skill slots (bottom left): only the skills you have, level in the corner
@@ -430,6 +460,8 @@ function hudRects() {
   if (nSk) r.push([12, H - 62, nSk * 48 + 4, 50]);
   if (combo >= 3 && comboT > 0) r.push([W - 150, 104, 140, 118]);
   if (boss && !boss.dead) r.push([W / 2 - 290, H - 86, 580, 44]);
+  // the wave banner while it shows: numbers and floating words used to sit on its lines
+  if (banner && state === 'play' && banner.t < banner.dur) r.push([W * 0.2, bannerY() - 52, W * 0.6, 90]);
   return r;
 }
 const inRect = (r, x, y, pad = 0) => x > r[0] - pad && x < r[0] + r[2] + pad && y > r[1] - pad && y < r[1] + r[3] + pad;
@@ -515,48 +547,91 @@ function drawXpOrb(g) {
 // a fan for the boss's sword, a circle for slams, a straight band for the charge. Ground pass: a faint area plus a
 // fill that grows as the attack charges. Top pass: the rim and the charge front, above every effect so a busy
 // screen never hides them; the last quarter flashes brighter.
-const TELE = '255,90,40';
-function drawTelegraphs(top) {
-  for (const e of enemies) {
-    if (e.dead || e.atk <= 0) continue;
-    const t = clamp01(1 - e.atk / e.atkDur), last = t > 0.75, blink = last && (time * 16 | 0) % 2 === 0;
-    ctx.save();
-    const rim = () => { ctx.lineWidth = last ? 3 : 2; ctx.strokeStyle = blink ? 'rgba(255,230,190,0.95)' : `rgba(255,120,60,${0.5 + t * 0.4})`; ctx.stroke(); };
-    const base = () => { ctx.fillStyle = `rgba(${TELE},0.12)`; ctx.fill(); };
-    const grow = () => { ctx.fillStyle = `rgba(${TELE},${0.14 + t * 0.22})`; ctx.fill(); };
-    // ground circle in perspective (the game measures ground distance with depth x1.4)
-    const disc = (x, y, r, k) => { ctx.beginPath(); ctx.ellipse(x, y, r * k, r * k / 1.4, 0, 0, Math.PI * 2); };
-    if (e.type === 'brute') {
-      const cx = e.x + e.face * 40, r = 135;
-      // hit test: hypot(dx, dy * 1.5) < 135
-      const el = k => { ctx.beginPath(); ctx.ellipse(cx, e.y, r * k, r * k / 1.5, 0, 0, Math.PI * 2); };
-      if (!top) { el(1); base(); el(t); grow(); } else { el(1); rim(); }
-    } else if (e.type === 'knight' && e.wkind === 'bslam') {
-      if (!top) { disc(e.x, e.y, KNIGHT.slamR, 1); base(); disc(e.x, e.y, KNIGHT.slamR, t); grow(); } else { disc(e.x, e.y, KNIGHT.slamR, 1); rim(); }
-    } else if (e.type === 'knight' && e.wkind === 'swing') {
-      // fan in front of the boss (inBossFan), drawn in ground space
-      ctx.translate(e.x, e.y); ctx.scale(e.face, 1 / 1.4);
-      const fan = rr => { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, rr, -KNIGHT.fanHalf, KNIGHT.fanHalf); ctx.closePath(); };
-      if (!top) { fan(KNIGHT.fanR); base(); fan(KNIGHT.fanR * t); grow(); }
-      else {
-        fan(KNIGHT.fanR); ctx.lineWidth = last ? 3 : 2; ctx.strokeStyle = blink ? 'rgba(255,230,190,0.95)' : `rgba(255,120,60,${0.5 + t * 0.4})`; ctx.stroke();
-        ctx.beginPath(); ctx.arc(0, 0, KNIGHT.fanR * t, -KNIGHT.fanHalf, KNIGHT.fanHalf); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,200,150,0.7)'; ctx.stroke();
-      }
-    } else if (e.type === 'knight' && e.wkind === 'dash') {
-      // the charge goes toward where the player is when the wind-up ends: a straight band of that length
-      const nx = P.x - e.x, ny = P.y - e.y, d = Math.hypot(nx, ny) || 1;
-      const vx = nx / d * 760, vy = ny / d * 560, len = Math.hypot(vx, vy) * 0.5 + e.r;
-      ctx.translate(e.x, e.y); ctx.rotate(Math.atan2(vy, vx));
-      const band = l => { ctx.beginPath(); ctx.rect(0, -38, l, 76); };
-      if (!top) { band(len); base(); band(len * t); grow(); }
-      else {
-        band(len); rim();
-        ctx.fillStyle = `rgba(255,170,110,${0.3 + t * 0.5})`;
-        for (let k = 50; k < len - 20; k += 60) { ctx.beginPath(); ctx.moveTo(k + 14, 0); ctx.lineTo(k - 4, -14); ctx.lineTo(k - 4, 14); ctx.closePath(); ctx.fill(); }
-      }
-    }
-    ctx.restore();
+// Every shape is filled texel by texel on the sprites' grid (no anti-aliased arcs, no translucent fill): sparse dots
+// over the area, a checkerboard over the charged part, a solid 1-texel rim (first AI-tell audit, item 3).
+const hexN = h => (255 << 24 | parseInt(h.slice(5, 7), 16) << 16 | parseInt(h.slice(3, 5), 16) << 8 | parseInt(h.slice(1, 3), 16)) >>> 0;
+const TELE_C = { dot: hexN(PAL.blood), fill: hexN(PAL.blood2), rim: hexN(PAL.ember), hot: hexN(PAL.bone2), front: hexN(PAL.candle), bar: hexN(PAL.blood2) };
+const teleCv = document.createElement('canvas'), teleG = teleCv.getContext('2d');
+// shapes in world space: ellipse {k:'el', x, y, rx, ry}, the boss fan {k:'fan', x, y, face, r, half} (ground depth x1.4),
+// a band {k:'band', x, y, c, sn, len, hw} from (x, y) along the unit direction (c, sn). k scales the reach (charge front).
+function teleIn(s, x, y, k) {
+  const dx = x - s.x, dy = y - s.y;
+  if (s.k === 'el') { const a = dx / (s.rx * k), b = dy / (s.ry * k); return a * a + b * b <= 1; }
+  if (s.k === 'fan') { const lx = dx * s.face, ly = dy * 1.4, d = Math.hypot(lx, ly); return d <= s.r * k && (d < 2 || Math.atan2(Math.abs(ly), lx) <= s.half); }
+  const lx = dx * s.c + dy * s.sn, ly = -dx * s.sn + dy * s.c;
+  return lx >= 0 && lx <= s.len * k && Math.abs(ly) <= s.hw;
+}
+function teleBox(s) {
+  if (s.k === 'el') return [s.x - s.rx, s.y - s.ry, s.x + s.rx, s.y + s.ry];
+  if (s.k === 'fan') return [s.x - s.r, s.y - s.r / 1.4, s.x + s.r, s.y + s.r / 1.4];
+  const ex = s.x + s.c * s.len, ey = s.y + s.sn * s.len, h = s.hw * 1.5;
+  return [Math.min(s.x, ex) - h, Math.min(s.y, ey) - h, Math.max(s.x, ex) + h, Math.max(s.y, ey) + h];
+}
+// floor pass (top false): dots, and the checkerboard inside the k front. Top pass: rim (hot = flashing colour),
+// the front line while charging, and for the boss's charge cross bars every 48 units.
+function pxTele(s, k, top, hot) {
+  const u = ATLAS_PX, [x0, y0, x1, y1] = teleBox(s);
+  const i0 = Math.floor(x0 / u) - 1, j0 = Math.floor(y0 / u) - 1, w = Math.ceil(x1 / u) + 2 - i0, h = Math.ceil(y1 / u) + 2 - j0;
+  if (w < 1 || h < 1 || w * h > 300000) return;
+  const m = new Uint8Array(w * h);
+  for (let j = 0; j < h; j++) {
+    const y = (j0 + j + 0.5) * u;
+    for (let i = 0; i < w; i++) { const x = (i0 + i + 0.5) * u; if (teleIn(s, x, y, 1)) m[j * w + i] = k > 0 && teleIn(s, x, y, k) ? 2 : 1; }
   }
+  const img = teleG.createImageData(w, h), px = new Uint32Array(img.data.buffer), C = TELE_C;
+  for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) {
+    const n = j * w + i, v = m[n];
+    if (!v) continue;
+    const gi = i0 + i, gj = j0 + j;
+    if (!top) { if (v === 2 ? ((gi + gj) & 1) === 0 : (gi & 1) === 0 && (gj & 1) === 0) px[n] = v === 2 ? C.fill : C.dot; continue; }
+    if (!m[n - 1] || !m[n + 1] || !m[n - w] || !m[n + w]) px[n] = hot ? C.hot : C.rim;
+    else if (v === 2 && k < 1 && (m[n - 1] === 1 || m[n + 1] === 1 || m[n - w] === 1 || m[n + w] === 1)) px[n] = C.front;
+    else if (s.bars) {
+      const dx = (gi + 0.5) * u - s.x, dy = (gj + 0.5) * u - s.y, lx = dx * s.c + dy * s.sn, ly = -dx * s.sn + dy * s.c;
+      if (lx > 40 && lx < s.len - 20 && (lx - 40) % 48 < 6 && Math.abs(ly) < 26) px[n] = C.bar;
+    }
+  }
+  if (teleCv.width < w || teleCv.height < h) { teleCv.width = Math.max(w, teleCv.width); teleCv.height = Math.max(h, teleCv.height); }
+  teleG.putImageData(img, 0, 0);
+  ctx.drawImage(teleCv, 0, 0, w, h, i0 * u, j0 * u, w * u, h * u);
+}
+const teleEl = (x, y, r, sy = 1.4) => ({ k: 'el', x, y, rx: r, ry: r / sy });
+const teleBand = (x, y, vx, vy, len, hw) => { const d = Math.hypot(vx, vy) || 1; return { k: 'band', x, y, c: vx / d, sn: vy / d, len, hw }; };
+function drawTelegraphs(top) {
+  // the bright top pass is kept off the HUD (a boss band crossing the combo counter hid both)
+  const clip = top && state === 'play';
+  if (clip) {
+    const m = ctx.getTransform();
+    ctx.save(); ctx.setTransform(SC, 0, 0, SC, 0, 0); ctx.beginPath(); ctx.rect(0, 0, W, H);
+    for (const r of hudRects()) ctx.rect(r[0], r[1], r[2], r[3]);
+    ctx.clip('evenodd'); ctx.setTransform(m);
+  }
+  const fl = (time * 16 | 0) % 2 === 0;
+  for (const e of enemies) {
+    // the last boss's ground bursts still to go off (05_enemies.js quakeTick): full checkerboard, flashing rim
+    if (e.qq && !e.dead) for (const q of e.qq) if (!q.done) pxTele(teleEl(q.x, q.y, FINAL.qR), 1, top, fl);
+    if (e.dead || e.atk <= 0) continue;
+    const t = clamp01(1 - e.atk / e.atkDur), hot = t > 0.75 && fl;
+    let s = null;
+    if (e.type === 'brute') s = teleEl(e.x + e.face * 40, e.y, 135, 1.5);   // hit test: hypot(dx, dy * 1.5) < 135
+    else if (e.type === 'knight' && e.wkind === 'bslam') s = teleEl(e.x, e.y, KNIGHT.slamR);
+    else if (e.type === 'knight' && e.wkind === 'swing') s = { k: 'fan', x: e.x, y: e.y, face: e.face, r: KNIGHT.fanR, half: KNIGHT.fanHalf };   // inBossFan
+    else if (e.type === 'knight' && e.wkind === 'dash') {
+      // the charge goes toward where the player is when the wind-up ends: a straight band of that length.
+      // Cross bars in blood red (arrowheads here had the player marker's shape and colour: first-player test, item 2)
+      const nx = P.x - e.x, ny = P.y - e.y, d = Math.hypot(nx, ny) || 1, vx = nx / d * 760, vy = ny / d * 560;
+      s = teleBand(e.x, e.y, vx, vy, Math.hypot(vx, vy) * 0.5 + e.r, 38); s.bars = true;
+    } else if (e.wkind === 'quake' && e.qk) {
+      // the last boss: every burst of the coming line(s), the nearest ones first to fill
+      for (const q of e.qk) pxTele(teleEl(q.x, q.y, FINAL.qR), clamp01(t * 1.3 - q.t * 2), top, hot);
+    } else if (e.wkind === 'charge') {
+      // charging ghoul: a band along its locked direction, as long as the run (CHARGER.spd x dur)
+      const vx = e.cdx * CHARGER.spd, vy = e.cdy * CHARGER.spd * 0.75;
+      s = teleBand(e.x, e.y, vx, vy, Math.hypot(vx, vy) * CHARGER.dur + e.r, 30);
+    } else if (e.wkind === 'blow') s = teleEl(e.x, e.y, BOMBER.r);   // bursting bat: the blast circle under it
+    if (s) pxTele(s, t, top, hot);
+  }
+  if (clip) ctx.restore();
 }
 // a ring at the player's feet (ground layer) and, above all effects, a faint copy of the player plus a small marker,
 // so the hero can always be found in a crowd
@@ -577,11 +652,14 @@ function drawPlayerMarker() {
   // enemies standing in front of the hero (drawn over it): bring the hero forward with a gold outline
   let cover = 0;
   for (const e of enemies) if (!e.dead && e.y > p.y - 4 && e.y < p.y + 130 && Math.abs(e.x - p.x) < 60 + e.r) cover++;
-  const k = anim('pl:cover', cover ? 1 : 0, 10);
-  if (p.state !== 'dash') {
+  // effects piled on the hero (bolts, blasts, pools) hide it as much as enemies do
+  let busy = 0;
+  for (const f of fxs) if (!f.att && Math.abs(f.x - p.x) < 110 && f.y > p.y - 170 && f.y < p.y + 60) busy++;
+  const k = anim('pl:cover', cover || busy >= 3 || p.state === 'dash' ? 1 : 0, 10);
+  {
     if (k > 0.02 && atlasGold) for (const [ox, oy] of OUTLINE) charA(atlasGold, anim2, fi, p.x + ox, p.y + oy, p.face, { alpha: 0.8 * k });
     charA(atlasImg, anim2, fi, p.x, p.y, p.face, { alpha: 0.4 + 0.6 * k });
-    const blink = p.inv > 0 && p.state !== 'special' && (time * 20 | 0) % 2 === 0;
+    const blink = p.inv > 0 && p.state !== 'special' && p.state !== 'dash' && (time * 20 | 0) % 2 === 0;
     if (k > 0.02 && (blink || p.state === 'hurt' && p.hurtT > 0.18)) charA(atlasWhite, anim2, fi, p.x, p.y, p.face, { alpha: 0.6 * k });
   }
   // the marker above the head is a pixel arrow drawn in screen pixels (it bobs 2px, in steps)
@@ -613,14 +691,14 @@ function drawTitle() {
   if (!ready) { setFont(15, 400); ptext('불러오는 중…', 104, 380, PAL.bone0); return; }
   // menu
   const items = titleItems();
-  const act = vMenu('title', items, 104, 318, 330, 62, titleUI.sel, { size: 28,
+  const act = vMenu('title', items, 104, 300, 330, 56, titleUI.sel, { size: 28,
     onHover: i => { if (titleUI.sel !== i) { titleUI.sel = i; SFX.hover(); } } });
   if (act) titleUI.click = act;
   // footer: currency, records, start-wave picker
   divider(260, H - 104, 400);
   drawBloodIcon(98, H - 74, 1);
   setFont(24, 700); ptext(SAVE.blood.toLocaleString(), 116, H - 64, PAL.bone2, { sh: PAL.ink });
-  const rec = SAVE.best.wave ? `최고 기록: 웨이브 ${SAVE.best.wave}, ${SAVE.best.score.toLocaleString()}점` : '아직 기록이 없습니다.';
+  const rec = SAVE.best.wave ? `최고 기록: 웨이브 ${SAVE.best.wave}, ${SAVE.best.score.toLocaleString()}점` : '기록이 없습니다.';
   setFont(12, 400); ptext(rec, 96, H - 38, PAL.bone0);
   if (SAVE.curse) tag(`저주 ${SAVE.curse}단계`, 300, H - 74, PAL.blood2);
   const mw = marchWaves();
@@ -633,6 +711,43 @@ function drawTitle() {
   }
   hintRow(titleHints(), W - 250, H - 30, 11);
 }
+// damage by source (Vampire Survivors / Halls of Torment results): the top rows with icon, name, total and share
+const DMG_SRC = { atk: ['dmg', '기본 공격'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], dash: ['dash', '대시'], etc: ['dmg', '기타'] };
+function dmgRows(n) {
+  const d = run.dmg || {}, list = Object.entries(d).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
+  const tot = list.reduce((s, e) => s + e[1], 0);
+  return { tot, rows: list.slice(0, n).map(([k, v]) => {
+    const evo = k.endsWith('_evo'), id = evo ? k.slice(0, -4) : k, sk = SK_BY[id], src = DMG_SRC[k] || DMG_SRC.etc;
+    return { id: sk ? id : src[0], glyph: sk ? sk.ic : '', name: sk ? (evo ? sk.evoName : sk.name) : src[1], v, pct: v / tot, evo };
+  }) };
+}
+const pctTxt = p => p >= 0.01 ? Math.round(p * 100) + '%' : '1% 미만';
+// small = the pause-screen copy: 4 rows, 12px, 16px icons
+const dmgTableH = n => { const k = dmgRows(n).rows.length; return k ? 62 + k * 42 + 40 : 0; };
+function drawDmgTable(x, y, w, n, small) {
+  const { rows, tot } = dmgRows(n);
+  if (!rows.length) return 0;
+  const RH = small ? 34 : 42, top = small ? 48 : 62, h = top + rows.length * RH + (small ? 8 : 40);
+  panel(x, y, w, h, { title: '피해', titleSize: small ? 12 : 15 });
+  const max = rows[0].v, nx = x + (small ? 52 : 70), R = x + w - 20;
+  rows.forEach((r, i) => {
+    const ry = y + top + i * RH, ws = small ? 28 : 36;
+    well(x + 18, ry - 4, ws, ws);
+    drawIcon(r.id, r.glyph, x + 18 + ws / 2 + 1, ry - 4 + ws / 2 + 1, small ? 24 : 28, r.evo ? GOLD : '#fff');
+    setFont(small ? 12 : 15, 400); ptext(r.name, nx, ry + (small ? 10 : 14), r.evo ? PAL.candle : PAL.bone2, { sh: PAL.ink });
+    ptext(Math.round(r.v).toLocaleString(), R, ry + (small ? 10 : 14), PAL.bone2, { align: 'right', sh: PAL.ink });
+    // share bar, scaled to the top row so the order reads at a glance; the exact share is written beside it
+    const bw = R - nx - (small ? 44 : 64), by = ry + (small ? 16 : 22);
+    box(nx, by, px2(bw), 4, PAL.ink2);
+    box(nx, by, Math.max(2, px2(bw * r.v / max)), 4, r.evo ? PAL.candle : PAL.blood2);
+    setFont(small ? 10 : 12, 400); ptext(pctTxt(r.pct), R, by + (small ? 6 : 8), PAL.bone0, { align: 'right' });
+  });
+  if (!small) {
+    divider(x + w / 2, y + h - 36, w - 40);
+    setFont(12, 400); ptext('합계', x + 20, y + h - 14, PAL.bone0); ptext(Math.round(tot).toLocaleString(), R, y + h - 14, PAL.bone, { align: 'right' });
+  }
+  return h;
+}
 function drawOver() {
   const a = Math.ceil(clamp01(Math.max(0, overT - 1.2) / 0.5) * 4) / 4;
   if (a <= 0 || !tally) return;
@@ -640,10 +755,11 @@ function drawOver() {
   if (tl.t < 0) animSet('overPanelH', 90);
   ctx.fillStyle = `rgba(6,6,8,${0.86 * a})`; ctx.fillRect(0, 0, W, H);
   ctx.save(); ctx.globalAlpha = a;
-  // heading: death in blood red, giving up in bone; the big pixel face, a dark outline and a hard shadow
-  const head = quit ? '포기' : '사망';
+  // heading: a win in candle gold (also when the player went on after it and died later), death in blood red,
+  // giving up in bone; the big pixel face, a dark outline and a hard shadow
+  const win = !!tl.win, head = win ? '승리' : quit ? '포기' : '사망';
   setFont(36, 700);
-  const headW = ptext(head, W / 2, 96, quit ? PAL.bone : PAL.blood2, { align: 'center', out: PAL.ink, sh: quit ? PAL.iron : PAL.blood0, k: 3 });
+  const headW = ptext(head, W / 2, 96, win ? PAL.flame : quit ? PAL.bone : PAL.blood2, { align: 'center', out: PAL.ink, sh: win ? PAL.candle0 : quit ? PAL.iron : PAL.blood0, k: 3 });
   // run summary in cells side by side (the wave is in the tally below)
   const sumCells = `레벨 ${P.lv}\n처치 ${kills.toLocaleString()}\n시간 ${fmtClock(runClock)}`.split('\n');
   setFont(15, 400); sumCells.forEach((t, i) => ptext(t, W / 2 + (i - (sumCells.length - 1) / 2) * 120, 128, PAL.bone, { align: 'center', sh: PAL.ink }));
@@ -655,8 +771,9 @@ function drawOver() {
     setFont(24, 700); const sw = px2(ctx.measureText('신기록').width + 24);
     box(sx, 54, sw, 40, PAL.ink); box(sx + 2, 56, sw - 4, 36, PAL.candle); box(sx + 4, 58, sw - 8, 32, PAL.stone);
     ptext('신기록', sx + sw / 2, 83, PAL.candle, { align: 'center' });
-    const recTxt = recW ? `이전 기록: 웨이브 ${b0.wave}` : `이전 기록: ${b0.score.toLocaleString()}점`;
-    setFont(12, 400); ptext(recTxt, sx, 110, PAL.candle, { sh: PAL.ink });
+    // which record, each on its own line (one stamp used to switch between the wave and the score from run to run)
+    const recL = [recW && `웨이브 신기록, 이전 ${b0.wave}`, recS && `점수 신기록, 이전 ${b0.score.toLocaleString()}`].filter(Boolean);
+    setFont(12, 400); recL.forEach((t, i) => ptext(t, sx + sw + 12, (recL.length > 1 ? 70 : 78) + i * 18, PAL.candle, { sh: PAL.ink }));
   }
   // the run's skills
   const sks = P.skOrder.filter(id => P.sk[id] && SK_BY[id]);
@@ -673,7 +790,10 @@ function drawOver() {
   }
   // tally window: it grows with the rows instead of sitting half empty while they count in
   const rows = [...tl.items.map(r => [r[0], r[1], '+' + r[2]]), ...tl.mults.map(mm => [mm[0], '', mm[1]])];
-  const RH = 34, pw = 560, ph = 70 + rows.length * RH + 116, px = px2(W / 2 - pw / 2);
+  // with a damage table the two windows sit side by side, the pair centred
+  const side = !!dmgRows(1).rows.length, TW = 380, GAP = 20;
+  // rows close up a little when there are many (a won run with greed and curse has 7), so the buttons keep their place
+  const RH = rows.length > 5 ? 30 : 34, pw = 560, ph = 70 + rows.length * RH + 116, px = px2(W / 2 - (side ? pw + GAP + TW : pw) / 2), cx = px + pw / 2;
   const shown = clamp(Math.ceil((tl.t + 0.05) / 0.35), 0, rows.length);
   const phNow = px2(anim('overPanelH', tl.t >= tl.rowsEnd ? ph : 70 + shown * RH + 20, 12));
   panel(px, py, pw, phNow, { title: '정산', titleSize: 15 });
@@ -690,42 +810,62 @@ function drawOver() {
     setFont(15, 400); ptext(val, R, y, i < tl.items.length ? PAL.bone2 : r[0] === '포기' ? PAL.blood3 : PAL.candle, { align: 'right', sh: PAL.ink });
   });
   const yT = py + 74 + rows.length * RH;
-  divider(W / 2, yT - 16, pw - 80);
+  divider(cx, yT - 16, pw - 80);
+  if (side) drawDmgTable(px + pw + GAP, py, TW, 6);
   if (tl.t > tl.rowsEnd) {
     // counts up in whole steps and lands exactly on the total
     const k = clamp01((tl.t - tl.rowsEnd) / 0.8), val = k >= 1 ? tl.total : Math.floor(tl.total * k * (2 - k));
-    setFont(12, 700); ptext('획득한 혈정', W / 2, yT + 20, PAL.candle, { align: 'center', sh: PAL.ink });
+    setFont(12, 700); ptext('획득한 혈정', cx, yT + 20, PAL.candle, { align: 'center', sh: PAL.ink });
     setFont(36, 700);
     const vs = '+' + val.toLocaleString(), vw = ctx.measureText(vs).width;
-    ptext(vs, W / 2 + 14, yT + 66, PAL.blood3, { align: 'center', out: PAL.ink, k: 3 });
-    drawBloodIcon(W / 2 + 14 - vw / 2 - 18, yT + 52, 1);
-    setFont(12, 400); ptext(`보유 혈정 ${(SAVE.blood - tl.total + val).toLocaleString()}`, W / 2, yT + 92, PAL.bone0, { align: 'center' });
+    ptext(vs, cx + 14, yT + 66, PAL.blood3, { align: 'center', out: PAL.ink, k: 3 });
+    drawBloodIcon(cx + 14 - vw / 2 - 18, yT + 52, 1);
+    setFont(12, 400); ptext(`보유 혈정 ${(SAVE.blood - tl.total + val).toLocaleString()}`, cx, yT + 92, PAL.bone0, { align: 'center' });
   }
   ctx.restore();
   if (tl.t >= tl.end) {
     const bw = 200, gap = 14, n = OVER_BTNS.length, bx0 = px2(W / 2 - (n * bw + (n - 1) * gap) / 2);
-    const by = px2(Math.min(H - 96, py + ph + 18));
+    const by = px2(Math.min(H - 96, py + Math.max(ph, side ? dmgTableH(6) : 0) + 18));
     OVER_BTNS.forEach(([id, label], i) => {
       const x = bx0 + i * (bw + gap);
       if (mouseMoved && mx >= x && mx <= x + bw && my >= by && my <= by + 44) overUI.sel = i;
       uiButton(id, x, by, bw, 44, label, true, undefined, overUI.sel === i);
       if (id === 'shop' && tl.afford > 0) { setFont(12, 700); ptext(`구매 가능한 강화 ${tl.afford}개`, x + bw / 2, by + 62, PAL.candle, { align: 'center', sh: PAL.ink }); }
     });
-    hintRow(overUI.sel < 0 ? [['A/D', '버튼 고르기'], ['Esc', '타이틀로']] : [['A/D', '선택'], ['Enter', '결정'], ['Esc', '타이틀로']], W / 2, H - 22, 11);
+    hintRow(overUI.sel < 0 ? [['A/D', '이동'], ['Esc', '타이틀']] : [['A/D', '이동'], ['Enter', '선택'], ['Esc', '타이틀']], W / 2, H - 22, 11);
   } else if (tl.t > 0) hintRow([['Enter', '건너뛰기']], W / 2, H - 22, 11);
+}
+// after the last boss: the same window as the pause menu, two choices (12_main.js winItems)
+// victory (wave 20's last boss): the word in gold, the run in four cells, the two choices in a window and, beside it,
+// the damage table, so the build can be looked over before deciding (Brotato's end screen offers the same two ways on)
+function drawWin() {
+  ctx.fillStyle = 'rgba(6,6,8,0.7)'; ctx.fillRect(0, 0, W, H);
+  setFont(36, 700); ptext('승리', W / 2, 118, PAL.flame, { align: 'center', out: PAL.ink, sh: PAL.candle0, k: 3 });
+  const cells = [`웨이브 ${wave}`, `레벨 ${P.lv}`, `처치 ${kills.toLocaleString()}`, `시간 ${fmtClock(run.winT || runClock)}`];
+  setFont(15, 400); cells.forEach((t, i) => ptext(t, W / 2 + (i - (cells.length - 1) / 2) * 120, 152, PAL.bone, { align: 'center', sh: PAL.ink }));
+  const side = !!dmgRows(1).rows.length, pw = 500, TW = 360, GAP = 20, ph = 182;
+  const px = px2(W / 2 - (side ? pw + GAP + TW : pw) / 2), py = 188;
+  panel(px, py, pw, ph);
+  const act = vMenu('win', winItems(), px + 60, py + 34, pw - 90, 70, winUI.sel, { size: 22,
+    onHover: i => { if (winUI.sel !== i) { winUI.sel = i; SFX.hover(); } } });
+  if (act) winUI.click = act;
+  if (side) drawDmgTable(px + pw + GAP, py, TW, 6);
+  hintRow([['W/S', '이동'], ['Enter', '선택']], W / 2, H - 30, 11);
 }
 function drawPaused() {
   const cf = pauseUI.confirm;
   ctx.fillStyle = 'rgba(6,6,8,0.62)'; ctx.fillRect(0, 0, W, H);
   const pw = 420, ph = cf ? 280 : 330, px = px2(W / 2 - pw / 2), py = px2(H / 2 - ph / 2);
-  panel(px, py, pw, ph, { title: cf ? '포기할까요?' : '일시정지' });
+  panel(px, py, pw, ph, { title: cf ? '포기하시겠습니까?' : '일시정지' });
   const items = pauseItems();
   const act = vMenu(cf ? 'pauseq' : 'pause', items, px + 70, py + 70, pw - 110, 58, pauseUI.sel, { size: 22,
     onHover: i => { if (pauseUI.sel !== i) { pauseUI.sel = i; SFX.hover(); } } });
   if (act) pauseUI.click = act;
+  // what has been doing the damage so far, small, beside the window
+  drawDmgTable(px + pw + 20, py, 300, 4, true);
   // run summary
   divider(W / 2, py + ph - 62, pw - 60);
-  const sumCells = `웨이브 ${wave}\n레벨 ${P.lv}\n처치 ${kills}\n시간 ${fmtClock(runClock)}`.split('\n');
+  const sumCells = [`웨이브 ${wave}`, `레벨 ${P.lv}`, `처치 ${kills}`, `시간 ${fmtClock(runClock)}`];
   setFont(12, 400); sumCells.forEach((t, i) => ptext(t, W / 2 + (i - (sumCells.length - 1) / 2) * 92, py + ph - 32, PAL.bone, { align: 'center' }));
-  hintRow(cf ? [['W/S', '선택'], ['Enter', '결정'], ['Esc', '뒤로']] : [['P/Esc', '계속'], ['W/S', '선택'], ['Enter', '결정']], W / 2, H - 30, 11);
+  hintRow(cf ? [['W/S', '이동'], ['Enter', '선택'], ['Esc', '뒤로']] : [['P/Esc', '계속'], ['W/S', '이동'], ['Enter', '선택']], W / 2, H - 30, 11);
 }
