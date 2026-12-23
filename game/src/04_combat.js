@@ -104,8 +104,9 @@ function startSpecial(ix, iy) {
   p.inv = Math.max(p.inv, 1.4);
   slowT = 0.3; slowScale = 0.4; cam.zoomKick = 0.08;
   SFX.charge();
-  parts.push({ t: 'glow', x: p.x, y: p.y - 60, r: 160, life: 0.35, max: 0.35, c: '255,40,90' });
-  for (let i = 0; i < 30; i++) {
+  // the wind-up is the sparks drawn in toward the hero and its own red flicker; no extra light disc (the ultimate
+  // used to turn on every effect at once: final AI-tell audit, item 14)
+  for (let i = 0; i < 14; i++) {
     const a = rand(0, Math.PI * 2), d = rand(120, 220);
     parts.push({ t: 'spark', x: p.x + Math.cos(a) * d, y: p.y - 50 + Math.sin(a) * d * 0.6, vx: -Math.cos(a) * d * 3, vy: -Math.sin(a) * d * 1.8, life: 0.25, max: 0.25, c: '#ff3a64', w: 2 });
   }
@@ -135,16 +136,15 @@ function enterFrame(p, fi) {
   p.sinceHit = 0; p.hitDone = true;
   if (h.fx) { const [fx, fy] = aimPos(h.fx[1], h.fx[2]); spawnFx(h.fx[0], fx, fy, p.face, h.fx[4], h.fx[3] * (1 + p.st.area), { att: [h.fx[1], h.fx[2]], rot: aimRot() }); }
   if (h.radius) {
-    parts.push({ t: 'glow', x: p.x, y: p.y - 40, r: h.radius * 0.8, life: 0.18, max: 0.18, c: '255,60,90', a: 0.6 });
+    if (p.state !== 'special') parts.push({ t: 'glow', x: p.x, y: p.y - 40, r: h.radius * 0.8, life: 0.18, max: 0.18, c: '255,60,90', a: 0.6 });
     SFX.swing(0.6);
   } else if (fi > 0) SFX.swing(def.swing * 1.1);
   if (h.slam) {
     // the ultimate's last blow: a short flash and half-strength rings (at full strength the additive rings turned
     // the whole screen white and hid the enemies); the effect-strength option scales all of it further down
+    // one ring and the dust: the second ring and the white burst only piled more on (audit item 14)
     flashT = Math.max(flashT, 0.05);
     spawnFx('fx_ring', p.x, p.y, 1, 0.45, h.radius * 2 / 150, { rt: true, alpha: 0.5 });
-    spawnFx('fx_ring', p.x, p.y, -1, 0.6, h.radius * 2.4 / 150, { rt: true, alpha: 0.2 });
-    spawnFx('fx_burst', p.x + p.face * 30, p.y - 30, p.face, 0.5, 1.3, { rt: true, alpha: 0.7 });
     spawnFx('fx_dust', p.x + 40, p.y, 1, 0.5, 1.1, { add: false, rt: true });
     spawnFx('fx_dust', p.x - 40, p.y, -1, 0.5, 1.1, { add: false, rt: true });
   }
@@ -339,7 +339,8 @@ function killEnemy(e, dir, h, o = P) {
   else if (Math.random() < (e.type === 'brute' || e.elite ? 0.3 : 0.04)) orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 12, heal: 10 });
 }
 function finishDeath(e) {
-  spawnFx('fx_burst', e.x, e.y - e.hgt * 0.35 - e.z, 1, 0.4, 0.36 * Math.sqrt(e.mass), { rt: true, alpha: 0.7 });
+  // death puffs: at most 3 at once (a crowd dying together made eight white clouds: final AI-tell audit, item 14)
+  if (e.mass > 2 || fxs.filter(f => f.n === 'fx_burst').length < 3) spawnFx('fx_burst', e.x, e.y - e.hgt * 0.35 - e.z, 1, 0.4, 0.36 * Math.sqrt(e.mass), { rt: true, alpha: 0.7 });
   stampDecal(e.x, e.y, 0.6 * Math.sqrt(e.mass));
   if (e.type === 'brute') { addShake(6); }
 }

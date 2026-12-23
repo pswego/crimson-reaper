@@ -11,27 +11,27 @@ const winCurse = () => Math.max(0, SAVE.best.winCurse == null ? -1 : SAVE.best.w
 const winChars = () => Object.values(SAVE.best.winChars || {}).filter(n => n > 0).length;
 const ACH = [
   // left column: fighting
-  { id: 'kill1', name: '야근의 시작', desc: '적을 누적 500마리 처치하세요.', goal: 500, reward: 60, prog: L => SAVE.totals.kills + L.kills },
+  { id: 'kill1', name: '첫 삽', desc: '적을 누적 500마리 처치하세요.', goal: 500, reward: 60, prog: L => SAVE.totals.kills + L.kills },
   { id: 'kill2', name: '사신 과로사', desc: '적을 누적 5,000마리 처치하세요.', goal: 5000, reward: 250, prog: L => SAVE.totals.kills + L.kills },
   { id: 'combo1', name: '손이 먼저 나간다', desc: '한 판에서 콤보 50을 달성하세요.', goal: 50, reward: 40, prog: L => Math.max(SAVE.best.combo, L.combo) },
-  { id: 'unlockBz', name: '멈추면 죽는다', desc: '한 판에서 콤보 100을 달성하세요.', goal: 100, reward: 0, unlock: 'berserker', prog: L => Math.max(SAVE.best.combo, L.combo) },
-  { id: 'combo2', name: '숨은 언제 쉬어', desc: '한 판에서 콤보 200을 달성하세요.', goal: 200, reward: 300, prog: L => Math.max(SAVE.best.combo, L.combo) },
-  { id: 'unlockGk', name: '덩치 해체 전문', desc: '엘리트를 누적 100마리 처치하세요.', goal: 100, reward: 0, unlock: 'gravekeeper', prog: L => SAVE.totals.brutes + L.brutes },
+  { id: 'unlockBz', name: '숨 참고 백 번', desc: '한 판에서 콤보 100을 달성하세요.', goal: 100, reward: 0, unlock: 'berserker', prog: L => Math.max(SAVE.best.combo, L.combo) },
+  { id: 'combo2', name: '낫이 식을 틈이 없다', desc: '한 판에서 콤보 200을 달성하세요.', goal: 200, reward: 300, prog: L => Math.max(SAVE.best.combo, L.combo) },
+  { id: 'unlockGk', name: '큰 뼈 바르기', desc: '엘리트를 누적 100마리 처치하세요.', goal: 100, reward: 0, unlock: 'gravekeeper', prog: L => SAVE.totals.brutes + L.brutes },
   { id: 'ghoulC', name: '투우사', desc: '돌진 구울을 누적 200마리 처치하세요.', goal: 200, reward: 150, prog: () => SAVE.totals.ghoulC || 0 },
   { id: 'batX', name: '터지기 전에', desc: '자폭 박쥐를 누적 100마리 처치하세요.', goal: 100, reward: 200, prog: () => SAVE.totals.batX || 0 },
-  { id: 'evo1', name: '진화의 맛', desc: '기술을 하나 진화시키세요.', goal: 1, reward: 120, prog: L => Math.max(SAVE.totals.evos || 0, L.evo) },
+  { id: 'evo1', name: '쓸 만해졌다', desc: '기술을 하나 진화시키세요.', goal: 1, reward: 120, prog: L => Math.max(SAVE.totals.evos || 0, L.evo) },
   { id: 'clean', name: '털끝 하나 못 건드림', desc: '보스 등장 후 한 번도 피격되지 않고 보스를 처치하세요.', goal: 1, reward: 350, prog: () => SAVE.totals.cleanBoss || 0 },
   // right column: progress
   { id: 'boss1', name: '기사님 퇴근하세요', desc: '보스를 처치하세요.', goal: 1, reward: 50, prog: L => SAVE.totals.bosses + L.bosses },
-  { id: 'unlockKn', name: '성기사단 출석부', desc: '보스를 누적 10마리 처치하세요.', goal: 10, reward: 0, unlock: 'knight', prog: L => SAVE.totals.bosses + L.bosses },
-  { id: 'boss25', name: '기사단 인사과 비상', desc: '보스를 누적 25마리 처치하세요.', goal: 25, reward: 400, prog: L => SAVE.totals.bosses + L.bosses },
+  { id: 'unlockKn', name: '투구 수집가', desc: '보스를 누적 10마리 처치하세요.', goal: 10, reward: 0, unlock: 'knight', prog: L => SAVE.totals.bosses + L.bosses },
+  { id: 'boss25', name: '기사단 씨가 마른다', desc: '보스를 누적 25마리 처치하세요.', goal: 25, reward: 400, prog: L => SAVE.totals.bosses + L.bosses },
   { id: 'unlockDn', name: '아직 안 죽음', desc: '웨이브 15에 도달하세요.', goal: 15, reward: 0, unlock: 'dancer', prog: L => Math.max(SAVE.best.wave, L.wave) },
   { id: 'wave20', name: '끝이 보인다', desc: '웨이브 20에 도달하세요.', goal: 20, reward: 200, prog: L => Math.max(SAVE.best.wave, L.wave) },
-  { id: 'wave30', name: '연장 근무', desc: '승리 후 계속하기를 선택해 웨이브 30에 도달하세요.', goal: 30, reward: 700, prog: L => Math.max(SAVE.best.wave, L.wave) },
-  { id: 'win', name: '총장 해임', desc: '웨이브 20에서 성기사단 총장을 처치하세요.', goal: 1, reward: 500, prog: () => SAVE.totals.wins || 0 },
+  { id: 'wave30', name: '눌러앉은 사신', desc: '승리 후 계속하기를 선택해 웨이브 30에 도달하세요.', goal: 30, reward: 700, prog: L => Math.max(SAVE.best.wave, L.wave) },
+  { id: 'win', name: '파문은 내가 한다', desc: '웨이브 20에서 성기사단 총장을 처치하세요.', goal: 1, reward: 500, prog: () => SAVE.totals.wins || 0 },
   { id: 'curse3', name: '저주는 거들 뿐', desc: '저주 3단계 이상에서 승리하세요.', goal: 3, reward: 900, prog: winCurse },
   { id: 'curse5', name: '저주 풀코스', desc: '저주 5단계에서 승리하세요.', goal: 5, reward: 1500, prog: winCurse },
-  { id: 'chars3', name: '돌려 막기', desc: '서로 다른 캐릭터 3명으로 각각 승리하세요.', goal: 3, reward: 800, prog: winChars },
+  { id: 'chars3', name: '누가 쥐어도 낫', desc: '서로 다른 캐릭터 3명으로 각각 승리하세요.', goal: 3, reward: 800, prog: winChars },
 ];
 const ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
 // the run in progress, while its numbers are not yet in SAVE (they are added when the tally is built)
@@ -92,13 +92,15 @@ function drawUnlockNote(n) {
   if (n.t > T || !c) { achNote.shift(); return; }
   if (n.t - uiDt <= 0) SFX.card(4);
   const k = clamp01(Math.min(n.t, T - n.t) / 0.2), off = Math.ceil((1 - k) * 4) / 4;
-  const w = 460, h = 96, x = px2(W / 2 - w / 2), y = px2(70 - off * (h + 90));
+  // over a window (level-up, chest, pause) it sits at the bottom so the window's title stays readable
+  const w = 460, h = 96, x = px2(W / 2 - w / 2), low = state === 'levelup' || state === 'chest' || state === 'paused';
+  const y = low ? px2(H - 108 + off * (h + 40)) : px2(70 - off * (h + 90));
   pframe(x, y, w, h, { edge: PAL.candle0, hi: PAL.candle, fill: PAL.stone });
   well(x + 14, y + 12, 72, 72);
   ctx.save(); ctx.beginPath(); ctx.rect(x + 16, y + 14, 68, 68); ctx.clip();
-  if (c.portrait && ready) drawA(atlasImg, c.portrait[0], 0, x + 50, y + 84, 1, { s: 1 / ATLAS_PX });
+  if (c.portrait && ready) drawA(atlasImg, c.portrait[0], 0, x + 50, y + 150, 1, { s: PORTRAIT_S });   // 2px texels like the world
   ctx.restore();
-  setFont(12, 700); ptext('해금 조건 달성', x + 102, y + 30, PAL.candle, { sh: PAL.ink });
+  setFont(12, 700); ptext('해금 조건 달성!', x + 102, y + 30, PAL.candle, { sh: PAL.ink });
   setFont(24, 700); ptext(c.name, x + 102, y + 60, PAL.bone2, { sh: PAL.ink });
   setFont(12, 400); ptext(`캐릭터 화면에서 혈정 ${josa(c.price.toLocaleString(), '으로', '로')} 해금`, x + 102, y + 82, PAL.bone, { sh: PAL.ink });
 }
@@ -129,18 +131,18 @@ function updateAch(dt) {
   u.fly = u.fly.filter(f => f.t < 0.9);
   const claimAll = () => {
     const list = achClaimable();
-    if (!list.length) { SFX.deny(); achMsg('수령할 보상이 없습니다.'); return; }
+    if (!list.length) { SFX.deny(); achMsg('수령할 보상 없음'); return; }
     let sum = 0; for (const a of list) { achClaim(a); sum += a.reward; }
-    SFX.pick(); achMsg(`보상 획득: 혈정 +${sum.toLocaleString()}`, true);
+    SFX.pick(); achMsg(`혈정 +${sum.toLocaleString()} 획득`, true);
   };
   if (navBack() || b === 'back') { SFX.ui(); state = 'title'; return; }
   if (b === 'claimAll') return claimAll();
   const one = i => {
     const a = ACH[i];
-    if (achClaim(a)) { SFX.pick(); achMsg(`보상 획득: 혈정 +${a.reward.toLocaleString()}`, true); }
-    else if (a.unlock && achDone(a)) achMsg(`${josa(CHAR_BY[a.unlock].name, '은', '는')} 캐릭터 화면에서 혈정으로 해금합니다.`, true);
-    else if (SAVE.ach[a.id]) achMsg('이미 수령한 보상입니다.');
-    else { SFX.deny(); achMsg('아직 달성하지 못했습니다.'); }
+    if (achClaim(a)) { SFX.pick(); achMsg(`혈정 +${a.reward.toLocaleString()} 획득`, true); }
+    else if (a.unlock && achDone(a)) achMsg(`${josa(CHAR_BY[a.unlock].name, '은', '는')} 캐릭터 화면에서 해금`, true);
+    else if (SAVE.ach[a.id]) achMsg('이미 수령한 보상');
+    else { SFX.deny(); achMsg('아직 미달성'); }
   };
   const c = u.sel < ACH_ROWS ? 0 : 1, r = u.sel % ACH_ROWS, colN = cc => Math.min(ACH_ROWS, ACH.length - cc * ACH_ROWS);
   if (u.bar >= 0) {
@@ -158,6 +160,18 @@ function updateAch(dt) {
   if (hv >= 0 && okHit('Mouse0') && !b) { u.sel = hv; u.bar = -1; one(hv); }
   if (prev[0] !== u.sel || prev[1] !== u.bar) SFX.hover();
 }
+// row icons from the existing icon sheet (an empty well per row read as a placeholder: final AI-tell audit, item 27);
+// character conditions show the character instead
+const ACH_IC = { kill1: 'dmg', kill2: 'exec', combo1: 'comboT', combo2: 'u_comboKeep', ghoulC: 'hunter', batX: 'boom', evo1: 'heat',
+  clean: 'armor', boss1: 'u_boss', boss25: 'kb', wave20: 'u_march', wave30: 'u_startLv', win: 'rage', curse3: 'u_curse', curse5: 'u_overcrit', chars3: 'u_choices' };
+function achIcon(a, ok) {
+  ctx.save(); ctx.beginPath(); ctx.rect(8, 7, 32, 32); ctx.clip();
+  const c = a.unlock && CHAR_BY[a.unlock];
+  if (c && c.portrait && ready) drawA(atlasImg, c.portrait[0], 0, 24, 82, 1, { s: PORTRAIT_S });
+  else if (ACH_IC[a.id]) drawIcon(ACH_IC[a.id], '', 24, 23, 32, '#fff');
+  if (!ok) dither(8, 7, 32, 32, PAL.ink2);   // still open: half the texels darkened (a dither, not a see-through icon)
+  ctx.restore();
+}
 function drawAch() {
   const u = achUI;
   if (!u) return;
@@ -172,14 +186,16 @@ function drawAch() {
     for (let r = 0; r < n; r++) {
       const i = c * ACH_ROWS + r, a = ACH[i], x = x0 + 10, y = ACH_TOP + 12 + r * ACH_RH, w = ACH_W - 20, h = ACH_RH - 4;
       const sel = u.bar < 0 && u.sel === i, got = !!SAVE.ach[a.id], num = achNum(a, L), ok = num >= a.goal;
-      if (r) box(x, y - 4, w, 2, PAL.ink2);
+      // a ledger page: ruled lines between rows and a red margin line after the icon (final audit, items 17-18)
+      if (r) box(x, y - 4, w, 2, PAL.stone3);
       if (sel) pframe(x - 4, y - 2, w + 8, h + 4, { edge: PAL.candle0, hi: PAL.candle, fill: PAL.stone2 });
       else if (ok && !got) box(x, y, w, h, PAL.stone2);
       ctx.save(); ctx.translate(x, y);
-      // done mark: a check in the well (grey once claimed), an empty well while the goal is open
+      // the row's icon in the well, faded while the goal is open; once done a small check sits on its corner
       well(6, 5, 36, 36);
+      achIcon(a, ok);
       const dim = got || a.unlock && ok;
-      if (ok) pixmap('check', 24, 23, 2, dim ? { o: PAL.ink, C: PAL.iron2 } : undefined);
+      if (ok) pixmap('check', 36, 35, 2, dim ? { o: PAL.ink, C: PAL.iron2 } : undefined);
       setFont(12, 700); ptext(a.name, 52, 19, ok ? PAL.bone2 : PAL.bone, { sh: PAL.ink });
       setFont(12, 400); ptext(a.desc, 52, 37, sel ? PAL.bone : PAL.bone0);
       // right side: the reward on top; under it the progress bar, a claim tag or '받음'
@@ -189,7 +205,7 @@ function drawAch() {
       else { const rw = ptext('+' + a.reward.toLocaleString(), w - 10, 19, got ? PAL.iron2 : PAL.bone2, { align: 'right' }); drawBloodIcon(w - 20 - rw, 14, 0.6); }
       if (got || a.unlock && ok) { setFont(12, 400); ptext(got ? '수령 완료' : '달성', w - 10, 37, PAL.iron2, { align: 'right' }); }
       else if (ok) pill('수령', w - 30, 32, sel ? PAL.blood2 : PAL.blood, 12);
-      else {
+      else if (a.goal > 1) {   // a one-step goal (0/1) gets no bar, only the check once it is done
         const ps = `${num.toLocaleString()}/${a.goal.toLocaleString()}`;
         setFont(12, 400); const pw = ptext(ps, w - 10, 37, PAL.bone0, { align: 'right' });
         const bw = 96, bx = px2(w - 10 - pw - 10 - bw);
@@ -198,6 +214,7 @@ function drawAch() {
       }
       ctx.restore();
     }
+    box(x0 + 56, ACH_TOP + 6, 2, 4 + n * ACH_RH, PAL.blood0);   // the ledger's margin line
   }
   // the claimed amount rises off the row in 2px steps (as in the shop)
   for (const f of u.fly) {

@@ -80,7 +80,7 @@ function updateTitle() {
 }
 function pauseItems() {
   if (pauseUI.confirm) return [{ id: 'quitYes', label: '포기하고 정산', sub: `획득 혈정의 ${Math.round(GIVE_UP_RATE * 100)}%만 정산` }, { id: 'quitNo', label: '뒤로', sub: '전투 재개' }];
-  return [{ id: 'resume', label: '계속하기' }, { id: 'options', label: '설정' }, { id: 'quit', label: '포기하고 정산', sub: `획득 혈정의 ${Math.round(GIVE_UP_RATE * 100)}%를 정산하고 종료` }];
+  return [{ id: 'resume', label: '계속하기' }, { id: 'options', label: '설정' }, { id: 'quit', label: '포기하고 정산', sub: `지금 끝내면 혈정 ${Math.round(GIVE_UP_RATE * 100)}%만 정산` }];
 }
 function openPause() {
   state = 'paused'; pauseUI.t = 0; pauseUI.sel = 0; pauseUI.confirm = false; SFX.ui();
@@ -125,7 +125,7 @@ function updatePause() {
 // ---- after the last boss (05_enemies.js winRun): settle now, or carry on into the endless waves
 const winUI = { t: 0, sel: 0, click: null };
 function winItems() {
-  return [{ id: 'settle', label: '정산', sub: `정산 시 승리 보너스 혈정 +${WIN.bonus}` },
+  return [{ id: 'settle', label: '정산', sub: `승리 보너스 혈정 +${WIN.bonus}` },
     { id: 'cont', label: '계속하기', sub: '승리 기록과 보너스를 유지한 채 웨이브 21부터 계속' }];
 }
 function openWin() {
@@ -200,10 +200,10 @@ function updateOver(dt) {
 // ---------------------------------------------------------------- first run: a few tips during wave 1
 // only on the very first run (no run finished yet), one at a time in the free strip above the key hints.
 const FIRST_TIPS = [
-  [3, '대시(K) 중에는 무적 상태가 됩니다.'],
-  [10, '공격(J)은 3타까지 이어지며 3타의 피해가 가장 큽니다.'],
-  [17, '필살기 게이지가 가득 차면 L로 필살기를 사용합니다.'],
-  [24, '경험치 구슬은 가까이 가면 자동으로 획득합니다.'],
+  [3, 'K  대시하는 동안 무적'],
+  [10, 'J  공격, 세 번째 타격이 가장 강력'],
+  [17, 'L  필살기, 게이지가 가득 차면'],
+  [24, '경험치 구슬은 다가가면 자동 획득'],
 ];
 const FIRST_TIP_DUR = 6;
 // drawn by drawScreens (11_render.js) right above the HUD, under the debug panel and every window

@@ -484,7 +484,7 @@ function waveInfo(w, bossWave, horde) {
   if (w === 8) fresh.push('엘리트');
   if (fresh.length) return `${fresh.join(', ')} 등장`;
   if (horde) return '대규모 습격';
-  return 5 - w % 5 === 1 ? '다음 웨이브에 보스 등장' : `보스까지 ${5 - w % 5}웨이브`;
+  return 5 - w % 5 === 1 ? '다음 웨이브에 보스 등장' : `${5 - w % 5}웨이브 뒤 보스 등장`;
 }
 function spawnCluster(room = Infinity) {
   const ew = EARLY[wave], n = Math.min(toSpawn, room, (ew ? rand(ew.size[0], ew.size[1] + 1) : (rand(4, 9) + wave * 0.6) * (isHorde(wave) ? HORDE.size : 1)) | 0);

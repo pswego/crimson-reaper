@@ -23,7 +23,7 @@ function upReq(u) { return u.req ? u.req[Math.min(rk(u.id), u.req.length - 1)] :
 function openShop(from) {
   shop = { from, c: 0, r: 0, bar: -1, t: 0, pop: {}, refundT: 0, msg: '', msgT: 0, good: false, lockId: null, lockT: 0, fly: [] }; state = 'shop';
   // once, after a save from before the 2026-12-22 price lists had its shop refunded (03_state.js refundOldShop)
-  if (SAVE.refund) { shopMsg(`상점 개편으로 모든 강화가 초기화되어 혈정 ${josa(SAVE.refund.toLocaleString(), '을', '를')} 반환했습니다.`, true); shop.msgT = 5; delete SAVE.refund; persist(); }
+  if (SAVE.refund) { shopMsg(`상점 개편으로 강화를 되돌리고 혈정 +${SAVE.refund.toLocaleString()}`, true); shop.msgT = 5; delete SAVE.refund; persist(); }
 }
 function shopMsg(m, good = false) { shop.msg = m; shop.msgT = 1.8; shop.good = good; }
 function shopRowAt(x, y) {
@@ -40,13 +40,13 @@ function buyUp(u) {
   if (shop.lockT > 0 && shop.lockId === u.id) return;
   if (u.free) { SAVE.curse = (SAVE.curse + 1) % (curseMax() + 1); persist(); SFX.card(SAVE.curse ? 2 : 0); shop.pop[u.id] = 1; shop.lockId = u.id; shop.lockT = SHOP_REBUY_LOCK; return; }
   const r = rk(u.id);
-  if (r >= u.max) { shopMsg('이미 최대 단계입니다.'); return; }
-  if (upLocked(u)) { shopMsg(`웨이브 ${upReq(u)} 도달 시 해금됩니다.`); SFX.deny(); return; }
+  if (r >= u.max) { shopMsg('이미 최대 단계'); return; }
+  if (upLocked(u)) { shopMsg(`웨이브 ${upReq(u)}에 도달하면 해금`); SFX.deny(); return; }
   const p = upPrice(u, r);
-  if (p > SAVE.blood) { shopMsg('혈정이 부족합니다.'); SFX.deny(); return; }
+  if (p > SAVE.blood) { shopMsg('혈정 부족'); SFX.deny(); return; }
   SAVE.blood -= p; SAVE.up[u.id] = r + 1; persist();
   shop.pop[u.id] = 1; SFX.pick(); shop.lockId = u.id; shop.lockT = SHOP_REBUY_LOCK;
-  shopMsg(u.max === 1 ? `${u.name} 구매 완료` : `${u.name} ${r + 1}단계 강화 완료`, true);
+  shopMsg(u.max === 1 ? `${u.name} 구매` : `${u.name} ${r + 1}단계`, true);
   shop.fly.push({ id: u.id, txt: '-' + p.toLocaleString(), t: 0 }); if (u.max === 1 || r + 1 === u.max) { SFX.clear(); flashT = 0.08; }
 }
 function refundOne(u) {
@@ -54,13 +54,13 @@ function refundOne(u) {
   const r = rk(u.id);
   if (!r) return;
   SAVE.blood += upPrice(u, r - 1); SAVE.up[u.id] = r - 1; persist(); SFX.card(0);
-  shopMsg(`${u.name} 1단계 환불: 혈정 +${upPrice(u, r - 1).toLocaleString()}`, true);
+  shopMsg(`${u.name} ${u.max === 1 ? '환불' : `${r - 1}단계로`}, 혈정 +${upPrice(u, r - 1).toLocaleString()}`, true);
 }
 function refundAll() {
   let s = 0;
   for (const u of UPG) if (!u.free) { for (let k = 0; k < rk(u.id); k++) s += upPrice(u, k); SAVE.up[u.id] = 0; }
   SAVE.blood += s; SAVE.startWave = 1; persist();
-  shopMsg(`혈정 ${josa(s.toLocaleString(), '을', '를')} 전액 반환했습니다.`, true); SFX.clear();
+  shopMsg(`전액 환불, 혈정 +${s.toLocaleString()}`, true); SFX.clear();
 }
 function closeShop() {
   state = shop.from; shop = null;
@@ -70,7 +70,7 @@ function shopBar(id) {
   const s = shop;
   if (id === 'back') { SFX.ui(); closeShop(); return true; }
   if (id === 'start') { SFX.ui(); shop = null; startRun(); return true; }
-  if (id === 'refundAll') { if (s.refundT > 0) { refundAll(); s.refundT = 0; } else { s.refundT = 2; shopMsg('모든 강화를 환불하시겠습니까?'); } }
+  if (id === 'refundAll') { if (s.refundT > 0) { refundAll(); s.refundT = 0; } else { s.refundT = 2; shopMsg('한 번 더 누르면 전액 환불'); } }
   return false;
 }
 function updateShop(dt) {
@@ -114,7 +114,7 @@ function updateShop(dt) {
 const LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const OPTS = [
   { id: 'nums', name: '피해 숫자', labels: ['전체', '치명타만', '끄기'], vals: [0, 1, 2], note: '' },
-  { id: 'fx', name: '이펙트 불투명도', labels: ['100%', '65%', '35%'], vals: [1, 0.65, 0.35], note: '' },
+  { id: 'fx', name: '효과 불투명도', labels: ['100%', '65%', '35%'], vals: [1, 0.65, 0.35], note: '' },
   // volumes: 0-100% in 10% steps (Brotato's sound sliders); stored as the step 0..10
   { id: 'vol', name: '효과음', level: true, labels: LEVELS.map(v => v * 10 + '%'), vals: LEVELS.map(v => v / 10), note: '' },
   { id: 'music', name: '음악', level: true, labels: LEVELS.map(v => v * 10 + '%'), vals: LEVELS.map(v => v / 10), note: '' },
@@ -177,11 +177,13 @@ function drawOptions() {
   if (u.from === 'paused') { ctx.fillStyle = 'rgba(6,6,8,0.7)'; ctx.fillRect(0, 0, W, H); } else menuBackdrop(0.8);
   // a plain window: names on the left, the choices on the right as a row of boxes (the chosen one filled)
   const RH = 54, pw = 720, ph = 82 + rows.length * RH, px = px2(W / 2 - pw / 2), py = px2(H / 2 - (ph + 60) / 2);
-  panel(px, py, pw, ph);
+  // a plain list on the darkened screen, no window box: a rule under the heading and between rows (final audit, items 17-18)
   setFont(24, 700); ptext('설정', px + 36, py + 46, PAL.bone2, { sh: PAL.ink });
+  box(px + 36, py + 58, pw - 72, 2, PAL.iron);
   const segW = 348, segX = px + pw - 36 - segW;
   rows.forEach((o, r) => {
     const y = py + 70 + r * RH, on = u.row === r, cy = y + RH / 2;
+    if (r) box(px + 36, y, pw - 72, 2, PAL.ink2);
     if (on) pointer(px + 22 + ((time * 3 | 0) % 2) * 2, o.note ? cy - 6 : cy);
     // a row without a note has its name on the centre line, level with the choice boxes
     setFont(15, 400); ptext(o.name, px + 44, o.note ? cy - 2 : cy + 6, on ? PAL.bone2 : PAL.bone, { sh: PAL.ink });
@@ -204,7 +206,7 @@ function drawOptions() {
       const arm = u.resetT > 0, bw = px2(segW / 3) - 4, bx = segX + segW - bw - 4;
       box(bx, sy, bw, 32, PAL.ink); box(bx + 2, sy + 2, bw - 4, 28, arm ? PAL.blood : on ? PAL.stone3 : PAL.stone2);
       setFont(12, 700); ptext(arm ? '확인' : o.labels[0], bx + bw / 2, sy + 21, arm ? PAL.bone2 : PAL.bone0, { align: 'center' });
-      if (arm) { setFont(12, 400); ptext('모든 기록과 혈정이 삭제됩니다.', bx - 14, sy + 21, PAL.blood3, { align: 'right' }); }
+      if (arm) { setFont(12, 400); ptext('기록과 혈정 전부 삭제', bx - 14, sy + 21, PAL.blood3, { align: 'right' }); }
       uiBtns.push({ id: `opt:reset:0`, x: bx, y: sy, w: bw, h: 32, on: true });
       return;
     }
@@ -236,13 +238,13 @@ function charStatus(c) {
 function chooseChar(i) {
   const c = CHARS[i], st = charStatus(c), u = charUI;
   if (st === 'owned') { SAVE.char = c.id; persist(); SFX.pick(); u.pop = 0.3; }
-  else if (st === 'soon') charMsg('추가 예정 캐릭터입니다.');
+  else if (st === 'soon') charMsg('아직 준비 중');
   else if (st === 'locked') { charMsg('해금 조건 미달성'); SFX.deny(); }   // the condition itself is on the panel's right
   else if (st === 'buyable') {
-    if (SAVE.blood < c.price) { charMsg('혈정이 부족합니다.'); SFX.deny(); return; }
-    if (u.buy !== i) { u.buy = i; charMsg(`혈정 ${josa(c.price.toLocaleString(), '을', '를')} 사용해 해금하시겠습니까?`); SFX.card(1); return; }
+    if (SAVE.blood < c.price) { charMsg('혈정 부족'); SFX.deny(); return; }
+    if (u.buy !== i) { u.buy = i; charMsg(`한 번 더 누르면 혈정 ${josa(c.price.toLocaleString(), '으로', '로')} 해금`); SFX.card(1); return; }
     SAVE.blood -= c.price; SAVE.chars[c.id] = true; SAVE.char = c.id; persist(); u.buy = -1;
-    SFX.card(4); flashT = 0.15; u.pop = 0.5; charMsg(`${c.name} 해금 완료`);
+    SFX.card(4); flashT = 0.15; u.pop = 0.5; charMsg(`${c.name} 해금!`);
   }
 }
 // a row of portrait slots, and the selected character's details in one window under it (list + details, like VS / Brotato)
@@ -280,9 +282,9 @@ function drawChars() {
   u.t = (u.t || 0) + uiDt;
   if (!atlasDark && ready) atlasDark = atlasImg.map(p => tint(p, '#16130f'));
   menuBackdrop(0.8);
-  screenHeader('캐릭터', '조건 달성 후 혈정으로 해금');
+  screenHeader('캐릭터', '조건을 채우면 혈정으로 해금');
   bloodReadout(W - 48, 76, 30);
-  const statusTxt = (c, st) => st === 'picked' ? '선택됨' : st === 'owned' ? '보유' : st === 'soon' ? '준비 중' : st === 'buyable' ? (SAVE.blood >= c.price ? '해금 가능' : `혈정 ${(c.price - SAVE.blood).toLocaleString()} 부족`) : '';
+  const statusTxt = (c, st) => st === 'picked' ? '' : st === 'owned' ? '보유' : st === 'soon' ? '준비 중' : st === 'buyable' ? (SAVE.blood >= c.price ? '해금 가능' : `혈정 ${(c.price - SAVE.blood).toLocaleString()} 부족`) : '';
   CHARS.forEach((c, i) => {
     const x = CHX + i * (CHW + CHG), y = CHY, on = u.sel === i && u.bar < 0, st = charStatus(c), cx = x + CHW / 2;
     const closed = st === 'locked' || st === 'buyable' || st === 'soon';
@@ -332,7 +334,7 @@ function upLine(u) {
   const lv = rk(u.id);
   if (u.free) return lv ? [`${lv}단계: ${upEff(u, lv * u.per)}`, upEff(u, lv * u.per)] : [upEff(u, 0)];
   if (lv >= u.max) return u.max === 1 ? ['보유'] : [upEff(u, lv * u.per)];
-  if (upLocked(u)) return [`웨이브 ${upReq(u)} 도달 시 해금`, `웨이브 ${upReq(u)} 해금`];
+  if (upLocked(u)) return [`웨이브 ${upReq(u)}에서 해금`, `웨이브 ${upReq(u)}부터`];
   const z = upEff(u, 0), c = lv ? upEff(u, lv * u.per) : (/(^|[^0-9.])0(?![0-9])/.test(z) || /없음/.test(z) ? '없음' : z), n = upEff(u, (lv + 1) * u.per);
   if (u.max === 1) return n === '있음' || n === '보유' ? ['없음'] : [n];
   // bought: what it gives now; not bought: what the first rank gives (the detail panel shows both)
@@ -361,10 +363,10 @@ function drawShopDetail(u, d, a) {
   const next = u.free ? (lv < u.max ? upEff(u, (lv + 1) * u.per) : upEff(u, 0)) : maxed ? '' : upEff(u, (lv + 1) * u.per);
   setFont(15, 400); const w0 = ptext(`현재 ${now}`, tx, ly, PAL.bone, { sh: PAL.ink });
   const cm = u.free ? curseMax() : u.max;
-  if (u.free && lv >= cm && cm < u.max) { pixmap('lock', tx + w0 + 36, ly - 6, 2); ptext(`${cm + 1}단계: ${cm ? `저주 ${cm}단계 ` : '첫 '}승리 시 개방`, tx + w0 + 50, ly, PAL.iron2, { sh: PAL.ink }); }
+  if (u.free && lv >= cm && cm < u.max) { pixmap('lock', tx + w0 + 36, ly - 6, 2); ptext(`${cm + 1}단계: ${cm ? `저주 ${cm}단계로 ` : '처음 '}승리하면 해금`, tx + w0 + 50, ly, PAL.iron2, { sh: PAL.ink }); }
   else if (next) ptext(`다음 단계 ${next}`, tx + w0 + 28, ly, lock ? PAL.iron2 : PAL.candle, { sh: PAL.ink });
   if (u.desc) { setFont(12, 400); wrapLines(u.desc, d.w - 380).slice(0, 2).forEach((l, i) => ptext(l, tx, ly + 19 + i * 16, PAL.bone0)); }
-  else if (lock) { setFont(12, 400); ptext(`웨이브 ${upReq(u)} 도달 시 해금`, tx, ly + 19, PAL.blood2); }
+  else if (lock) { setFont(12, 400); ptext(`웨이브 ${upReq(u)}에서 해금`, tx, ly + 19, PAL.blood2); }
   // right side: price and what Enter / X do here
   const rx = d.x + d.w - 28;
   if (u.free) { setFont(24, 700); ptext('무료', rx, ty + 36, PAL.blood2, { align: 'right', sh: PAL.ink }); }
@@ -378,8 +380,13 @@ function drawShopDetail(u, d, a) {
   const parts = [];
   // the key hints under the shop already say Enter buys and X refunds; here only what differs for this item
   if (act && act !== '구매') parts.push(u.free ? `[Enter] ${act}` : act);
-  if (lv > 0) parts.push(u.free ? '[X] 1단계 내리기' : `[X] 1단계 환불: 혈정 ${upPrice(u, lv - 1).toLocaleString()}`);
-  setFont(12, 400); parts.forEach((p, i) => ptext(p, rx, ty + 62 + i * 16, PAL.bone0, { align: 'right' }));
+  if (lv > 0) parts.push(u.free ? '[X] 1단계 내리기' : `[X] 환불하면 혈정 +${upPrice(u, lv - 1).toLocaleString()}`);
+  // a leading '[Key] ' is drawn as a keycap, the same as the hint row under the shop (final AI-tell audit, item 29)
+  parts.forEach((p, i) => {
+    const m = /^\[([^\]]+)\]\s*(.*)$/.exec(p), y = ty + 62 + i * 22;
+    setFont(12, 400); const tw = ptext(m ? m[2] : p, rx, y, PAL.bone0, { align: 'right' });
+    if (m) { setFont(10, 400); const kw = px2(Math.max(18, ctx.measureText(m[1]).width + 10)); keycap(m[1], rx - tw - 6 - kw, y - 5); }
+  });
 }
 function drawShop() {
   const s = shop;
@@ -387,7 +394,7 @@ function drawShop() {
   menuBackdrop(0.8);
   screenHeader('혈정 상점', '영구 강화');
   bloodReadout(W - 48, 76, 32);
-  setFont(12, 400); ptext(SAVE.best.wave ? `최고 기록: 웨이브 ${SAVE.best.wave}, ${SAVE.best.score.toLocaleString()}점` : '기록이 없습니다.', W - 48, 106, PAL.bone0, { align: 'right' });
+  setFont(12, 400); ptext(SAVE.best.wave ? `최고 기록: 웨이브 ${SAVE.best.wave}, ${SAVE.best.score.toLocaleString()}점` : '기록 없음', W - 48, 106, PAL.bone0, { align: 'right' });
   const cols = shopCols(), hv = shopRowAt(mx, my), d = shopDetailRect();
   for (let c = 0; c < 4; c++) {
     // one framed column per group; the heading is plain text at the top left, rows are separated by grooves
@@ -397,7 +404,8 @@ function drawShop() {
       const x = SX[c], y = SY + r * (SH + SG), sel = s.bar < 0 && s.c === c && s.r === r, hov = PTR.on && hv && hv[0] === c && hv[1] === r;
       const lv = rk(u.id), maxed = lv >= u.max, lock = upLocked(u), price = u.free ? 0 : upPrice(u, lv);
       const can = !maxed && !lock && (u.free || price <= SAVE.blood), pop = s.pop[u.id] || 0;
-      if (r) box(x, y - 4, SW, 2, PAL.ink2);
+      // rows sit on shelves: a plank (light top edge, dark lip) between rows, the shop's own trim (final audit, items 17-18)
+      if (r) { box(x - 6, y - 6, SW + 12, 2, PAL.iron); box(x - 6, y - 4, SW + 12, 2, PAL.ink); }
       if (sel) pframe(x - 4, y - 2, SW + 8, SH + 4, { edge: PAL.candle0, hi: PAL.candle, fill: pop > 0.5 ? PAL.stone3 : PAL.stone2 });
       else if (hov) box(x, y, SW, SH, PAL.stone2);
       else if (u.free && lv) box(x, y, SW, SH, PAL.blood0);

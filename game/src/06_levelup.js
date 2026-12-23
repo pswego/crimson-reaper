@@ -19,12 +19,12 @@ const CARDS = [
   { id: 'aspd', name: '칼바람', ic: '≫', t: [0.04, 0.05, 0.10, 0.15, 0.20], cap: 0.6, lab: '공격 속도', val: v => `+${pc(v)}` },
   { id: 'crit', name: '급소는 여기', ic: '◎', t: [0.03, 0.04, 0.05, 0.10, 0.15], lab: '치명타 확률', val: v => `+${pc(v)}`, tot: t => pc(0.15 + t), base: true },
   { id: 'critDmg', name: '충혈된 눈', ic: '✸', t: [0.20, 0.25, 0.35, 0.45, 0.60], lab: '치명타 피해', val: v => `+${pc(v)}`, tot: t => pc(1.8 + t), base: true },
-  { id: 'hp', name: '소 심장 한 근', ic: '♥', t: [15, 20, 25, 30, 45], lab: '최대 체력', val: v => `+${Math.round(v)}`, tot: t => String(Math.round(P.maxHp - P.st.hp + t)), base: true, note: '획득 시 증가량만큼 회복' },
+  { id: 'hp', name: '소 심장 한 근', ic: '♥', t: [15, 20, 25, 30, 45], lab: '최대 체력', val: v => `+${Math.round(v)}`, tot: t => String(Math.round(P.maxHp - P.st.hp + t)), base: true, note: '늘어난 만큼 바로 회복한다.' },
   { id: 'spd', name: '깃털 장화', ic: '➤', t: [0.05, 0.10, 0.15, 0.25, 0.30], cap: 0.6, lab: '이동 속도', val: v => `+${pc(v)}` },
   { id: 'area', name: '넓은 베기', ic: '◠', t: [0.05, 0.10, 0.20, 0.25, 0.35], cap: 0.8, lab: '공격 범위', val: v => `+${pc(v)}` },
   { id: 'comboT', name: '모래 한 줌 더', ic: '♪', t: [0.36, 0.48, 0.6, 0.72, 1.08], cap: 3, lab: '콤보 유지 시간', val: v => `+${Math.round(v / 2.4 * 100)}%` },
-  { id: 'heat', name: '불붙은 해골', ic: '♨', t: [0.010, 0.015, 0.020, 0.025, 0.035], lab: '콤보 피해', val: v => `+${pc(v * 10)}`, note: '콤보 100당 적용(최대 +60%)' },
-  { id: 'steal', name: '송곳니 빨대', ic: '✚', t: [0.02, 0.03, 0.04, 0.05, 0.10], cap: 0.15, lab: '흡혈 확률', val: v => `+${pc(v)}`, note: '적중 시 이 확률로 체력 1 회복' },
+  { id: 'heat', name: '불붙은 해골', ic: '♨', t: [0.010, 0.015, 0.020, 0.025, 0.035], lab: '콤보 피해', val: v => `+${pc(v * 10)}`, note: '콤보 100당 쌓여 +60%에서 멈춘다.' },
+  { id: 'steal', name: '송곳니 빨대', ic: '✚', t: [0.02, 0.03, 0.04, 0.05, 0.10], cap: 0.15, lab: '흡혈 확률', val: v => `+${pc(v)}`, note: '벨 때마다 이 확률로 체력 1을 빤다.' },
   { id: 'armor', name: '사슬 방패', ic: '⛨', t: [5, 10, 15, 20, 30], lab: '방어력', val: v => `+${Math.round(v)}`, totLab: '받는 피해', tot: t => `-${Math.round(t / (t + 50) * 100)}%` },
   { id: 'magnet', name: '말굽 자석', ic: '◉', t: [0.20, 0.25, 0.35, 0.45, 0.70], cap: 2, lab: '획득 범위', val: v => `+${pc(v)}` },
   { id: 'xp', name: '제3의 눈', ic: '✦', t: [0.05, 0.10, 0.15, 0.20, 0.35], lab: '경험치 획득량', val: v => `+${pc(v)}` },
@@ -174,8 +174,8 @@ function cardView(k) {
   const R = RAR[k.r], c = k.c, w = { extra: [] };
   if (k.kind === 'skill') {
     const own = P.sk[c.id], from = own ? own.lv : 0, to = Math.min(5, from + skillGain(k));
-    // owned: both levels ('Lv3' alone read as 'needs Lv3'); no arrow between them (C-32)
-    w.tag = own ? `Lv${from}에서 Lv${to}` : to > 1 ? `새 기술 Lv${to}` : '새 기술';
+    // owned: both levels ('Lv3' alone read as 'needs Lv3'); a small pointer between them, not an arrow (C-32)
+    w.tag = own ? `Lv${from} ▸ Lv${to}` : to > 1 ? `새 기술 Lv${to}` : '새 기술';
     w.tagCol = own ? PAL.blood : PAL.teal;
     w.head = k.plain ? '' : R.name;
     w.desc = c.desc(to);
@@ -204,7 +204,8 @@ function applyCard(k) {
   if (k.kind === 'skill') { addSkill(k.c.id, skillGain(k)); return; }
   const p = P, c = k.c, v = cardVal(k);
   p.st[c.id] = c.cap != null ? Math.min(c.cap, p.st[c.id] + v) : p.st[c.id] + v;
-  if (c.id === 'hp') { p.maxHp += v; p.hp = Math.min(p.maxHp, p.hp + v); }
+  // whole points only: a fractional max (rarity x1.3) showed as '126 / 125' (ceil of HP over round of max)
+  if (c.id === 'hp') { const hv = Math.round(v); p.maxHp = Math.round(p.maxHp + hv); p.hp = Math.min(p.maxHp, p.hp + hv); }
   p.cnt[c.id] = (p.cnt[c.id] || 0) + 1;
 }
 function openLevelUp() {
@@ -338,10 +339,10 @@ function drawLevelUp() {
   if (out) return;
   // title: the word in the big pixel face, and how many level-ups are still waiting
   setFont(36, 700);
-  const tw = ctx.measureText('레벨 업').width, more = u.left > 1 ? `×${u.left}` : '';
+  const tw = ctx.measureText('레벨 업!').width, more = u.left > 1 ? `×${u.left}` : '';
   setFont(24, 700); const mw = more ? ctx.measureText(more).width + 12 : 0;
   const tx = Math.round(W / 2 - (tw + mw) / 2);
-  setFont(36, 700); ptext('레벨 업', tx, 118, PAL.flame, { out: PAL.ink, sh: PAL.candle0, k: 3 });
+  setFont(36, 700); ptext('레벨 업!', tx, 118, PAL.flame, { out: PAL.ink, sh: PAL.candle0, k: 3 });
   if (more) { setFont(24, 700); ptext(more, tx + tw + 12, 118, PAL.candle, { out: PAL.ink }); }
   setFont(15, 400); ptext(`레벨 ${P.lv - pendingLv + (u.picked >= 0 ? 0 : 1)}`, W / 2, 152, PAL.bone, { align: 'center', sh: PAL.ink });
   // cards
@@ -356,7 +357,7 @@ function drawLevelUp() {
     uiButton('banish', W / 2 - bw / 2, by, bw, 36, armed ? 'Q  지우기 확인' : `Q  지우기 ${P.banishes}회`, on && P.banishes > 0 && n > 1, null, armed);
     uiButton('skip', W / 2 + bw / 2 + 14, by, bw, 36, u.armSkip ? 'E  건너뛰기 확인' : `E  건너뛰기 ${P.skips}회`, on && P.skips > 0, null, u.armSkip);
     // what the armed skip will do, under the buttons
-    if (u.armSkip) { setFont(12, 700); ptext(full ? '회복할 체력이 없습니다.' : `카드 대신 체력을 ${Math.round(Math.min(20, P.maxHp - P.hp))} 회복합니다.`, W / 2, by + 58, full ? PAL.blood3 : PAL.moss, { align: 'center', sh: PAL.ink }); }
+    if (u.armSkip) { setFont(12, 700); ptext(full ? '체력이 이미 가득' : `카드 대신 체력 +${Math.round(Math.min(20, P.maxHp - P.hp))}`, W / 2, by + 58, full ? PAL.blood3 : PAL.moss, { align: 'center', sh: PAL.ink }); }
   }
   if (u.t > 0.5 && u.picked < 0) {
     const hints = [[n === 4 ? '1-4' : '1-3', '바로 선택'], ['A/D', '이동'], ['Enter', '선택']];
@@ -402,7 +403,7 @@ function drawCardFace(u, k, i, R, hv) {
   // art window: a sunken well with the icon (no glow, no rays)
   const ay = y0 + ART_Y, ah = ART_H;
   well(x0 + 16, ay, CW - 32, ah, PAL.ink2);
-  drawIcon(k.c.id, k.c.ic, 0, ay + ah / 2, 86, '#fff');
+  drawIcon(k.c.id, k.c.ic, 0, ay + ah / 2, 96, '#fff');   // 24 texels at 4px (twice the 2px grid; 86 gave 3px: final audit, item 16)
   pill(w.tag, 0, ART_Y + ART_H - CH / 2 + 2, w.tagCol, 12);
   // name + effect
   let ns = 24; setFont(ns, 700); while (ns > 12 && ctx.measureText(k.c.name).width > CW - 30) setFont(ns = ns > 15 ? 15 : 12, 700);

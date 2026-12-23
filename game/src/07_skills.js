@@ -19,26 +19,26 @@ const SKL = {
 };
 const pctS = v => Math.round(v * 100);
 const SKILLS = [
-  { id: 'wave', name: '초승달 검기', ic: '≋', evoCard: 'aspd', evoName: '폭풍 검기', evoDesc: `모든 베기가 검기를 날린다. 검기는 ${SKL.wave.evoDmg}의 피해를 주며 모든 적을 관통한다.`,
-    desc: lv => `3타에 검기 ${SKL.wave.n[lv - 1]}발을 날려 ${SKL.wave.dmg[lv - 1]}의 피해를 주고 ${lv >= 5 ? '모든 적을' : `적 ${SKL.wave.pierce[lv - 1]}명을`} 관통한다.` },
-  { id: 'scythe', name: '회전 낫', ic: '☽', evoCard: 'area', evoName: '사신의 원무', evoDesc: '낫이 8개로 늘어나며 낫 적중 시 15% 확률로 체력을 1 회복한다.',
-    desc: lv => `낫 ${SKL.scythe.n[lv - 1]}개가 ${lv >= 3 ? '넓게 ' : ''}주위를 돌며 닿은 적에게 ${SKL.scythe.dmg[lv - 1]}의 피해를 준다.` },
-  { id: 'bolt', name: '붉은 번개', ic: 'ϟ', evoCard: 'crit', evoName: '심판의 번개', evoDesc: '0.7초마다 적 5명에게 번개를 떨어뜨리며 번개는 항상 치명타로 적중한다.',
-    desc: lv => `${SKL.bolt.iv[lv - 1]}초마다 적 ${SKL.bolt.n[lv - 1]}명에게 번개를 떨어뜨려 ${SKL.bolt.dmg[lv - 1]}의 피해를 준다.` },
-  { id: 'exec', name: '단두대', ic: '☠', evoCard: 'critDmg', evoName: '공개 처형', evoDesc: '처형한 적이 폭발해 주변 적에게 40의 피해를 준다.',
-    desc: lv => `체력이 ${pctS(SKL.exec.pct[lv - 1])}% 이하로 떨어진 적을 즉시 처형한다(보스 제외).` },
-  { id: 'boom', name: '시체 폭발', ic: '✹', evoCard: 'heat', evoName: '화약고', evoDesc: '콤보 50 이상일 때 처치한 적이 100% 확률로 폭발한다.',
-    desc: lv => `처치 시 ${pctS(SKL.boom.ch[lv - 1])}% 확률로 시체가 ${lv >= 5 ? '연쇄 ' : ''}폭발해 ${SKL.boom.dmg[lv - 1]}의 피해를 준다.` },
-  { id: 'clone', name: '도플갱어', ic: '◐', evoCard: 'comboT', evoName: '거울의 방', evoDesc: '분신이 3명으로 늘어나며 분신의 공격은 본체와 같은 100%의 피해를 준다.',
-    desc: lv => `분신${lv >= 5 ? ' 둘' : ''}이 공격을 따라 하며 본체의 ${pctS(SKL.clone.mul[lv - 1])}%에 해당하는 피해를 준다.` },
-  { id: 'dash', name: '대시 베기', ic: '➶', evoCard: 'spd', evoName: '제비 베기', evoDesc: '대시 충전 횟수가 2회로 증가한다.',
-    desc: lv => `대시 경로의 적에게 ${SKL.dash.dmg[lv - 1]}의 피해를 준다.${lv >= 5 ? ' 대시 쿨타임이 30% 감소한다.' : ''}` },
-  { id: 'pool', name: '썩은 웅덩이', ic: '◍', evoCard: 'steal', evoName: '거머리 늪', evoDesc: '웅덩이 범위가 2배로 증가하며 웅덩이 위에 있는 동안 체력을 회복한다.',
-    desc: lv => `처치 시 ${pctS(SKL.pool.ch[lv - 1])}% 확률로 ${lv >= 5 ? '50% 둔화 웅덩이' : '웅덩이'}를 남겨 초당 ${Math.round(SKL.pool.dmg[lv - 1] * 2.5)}의 피해를 준다.` },
-  { id: 'ring', name: '가시 화관', ic: '⊚', evoCard: 'armor', evoName: '가시 갑주', evoDesc: '피격과 관계없이 3초마다 50의 피해를 주는 충격파를 일으킨다.',
-    desc: lv => `피격 시 ${lv >= 5 ? '충격파를 3회' : '주변에 충격파를'} 일으켜 ${SKL.ring.dmg[lv - 1]}의 피해를 준다.` },
-  { id: 'hunter', name: '큰 놈 전문', ic: '♛', evoCard: 'rage', evoName: '왕도 큰 놈', evoDesc: '필살기 게이지가 가득 차면 필살기가 자동으로 발동한다.',
-    desc: lv => `엘리트와 보스에게 주는 피해가 ${pctS(SKL.hunter.pct[lv - 1])}% 증가한다.` },
+  { id: 'wave', name: '초승달 검기', ic: '≋', evoCard: 'aspd', evoName: '폭풍 검기', evoDesc: `베기마다 검기가 나가 ${SKL.wave.evoDmg}의 피해로 모든 적을 꿰뚫는다.`,
+    desc: lv => `피해 ${SKL.wave.dmg[lv - 1]}짜리 검기 ${SKL.wave.n[lv - 1]}발이 3타마다 날아가 ${lv >= 5 ? '모든 적을' : `적 ${SKL.wave.pierce[lv - 1]}명을`} 꿰뚫는다.` },
+  { id: 'scythe', name: '회전 낫', ic: '☽', evoCard: 'area', evoName: '사신의 원무', evoDesc: '낫이 8개로 늘고 벨 때마다 15% 확률로 체력 1을 빨아들인다.',
+    desc: lv => `낫 ${SKL.scythe.n[lv - 1]}개가 ${lv >= 3 ? '넓게 ' : ''}몸 주위를 돌며 닿는 적을 ${SKL.scythe.dmg[lv - 1]}씩 벤다.` },
+  { id: 'bolt', name: '붉은 번개', ic: 'ϟ', evoCard: 'crit', evoName: '심판의 번개', evoDesc: '0.7초마다 적 5명에게 번개가 꽂히고 모든 번개가 치명타로 터진다.',
+    desc: lv => `${SKL.bolt.iv[lv - 1]}초마다 적 ${SKL.bolt.n[lv - 1]}명을 붉은 번개로 내리쳐 ${SKL.bolt.dmg[lv - 1]}의 피해를 입힌다.` },
+  { id: 'exec', name: '단두대', ic: '☠', evoCard: 'critDmg', evoName: '공개 처형', evoDesc: '목이 떨어진 적이 터지며 주변에 40의 피해를 흩뿌린다.',
+    desc: lv => `보스가 아닌 적은 체력이 ${pctS(SKL.exec.pct[lv - 1])}% 이하로 떨어지면 바로 목을 친다.` },
+  { id: 'boom', name: '시체 폭발', ic: '✹', evoCard: 'heat', evoName: '화약고', evoDesc: '콤보가 50을 넘으면 쓰러뜨린 적이 하나도 빠짐없이 터진다.',
+    desc: lv => `쓰러뜨린 적이 ${pctS(SKL.boom.ch[lv - 1])}% 확률로 ${lv >= 5 ? '연달아 ' : ''}터져 주변을 ${SKL.boom.dmg[lv - 1]}의 피해로 덮친다.` },
+  { id: 'clone', name: '도플갱어', ic: '◐', evoCard: 'comboT', evoName: '거울의 방', evoDesc: '분신이 셋으로 늘고 분신의 칼도 본체만큼 아프다.',
+    desc: lv => `분신${lv >= 5 ? ' 둘' : ''}이 내 공격을 그대로 따라 하며 ${pctS(SKL.clone.mul[lv - 1])}%의 위력으로 벤다.` },
+  { id: 'dash', name: '대시 베기', ic: '➶', evoCard: 'spd', evoName: '제비 베기', evoDesc: '대시를 2회까지 충전해 둔다.',
+    desc: lv => lv >= 5 ? `대시 경로에 걸린 적을 ${SKL.dash.dmg[lv - 1]}의 피해로 가르고 쿨타임이 30% 줄어든다.` : `대시 경로에 걸린 적을 ${SKL.dash.dmg[lv - 1]}의 피해로 가른다.` },
+  { id: 'pool', name: '썩은 웅덩이', ic: '◍', evoCard: 'steal', evoName: '거머리 늪', evoDesc: '웅덩이가 2배로 넓어지고 그 위에 서 있으면 체력이 찬다.',
+    desc: lv => `적이 죽은 자리에 ${pctS(SKL.pool.ch[lv - 1])}% 확률로 ${lv >= 5 ? '50% 둔화 ' : ''}웅덩이가 남아 초당 ${Math.round(SKL.pool.dmg[lv - 1] * 2.5)}씩 녹인다.` },
+  { id: 'ring', name: '가시 화관', ic: '⊚', evoCard: 'armor', evoName: '가시 갑주', evoDesc: '맞지 않아도 3초마다 충격파가 터져 50의 피해를 준다.',
+    desc: lv => `맞으면 ${lv >= 5 ? '충격파를 3번' : '주변으로 충격파를'} 터뜨려 ${SKL.ring.dmg[lv - 1]}의 피해로 되갚는다.` },
+  { id: 'hunter', name: '큰 놈 전문', ic: '♛', evoCard: 'rage', evoName: '왕도 큰 놈', evoDesc: '필살기 게이지가 가득 차는 순간 필살기가 저절로 나간다.',
+    desc: lv => `엘리트와 보스를 상대로는 피해가 ${pctS(SKL.hunter.pct[lv - 1])}% 늘어난다.` },
 ];
 const SK_BY = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 const lvAt = (arr, id) => { const s = P.sk[id]; return s ? arr[s.lv - 1] : 0; };
@@ -258,7 +258,7 @@ function chestOptions() {
   const ups = P.skOrder.filter(id => P.sk[id].lv < 5).sort(() => Math.random() - 0.5).slice(0, evo ? 1 : 2);
   for (const id of ups) {
     const s = SK_BY[id], lv = P.sk[id].lv, to = Math.min(5, lv + CHEST.skillLv);
-    out.push({ kind: 'skill', id, ic: s.ic, to, title: `${s.name} Lv${lv}에서 Lv${to}`, sub: s.desc(to).replace(/\n/g, ' ') });
+    out.push({ kind: 'skill', id, ic: s.ic, to, title: `${s.name} Lv${to}`, sub: s.desc(to).replace(/\n/g, ' ') });
   }
   const pool = CARDS.filter(c => !P.banned[c.id] && !(c.cap != null && P.st[c.id] >= c.cap - 1e-9)).sort(() => Math.random() - 0.5);
   while (out.length < CHEST.n && pool.length) {
@@ -331,9 +331,10 @@ function drawChestUI() {
   pxLight(cx, cy - 40, 180, [219, 164, 99].map(v => v * (open ? 0.1 : 0.055)), 2, 0.8);
   ctx.globalCompositeOperation = 'source-over';
   if (ATLAS.it_chest) {
-    // rattles 2px left and right until it opens, then sits still (one step bigger for a moment as it opens)
-    const sh = open ? 0 : ((u.t * 20) | 0) % 2 ? 2 : -2, pop = open && u.t - u.openT < 0.12 ? 2.25 : 2;
-    drawA(atlasImg, open && ATLAS.it_chest_open ? 'it_chest_open' : 'it_chest', 0, cx + sh, cy, 1, { s: pop });
+    // rattles 2px left and right until it opens, then sits still (hops 4px for a moment as it opens).
+    // s 1.25 = 2px per texel, the world and UI grid (s 2 gave 3.2 -> 3px texels: final AI-tell audit, item 16)
+    const sh = open ? 0 : ((u.t * 20) | 0) % 2 ? 2 : -2, hop = open && u.t - u.openT < 0.12 ? -4 : 0;
+    drawA(atlasImg, open && ATLAS.it_chest_open ? 'it_chest_open' : 'it_chest', 0, cx + sh, cy + hop, 1, { s: 1.25 });
   }
   setFont(36, 700); ptext('보스 상자', cx, 74, PAL.candle, { align: 'center', out: PAL.ink, sh: PAL.candle0, k: 3 });
   if (!open) return;

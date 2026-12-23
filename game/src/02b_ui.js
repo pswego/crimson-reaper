@@ -157,8 +157,10 @@ function keycap(str, x, y, size = 12) {
   ptext(str, x0 + w / 2, y0 + 12, PAL.bone2, { align: 'center' });
   return w;
 }
-// a row of hints: [['J','공격'], ['K','대시']] centred at (cx, y)
+// a row of hints: [['J','공격'], ['K','대시']] centred at (cx, y). Shown only while the keyboard is the last input: with
+// the mouse in hand the row is hidden, as games that switch prompts by input device do (final AI-tell audit, item 31)
 function hintRow(items, cx, y, size = 12) {
+  if (PTR.on) return;
   const parts = items.map(([k, l]) => { setFont(10, 400); const kw = px2(Math.max(18, ctx.measureText(k).width + 10)); setFont(12, 400); return [k, l, kw, ctx.measureText(l).width]; });
   const tw = parts.reduce((s, [, , kw, lw]) => s + kw + 6 + lw + 18, -18);
   let x = cx - tw / 2;

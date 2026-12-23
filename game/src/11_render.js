@@ -73,9 +73,15 @@ function render() {
   // candle light: a small warm pool centred on the flames of the candelabra
   ctx.globalCompositeOperation = 'lighter';
   for (const c of propList) if (c.ph != null && inView(c.x, c.y)) {
-    // dithered bands on the texel grid (no translucent disc); the flicker changes the size by a texel or two a few times a second
-    const fl = ((time * 6 + c.ph) | 0) % 3, gy = c.y - 84;
-    pxLight(c.x, gy, 64 + fl * 4, '26,11,1', ATLAS_PX, 0.8);
+    // dithered bands on the texel grid (no translucent disc). Each candelabrum has its own size, squash, warmth, flicker
+    // speed and an off-centre core that leans with the flicker, so they are not one stamped pattern (final audit, item 37)
+    const u = ATLAS_PX, ph = c.ph, gy = c.y - 84;
+    const rate = 4 + (ph * 1.7) % 4, step = ((time * rate + ph * 3) | 0), fl = step % 3, lean = ((step * 7 + (ph * 5 | 0)) % 3 - 1) * u;
+    const r = 54 + (ph * 13) % 18 + fl * 3, sy = 0.72 + (ph % 1) * 0.14;
+    const rgb = [24 + (ph * 3 | 0) % 6, 10 + (ph * 2 | 0) % 3, 1].join(',');
+    pxEllipse(c.x, gy + u, r, r * sy, lightFill('q', rgb, u), u);
+    pxEllipse(c.x + lean, gy, r * (0.6 + fl * 0.04), r * (0.6 + fl * 0.04) * sy, lightFill('h', rgb, u), u);
+    pxEllipse(c.x + lean, gy - 2 * u, r * 0.3, r * 0.34 * sy, `rgb(${rgb})`, u);
   }
   ctx.globalCompositeOperation = 'source-over';
   // telegraph outlines and the player marker sit above every effect so they are never buried
@@ -102,6 +108,16 @@ function render() {
     const m = nums.find((q, j) => j < i && q.heal && !q.steal && q.life > q.max * 0.35);
     if (m) { m.v = '+' + ((parseInt(m.v) || 0) + (parseInt(n.v) || 0)); m.life = m.max; m.popT = time; nums.splice(i, 1); }
   }
+  // numbers never overlap: each one takes a box; one that would land on a box already taken this frame moves up a line,
+  // up to three lines, and is left out if all are taken (final AI-tell audit, item 15)
+  const taken = [];
+  const place = (sx, sy, w, h) => {
+    for (let k = 0; k < 4; k++) {
+      const y = sy - k * (h + 2), r = [sx - w / 2 - 1, y - h, w + 2, h + 2];
+      if (!taken.some(t => r[0] < t[0] + t[2] && t[0] < r[0] + r[2] && r[1] < t[1] + t[3] && t[1] < r[1] + r[3])) { taken.push(r); return y; }
+    }
+    return null;
+  };
   for (const n of nums) {
     if (uncover <= 0.01) break;
     const sx = Math.round((n.x - cam.x) * z + W / 2), sy = Math.round((n.y - cam.y) * z + H / 2);
@@ -121,9 +137,15 @@ function render() {
     const bump = n.popT != null && time - n.popT < 0.05 ? 2 : 0;
     // 12px bold: digits 11px = 1.5% of the height; the big crits (×2, ×3) one step up, 20px (digits 18px, 2.5%).
     // Hits taken are the one number about the player: 24px bold with a minus, so they are not lost among the enemies' numbers
-    if (n.hurt) { setFont(24, 700); ptext('-' + n.v, sx, sy - 24, PAL.blood2, { align: 'center', out: PAL.ink }); ctx.globalAlpha = 1; continue; }
-    setFont(n.crit >= 2 ? 20 : 12, n.crit >= 2 ? 400 : 700);
-    ptext(String(n.v), sx, sy - bump, col, { align: 'center', out: PAL.ink });
+    if (n.hurt) {
+      setFont(24, 700); const s = '-' + n.v, y = place(sx, sy - 24, ctx.measureText(s).width + 4, 22);
+      if (y != null) ptext(s, sx, y, PAL.blood2, { align: 'center', out: PAL.ink });
+      ctx.globalAlpha = 1; continue;
+    }
+    const fs = n.crit >= 2 ? 20 : 12;
+    setFont(fs, n.crit >= 2 ? 400 : 700);
+    const s = String(n.v), y = place(sx, sy - bump, ctx.measureText(s).width + 4, fs);
+    if (y != null) ptext(s, sx, y, col, { align: 'center', out: PAL.ink });
     ctx.globalAlpha = 1;
   }
   ctx.globalAlpha = 1;
@@ -175,6 +197,7 @@ function skinAnim(an, e) {
   const v = (e.type !== base && e.type.startsWith(base) ? e.type : base + ((e.bt && e.bt.skin) || '')) + an.slice(i);
   return v !== an && ATLAS[v] ? v : an;
 }
+let flashT0 = -1, flashBudget = 4;
 function drawEnemy(e) {
   const [an0, fi] = enemyFrame(e), an = skinAnim(an0, e);
   // sprites keep whole pixels per texel (02_sprites.js drawA): no squash on hits, no scale-in on spawn (fade only),
@@ -206,8 +229,12 @@ function drawEnemy(e) {
     drawA(atlasRed, an, fi, x, y, e.face, { sx, sy, alpha: (blink(1) ? 0.15 : 0.1) * alpha });
     ctx.globalCompositeOperation = 'source-over';
   }
-  // hit flash: a short, half-strength white tint (a full white silhouette turns crowds and the boss into white blobs)
-  if (e.flash > 0 || (e.dead && e.deathT < 0.07)) drawA(atlasWhite, an, fi, x, y, e.face, { sx, sy, alpha: (e.dead ? 0.4 : (e.boss || e.armor ? 0.28 : 0.5) * clamp01(e.flash / 0.12)) * alpha });
+  // hit flash: a solid white silhouette for the first two frames only (a long half-strength white tint made the boss look
+  // see-through: final AI-tell audit, item 13)
+  // Small enemies share a budget of 4 white silhouettes per frame, so a crowd hit by the ultimate does not turn into a
+  // white cloud; the boss, elites and brutes always flash
+  if (flashT0 !== time) { flashT0 = time; flashBudget = 4; }
+  if ((e.flash > 0.12 - 0.035 || (e.dead && e.deathT < 0.035)) && (e.boss || e.elite || e.type === 'brute' || flashBudget-- > 0)) drawA(atlasWhite, an, fi, x, y, e.face, { sx, sy, alpha });
   else if (e.atk > 0 && (time * 14 | 0) % 2 === 0) {
     ctx.globalCompositeOperation = 'lighter';
     drawA(atlasRed, an, fi, x, y, e.face, { sx, sy, alpha: e.boss ? 0.22 : 0.4 });
@@ -237,8 +264,9 @@ function drawPlayer() {
   let o = null;
   // (no breathing scale: a 1% stretch only flickers single pixels on pixel art; the idle frames already move)
   charA(atlasImg, anim, fi, p.x, p.y, p.face, o);
-  const blink = p.inv > 0 && p.state !== 'dash' && p.state !== 'special' && (time * 20 | 0) % 2 === 0;
-  if (blink || p.state === 'hurt' && p.hurtT > 0.18) charA(atlasWhite, anim, fi, p.x, p.y, p.face, { alpha: 0.6 });
+  // hurt: a solid white flash for two frames, nothing after (a 0.6 white tint over the whole hurt and invulnerable time
+  // turned the hero a muddy brown: final AI-tell audit, item 13)
+  if (p.state === 'hurt' && p.hurtT > 0.26 - 0.035) charA(atlasWhite, anim, fi, p.x, p.y, p.face);
   if ((p.state === 'attack' || p.state === 'special') && p.hitDone && p.sinceHit < 0.06) {
     ctx.globalCompositeOperation = 'lighter';
     charA(atlasRed, anim, fi, p.x, p.y, p.face, { alpha: 0.22 });
@@ -358,7 +386,9 @@ function drawHUD() {
   const hpk = clamp01(p.hp / p.maxHp), lag = clamp01(p.hpLag / p.maxHp), low = hpk < 0.3;
   const hf = p.healT != null ? 1 - (time - p.healT) / 0.9 : 0, healing = hf > 0 && hf <= 1;
   bar(bx, 18, bw, 14, hpk, lag, healing && blink(8) ? PAL.moss : low && blink(4) ? PAL.blood3 : PAL.blood2, PAL.blood);
-  setFont(12, 700); ptext(`${Math.ceil(p.hp)} / ${Math.round(p.maxHp)}`, bx + bw - 6, 30, PAL.bone2, { align: 'right', out: PAL.ink });
+  // the shown HP never passes the shown max (it read '126 / 125' when the max had a fraction)
+  const mhs = Math.round(p.maxHp), hps = Math.min(mhs, Math.ceil(p.hp - 1e-6));
+  setFont(12, 700); ptext(`${hps} / ${mhs}`, bx + bw - 6, 30, PAL.bone2, { align: 'right', out: PAL.ink });
   // XP: a thin bar under the HP bar
   const xk = clamp01(anim('hud:xp', p.xp / needXp(p.lv), 10));
   bar(bx, 38, bw, 4, xk, null, PAL.teal2);
@@ -391,7 +421,7 @@ function drawHUD() {
   setFont(12, 700); ptext('웨이브 ', wx, 30, PAL.bone0, { out: PAL.ink });
   setFont(15, 400); ptext(String(wave), wx + ww, 31, PAL.bone2, { out: PAL.ink });
   const chestWait = waveState === 'clear' && chests.length > 0;
-  const brk = waveState === 'clear' ? (chestWait ? '보스 상자 개봉 시 다음 웨이브 시작' : `다음 웨이브까지 ${Math.max(1, Math.ceil(waveTimer))}초`) : `남은 적 ${toSpawn + alive}`;
+  const brk = waveState === 'clear' ? (chestWait ? '보스 상자를 열면 다음 웨이브' : `다음 웨이브까지 ${Math.max(1, Math.ceil(waveTimer))}초`) : `남은 적 ${toSpawn + alive}`;
   setFont(12, 400); ptext(brk, W / 2, 50, PAL.bone, { align: 'center', out: PAL.ink });
   // the chest holds the next wave: once the clear banner is gone, a plain prompt under the wave line
   if (chestWait && !banner && state === 'play' && blink(2)) { setFont(15, 400); ptext('보스 상자 열기', W / 2, 74, PAL.candle, { align: 'center', out: PAL.ink }); }
@@ -424,16 +454,20 @@ function drawHUD() {
   // ---- wave banner: above the player (not across the screen centre), hidden behind level-up / chest screens
   if (banner && state === 'play') {
     const t = banner.t, d = banner.dur, cy = bannerY();
-    const a = t < 0.06 ? 0.5 : t > d - 0.12 ? 0.5 : t > d ? 0 : 1;
-    ctx.save(); ctx.globalAlpha = hudA * a;
+    // a solid band with a one-pixel rule top and bottom (it was see-through: final AI-tell audit, item 38); it opens and
+    // closes by growing from its middle line in three steps instead of fading
+    const k = Math.min(t, d - t), hk = k < 0.04 ? 0.33 : k < 0.08 ? 0.66 : 1;
+    ctx.save(); ctx.globalAlpha = hudA;
     const big = banner.boss || banner.clear && run.bossDown && run.bossDown.w === wave;
-    ctx.fillStyle = big ? 'rgba(115,23,45,0.55)' : 'rgba(6,6,8,0.55)'; ctx.fillRect(px2(W * 0.2), cy - 48, px2(W * 0.6), 82);
-    const rule = big ? PAL.blood : PAL.iron;
-    box(px2(W * 0.2), cy - 50, px2(W * 0.6), 2, rule); box(px2(W * 0.2), cy + 34, px2(W * 0.6), 2, rule);
+    const bx = px2(W * 0.2), bw = px2(W * 0.6), hh = px2(43 * hk), mid = cy - 7;
+    box(bx, mid - hh - 2, bw, hh * 2 + 4, big ? PAL.blood : PAL.iron);
+    box(bx + 2, mid - hh, bw - 4, hh * 2, big ? PAL.blood0 : PAL.ink);
     // the clear after a boss kill names the boss instead of the plain 'wave N cleared'
     const bk = banner.clear && run.bossDown && run.bossDown.w === wave;
-    koWord(bk ? `${run.bossDown.name} 처치` : banner.text, W / 2, cy + 6, 44, 'center', 1, banner.boss || bk);
-    setFont(15, 400); ptext(bk ? `웨이브 ${wave} 완료, ${banner.sub}` : banner.sub, W / 2, cy + 26, PAL.bone, { align: 'center', out: PAL.ink });
+    if (hk === 1) {
+      koWord(bk ? `${run.bossDown.name} 처치` : banner.text, W / 2, cy + 6, 44, 'center', 1, banner.boss || bk);
+      setFont(15, 400); ptext(bk ? `웨이브 ${wave} 완료, ${banner.sub}` : banner.sub, W / 2, cy + 26, PAL.bone, { align: 'center', out: PAL.ink });
+    }
     ctx.restore();
   }
   // ---- skill slots (bottom left): only the skills you have, level in the corner
@@ -655,12 +689,12 @@ function drawPlayerMarker() {
   // effects piled on the hero (bolts, blasts, pools) hide it as much as enemies do
   let busy = 0;
   for (const f of fxs) if (!f.att && Math.abs(f.x - p.x) < 110 && f.y > p.y - 170 && f.y < p.y + 60) busy++;
-  const k = anim('pl:cover', cover || busy >= 3 || p.state === 'dash' ? 1 : 0, 10);
+  const k = anim('pl:cover', p.state !== 'special' && (cover || busy >= 3 || p.state === 'dash') ? 1 : 0, 10);   // not during the ultimate (audit item 14)
   {
     if (k > 0.02 && atlasGold) for (const [ox, oy] of OUTLINE) charA(atlasGold, anim2, fi, p.x + ox, p.y + oy, p.face, { alpha: 0.8 * k });
     charA(atlasImg, anim2, fi, p.x, p.y, p.face, { alpha: 0.4 + 0.6 * k });
-    const blink = p.inv > 0 && p.state !== 'special' && p.state !== 'dash' && (time * 20 | 0) % 2 === 0;
-    if (k > 0.02 && (blink || p.state === 'hurt' && p.hurtT > 0.18)) charA(atlasWhite, anim2, fi, p.x, p.y, p.face, { alpha: 0.6 * k });
+    // the hurt flash again on top of this copy (the 0.4 copy otherwise greyed it)
+    if (p.state === 'hurt' && p.hurtT > 0.26 - 0.035) charA(atlasWhite, anim2, fi, p.x, p.y, p.face);
   }
   // the marker above the head is a pixel arrow drawn in screen pixels (it bobs 2px, in steps)
   const [mx2, my2] = toScreen(p.x, p.y - 132);
@@ -698,7 +732,7 @@ function drawTitle() {
   divider(260, H - 104, 400);
   drawBloodIcon(98, H - 74, 1);
   setFont(24, 700); ptext(SAVE.blood.toLocaleString(), 116, H - 64, PAL.bone2, { sh: PAL.ink });
-  const rec = SAVE.best.wave ? `최고 기록: 웨이브 ${SAVE.best.wave}, ${SAVE.best.score.toLocaleString()}점` : '기록이 없습니다.';
+  const rec = SAVE.best.wave ? `최고 기록: 웨이브 ${SAVE.best.wave}, ${SAVE.best.score.toLocaleString()}점` : '기록 없음';
   setFont(12, 400); ptext(rec, 96, H - 38, PAL.bone0);
   if (SAVE.curse) tag(`저주 ${SAVE.curse}단계`, 300, H - 74, PAL.blood2);
   const mw = marchWaves();
@@ -768,9 +802,9 @@ function drawOver() {
   const b0 = run.best0, recW = b0 && b0.wave > 0 && wave > b0.wave, recS = b0 && b0.score > 0 && score > b0.score;
   if ((recW || recS) && tl.t > tl.rowsEnd + 0.8) {
     const sx = px2(W / 2 + headW / 2 + 28);
-    setFont(24, 700); const sw = px2(ctx.measureText('신기록').width + 24);
+    setFont(24, 700); const sw = px2(ctx.measureText('신기록!').width + 24);
     box(sx, 54, sw, 40, PAL.ink); box(sx + 2, 56, sw - 4, 36, PAL.candle); box(sx + 4, 58, sw - 8, 32, PAL.stone);
-    ptext('신기록', sx + sw / 2, 83, PAL.candle, { align: 'center' });
+    ptext('신기록!', sx + sw / 2, 83, PAL.candle, { align: 'center' });
     // which record, each on its own line (one stamp used to switch between the wave and the score from run to run)
     const recL = [recW && `웨이브 신기록, 이전 ${b0.wave}`, recS && `점수 신기록, 이전 ${b0.score.toLocaleString()}`].filter(Boolean);
     setFont(12, 400); recL.forEach((t, i) => ptext(t, sx + sw + 12, (recL.length > 1 ? 70 : 78) + i * 18, PAL.candle, { sh: PAL.ink }));
@@ -856,7 +890,7 @@ function drawPaused() {
   const cf = pauseUI.confirm;
   ctx.fillStyle = 'rgba(6,6,8,0.62)'; ctx.fillRect(0, 0, W, H);
   const pw = 420, ph = cf ? 280 : 330, px = px2(W / 2 - pw / 2), py = px2(H / 2 - ph / 2);
-  panel(px, py, pw, ph, { title: cf ? '포기하시겠습니까?' : '일시정지' });
+  panel(px, py, pw, ph, { title: cf ? '포기 확인' : '일시정지' });
   const items = pauseItems();
   const act = vMenu(cf ? 'pauseq' : 'pause', items, px + 70, py + 70, pw - 110, 58, pauseUI.sel, { size: 22,
     onHover: i => { if (pauseUI.sel !== i) { pauseUI.sel = i; SFX.hover(); } } });
