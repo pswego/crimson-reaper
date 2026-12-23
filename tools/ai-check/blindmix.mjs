@@ -251,8 +251,12 @@ function buildPools() {
   const dropped = { ours: {}, real: {}, control: {} };
   const dropLog = [];
   const drop = (g, why, x) => { dropped[g][why] = (dropped[g][why] || 0) + 1; if (x) dropLog.push(`${g}\t${why}\t${x.src}\t${squash(x.tpl)}`); };
+  // 삼항식 갈래 문자열(lint 가 따로 뽑는다)은 같은 줄의 다른 문자열 식 안에 들어 있다. 홀로 보이면 조각이니 뺀다.
+  const exprAt = {};
+  for (const c of ours) if (c[4]) (exprAt[`${c[0]}:${c[1]}`] ??= []).push(c[4]);
+  const isBranchPiece = c => !c[4] && (exprAt[`${c[0]}:${c[1]}`] || []).some(e => e.includes(`'${c[3]}'`) || e.includes(`"${c[3]}"`) || e.includes('`' + c[3] + '`'));
   const raw = {
-    ours: ours.filter(c => c[0] !== '../index.html').map(c => ({ g: 'ours', tpl: c[3] || '', exprs: (c[4] || '').split(' ‖ ').map(s => s.trim()), cat: catOurs(c[0], Number(c[1]), c[2], c[3] || ''), src: `${c[0]}:${c[1]}` })),
+    ours: ours.filter(c => c[0] !== '../index.html' && !isBranchPiece(c)).map(c => ({ g: 'ours', tpl: c[3] || '', exprs: (c[4] || '').split(' ‖ ').map(s => s.trim()), cat: catOurs(c[0], Number(c[1]), c[2], c[3] || ''), src: `${c[0]}:${c[1]}` })),
     real: ref.slice(1).filter(c => REAL === 'all' || (origin[c[0]] || '번역') === REAL).map(c => ({ g: 'real', tpl: normReal(c[2] || ''), exprs: [], cat: CAT_MAP[c[1]] || null, src: `${c[0]} [${c[3]}]` })),
     control: ctl.slice(1).map(c => ({ g: 'control', tpl: c[1] || '', exprs: [], cat: CAT_MAP[c[0]] || null, src: c[0] })),
   };
