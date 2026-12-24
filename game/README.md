@@ -31,6 +31,7 @@ sprites/game/
 | 파일 | 내용 |
 |---|---|
 | `01_core.js` | 캔버스·화면 크기, 입력, 소리 재생(효과음·음악, 아래 '소리') |
+| `01b_touch.js` | 터치(폰·태블릿): 싸우는 중에는 왼쪽 가상 스틱과 오른쪽 버튼(공격·대시·필살기·일시정지), 그 밖의 화면에서는 탭이 마우스 클릭. 첫 터치부터 보이고, 버튼은 키보드와 같은 키를 누른다 |
 | `02_sprites.js` | 아틀라스 로드(여러 장), `drawA` / `drawNum` / `drawWord` / `drawIcon`, 월드 배경 |
 | `02b_ui.js` | UI 키트: 팔레트 `PAL`, 픽셀 글꼴 `setFont`(10/12/15/20/24/30/36px로 맞춤), 픽셀 테두리 `pframe`, 정수 좌표 글자 `ptext`·`plines`, `pxEllipse`·`dither`, 메뉴·버튼, 화면 전환 |
 | `03_state.js` | 게임 상태 변수, 저장(`SAVE`), 상점 강화(`UPG`), 캐릭터(`CHARS`), `newPlayer` / `resetGame` |

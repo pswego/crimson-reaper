@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Crimson Reaper</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
   /* pixel fonts, served from assets/fonts (credits: assets/fonts/FONTS.txt) */
   @font-face{font-family:Galmuri11;font-weight:400;font-display:block;src:url(assets/fonts/Galmuri11.woff2) format("woff2")}
@@ -11,7 +14,7 @@
   @font-face{font-family:Galmuri14;font-weight:400;font-display:block;src:url(assets/fonts/Galmuri14.woff2) format("woff2")}
   @font-face{font-family:Galmuri9;font-weight:400;font-display:block;src:url(assets/fonts/Galmuri9.woff2) format("woff2")}
   @font-face{font-family:Jacquard24;font-weight:400;font-display:block;src:url(assets/fonts/Jacquard24.woff2) format("woff2")}
-  html,body{margin:0;height:100%;background:#060608;overflow:hidden}
+  html,body{margin:0;height:100%;background:#060608;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   canvas{position:absolute;left:0;top:0;display:block;outline:none}
 </style>
 </head>
@@ -21,18 +24,19 @@
 <script src="assets/sfx.js?v=f39ef96eba"></script>
 <script src="assets/atlas.js?v=44a5332834"></script>
 <script src="src/01_core.js?v=16a41c1f9f"></script>
+<script src="src/01b_touch.js?v=aae4d75264"></script>
 <script src="src/02_sprites.js?v=46debbd38c"></script>
-<script src="src/02b_ui.js?v=6f474a2b83"></script>
+<script src="src/02b_ui.js?v=f1763eab53"></script>
 <script src="src/03_state.js?v=9627c41588"></script>
 <script src="src/04_combat.js?v=d2304ae8a2"></script>
 <script src="src/05_enemies.js?v=8dcee66606"></script>
 <script src="src/06_levelup.js?v=511212222a"></script>
 <script src="src/07_skills.js?v=945b1b1dd2"></script>
 <script src="src/08_debug.js?v=759a741091"></script>
-<script src="src/09_player.js?v=3101712003"></script>
+<script src="src/09_player.js?v=0b5de64b26"></script>
 <script src="src/10_menus.js?v=c2a2e11940"></script>
 <script src="src/10b_achieve.js?v=261f3e335f"></script>
-<script src="src/11_render.js?v=b1a2977cc6"></script>
-<script src="src/12_main.js?v=006c46acb5"></script>
+<script src="src/11_render.js?v=209d82bab6"></script>
+<script src="src/12_main.js?v=00c07ec515"></script>
 </body>
 </html>

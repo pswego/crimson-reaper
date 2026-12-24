@@ -417,7 +417,7 @@ function drawHUD() {
   const row1 = 58, kx = 16 + shk;
   const kw = cd ? 30 : 18;
   box(kx, row1 - 9, kw, 18, PAL.ink); box(kx + 2, row1 - 7, kw - 4, 12, full ? (blink(3) ? PAL.flame : PAL.candle) : PAL.stone3); box(kx + 2, row1 + 5, kw - 4, 2, full ? PAL.candle0 : PAL.iron);
-  setFont(10, 400); ptext(cd ? `${Math.ceil(p.spcCd)}초` : 'L', kx + kw / 2, row1 + 3, full ? PAL.ink : cd ? PAL.bone : PAL.bone0, { align: 'center' });
+  setFont(10, 400); ptext(cd ? `${Math.ceil(p.spcCd)}초` : TOUCH.on ? '' : 'L', kx + kw / 2, row1 + 3, full ? PAL.ink : cd ? PAL.bone : PAL.bone0, { align: 'center' });
   const gk = clamp01(anim('hud:sp', p.gauge / 100, 10));
   bar(bx + shk, row1 - 4, 120, 8, cd ? 0 : gk, null, full ? PAL.flame : PAL.ember, full ? PAL.candle0 : null);
   if (cd) for (let k = 0; k < 120; k += 8) box(bx + k, row1 - 4, 4, 8, PAL.stone3);   // locked: hatched until the cooldown ends
@@ -427,7 +427,7 @@ function drawHUD() {
   const row2 = 78, charges = twoDash(p) ? [p.dashCd, p.dashCd2] : [p.dashCd], segW = px2((120 - (charges.length - 1) * 4) / charges.length);
   const dReady = charges.some(c => c <= 0);
   box(16, row2 - 9, 18, 18, PAL.ink); box(18, row2 - 7, 14, 12, dReady ? PAL.steel : PAL.stone3); box(18, row2 + 5, 14, 2, dReady ? PAL.teal : PAL.iron);
-  setFont(10, 400); ptext('K', 25, row2 + 3, dReady ? PAL.bone2 : PAL.bone0, { align: 'center' });
+  setFont(10, 400); ptext(TOUCH.on ? '' : 'K', 25, row2 + 3, dReady ? PAL.bone2 : PAL.bone0, { align: 'center' });
   charges.forEach((c, i) => {
     const k = c > 0 ? clamp01(1 - c / Math.max(0.01, p.dashMax)) : 1;
     bar(bx + i * (segW + 4), row2 - 3, segW, 6, k, null, k >= 1 ? PAL.steel2 : PAL.steel);
@@ -494,7 +494,8 @@ function drawHUD() {
   for (let i = 0; i < 6; i++) {
     const id = p.skOrder[i], sk = id && p.sk[id];
     if (!sk) continue;
-    const x = 16 + si++ * 48, y = H - 58, ev = canEvolve(SK_BY[id]);
+    // with the touch stick in the bottom-left corner the slots move up under the gauges
+    const x = 16 + si++ * 48, y = TOUCH.on ? 96 : H - 58, ev = canEvolve(SK_BY[id]);
     box(x, y, 44, 44, sk.evo ? PAL.candle : ev && blink(3) ? PAL.candle : PAL.ink);
     box(x + 2, y + 2, 40, 40, PAL.ink2);
     drawIcon(id, SK_BY[id].ic, x + 22, y + 21, 32, sk.evo ? GOLD : '#fff');

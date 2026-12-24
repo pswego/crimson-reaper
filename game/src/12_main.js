@@ -8,6 +8,7 @@ function frame(now) {
   if (hit('Backquote')) DBG.on = !DBG.on;
   if (DBG.on && hit('KeyB')) { BOT.on = !BOT.on; for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) keys[k] = false; }
   if (DBG.on && hit('KeyN')) DBG.fast = DBG.fast === 1 ? 4 : 1;
+  touchTick(dt);
   for (let i = 0; i < (BOT.on ? DBG.fast : 1); i++) {
     if (BOT.on) botInput(dt);
     tick(dt);
@@ -16,6 +17,7 @@ function frame(now) {
   noteState();
   updateEmbers(dt);
   render();
+  drawTouch();
   for (const k2 in pressed) delete pressed[k2];
   mouseMoved = false;
   requestAnimationFrame(frame);
@@ -213,10 +215,12 @@ const FIRST_TIP_DUR = 6;
 function drawTutorial() {
   if (state !== 'play' || wave !== 1 || SAVE.totals.runs > 0 || !P || P.state === 'dead') return;
   const t = runClock;
-  for (const [t0, msg] of FIRST_TIPS) {
+  for (let [t0, msg] of FIRST_TIPS) {
     const d = t - t0;
     if (d < 0 || d > FIRST_TIP_DUR) continue;
     // a small framed note above the key hints; it just appears and goes (no slide)
+    // on a touch screen the buttons carry their own names: drop the key letter
+    if (TOUCH.on) msg = msg.replace(/^[A-Z]  /, '');
     setFont(15, 400);
     const w = px2(ctx.measureText(msg).width + 40), x = px2(W / 2 - w / 2), y = H - 96;
     pframe(x, y, w, 38, { fill: PAL.ink2 });

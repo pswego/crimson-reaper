@@ -20,8 +20,10 @@ function updatePlayer(dt) {
   const spd = 1 + p.st.spd;
   if (p.regen > 0 && state === 'play') p.hp = Math.min(p.maxHp, p.hp + p.regen * dt);
   p.x += p.kx * dt; p.y += p.ky * dt; p.kx *= Math.exp(-10 * dt); p.ky *= Math.exp(-10 * dt);
-  const ix = (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0);
-  const iy = (down('KeyS', 'ArrowDown') ? 1 : 0) - (down('KeyW', 'ArrowUp') ? 1 : 0);
+  let ix = (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0);
+  let iy = (down('KeyS', 'ArrowDown') ? 1 : 0) - (down('KeyW', 'ArrowUp') ? 1 : 0);
+  // touch stick (01b_touch.js): the analog direction replaces the 8 key directions
+  if (TOUCH.ax || TOUCH.ay) { ix = TOUCH.ax; iy = TOUCH.ay; }
   if (state === 'play') {
     if (hit('KeyJ', 'KeyZ', 'Mouse0')) p.buf = 0.28;
     if (hit('KeyL', 'KeyC', 'Space', 'Mouse2')) {
@@ -38,7 +40,7 @@ function updatePlayer(dt) {
       if (ix || iy) {
         const l = Math.hypot(ix, iy), sp = 300 * spd;
         p.x += ix / l * sp * dt; p.y += iy / l * sp * 0.78 * dt;
-        if (ix) p.face = ix;
+        if (ix) p.face = Math.sign(ix);
         if (p.state !== 'move') { p.state = 'move'; p.fi = 0; p.ft = 0; }
         p.ft += dt;
         if (p.ft > 0.065) { p.ft = 0; p.fi = (p.fi + 1) % NF('run'); }
