@@ -25,7 +25,7 @@ const GRADES = [
   { id: 'ruphie', name: 'ruphie', rate: 0.04, col: 'rainbow', mul: 2.4, back: 1500 },
 ];
 const G_S = 4;                       // index of S: S and up is the 'top' pool the pity counts toward
-const PULL_COST = 100, PULL10_COST = 1000, PITY_SOFT = 50, PITY_HARD = 70, GIFT_GEMS = 3000, REFINE_MAX = 5;
+const PULL_COST = 100, PULL10_COST = 1000, PULL100_COST = 10000, PITY_SOFT = 50, PITY_HARD = 70, GIFT_GEMS = 3000, REFINE_MAX = 5;
 // fusion: FUSE[g] spare copies of grade g → 1 random weapon of grade g+1. Low grades need many, high ones few
 // (doraimon 5 → ruphie 1). Each step costs 2.2x to 8.6x more than the rate gap between the grades, so the
 // altar stays the main way up and fusion is where duplicates go (rate ratio next to it: d/c 1.4 … doraimon/ruphie 2.25).
@@ -256,10 +256,15 @@ function openGacha() {
 }
 function gMsg(m) { gUI.msg = m; gUI.msgT = 2.2; }
 function startPull(n) {
-  const s = gachaSave(), cost = n === 10 ? PULL10_COST : PULL_COST;
+  const s = gachaSave(), cost = n === 100 ? PULL100_COST : n === 10 ? PULL10_COST : PULL_COST;
   if (s.gems < cost) { SFX.deny(); gMsg(`혼석 ${(cost - s.gems).toLocaleString()}개 부족`); return; }
   s.gems -= cost;
   startReveal(doPulls(n), null);
+  if (n === 100) {   // no climb, no card turns: straight to the best ten
+    const u = gUI, top = u.res[0].g;
+    u.ph = 'sum'; u.open = u.res.length - 1; u.ot = u.res.map(() => -9);
+    play(top >= G_S ? 'cardEpic' : 'cardRare'); addShake(12); flashT = Math.max(flashT, 0.2); gBurst(160, gradeCol(top), W / 2, H / 2, 1200);
+  }
 }
 // the altar's climb and the card reveal, for pulls and for fusion results (back: the screen to return to)
 function startReveal(res, back) {
@@ -296,10 +301,11 @@ function updateGacha(dt) {
     if (navBack() || b === 'back') { SFX.ui(); state = 'title'; return; }
     if (b === 'p1') return startPull(1);
     if (b === 'p10') return startPull(10);
+    if (b === 'p100') return startPull(100);
     if (b === 'armory') { SFX.ui(); return openArmory('gacha'); }
-    if (navLeft()) { u.sel = (u.sel + 2) % 3; SFX.hover(); }
-    if (navRight()) { u.sel = (u.sel + 1) % 3; SFX.hover(); }
-    if (navOk()) { if (u.sel === 0) startPull(1); else if (u.sel === 1) startPull(10); else { SFX.ui(); openArmory('gacha'); } }
+    if (navLeft()) { u.sel = (u.sel + 3) % 4; SFX.hover(); }
+    if (navRight()) { u.sel = (u.sel + 1) % 4; SFX.hover(); }
+    if (navOk()) { if (u.sel < 3) startPull([1, 10, 100][u.sel]); else { SFX.ui(); openArmory('gacha'); } }
     return;
   }
   if (u.ph === 'charge') {
@@ -340,6 +346,7 @@ function updateGacha(dt) {
   if (u.ph === 'sum') {
     if (!u.back && b === 'again10') return startPull(10);
     if (!u.back && b === 'again1') return startPull(1);
+    if (!u.back && b === 'again100') return startPull(100);
     if (b === 'ok' || navBack() || (navOk() && u.t > 0.4)) {
       SFX.ui(); u.ph = 'menu'; u.t = 0;
       if (u.back === 'armory') { u.back = null; state = 'armory'; }
@@ -397,10 +404,11 @@ function drawGacha() {
       setFont(12, 400); ptext(`${g.rate}%`, rx + 274, y, PAL.bone, { align: 'right' });
       ptext(`무기 ${WEAPONS.filter(w => w.g === i).length}종`, rx + 190, y, PAL.bone0, { align: 'right' });
     });
-    const bw = 230, by = 560, bx = W / 2 - 120 - bw * 1.5 - 20;
+    const bw = 210, by = 560, bx = W / 2 - 120 - bw * 2 - 24;
     uiButton('p1', bx, by, bw, 52, `1회 소환  ${PULL_COST}`, true, null, u.sel === 0);
-    uiButton('p10', bx + bw + 20, by, bw, 52, `10회 소환  ${PULL10_COST.toLocaleString()}`, true, null, u.sel === 1);
-    uiButton('armory', bx + (bw + 20) * 2, by, bw, 52, `무기고  ${Object.keys(s.owned).length}/${WEAPONS.length}`, true, null, u.sel === 2);
+    uiButton('p10', bx + bw + 16, by, bw, 52, `10회 소환  ${PULL10_COST.toLocaleString()}`, true, null, u.sel === 1);
+    uiButton('p100', bx + (bw + 16) * 2, by, bw, 52, `100회 소환  ${PULL100_COST.toLocaleString()}`, true, null, u.sel === 2);
+    uiButton('armory', bx + (bw + 16) * 3, by, bw, 52, `무기고  ${Object.keys(s.owned).length}/${WEAPONS.length}`, true, null, u.sel === 3);
     uiButton('back', 44, H - 58, 160, 40, '뒤로', true);
     if (u.msgT > 0) { setFont(15, 700); ptext(u.msg, W / 2 - 120, 530, PAL.candle, { align: 'center', sh: PAL.ink }); }
     hintRow([['A/D', '이동'], ['Enter', '소환'], ['Esc', '뒤로']], W / 2, H - 22, 11);
@@ -456,9 +464,10 @@ function drawGacha() {
     if (u.more) { setFont(12, 400); ptext(`이 밖에 ${u.more}개 더`, W / 2, by - 6, PAL.bone0, { align: 'center' }); }
     if (u.back) uiButton('ok', W / 2 - 115, by, 230, 48, '확인', true);
     else {
-      uiButton('again1', W / 2 - 370, by, 230, 48, `1회 더  ${PULL_COST}`, s2.gems >= PULL_COST);
-      uiButton('again10', W / 2 - 115, by, 230, 48, `10회 더  ${PULL10_COST.toLocaleString()}`, s2.gems >= PULL10_COST);
-      uiButton('ok', W / 2 + 140, by, 230, 48, '확인', true);
+      uiButton('again1', W / 2 - 482, by, 230, 48, `1회 더  ${PULL_COST}`, s2.gems >= PULL_COST);
+      uiButton('again10', W / 2 - 237, by, 230, 48, `10회 더  ${PULL10_COST.toLocaleString()}`, s2.gems >= PULL10_COST);
+      uiButton('again100', W / 2 + 8, by, 230, 48, `100회 더  ${PULL100_COST.toLocaleString()}`, s2.gems >= PULL100_COST);
+      uiButton('ok', W / 2 + 253, by, 230, 48, '확인', true);
     }
   } else hintRow([['Enter', '넘기기'], ['Esc', '모두 열기']], W / 2, H - 22, 11);
   if (u.splash) drawSplash(u.splash);

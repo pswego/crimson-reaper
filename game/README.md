@@ -99,7 +99,7 @@ ChatGPT 시트는 가짜 픽셀(격자가 없는 그림, 수만 색, 반투명 �
 - 무기 소환 (`10c_gacha.js`)
   - 등급 11단계 `GRADES`: d, c, b, a, s, pikachu, usagi_x, jjangu, sumin, doraimon, ruphie. 등급마다 확률 `rate`(합 100), 공격력 배수 `mul`(0.85 ~ 2.4), 강화 한도를 넘은 사본을 돌려주는 혼석 `back`
   - 무기 `WEAPONS`: 공격 속도 `spd`, 사거리 `reach`, 넉백 `kb`, 치명타 확률 `crit`·피해 `cdm`, 특성 `trait.k`(frost 둔화, leech 흡혈, burn 화상, chain 번개 연쇄, wave 검기, boom 폭발, quake 땅 찧기, vortex 끌어모으기, rain 피의 비, cannon 관통 포탄, gatling 연타+충격파). 무기 배수는 기본 공격과 필살기에만 붙고 기술에는 붙지 않는다
-  - 값: 1회 `PULL_COST` 100, 10회 `PULL10_COST` 1,000 (10회는 B 이상 1장 확정), 첫 방문 선물 `GIFT_GEMS` 3,000, S 이상 소프트 천장 `PITY_SOFT` 50회부터 회당 +6%, 확정 `PITY_HARD` 70회. 같은 무기는 +1~+5 강화(공격력 +10%씩)
+  - 값: 1회 `PULL_COST` 100, 10회 `PULL10_COST` 1,000 (10회는 B 이상 1장 확정), 100회 `PULL100_COST` 10,000 (연출 없이 바로 좋은 것 10장), 첫 방문 선물 `GIFT_GEMS` 3,000, S 이상 소프트 천장 `PITY_SOFT` 50회부터 회당 +6%, 확정 `PITY_HARD` 70회. 같은 무기는 +1~+5 강화(공격력 +10%씩)
   - 합성 `FUSE` (무기고, F 한 등급 / R 모두): 같은 등급의 남는 사본(무기마다 첫 1개를 뺀 나머지) 여러 개 → 다음 등급 무기 1개. 필요한 수는 d 12, c 10, b 9, a 8, s 8, pikachu 7, usagi_x 7, jjangu 6, sumin 6, doraimon 5(→ ruphie 1). 인접 등급의 확률 차이(1.4~2.5배)보다 늘 2.2~8.6배 비싸게 잡아 소환이 주된 길이고 합성은 중복이 가는 곳이다. 낮은 등급일수록 손해가 크다
   - 높은 등급 무기 이름: pikachu 백만 볼트 낫, usagi_x 우나야하, jjangu 씰룩씰룩 엉덩이 망치, sumin 현우, doraimon 공기포, ruphie 고무고무(사용자 지정)
   - 혼석: 판이 끝날 때 25×웨이브 + 100×보스 + 처치/8 (+500 승리), `gachaPayout`
