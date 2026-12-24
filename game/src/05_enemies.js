@@ -46,7 +46,7 @@ function spawnEnemy(type, x, y, elite = false) {
 const MERCY = { at: 0.4, inv: 1.35 };
 function hurtPlayer(dmg, sx) {
   const p = P;
-  if (state !== 'play' || p.inv > 0 || p.state === 'dash' || p.state === 'special') return false;
+  if (state !== 'play' || p.inv > 0 || p.state === 'dash' || p.state === 'sande' || p.state === 'special') return false;
   dmg *= (1 - p.st.armor / (p.st.armor + 50)) * p.hurtMul;
   // burst guard: once 40% of max HP has gone within ~2s, the next hits wait a little longer,
   // so a pile-up drains HP over several seconds instead of 50 -> 9 -> 0 in a blink

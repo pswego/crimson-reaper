@@ -31,6 +31,7 @@ function render() {
   }
 
   // telegraphs, ground half: the area fills up as the attack charges (drawn under everything)
+  wpnUnder(vx0, vy0, vx1, vy1);
   drawTelegraphs(false);
   drawSkillGround();
   // shadows
@@ -281,6 +282,7 @@ function drawPlayer() {
   }
 }
 function drawGhost(g) {
+  if (WPN.def.trait && WPN.def.trait.k === 'sande') return drawNeonGhost(g);
   ctx.globalCompositeOperation = 'lighter';
   charA(atlasRed, g.anim, g.fi, g.x, g.y, g.face, { alpha: (g.life / g.max) * 0.45 });
   ctx.globalCompositeOperation = 'source-over';
@@ -711,7 +713,7 @@ function drawPlayerMarker() {
   // effects piled on the hero (bolts, blasts, pools) hide it as much as enemies do
   let busy = 0;
   for (const f of fxs) if (!f.att && Math.abs(f.x - p.x) < 110 && f.y > p.y - 170 && f.y < p.y + 60) busy++;
-  const k = anim('pl:cover', p.state !== 'special' && (cover || busy >= 3 || p.state === 'dash') ? 1 : 0, 10);   // not during the ultimate (audit item 14)
+  const k = anim('pl:cover', p.state !== 'special' && (cover || busy >= 3 || p.state === 'dash' || p.state === 'sande') ? 1 : 0, 10);   // not during the ultimate (audit item 14)
   {
     if (k > 0.02 && atlasGold) for (const [ox, oy] of OUTLINE) charA(atlasGold, anim2, fi, p.x + ox, p.y + oy, p.face, { alpha: 0.8 * k });
     charA(atlasImg, anim2, fi, p.x, p.y, p.face, { alpha: 0.4 + 0.6 * k });

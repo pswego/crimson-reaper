@@ -80,6 +80,7 @@ function updatePlayer(dt) {
       }
       break;
     }
+    case 'sande': sandeMove(p, dt); break;   // david's weapon (10c_gacha.js)
     case 'dash': {
       p.dashT -= dt;
       p.x += p.dx * 1050 * dt; p.y += p.dy * 820 * dt;
@@ -105,6 +106,7 @@ function playerFrame() {
   switch (p.state) {
     case 'attack': case 'special': { const f = p.def.frames[Math.min(p.fi, p.def.frames.length - 1)]; return [f[0], f[1]]; }
     case 'dash': return ['dash', dashFrame(p)];
+    case 'sande': return wRun && wRun.pose ? ['atk3', 4] : wRun && wRun.slash ? ['atk2', 2] : ['dash', 2];
     case 'move': return ['run', p.fi];
     case 'hurt': return ['hurt', Math.min(2, ((1 - p.hurtT / 0.26) * 3) | 0)];
     case 'dead': return ['death', Math.min(NF('death') - 1, (p.deathT / 1.1 * NF('death')) | 0)];

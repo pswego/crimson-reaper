@@ -266,14 +266,14 @@
 07_skills.js	363		바로 선택	
 07_skills.js	363		이동	
 07_skills.js	363		선택	
-09_player.js	186		점수	
-09_player.js	187		도달 웨이브	
-09_player.js	187		{}, 생략 {}웨이브 50%	wave ‖ run.skipped
-09_player.js	188		보스 처치	
-09_player.js	189		승리	
-09_player.js	190		최고 콤보	
-09_player.js	194		탐욕	
-09_player.js	195		저주 {}단계	curse
+09_player.js	188		점수	
+09_player.js	189		도달 웨이브	
+09_player.js	189		{}, 생략 {}웨이브 50%	wave ‖ run.skipped
+09_player.js	190		보스 처치	
+09_player.js	191		승리	
+09_player.js	192		최고 콤보	
+09_player.js	196		탐욕	
+09_player.js	197		저주 {}단계	curse
 10_menus.js	4		공격	
 10_menus.js	4		생존	
 10_menus.js	4		성장	
@@ -498,167 +498,167 @@
 10c_gacha.js	86	name	CQC	
 10c_gacha.js	86	desc	맞은 적은 0.6초 동안 굳는다. 때릴 때마다 가장 가까운 적을 메쳐 170 피해, 3타는 반경 260을 내려찍어 240 피해.	
 10c_gacha.js	87	name	싼데비슷한	
-10c_gacha.js	87	desc	잔상이 두 번 더 벤다. 3타마다 적의 시간이 2초 동안 느려진다. 그사이 14명을 순간이동으로 베어 160 피해.	
-10c_gacha.js	360		첫 소환 선물: 혼석 +{}	GIFT_GEMS.toLocaleString()
-10c_gacha.js	366		혼석 {}개 부족	(cost - s.gems).toLocaleString()
-10c_gacha.js	640		소환	
-10c_gacha.js	640		무기 소환. S 이상 확정까지 {}회, 지금까지 {}회	PITY_HARD - s.pity ‖ s.pulls.toLocaleString()
-10c_gacha.js	647		10회 소환은 B 이상 1장 확정	
-10c_gacha.js	650		소환 레벨 {}	lv
-10c_gacha.js	651		{}회 더 뽑으면 혼석 +{}	(nx - s.pulls).toLocaleString() ‖ lvGift(lv + 1).toLocaleString()
-10c_gacha.js	651		최고 레벨	
-10c_gacha.js	656		등급별 확률	
-10c_gacha.js	658		레벨 {}	lv
-10c_gacha.js	658		레벨 {}	lv + 1
-10c_gacha.js	666		1회 소환  {}	PULL_COST
-10c_gacha.js	667		10회 소환  {}	PULL10_COST.toLocaleString()
-10c_gacha.js	668		100회 소환  {}	PULL100_COST.toLocaleString()
-10c_gacha.js	669		무기고  {}/{}	Object.keys(s.owned).length ‖ WEAPONS.length
-10c_gacha.js	670		뒤로	
-10c_gacha.js	672		이동	
-10c_gacha.js	672		소환	
-10c_gacha.js	672		Esc	
-10c_gacha.js	672		뒤로	
-10c_gacha.js	693		등급 상승	
-10c_gacha.js	694		탭	
-10c_gacha.js	695		빨리	
-10c_gacha.js	695		Esc	
-10c_gacha.js	695		건너뛰기	
-10c_gacha.js	730		{} 등급 획득	GRADES[best.g].name
-10c_gacha.js	730		합성 결과	
-10c_gacha.js	730		소환 결과	
-10c_gacha.js	733		소환 레벨이 {}로 올랐다. 혼석 +{}	u.lvUp ‖ u.lvGift.toLocaleString()
-10c_gacha.js	734		이 밖에 {}개 더	u.more
-10c_gacha.js	735		확인	
-10c_gacha.js	737		1회 더  {}	PULL_COST
-10c_gacha.js	738		10회 더  {}	PULL10_COST.toLocaleString()
-10c_gacha.js	739		100회 더  {}	PULL100_COST.toLocaleString()
-10c_gacha.js	740		확인	
-10c_gacha.js	742		더 빨리	
-10c_gacha.js	742		넘기기	
-10c_gacha.js	742		Esc	
-10c_gacha.js	742		모두 열기	
-10c_gacha.js	777		확률 {}	pct(curRates()[g])
-10c_gacha.js	779		혼석 +{}	r.back
-10c_gacha.js	779		강화 +{}	r.ref
-10c_gacha.js	780		탭해서 계속	
-10c_gacha.js	842		아직 없는 무기	
-10c_gacha.js	843		{} 장착	w.name
-10c_gacha.js	861		최고 등급은 합성 불가	
-10c_gacha.js	863		{} 사본 {}개 부족	GRADES[g].name ‖ FUSE[g] - spareOf(g) % FUSE[g]
-10c_gacha.js	868		합성할 사본 없음	
-10c_gacha.js	875		무기고	
-10c_gacha.js	875		{}종 중 {}종 보유, 장착 {}	WEAPONS.length ‖ Object.keys(s.owned).filter(k => WPN_BY[k]).length ‖ WPN_BY[s.eq].name
-10c_gacha.js	882		장착	
-10c_gacha.js	894		공격력	
-10c_gacha.js	894		공격 속도	
-10c_gacha.js	894		사거리	
-10c_gacha.js	895		치명타 확률	
-10c_gacha.js	895		치명타 피해	
-10c_gacha.js	896		넉백	
-10c_gacha.js	896		강화	
-10c_gacha.js	896		+{}, 최대 +{}	ref ‖ REFINE_MAX
-10c_gacha.js	896		보유 사본	
-10c_gacha.js	896		{}개	own
-10c_gacha.js	899		특성	
-10c_gacha.js	901		소환으로 얻는다.	
-10c_gacha.js	906		{} 사본 {}개, {}개마다 {} 1개	GRADES[g].name ‖ sp ‖ FUSE[g] ‖ nx.name
-10c_gacha.js	907		합성 ×{}	fuseCount(g)
-10c_gacha.js	907		합성	
-10c_gacha.js	908		최고 등급	
-10c_gacha.js	910		모두 합성	
-10c_gacha.js	912		뒤로	
-10c_gacha.js	913		WASD	
-10c_gacha.js	913		이동	
-10c_gacha.js	913		장착	
-10c_gacha.js	913		합성	
-10c_gacha.js	913		모두 합성	
-10c_gacha.js	913		Esc	
-10c_gacha.js	913		뒤로	
-10c_gacha.js	929		혼석 +{}	run.gems.toLocaleString()
-11_render.js	96		보스 상자	
-11_render.js	422		{}초	Math.ceil(p.spcCd)
-11_render.js	427		필살기	
-11_render.js	437		대시	
-11_render.js	440		웨이브 	
+10c_gacha.js	87	desc	잔상이 두 번 더 벤다. 3타마다 적이 2초 동안 느려지고 14명 사이를 내달린다. 멈추는 순간 지나온 적이 한꺼번에 베여 340 피해.	
+10c_gacha.js	489		첫 소환 선물: 혼석 +{}	GIFT_GEMS.toLocaleString()
+10c_gacha.js	495		혼석 {}개 부족	(cost - s.gems).toLocaleString()
+10c_gacha.js	769		소환	
+10c_gacha.js	769		무기 소환. S 이상 확정까지 {}회, 지금까지 {}회	PITY_HARD - s.pity ‖ s.pulls.toLocaleString()
+10c_gacha.js	776		10회 소환은 B 이상 1장 확정	
+10c_gacha.js	779		소환 레벨 {}	lv
+10c_gacha.js	780		{}회 더 뽑으면 혼석 +{}	(nx - s.pulls).toLocaleString() ‖ lvGift(lv + 1).toLocaleString()
+10c_gacha.js	780		최고 레벨	
+10c_gacha.js	785		등급별 확률	
+10c_gacha.js	787		레벨 {}	lv
+10c_gacha.js	787		레벨 {}	lv + 1
+10c_gacha.js	795		1회 소환  {}	PULL_COST
+10c_gacha.js	796		10회 소환  {}	PULL10_COST.toLocaleString()
+10c_gacha.js	797		100회 소환  {}	PULL100_COST.toLocaleString()
+10c_gacha.js	798		무기고  {}/{}	Object.keys(s.owned).length ‖ WEAPONS.length
+10c_gacha.js	799		뒤로	
+10c_gacha.js	801		이동	
+10c_gacha.js	801		소환	
+10c_gacha.js	801		Esc	
+10c_gacha.js	801		뒤로	
+10c_gacha.js	822		등급 상승	
+10c_gacha.js	823		탭	
+10c_gacha.js	824		빨리	
+10c_gacha.js	824		Esc	
+10c_gacha.js	824		건너뛰기	
+10c_gacha.js	859		{} 등급 획득	GRADES[best.g].name
+10c_gacha.js	859		합성 결과	
+10c_gacha.js	859		소환 결과	
+10c_gacha.js	862		소환 레벨이 {}로 올랐다. 혼석 +{}	u.lvUp ‖ u.lvGift.toLocaleString()
+10c_gacha.js	863		이 밖에 {}개 더	u.more
+10c_gacha.js	864		확인	
+10c_gacha.js	866		1회 더  {}	PULL_COST
+10c_gacha.js	867		10회 더  {}	PULL10_COST.toLocaleString()
+10c_gacha.js	868		100회 더  {}	PULL100_COST.toLocaleString()
+10c_gacha.js	869		확인	
+10c_gacha.js	871		더 빨리	
+10c_gacha.js	871		넘기기	
+10c_gacha.js	871		Esc	
+10c_gacha.js	871		모두 열기	
+10c_gacha.js	906		확률 {}	pct(curRates()[g])
+10c_gacha.js	908		혼석 +{}	r.back
+10c_gacha.js	908		강화 +{}	r.ref
+10c_gacha.js	909		탭해서 계속	
+10c_gacha.js	973		아직 없는 무기	
+10c_gacha.js	974		{} 장착	w.name
+10c_gacha.js	992		최고 등급은 합성 불가	
+10c_gacha.js	994		{} 사본 {}개 부족	GRADES[g].name ‖ FUSE[g] - spareOf(g) % FUSE[g]
+10c_gacha.js	999		합성할 사본 없음	
+10c_gacha.js	1006		무기고	
+10c_gacha.js	1006		{}종 중 {}종 보유, 장착 {}	WEAPONS.length ‖ Object.keys(s.owned).filter(k => WPN_BY[k]).length ‖ WPN_BY[s.eq].name
+10c_gacha.js	1013		장착	
+10c_gacha.js	1025		공격력	
+10c_gacha.js	1025		공격 속도	
+10c_gacha.js	1025		사거리	
+10c_gacha.js	1026		치명타 확률	
+10c_gacha.js	1026		치명타 피해	
+10c_gacha.js	1027		넉백	
+10c_gacha.js	1027		강화	
+10c_gacha.js	1027		+{}, 최대 +{}	ref ‖ REFINE_MAX
+10c_gacha.js	1027		보유 사본	
+10c_gacha.js	1027		{}개	own
+10c_gacha.js	1030		특성	
+10c_gacha.js	1032		소환으로 얻는다.	
+10c_gacha.js	1037		{} 사본 {}개, {}개마다 {} 1개	GRADES[g].name ‖ sp ‖ FUSE[g] ‖ nx.name
+10c_gacha.js	1038		합성 ×{}	fuseCount(g)
+10c_gacha.js	1038		합성	
+10c_gacha.js	1039		최고 등급	
+10c_gacha.js	1041		모두 합성	
+10c_gacha.js	1043		뒤로	
+10c_gacha.js	1044		WASD	
+10c_gacha.js	1044		이동	
+10c_gacha.js	1044		장착	
+10c_gacha.js	1044		합성	
+10c_gacha.js	1044		모두 합성	
+10c_gacha.js	1044		Esc	
+10c_gacha.js	1044		뒤로	
+10c_gacha.js	1060		혼석 +{}	run.gems.toLocaleString()
+11_render.js	97		보스 상자	
+11_render.js	424		{}초	Math.ceil(p.spcCd)
+11_render.js	429		필살기	
+11_render.js	439		대시	
 11_render.js	442		웨이브 	
-11_render.js	445		보스 상자를 열면 다음 웨이브	
-11_render.js	445		다음 웨이브까지 {}초	Math.max(1, Math.ceil(waveTimer))
-11_render.js	445		남은 적 {}	toSpawn + alive
-11_render.js	448		보스 상자 열기	
-11_render.js	450		처치	
-11_render.js	450		점수	
-11_render.js	467		콤보	
-11_render.js	468		학살	
-11_render.js	468		광란	
-11_render.js	468		잔혹	
-11_render.js	468		맹공	
-11_render.js	489		{} 처치	run.bossDown.name
-11_render.js	490		웨이브 {} 완료, {}	wave ‖ banner.sub
-11_render.js	504		진화	
-11_render.js	507		WASD	
-11_render.js	507		이동	
-11_render.js	507		공격	
-11_render.js	507		대시	
-11_render.js	507		필살기	
-11_render.js	507		P/Esc	
-11_render.js	507		일시정지	
-11_render.js	747		불러오는 중…	
-11_render.js	757		최고 기록: 웨이브 {}, {}점	SAVE.best.wave ‖ SAVE.best.score.toLocaleString()
-11_render.js	757		기록 없음	
-11_render.js	759		저주 {}단계	SAVE.curse
-11_render.js	763		시작 웨이브	
-11_render.js	771		기본 공격	
-11_render.js	771		필살기	
-11_render.js	771		내려찍기	
-11_render.js	771		무기 특성	
-11_render.js	771		대시	
-11_render.js	771		기타	
-11_render.js	780		1% 미만	
-11_render.js	787	title	피해	
-11_render.js	803		합계	
-11_render.js	816		승리	
-11_render.js	816		포기	
-11_render.js	816		사망	
-11_render.js	820		레벨 {} ⏎ 처치 {} ⏎ 시간 {}	P.lv ‖ kills.toLocaleString() ‖ fmtClock(runClock)
-11_render.js	827		신기록!	
+11_render.js	444		웨이브 	
+11_render.js	447		보스 상자를 열면 다음 웨이브	
+11_render.js	447		다음 웨이브까지 {}초	Math.max(1, Math.ceil(waveTimer))
+11_render.js	447		남은 적 {}	toSpawn + alive
+11_render.js	450		보스 상자 열기	
+11_render.js	452		처치	
+11_render.js	452		점수	
+11_render.js	469		콤보	
+11_render.js	470		학살	
+11_render.js	470		광란	
+11_render.js	470		잔혹	
+11_render.js	470		맹공	
+11_render.js	491		{} 처치	run.bossDown.name
+11_render.js	492		웨이브 {} 완료, {}	wave ‖ banner.sub
+11_render.js	506		진화	
+11_render.js	509		WASD	
+11_render.js	509		이동	
+11_render.js	509		공격	
+11_render.js	509		대시	
+11_render.js	509		필살기	
+11_render.js	509		P/Esc	
+11_render.js	509		일시정지	
+11_render.js	749		불러오는 중…	
+11_render.js	759		최고 기록: 웨이브 {}, {}점	SAVE.best.wave ‖ SAVE.best.score.toLocaleString()
+11_render.js	759		기록 없음	
+11_render.js	761		저주 {}단계	SAVE.curse
+11_render.js	765		시작 웨이브	
+11_render.js	773		기본 공격	
+11_render.js	773		필살기	
+11_render.js	773		내려찍기	
+11_render.js	773		무기 특성	
+11_render.js	773		대시	
+11_render.js	773		기타	
+11_render.js	782		1% 미만	
+11_render.js	789	title	피해	
+11_render.js	805		합계	
+11_render.js	818		승리	
+11_render.js	818		포기	
+11_render.js	818		사망	
+11_render.js	822		레벨 {} ⏎ 처치 {} ⏎ 시간 {}	P.lv ‖ kills.toLocaleString() ‖ fmtClock(runClock)
 11_render.js	829		신기록!	
-11_render.js	831		웨이브 신기록, 이전 {}	b0.wave
-11_render.js	831		점수 신기록, 이전 {}	b0.score.toLocaleString()
-11_render.js	855	title	정산	
-11_render.js	866		포기	
-11_render.js	874		획득한 혈정	
-11_render.js	879		보유 혈정 {}	(SAVE.blood - tl.total + val).toLocaleString()
-11_render.js	889		구매 가능한 강화 {}개	tl.afford
-11_render.js	891		이동	
-11_render.js	891		Esc	
-11_render.js	891		타이틀	
-11_render.js	891		이동	
-11_render.js	891		선택	
-11_render.js	891		Esc	
-11_render.js	891		타이틀	
-11_render.js	892		건너뛰기	
-11_render.js	899		승리	
-11_render.js	900		웨이브 {}	wave
-11_render.js	900		레벨 {}	P.lv
-11_render.js	900		처치 {}	kills.toLocaleString()
-11_render.js	900		시간 {}	fmtClock(run.winT || runClock)
-11_render.js	909		이동	
-11_render.js	909		선택	
-11_render.js	917		포기 확인	
-11_render.js	917		일시정지	
-11_render.js	926		웨이브 {}	wave
-11_render.js	926		레벨 {}	P.lv
-11_render.js	926		처치 {}	kills
-11_render.js	926		시간 {}	fmtClock(runClock)
-11_render.js	928		이동	
-11_render.js	928		선택	
-11_render.js	928		Esc	
-11_render.js	928		뒤로	
-11_render.js	928		P/Esc	
-11_render.js	928		계속	
-11_render.js	928		이동	
-11_render.js	928		선택	
+11_render.js	831		신기록!	
+11_render.js	833		웨이브 신기록, 이전 {}	b0.wave
+11_render.js	833		점수 신기록, 이전 {}	b0.score.toLocaleString()
+11_render.js	857	title	정산	
+11_render.js	868		포기	
+11_render.js	876		획득한 혈정	
+11_render.js	881		보유 혈정 {}	(SAVE.blood - tl.total + val).toLocaleString()
+11_render.js	891		구매 가능한 강화 {}개	tl.afford
+11_render.js	893		이동	
+11_render.js	893		Esc	
+11_render.js	893		타이틀	
+11_render.js	893		이동	
+11_render.js	893		선택	
+11_render.js	893		Esc	
+11_render.js	893		타이틀	
+11_render.js	894		건너뛰기	
+11_render.js	901		승리	
+11_render.js	902		웨이브 {}	wave
+11_render.js	902		레벨 {}	P.lv
+11_render.js	902		처치 {}	kills.toLocaleString()
+11_render.js	902		시간 {}	fmtClock(run.winT || runClock)
+11_render.js	911		이동	
+11_render.js	911		선택	
+11_render.js	919		포기 확인	
+11_render.js	919		일시정지	
+11_render.js	928		웨이브 {}	wave
+11_render.js	928		레벨 {}	P.lv
+11_render.js	928		처치 {}	kills
+11_render.js	928		시간 {}	fmtClock(runClock)
+11_render.js	930		이동	
+11_render.js	930		선택	
+11_render.js	930		Esc	
+11_render.js	930		뒤로	
+11_render.js	930		P/Esc	
+11_render.js	930		계속	
+11_render.js	930		이동	
+11_render.js	930		선택	
 12_main.js	45	label	출격	
 12_main.js	45		시작 웨이브 {}	sw
 12_main.js	45		캐릭터: {}	curChar().name

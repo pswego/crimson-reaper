@@ -84,7 +84,7 @@ const WEAPONS = [
   { id: 'miranHorn', name: '미란이의 뿔', g: 11, ic: 'u_crit', spd: 1.25, reach: 1.3, kb: 1.4, crit: 0.15, cdm: 0.6, trait: { k: 'horn', len: 640, w: 74, dmg: 130 }, desc: '3타마다 거대한 뿔이 앞으로 솟아 한 줄에 선 적을 전부 들이받는다. 반드시 치명타, 피해 130.' },
   { id: 'rasengan', name: '나선환', g: 12, ic: 'xp', spd: 1.3, reach: 1.4, kb: 1.2, crit: 0.15, cdm: 0.8, trait: { k: 'spiral', r: 120, tick: 14, dmg: 110 }, desc: '3타마다 소용돌이치는 구슬을 밀어 보낸다. 닿는 동안 14씩 갈아 버리다가 터지면서 110 피해.' },
   { id: 'cqc', name: 'CQC', g: 13, ic: 'rage', spd: 1.6, reach: 1.45, kb: 0.8, crit: 0.2, cdm: 0.9, trait: { k: 'cqc', stun: 0.6, dmg: 170, r: 260, slam: 240 }, desc: '맞은 적은 0.6초 동안 굳는다. 때릴 때마다 가장 가까운 적을 메쳐 170 피해, 3타는 반경 260을 내려찍어 240 피해.' },
-  { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, ic: 'u_aspd', spd: 1.7, reach: 1.7, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, dmg: 160, slow: 2 }, desc: '잔상이 두 번 더 벤다. 3타마다 적의 시간이 2초 동안 느려진다. 그사이 14명을 순간이동으로 베어 160 피해.' },
+  { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, ic: 'u_aspd', spd: 1.7, reach: 1.7, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, dmg: 340, again: 160, slow: 2 }, desc: '잔상이 두 번 더 벤다. 3타마다 적이 2초 동안 느려지고 14명 사이를 내달린다. 멈추는 순간 지나온 적이 한꺼번에 베여 340 피해.' },
 ];
 const WPN_BY = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
 // current run's weapon numbers, read by 04_combat.js (damage, crit, reach, knockback) and 09_player.js (swing speed)
@@ -102,9 +102,10 @@ const refineOf = id => Math.min(REFINE_MAX, Math.max(0, ((SAVE.gacha && SAVE.gac
 function wpnApply() {
   const s = !SIM && SAVE && SAVE.gacha ? gachaSave() : null;
   const def = WPN_BY[s ? s.eq : 'reaper'] || WPN_BY.reaper, ref = s ? refineOf(def.id) : 0;
-  wOrbs = []; wHorns = [];
+  wOrbs = []; wHorns = []; wRun = null; wCuts = []; wTrail = []; wTint = 0; wRing = null;
   WPN = { def, ref, mul: GRADES[def.g].mul * (1 + 0.1 * ref), spd: def.spd, reach: def.reach, kb: def.kb, crit: def.crit || 0, cdm: def.cdm || 0, rainT: 0 };
 }
+let wRun = null, wCuts = [], wTrail = [], wTint = 0, wGhostN = 0, wRing = null;   // david's run
 let wOrbs = [], wHorns = [];         // naruto's spirals and conan's horns on the field
 // stones at the end of a run (09_player.js buildTally): run.gems, shown on the result screen
 function gachaPayout() {
@@ -214,22 +215,149 @@ function wpnHorn(t) {
   }
   addShake(14); SFX.slam(); SFX.bolt();
 }
-// david: echoes on every swing; the 3rd one slows the enemies' time and cuts down a crowd at once, an afterimage at each
+// david: echoes on every swing. The 3rd one starts a run: the field goes dark, enemies crawl, and the hero sprints from
+// one enemy to the next with neon afterimages behind. The cuts are only marked on the way and all go off at the end
 function wpnSande(t, h, fin) {
   const [anim, fi] = P.def.frames[P.fi];
   for (let k = 0; k < t.echo; k++) cloneQ.push({ t: 0.05 + k * 0.05, h: { ...h, src: 'wpn' }, o: { x: P.x + P.ax * 30 * (k + 1), y: P.y + P.ay * 22 * (k + 1), ax: P.ax, ay: P.ay }, mul: 0.6, anim, fi, face: P.face });
-  if (!fin) return;
-  for (const e of enemies) if (!e.dead && !e.boss) e.slowT = Math.max(e.slowT || 0, t.slow);
-  for (const e of wpnNear(t.n)) {
-    const side = Math.sign(P.x - e.x) || 1;
-    ghosts.push({ anim, fi, x: e.x + side * 46, y: e.y + 2, face: -side, life: 0.6, max: 0.6 });
-    spawnFx('fx_slashX', e.x, hitY(e), -side, 0.22, 0.8, { rt: true });
-    damageEnemy(e, wh(t.dmg, 260), { x: e.x + side * 46, y: e.y, ax: -side, ay: 0 });
+  if (fin && !wRun && sandeNext(P, new Set())) wRun = { t, i: 0, seen: new Set(), seg: null, wait: 0.07, end: 0, last: null };
+}
+const SANDE_SEG = 0.06, SANDE_MIN = 5;   // seconds per dash; dashes at least, so a lone boss is crossed again and again
+function sandeNext(o, seen) {
+  let best = null, bd = 460;
+  for (const e of enemies) {
+    if (e.dead || e.spawnT > 0.2 || seen.has(e)) continue;
+    const d = Math.hypot(e.x - o.x, (e.y - o.y) * 1.4);
+    if (d < bd) { bd = d; best = e; }
   }
-  parts.push({ t: 'glow', x: P.x, y: P.y - 40, r: 260, life: 0.25, max: 0.25, c: '0,240,255', a: 0.5 });
-  addShake(12); SFX.dash(); SFX.special();
+  return best;
+}
+// player state 'sande' (09_player.js updatePlayer). No damage taken; dash or the ultimate can still break it off
+function sandeMove(p, dt) {
+  const r = wRun; if (!r) return toIdle(p);
+  p.inv = Math.max(p.inv, 0.45);
+  while (dt > 0) {
+    if (r.end > 0) { r.end -= dt; if (r.end <= 0) { sandeBurst(); comboRecover(p); toIdle(p); } return; }
+    if (!r.seg) {
+      let e = r.i < r.t.n ? sandeNext(p, r.seen) : null;
+      if (!e && r.i < SANDE_MIN && r.last && !r.last.dead) e = r.last;
+      if (!e) { r.end = 0.16; r.pose = true; return; }
+      const again = r.seen.has(e); r.seen.add(e); r.last = e; r.i++;
+      let dx = e.x - p.x, dy = e.y - p.y; const l = Math.hypot(dx, dy);
+      if (l < 12) { dx = p.face; dy = 0; } else { dx /= l; dy /= l; }
+      if (again) { const a = Math.atan2(dy, dx) + rand(-0.5, 0.5); dx = Math.cos(a); dy = Math.sin(a); }
+      const over = 60 + e.r;
+      r.seg = { x0: p.x, y0: p.y, x1: clamp(e.x + dx * over, 40, ARENA.w - 40), y1: clamp(e.y + dy * over * 0.7, 60, ARENA.h - 20), t: 0, e, again, cut: false, g: 0 };
+      if (Math.abs(dx) > 0.1) p.face = Math.sign(dx);
+      play('dash', { rate: 1 + r.i * 0.06 });
+    }
+    const s = r.seg, step = Math.min(dt, SANDE_SEG - s.t, 0.012);
+    s.t += step; dt -= step; s.g -= step;
+    const k = Math.min(1, s.t / SANDE_SEG);
+    p.x = s.x0 + (s.x1 - s.x0) * k; p.y = s.y0 + (s.y1 - s.y0) * k;
+    r.slash = k > 0.45;
+    if (s.g <= 0) {
+      s.g = 0.02; const [anim, fi] = playerFrame();
+      ghosts.push({ anim, fi, x: p.x, y: p.y, face: p.face, life: 0.55, max: 0.55 });
+    }
+    if (!s.cut && k > 0.5) {
+      s.cut = true; const e = s.e, a = Math.atan2(s.y1 - s.y0, s.x1 - s.x0);
+      wCuts.push({ e, x: e.x, y: hitY(e), a: a + rand(-0.35, 0.35), t: 0, hot: -1, dmg: s.again ? r.t.again : r.t.dmg, side: p.face });
+      if (!e.boss) e.stun = Math.max(e.stun || 0, 0.25);
+      burstSparks(e.x, hitY(e), p.face, 5, NEON[r.i % 3]);
+    }
+    if (k >= 0.999) { wTrail.push({ x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1, t: 0 }); r.seg = null; }
+  }
+}
+// sword down: every marked cut opens, one after another within a fraction of a second
+function sandeBurst() {
+  if (!wRun) return;
+  let n = 0; for (const c of wCuts) if (c.hot < 0 && !c.done) c.wait = 0.014 * n++;
+  wRun = null;
+  if (!n) return;
+  addShake(10 + Math.min(8, n)); freeze = Math.max(freeze, 0.05); SFX.special(); if (n > 5) SFX.slam();
+  wRing = { x: P.x, y: P.y, t: 0 };
+  parts.push({ t: 'glow', x: P.x, y: P.y - 40, r: 240, life: 0.2, max: 0.2, c: '0,240,255', a: 0.45 });
+}
+function sandeTick(dt) {
+  if (wRun && P.state !== 'sande') {
+    if (wRun.wait > 0 && P.state !== 'dead') {        // the 3rd blow lands first, then he goes
+      wRun.wait -= dt;
+      if (wRun.wait <= 0) {
+        P.state = 'sande'; P.fi = 0; P.ft = 0; P.lungeT = 0; P.kx = P.ky = 0;
+        for (const e of enemies) if (!e.dead && !e.boss) e.slowT = Math.max(e.slowT || 0, wRun.t.slow);
+        SFX.special(); freeze = Math.max(freeze, 0.04);
+      }
+    } else sandeBurst();                              // broken off: what is marked still goes off
+  }
+  wTint = clamp(wTint + (wRun && P.state === 'sande' ? dt * 9 : -dt * 4), 0, 1);
+  if (wRing && (wRing.t += dt) > 0.32) wRing = null;
+  for (const q of wTrail) q.t += dt;
+  wTrail = wTrail.filter(q => q.t < 0.3);
+  for (const c of wCuts) {
+    c.t += dt;
+    if (!c.e.dead) { c.x = c.e.x; c.y = hitY(c.e); }
+    if (c.hot >= 0) { c.hot += dt; continue; }
+    if (c.wait == null || (c.wait -= dt) > 0) continue;
+    c.hot = 0; c.done = true;
+    if (c.e.dead) continue;
+    spawnFx('fx_slashX', c.x, c.y, c.side, 0.2, 0.85, { rt: true });
+    damageEnemy(c.e, wh(c.dmg, 320), { x: c.e.x - c.side * 40, y: c.e.y, ax: c.side, ay: 0 });
+  }
+  wCuts = wCuts.filter(c => c.hot < 0.24);
+}
+// a straight pixel streak in world units: w wide in the middle, pointed as tip says
+function neonLine(x0, y0, x1, y1, w, col, tip) {   // tip: true = both ends, 'head' = only the start
+  const u = ATLAS_PX, n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / u));
+  ctx.fillStyle = col;
+  for (let i = 0; i <= n; i++) {
+    const k = i / n, h = Math.max(u, Math.round(w * (tip === 'head' ? k : tip ? 1 - Math.abs(k * 2 - 1) : 1) / u) * u);
+    ctx.fillRect(Math.round((x0 + (x1 - x0) * k) / u) * u, Math.round((y0 + (y1 - y0) * k - h / 2) / u) * u, u, h);
+  }
+}
+// under the fighters: the field sinks into a dark teal while he runs (11_render.js)
+function wpnUnder(x0, y0, x1, y1) {
+  if (wTint <= 0) return;
+  ctx.fillStyle = `rgba(0,26,34,${(Math.ceil(wTint * 4) / 4 * 0.72 * optVal('fx')).toFixed(2)})`; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+}
+function drawSande() {
+  const segs = wTrail.slice(); if (wRun && wRun.seg) segs.push({ x0: wRun.seg.x0, y0: wRun.seg.y0, x1: P.x, y1: P.y, t: 0 });
+  for (const q of segs) {
+    // speed streaks: a sharp tail that catches up with him, thick at the head; short loose ones beside the main cut of light
+    const age = q.t / 0.3; if (age >= 1) continue;
+    const dx = q.x1 - q.x0, dy = q.y1 - q.y0, at = f => [q.x0 + dx * f, q.y0 + dy * f], sd = (q.x0 * 7 + q.y0 * 3) | 0;
+    for (let i = 0; i < 9; i++) {
+      const r = ((sd + i * 37) % 23) / 23, a = Math.max(age, r * 0.55), b = Math.min(1, a + 0.3 + r * 0.4), y = -84 + i * 10 + r * 6;
+      if (a < b) { const [xa, ya] = at(a), [xb, yb] = at(b); neonLine(xa, ya + y, xb, yb + y, 4, NEON[(i + (sd & 1)) % 3], 'head'); }
+    }
+    const [xa, ya] = at(age); neonLine(xa, ya - 42, q.x1, q.y1 - 42, 20 * (1 - age), NEON[1], 'head'); neonLine(xa, ya - 42, q.x1, q.y1 - 42, 9 * (1 - age), '#ffffff', 'head');
+  }
+  if (wRing) {          // the stop: two broken neon rings race outwards
+    const u = ATLAS_PX, k = wRing.t / 0.32, r = 60 + 340 * Math.sqrt(k);
+    [[r, NEON[1]], [r * 0.82, NEON[2]]].forEach(([R, c], i) => {
+      ctx.fillStyle = c; const n = Math.ceil(R * 6.28 / u), h = Math.max(1, Math.round(5 * (1 - k))) * u;
+      for (let q = 0; q < n; q++) { if (((q / 14 | 0) * 7 + i * 3) % 5 < 1 + k * 3) continue; const a = q / n * 6.283; ctx.fillRect(Math.round((wRing.x + Math.cos(a) * R) / u) * u, Math.round((wRing.y + Math.sin(a) * R * 0.5) / u) * u, u, h); }
+    });
+  }
+  for (const c of wCuts) {
+    const L = c.hot < 0 ? 46 : 150 + c.hot * 600, w = c.hot < 0 ? 3 : 26 * (1 - c.hot / 0.24), dx = Math.cos(c.a) * L, dy = Math.sin(c.a) * L;
+    if (c.hot >= 0) neonLine(c.x - dx, c.y - dy, c.x + dx, c.y + dy, w + 10, NEON[(c.a * 7 | 0) % 2 ? 1 : 2], true);
+    neonLine(c.x - dx * 0.92, c.y - dy * 0.92, c.x + dx * 0.92, c.y + dy * 0.92, w, '#ffffff', true);
+  }
+}
+// afterimages of the hero in this weapon's three colours, the drawing still showing through (11_render.js drawGhost)
+function drawNeonGhost(g) {
+  if (!g.c) g.c = NEON[wGhostN++ % 3];
+  let { anim, fi } = g, s = 1; const ch = CHAR_BY[P.char] || CHARS[0];
+  if (ch.map) { [anim, fi] = ch.map(anim, fi); s = ch.scale; }
+  const f = ATLAS[anim] && ATLAS[anim][fi]; if (!f || !ready) return;
+  const u = ATLAS_PX;
+  ctx.save(); ctx.globalAlpha = Math.ceil(g.life / g.max * 4) / 4 * 0.95 * optVal('fx'); ctx.imageSmoothingEnabled = false;
+  ctx.translate(Math.round(g.x / u) * u, Math.round(g.y / u) * u); ctx.scale(g.face < 0 ? -1 : 1, 1);
+  ctx.drawImage(tinted(anim, fi, g.c, 0.6), -f[4] * s, -f[5] * s, f[2] * s, f[3] * s); ctx.restore();
 }
 function wpnTick(dt) {
+  sandeTick(dt);
   for (const h of wHorns) h.t += dt;
   wHorns = wHorns.filter(h => h.t < 0.32);
   const t = WPN.def.trait;
@@ -247,6 +375,7 @@ function wpnTick(dt) {
 }
 // drawn with the shots (07_skills.js drawShots)
 function wpnDraw() {
+  drawSande();
   for (const h of wHorns) {
     const k = Math.min(1, h.t / 0.08), fade = h.t > 0.2 ? 1 - (h.t - 0.2) / 0.12 : 1, L = h.len * k;
     for (const rim of [true, false]) for (let d = 30; d < L; d += 8) {   // the dark rim first, whole, then the horn over it
@@ -781,15 +910,17 @@ function drawSplash(sp) {
 }
 // one frame of the hero as a flat colour, cached
 const NEON = ['#fcee0a', '#00f0ff', '#ff2a6d'], tintC = {};
+function tinted(name, i, col, amt) {
+  const key = name + i + (col || '') + amt; if (tintC[key]) return tintC[key];
+  const f = ATLAS[name][i], k = texOf(f), w = Math.round(f[2] / k), h = Math.round(f[3] / k);
+  const c = tintC[key] = document.createElement('canvas'); c.width = w; c.height = h;
+  const q = c.getContext('2d'); q.drawImage(atlasImg[pageOf(f)], f[0], f[1], w, h, 0, 0, w, h);
+  if (col) { q.globalCompositeOperation = 'source-atop'; q.globalAlpha = amt; q.fillStyle = col; q.fillRect(0, 0, w, h); }
+  return c;
+}
 function gRunner(name, i, x, y, sc, col, alpha) {
   const f = ATLAS[name] && ATLAS[name][i]; if (!f || !ready) return;
-  const k = texOf(f), w = Math.round(f[2] / k), h = Math.round(f[3] / k), key = name + i + (col || '');
-  let c = tintC[key];
-  if (!c) {
-    c = tintC[key] = document.createElement('canvas'); c.width = w; c.height = h;
-    const q = c.getContext('2d'); q.drawImage(atlasImg[pageOf(f)], f[0], f[1], w, h, 0, 0, w, h);
-    if (col) { q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, w, h); }
-  }
+  const k = texOf(f), w = Math.round(f[2] / k), h = Math.round(f[3] / k), c = tinted(name, i, col, 1);
   ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = false;
   ctx.drawImage(c, px2(x - f[4] / k * sc), px2(y - f[5] / k * sc), w * sc, h * sc); ctx.restore();
 }
