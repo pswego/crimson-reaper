@@ -1,3 +1,7 @@
+01b_touch.js	11	label	공격	
+01b_touch.js	12	label	대시	
+01b_touch.js	13	label	필살기	
+01b_touch.js	88		화면을 가로로 돌려 주세요.	
 02_sprites.js	177	w_wave	웨이브	
 02_sprites.js	177	w_clear	완료	
 02_sprites.js	177	w_hits	콤보	
@@ -253,23 +257,23 @@
 07_skills.js	40	evoName	왕도 큰 놈	
 07_skills.js	40	evoDesc	필살기 게이지가 가득 차는 순간 필살기가 저절로 나간다.	
 07_skills.js	41		엘리트와 보스를 상대로는 피해가 {}% 늘어난다.	pctS(SKL.hunter.pct[lv - 1])
-07_skills.js	261	title	{} Lv{}	s.name ‖ to
-07_skills.js	293		기술 Lv{}/5	best.lv
-07_skills.js	294		{} 카드 {}/3장	card.name ‖ best.n
-07_skills.js	295		{} 진화까지: {}	best.s.name ‖ lack.join(', ')
-07_skills.js	339		보스 상자	
-07_skills.js	341		보상 1개 선택	
-07_skills.js	361		바로 선택	
-07_skills.js	361		이동	
-07_skills.js	361		선택	
-09_player.js	184		점수	
-09_player.js	185		도달 웨이브	
-09_player.js	185		{}, 생략 {}웨이브 50%	wave ‖ run.skipped
-09_player.js	186		보스 처치	
-09_player.js	187		승리	
-09_player.js	188		최고 콤보	
-09_player.js	192		탐욕	
-09_player.js	193		저주 {}단계	curse
+07_skills.js	262	title	{} Lv{}	s.name ‖ to
+07_skills.js	294		기술 Lv{}/5	best.lv
+07_skills.js	295		{} 카드 {}/3장	card.name ‖ best.n
+07_skills.js	296		{} 진화까지: {}	best.s.name ‖ lack.join(', ')
+07_skills.js	340		보스 상자	
+07_skills.js	342		보상 1개 선택	
+07_skills.js	362		바로 선택	
+07_skills.js	362		이동	
+07_skills.js	362		선택	
+09_player.js	186		점수	
+09_player.js	187		도달 웨이브	
+09_player.js	187		{}, 생략 {}웨이브 50%	wave ‖ run.skipped
+09_player.js	188		보스 처치	
+09_player.js	189		승리	
+09_player.js	190		최고 콤보	
+09_player.js	194		탐욕	
+09_player.js	195		저주 {}단계	curse
 10_menus.js	4		공격	
 10_menus.js	4		생존	
 10_menus.js	4		성장	
@@ -453,122 +457,228 @@
 10b_achieve.js	231		수령	
 10b_achieve.js	231		Esc	
 10b_achieve.js	231		뒤로	
+10c_gacha.js	38	name	녹슨 괭이	
+10c_gacha.js	38	desc	무덤 파던 괭이다. 특성은 없다.	
+10c_gacha.js	39	name	정강이뼈 몽둥이	
+10c_gacha.js	39	desc	맞은 놈이 멀리 날아간다. 넉백 1.5배.	
+10c_gacha.js	40	name	사신의 낫	
+10c_gacha.js	40	desc	처음부터 들고 있던 낫이다. 특성은 없다.	
+10c_gacha.js	41	name	쌍낫	
+10c_gacha.js	41	desc	공격 속도 1.3배, 치명타 확률 +5%.	
+10c_gacha.js	42	name	장대 낫	
+10c_gacha.js	42	desc	멀리 닿는 대신 느리다.	
+10c_gacha.js	43	name	서리 갈고리	
+10c_gacha.js	43	desc	맞은 적이 1.4초 동안 느려진다.	
+10c_gacha.js	44	name	거머리 칼	
+10c_gacha.js	44	desc	때릴 때 12% 확률로 체력을 2 회복한다.	
+10c_gacha.js	45	name	불씨 도끼	
+10c_gacha.js	45	desc	맞은 적은 3초 동안 불타며 초당 7 피해를 입는다.	
+10c_gacha.js	46	name	사슬 도리깨	
+10c_gacha.js	46	desc	3타의 번개가 가까운 적 3명에게 옮겨 붙어 16 피해를 준다.	
+10c_gacha.js	47	name	월식 대낫	
+10c_gacha.js	47	desc	3타에 검기 3발이 날아가 5명까지 꿰뚫는다. 검기 피해 28, 치명타 피해 +30%.	
+10c_gacha.js	48	name	조종 망치	
+10c_gacha.js	48	desc	3타를 친 자리에서 종이 울리며 터진다. 반경 150, 피해 45.	
+10c_gacha.js	49	name	백만 볼트 낫	
+10c_gacha.js	49	desc	때릴 때마다 번개가 4명에게 튄다. 3타는 9명까지, 피해 20.	
+10c_gacha.js	50	name	우나야하	
+10c_gacha.js	50	desc	3타로 땅을 찧는다. 반경 240 안의 적에게 62 피해를 주고 1.5초 동안 느리게 만든다.	
+10c_gacha.js	51	name	씰룩씰룩 엉덩이 망치	
+10c_gacha.js	51	desc	3타가 반경 400 안의 적을 한데 끌어모은 뒤 터뜨린다. 피해 55.	
+10c_gacha.js	52	name	현우	
+10c_gacha.js	52	desc	휘두르는 동안 0.9초마다 적 6명 위로 피의 비가 떨어진다. 피해 32.	
+10c_gacha.js	53	name	공기포	
+10c_gacha.js	53	desc	3타마다 공기포를 쏜다. 포탄 3발이 줄지은 적을 모두 꿰뚫고 멀리 날려 보낸다. 포탄 피해 70, 치명타 피해 +50%.	
+10c_gacha.js	54	name	고무고무	
+10c_gacha.js	54	desc	팔이 늘어나 사거리가 2.1배가 된다. 한 번 휘두르면 두 번 더 때린다. 3타는 반경 320에 충격파를 일으켜 90 피해를 준다.	
+10c_gacha.js	254		첫 소환 선물: 혼석 +{}	GIFT_GEMS.toLocaleString()
+10c_gacha.js	260		혼석 {}개 부족	(cost - s.gems).toLocaleString()
+10c_gacha.js	382		소환	
+10c_gacha.js	382		무기 소환. S 이상 확정까지 {}회, 지금까지 {}회	PITY_HARD - s.pity ‖ s.pulls.toLocaleString()
+10c_gacha.js	389		10회 소환은 B 이상 1장 확정	
+10c_gacha.js	393		등급별 확률	
+10c_gacha.js	398		무기 {}종	WEAPONS.filter(w => w.g === i).length
+10c_gacha.js	401		1회 소환  {}	PULL_COST
+10c_gacha.js	402		10회 소환  {}	PULL10_COST.toLocaleString()
+10c_gacha.js	403		무기고  {}/{}	Object.keys(s.owned).length ‖ WEAPONS.length
+10c_gacha.js	404		뒤로	
+10c_gacha.js	406		이동	
+10c_gacha.js	406		소환	
+10c_gacha.js	406		Esc	
+10c_gacha.js	406		뒤로	
+10c_gacha.js	425		탭	
+10c_gacha.js	426		빨리	
+10c_gacha.js	426		Esc	
+10c_gacha.js	426		건너뛰기	
+10c_gacha.js	453		{} 등급 획득	GRADES[best.g].name
+10c_gacha.js	453		합성 결과	
+10c_gacha.js	453		소환 결과	
+10c_gacha.js	456		이 밖에 {}개 더	u.more
+10c_gacha.js	457		확인	
+10c_gacha.js	459		1회 더  {}	PULL_COST
+10c_gacha.js	460		10회 더  {}	PULL10_COST.toLocaleString()
+10c_gacha.js	461		확인	
+10c_gacha.js	463		넘기기	
+10c_gacha.js	463		Esc	
+10c_gacha.js	463		모두 열기	
+10c_gacha.js	484		혼석 +{}	r.back
+10c_gacha.js	484		강화 +{}	r.ref
+10c_gacha.js	485		탭해서 계속	
+10c_gacha.js	504		아직 없는 무기	
+10c_gacha.js	505		{} 장착	w.name
+10c_gacha.js	523		최고 등급은 합성 불가	
+10c_gacha.js	525		{} 사본 {}개 부족	GRADES[g].name ‖ FUSE[g] - spareOf(g) % FUSE[g]
+10c_gacha.js	530		합성할 사본 없음	
+10c_gacha.js	537		무기고	
+10c_gacha.js	537		{}종 중 {}종 보유, 장착 {}	WEAPONS.length ‖ Object.keys(s.owned).filter(k => WPN_BY[k]).length ‖ WPN_BY[s.eq].name
+10c_gacha.js	544		장착	
+10c_gacha.js	556		공격력	
+10c_gacha.js	556		공격 속도	
+10c_gacha.js	556		사거리	
+10c_gacha.js	557		치명타 확률	
+10c_gacha.js	557		치명타 피해	
+10c_gacha.js	558		넉백	
+10c_gacha.js	558		강화	
+10c_gacha.js	558		+{}, 최대 +{}	ref ‖ REFINE_MAX
+10c_gacha.js	558		보유 사본	
+10c_gacha.js	558		{}개	own
+10c_gacha.js	561		특성	
+10c_gacha.js	563		소환으로 얻는다.	
+10c_gacha.js	568		{} 사본 {}개, {}개마다 {} 1개	GRADES[g].name ‖ sp ‖ FUSE[g] ‖ nx.name
+10c_gacha.js	569		합성 ×{}	fuseCount(g)
+10c_gacha.js	569		합성	
+10c_gacha.js	570		최고 등급	
+10c_gacha.js	572		모두 합성	
+10c_gacha.js	574		뒤로	
+10c_gacha.js	575		WASD	
+10c_gacha.js	575		이동	
+10c_gacha.js	575		장착	
+10c_gacha.js	575		합성	
+10c_gacha.js	575		모두 합성	
+10c_gacha.js	575		Esc	
+10c_gacha.js	575		뒤로	
+10c_gacha.js	591		혼석 +{}	run.gems.toLocaleString()
 11_render.js	96		보스 상자	
-11_render.js	420		{}초	Math.ceil(p.spcCd)
-11_render.js	425		필살기	
-11_render.js	435		대시	
-11_render.js	438		웨이브 	
+11_render.js	422		{}초	Math.ceil(p.spcCd)
+11_render.js	427		필살기	
+11_render.js	437		대시	
 11_render.js	440		웨이브 	
-11_render.js	443		보스 상자를 열면 다음 웨이브	
-11_render.js	443		다음 웨이브까지 {}초	Math.max(1, Math.ceil(waveTimer))
-11_render.js	443		남은 적 {}	toSpawn + alive
-11_render.js	446		보스 상자 열기	
-11_render.js	448		처치	
-11_render.js	448		점수	
-11_render.js	465		콤보	
-11_render.js	466		학살	
-11_render.js	466		광란	
-11_render.js	466		잔혹	
-11_render.js	466		맹공	
-11_render.js	487		{} 처치	run.bossDown.name
-11_render.js	488		웨이브 {} 완료, {}	wave ‖ banner.sub
-11_render.js	501		진화	
-11_render.js	504		WASD	
-11_render.js	504		이동	
-11_render.js	504		공격	
-11_render.js	504		대시	
-11_render.js	504		필살기	
-11_render.js	504		P/Esc	
-11_render.js	504		일시정지	
-11_render.js	744		불러오는 중…	
-11_render.js	754		최고 기록: 웨이브 {}, {}점	SAVE.best.wave ‖ SAVE.best.score.toLocaleString()
-11_render.js	754		기록 없음	
-11_render.js	756		저주 {}단계	SAVE.curse
-11_render.js	760		시작 웨이브	
-11_render.js	768		기본 공격	
-11_render.js	768		필살기	
-11_render.js	768		내려찍기	
-11_render.js	768		대시	
-11_render.js	768		기타	
-11_render.js	777		1% 미만	
-11_render.js	784	title	피해	
-11_render.js	800		합계	
-11_render.js	813		승리	
-11_render.js	813		포기	
-11_render.js	813		사망	
-11_render.js	817		레벨 {} ⏎ 처치 {} ⏎ 시간 {}	P.lv ‖ kills.toLocaleString() ‖ fmtClock(runClock)
-11_render.js	824		신기록!	
-11_render.js	826		신기록!	
-11_render.js	828		웨이브 신기록, 이전 {}	b0.wave
-11_render.js	828		점수 신기록, 이전 {}	b0.score.toLocaleString()
-11_render.js	852	title	정산	
-11_render.js	863		포기	
-11_render.js	871		획득한 혈정	
-11_render.js	876		보유 혈정 {}	(SAVE.blood - tl.total + val).toLocaleString()
-11_render.js	886		구매 가능한 강화 {}개	tl.afford
-11_render.js	888		이동	
-11_render.js	888		Esc	
-11_render.js	888		타이틀	
-11_render.js	888		이동	
-11_render.js	888		선택	
-11_render.js	888		Esc	
-11_render.js	888		타이틀	
-11_render.js	889		건너뛰기	
-11_render.js	896		승리	
-11_render.js	897		웨이브 {}	wave
-11_render.js	897		레벨 {}	P.lv
-11_render.js	897		처치 {}	kills.toLocaleString()
-11_render.js	897		시간 {}	fmtClock(run.winT || runClock)
-11_render.js	906		이동	
-11_render.js	906		선택	
-11_render.js	914		포기 확인	
-11_render.js	914		일시정지	
-11_render.js	923		웨이브 {}	wave
-11_render.js	923		레벨 {}	P.lv
-11_render.js	923		처치 {}	kills
-11_render.js	923		시간 {}	fmtClock(runClock)
-11_render.js	925		이동	
-11_render.js	925		선택	
-11_render.js	925		Esc	
-11_render.js	925		뒤로	
-11_render.js	925		P/Esc	
-11_render.js	925		계속	
-11_render.js	925		이동	
-11_render.js	925		선택	
-12_main.js	43	label	출격	
-12_main.js	43		시작 웨이브 {}	sw
-12_main.js	43		캐릭터: {}	curChar().name
-12_main.js	44	label	캐릭터	
-12_main.js	44	sub	보유 {}/{}	owned ‖ total
-12_main.js	44		해금 가능	
-12_main.js	45	label	혈정 상점	
-12_main.js	45	sub	영구 강화	
-12_main.js	45		구매 가능한 강화 {}개	af
-12_main.js	46	label	도전 과제	
-12_main.js	46	sub	달성 {}/{}	ACH.filter(a => achDone(a)).length ‖ ACH.length
-12_main.js	46		미수령 보상 {}개	achClaimable().length
-12_main.js	47	label	설정	
-12_main.js	52		이동	
-12_main.js	52		선택	
-12_main.js	53		시작 웨이브	
-12_main.js	83	label	포기하고 정산	
-12_main.js	83	sub	획득 혈정의 {}%만 정산	Math.round(GIVE_UP_RATE * 100)
-12_main.js	83	label	뒤로	
-12_main.js	83	sub	전투 재개	
-12_main.js	84	label	계속하기	
-12_main.js	84	label	설정	
-12_main.js	84	label	포기하고 정산	
-12_main.js	84	sub	지금 끝내면 혈정 {}%만 정산	Math.round(GIVE_UP_RATE * 100)
-12_main.js	98		포기	
-12_main.js	130	label	정산	
-12_main.js	130	sub	승리 보너스 혈정 +{}	WIN.bonus
-12_main.js	131	label	계속하기	
-12_main.js	131	sub	승리 기록과 보너스를 유지한 채 웨이브 21부터 계속	
-12_main.js	159		다시 출격	
-12_main.js	159		혈정 상점	
-12_main.js	159		타이틀	
-12_main.js	206		K  대시하는 동안 무적	
-12_main.js	207		J  공격, 세 번째 타격이 가장 강력	
-12_main.js	208		L  필살기, 게이지가 가득 차면	
-12_main.js	209		경험치 구슬은 다가가면 자동 획득	
+11_render.js	442		웨이브 	
+11_render.js	445		보스 상자를 열면 다음 웨이브	
+11_render.js	445		다음 웨이브까지 {}초	Math.max(1, Math.ceil(waveTimer))
+11_render.js	445		남은 적 {}	toSpawn + alive
+11_render.js	448		보스 상자 열기	
+11_render.js	450		처치	
+11_render.js	450		점수	
+11_render.js	467		콤보	
+11_render.js	468		학살	
+11_render.js	468		광란	
+11_render.js	468		잔혹	
+11_render.js	468		맹공	
+11_render.js	489		{} 처치	run.bossDown.name
+11_render.js	490		웨이브 {} 완료, {}	wave ‖ banner.sub
+11_render.js	504		진화	
+11_render.js	507		WASD	
+11_render.js	507		이동	
+11_render.js	507		공격	
+11_render.js	507		대시	
+11_render.js	507		필살기	
+11_render.js	507		P/Esc	
+11_render.js	507		일시정지	
+11_render.js	747		불러오는 중…	
+11_render.js	757		최고 기록: 웨이브 {}, {}점	SAVE.best.wave ‖ SAVE.best.score.toLocaleString()
+11_render.js	757		기록 없음	
+11_render.js	759		저주 {}단계	SAVE.curse
+11_render.js	763		시작 웨이브	
+11_render.js	771		기본 공격	
+11_render.js	771		필살기	
+11_render.js	771		내려찍기	
+11_render.js	771		무기 특성	
+11_render.js	771		대시	
+11_render.js	771		기타	
+11_render.js	780		1% 미만	
+11_render.js	787	title	피해	
+11_render.js	803		합계	
+11_render.js	816		승리	
+11_render.js	816		포기	
+11_render.js	816		사망	
+11_render.js	820		레벨 {} ⏎ 처치 {} ⏎ 시간 {}	P.lv ‖ kills.toLocaleString() ‖ fmtClock(runClock)
+11_render.js	827		신기록!	
+11_render.js	829		신기록!	
+11_render.js	831		웨이브 신기록, 이전 {}	b0.wave
+11_render.js	831		점수 신기록, 이전 {}	b0.score.toLocaleString()
+11_render.js	855	title	정산	
+11_render.js	866		포기	
+11_render.js	874		획득한 혈정	
+11_render.js	879		보유 혈정 {}	(SAVE.blood - tl.total + val).toLocaleString()
+11_render.js	889		구매 가능한 강화 {}개	tl.afford
+11_render.js	891		이동	
+11_render.js	891		Esc	
+11_render.js	891		타이틀	
+11_render.js	891		이동	
+11_render.js	891		선택	
+11_render.js	891		Esc	
+11_render.js	891		타이틀	
+11_render.js	892		건너뛰기	
+11_render.js	899		승리	
+11_render.js	900		웨이브 {}	wave
+11_render.js	900		레벨 {}	P.lv
+11_render.js	900		처치 {}	kills.toLocaleString()
+11_render.js	900		시간 {}	fmtClock(run.winT || runClock)
+11_render.js	909		이동	
+11_render.js	909		선택	
+11_render.js	917		포기 확인	
+11_render.js	917		일시정지	
+11_render.js	926		웨이브 {}	wave
+11_render.js	926		레벨 {}	P.lv
+11_render.js	926		처치 {}	kills
+11_render.js	926		시간 {}	fmtClock(runClock)
+11_render.js	928		이동	
+11_render.js	928		선택	
+11_render.js	928		Esc	
+11_render.js	928		뒤로	
+11_render.js	928		P/Esc	
+11_render.js	928		계속	
+11_render.js	928		이동	
+11_render.js	928		선택	
+12_main.js	45	label	출격	
+12_main.js	45		시작 웨이브 {}	sw
+12_main.js	45		캐릭터: {}	curChar().name
+12_main.js	46	label	캐릭터	
+12_main.js	46	sub	보유 {}/{}	owned ‖ total
+12_main.js	46		해금 가능	
+12_main.js	47	label	혈정 상점	
+12_main.js	47	sub	영구 강화	
+12_main.js	47		구매 가능한 강화 {}개	af
+12_main.js	48	label	무기 소환	
+12_main.js	48	sub	장착: {}	WPN_BY[gachaSave().eq].name
+12_main.js	48		첫 소환 선물	
+12_main.js	48		10회 소환 가능	
+12_main.js	49	label	도전 과제	
+12_main.js	49	sub	달성 {}/{}	ACH.filter(a => achDone(a)).length ‖ ACH.length
+12_main.js	49		미수령 보상 {}개	achClaimable().length
+12_main.js	50	label	설정	
+12_main.js	55		이동	
+12_main.js	55		선택	
+12_main.js	56		시작 웨이브	
+12_main.js	88	label	포기하고 정산	
+12_main.js	88	sub	획득 혈정의 {}%만 정산	Math.round(GIVE_UP_RATE * 100)
+12_main.js	88	label	뒤로	
+12_main.js	88	sub	전투 재개	
+12_main.js	89	label	계속하기	
+12_main.js	89	label	설정	
+12_main.js	89	label	포기하고 정산	
+12_main.js	89	sub	지금 끝내면 혈정 {}%만 정산	Math.round(GIVE_UP_RATE * 100)
+12_main.js	103		포기	
+12_main.js	135	label	정산	
+12_main.js	135	sub	승리 보너스 혈정 +{}	WIN.bonus
+12_main.js	136	label	계속하기	
+12_main.js	136	sub	승리 기록과 보너스를 유지한 채 웨이브 21부터 계속	
+12_main.js	164		다시 출격	
+12_main.js	164		혈정 상점	
+12_main.js	164		타이틀	
+12_main.js	211		K  대시하는 동안 무적	
+12_main.js	212		J  공격, 세 번째 타격이 가장 강력	
+12_main.js	213		L  필살기, 게이지가 가득 차면	
+12_main.js	214		경험치 구슬은 다가가면 자동 획득	
 ../index.html	5	title	Crimson Reaper	

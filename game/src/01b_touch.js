@@ -11,7 +11,7 @@ const TBTN = [
   { id: 'atk', key: 'KeyJ', x: W - 140, y: H - 128, r: 64, label: '공격' },
   { id: 'dash', key: 'KeyK', x: W - 290, y: H - 84, r: 46, label: '대시' },
   { id: 'spc', key: 'KeyL', x: W - 112, y: H - 284, r: 46, label: '필살기' },
-  { id: 'pause', key: 'Escape', x: W - 44, y: 92, r: 28, label: 'II' },
+  { id: 'pause', key: 'Escape', x: W - 44, y: 92, r: 28, label: '' },
 ];
 const touchFight = () => typeof state !== 'undefined' && state === 'play';
 function tpos(t) { const r = cv.getBoundingClientRect(); return [(t.clientX - r.left) / r.width * W, (t.clientY - r.top) / r.height * H]; }
@@ -85,7 +85,7 @@ function drawTouch() {
   ctx.setTransform(SC, 0, 0, SC, 0, 0);
   if (innerHeight > innerWidth * 1.05) {
     ctx.fillStyle = PAL.ink; ctx.fillRect(0, 0, W, H);
-    setFont(36, 700); ptext('화면을 가로로 돌려 주세요', W / 2, H / 2, PAL.bone2, { align: 'center' });
+    setFont(36, 700); ptext('화면을 가로로 돌려 주세요.', W / 2, H / 2, PAL.bone2, { align: 'center' });
     return;
   }
   if (!touchFight()) return;
@@ -114,7 +114,8 @@ function drawTouch() {
       pxEllipse(b.x, b.y, b.r - 4, b.r - 4, PAL.blood0); ctx.restore();
     }
     setFont(b.r > 50 ? 20 : b.id === 'pause' ? 15 : 15, 700);
-    ptext(b.label, b.x, b.y + (b.r > 50 ? 7 : 5), txt, { align: 'center', sh: PAL.ink });
+    if (b.label) ptext(b.label, b.x, b.y + (b.r > 50 ? 7 : 5), txt, { align: 'center', sh: PAL.ink });
+    else { ctx.fillStyle = txt; ctx.fillRect(px2(b.x - 8), px2(b.y - 10), 6, 20); ctx.fillRect(px2(b.x + 4), px2(b.y - 10), 6, 20); }   // pause: two bars
   }
   ctx.restore();
 }

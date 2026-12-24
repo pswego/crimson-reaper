@@ -216,6 +216,7 @@ function newPlayer() {
   return p;
 }
 function resetGame() {
+  if (typeof wpnApply === 'function') wpnApply();
   P = newPlayer();
   enemies = []; parts = []; nums = []; ghosts = []; projs = []; orbs = []; fxs = []; gems = [];
   pendingLv = 0; lvT = 0; lvUI = null; gemChain = 0; tally = null;

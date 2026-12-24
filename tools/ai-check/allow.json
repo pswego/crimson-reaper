@@ -1,6 +1,14 @@
 {
   "_설명": "lint.mjs 예외 목록. rule 은 규칙 ID, pattern 은 문자열에 거는 정규식, file 은 선택(game/src 기준 파일 이름). reason 에 왜 예외인지와 근거(레퍼런스 번호)를 적는다. 근거 없이 늘리지 않는다.",
   "allow": [
+    { "rule": "K-12", "pattern": "^(pikachu|usagi_x|jjangu|sumin|doraimon|ruphie|NEW!?)$", "file": "10c_gacha.js", "reason": "무기 소환 등급 이름. 사용자가 이 이름과 철자(소문자)를 직접 정했다(2026-12-24 요청). NEW 는 가챠 장르의 새 획득 표시 관례." },
+    { "rule": "C-23", "pattern": "^(pikachu|usagi_x|jjangu|sumin|doraimon|ruphie|NEW!?)$", "file": "10c_gacha.js", "reason": "위와 같음. 장식 라벨이 아니라 등급 이름이다." },
+    { "rule": "K-09", "pattern": "^합성할 사본 없음$", "file": "10c_gacha.js", "reason": "상태 한 줄(빈 기록, 받을 보상 없음)은 명사형으로 쓴다. 도전 과제 화면의 '수령할 보상 없음'과 같은 꼴이다. 원작 근거: 이터널 리턴 '소모값 없음', Brotato '아이템 등장 없음'(ko-corpus.tsv)." },
+    { "rule": "K-05", "pattern": "^합성할 사본 없음$", "file": "10c_gacha.js", "reason": "상태 한 줄(빈 기록, 받을 보상 없음)은 명사형으로 쓴다. 도전 과제 화면의 '수령할 보상 없음'과 같은 꼴이다. 원작 근거: 이터널 리턴 '소모값 없음', Brotato '아이템 등장 없음'(ko-corpus.tsv)." },
+    { "rule": "C-05", "pattern": "^합성할 사본 없음$", "file": "10c_gacha.js", "reason": "상태 한 줄(빈 기록, 받을 보상 없음)은 명사형으로 쓴다. 도전 과제 화면의 '수령할 보상 없음'과 같은 꼴이다. 원작 근거: 이터널 리턴 '소모값 없음', Brotato '아이템 등장 없음'(ko-corpus.tsv)." },
+    { "rule": "K-20", "pattern": "^합성할 사본 없음$", "file": "10c_gacha.js", "reason": "상태 한 줄(빈 기록, 받을 보상 없음)은 명사형으로 쓴다. 도전 과제 화면의 '수령할 보상 없음'과 같은 꼴이다. 원작 근거: 이터널 리턴 '소모값 없음', Brotato '아이템 등장 없음'(ko-corpus.tsv)." },
+    { "rule": "K-06", "pattern": "[^니]다\\.$", "file": "10c_gacha.js", "reason": "무기 특성 설명. 기술·상점 설명과 같은 아이템 설명이라 P-T10(docs/reference/patterns.md)에 따라 해라체로 맞췄다." },
+    { "rule": "U-01", "pattern": ".", "file": "10c_gacha.js", "reason": "A 등급 색. 가챠 등급색(회색·초록·파랑·보라·금)은 장르 관례라 바꾸면 등급을 못 읽는다." },
     { "rule": "K-12", "pattern": "^(CRIMSON|REAPER)$", "file": "11_render.js", "reason": "타이틀 로고 글자. 한국어판 게임도 로고는 원어를 두는 경우가 많다(레퍼런스 확인 필요). 이름 자체는 G-04 로 따로 본다." },
     { "rule": "C-23", "pattern": "^(CRIMSON|REAPER)$", "file": "11_render.js", "reason": "위와 같음. 대문자 로고는 장식 라벨(eyebrow)이 아니다." },
     { "rule": "K-10", "pattern": "콤보", "reason": "K-10 규칙 문서의 예외 조항(장르 관례 음차는 허용, 한 가지로 통일). 3차 블라인드 판정자 4명이 '연타 유지 시간', '연타 100마다 피해'를 용어 대신 풀어 쓴 라벨로 지적했다(t4/judge2, judge3 score_ab.md). 그래서 통합 결정으로 게임 전체를 '콤보'로 통일했다. 말뭉치(VS, Brotato, Diablo)에는 콤보 개념이 없으므로 레퍼런스 근거는 보강이 필요하다." },

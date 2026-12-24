@@ -173,13 +173,15 @@ function drawScreens() {
   else if (state === 'shop') drawShop();
   else if (state === 'chars') drawChars();
   else if (state === 'ach') drawAch();
+  else if (state === 'gacha') drawGacha();
+  else if (state === 'armory') drawArmory();
   else if (state === 'options') { if (optUI.from === 'paused') { drawHUD(); } drawOptions(); }
   else {
     // layers, bottom to top: HUD, first-run tips, debug, then the windows that darken everything under them
     if (state !== 'chest') drawHUD();   // the chest window's title sat on the HUD's wave line
     if (typeof drawTutorial === 'function') drawTutorial();
     drawDebug();
-    if (state === 'over') drawOver(); if (state === 'paused') drawPaused(); if (state === 'win') drawWin(); if (state === 'levelup') drawLevelUp(); if (state === 'chest') drawChestUI();
+    if (state === 'over') drawOver(); if (state === 'paused') drawPaused(); if (state === 'win') drawWin(); if (state === 'over' || state === 'win') drawGemGain(); if (state === 'levelup') drawLevelUp(); if (state === 'chest') drawChestUI();
   }
 }
 // 0..1: how far a window (level-up, pause, its settings, boss chest, run result) covers the field.
@@ -745,7 +747,7 @@ function drawTitle() {
   if (!ready) { setFont(15, 400); ptext('불러오는 중…', 104, 380, PAL.bone0); return; }
   // menu
   const items = titleItems();
-  const act = vMenu('title', items, 104, 300, 330, 56, titleUI.sel, { size: 28,
+  const act = vMenu('title', items, 104, 300 - (items.length - 5) * 20, 330, items.length > 5 ? 52 : 56, titleUI.sel, { size: 28,
     onHover: i => { if (titleUI.sel !== i) { titleUI.sel = i; SFX.hover(); } } });
   if (act) titleUI.click = act;
   // footer: currency, records, start-wave picker
@@ -766,7 +768,7 @@ function drawTitle() {
   hintRow(titleHints(), W - 250, H - 30, 11);
 }
 // damage by source (Vampire Survivors / Halls of Torment results): the top rows with icon, name, total and share
-const DMG_SRC = { atk: ['dmg', '기본 공격'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], dash: ['dash', '대시'], etc: ['dmg', '기타'] };
+const DMG_SRC = { atk: ['dmg', '기본 공격'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], wpn: ['scythe', '무기 특성'], dash: ['dash', '대시'], etc: ['dmg', '기타'] };
 function dmgRows(n) {
   const d = run.dmg || {}, list = Object.entries(d).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
   const tot = list.reduce((s, e) => s + e[1], 0);

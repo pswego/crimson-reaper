@@ -196,6 +196,7 @@ function buildTally() {
   const total = Math.round(base * (1 + greed) * (1 + 0.15 * curse));
   const rec = wave > SAVE.best.wave || score > SAVE.best.score;
   SAVE.blood += total;
+  gachaPayout();
   SAVE.best = { ...SAVE.best, wave: Math.max(SAVE.best.wave, wave), score: Math.max(SAVE.best.score, score), combo: Math.max(SAVE.best.combo, bestCombo) };
   const T = SAVE.totals; T.runs++; T.bosses += run.bossKills; T.brutes += run.brutes; T.kills += kills;
   persist();

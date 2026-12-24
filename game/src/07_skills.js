@@ -91,6 +91,7 @@ function strikeRing(r, dmg) {
   SFX.slam();
 }
 function updateSkills(dt) {
+  wpnUpdate(dt);
   const p = P;
   if (state !== 'play') return;
   // screen clear: 30+ kills in one special = extra hitstop and a kill count
@@ -106,8 +107,8 @@ function updateSkills(dt) {
   for (const s of shots) {
     s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
     for (const e of enemies) {
-      if (e.dead || s.hits.has(e) || Math.hypot(e.x - s.x, (e.y - s.y) * 1.4) > e.r + 34) continue;
-      s.hits.add(e); damageEnemy(e, { dmg: s.dmg, kb: 260, stop: 0, gauge: 0.5, skill: true, src: 'wave' }, { x: s.x, y: s.y, ax: s.vx / 950, ay: s.vy / 712 });
+      if (e.dead || s.hits.has(e) || Math.hypot(e.x - s.x, (e.y - s.y) * 1.4) > e.r + 34 * (s.sc || 1)) continue;
+      s.hits.add(e); damageEnemy(e, { dmg: s.dmg, kb: s.kb || 260, stop: 0, gauge: 0.5, skill: true, src: s.src || 'wave' }, { x: s.x, y: s.y, ax: s.vx / 950, ay: s.vy / 712 });
       if (s.hits.size >= s.pierce) { s.life = 0; break; }
     }
   }
@@ -229,7 +230,7 @@ function drawShots() {
     const a = Math.min(1, s.life / 0.15);
     if (ATLAS.sk_wave) {
       const f = ATLAS.sk_wave, i = Math.min(f.length - 1, ((1 - s.life / s.max) * f.length) | 0);
-      drawA(atlasImg, 'sk_wave', i, s.x, s.y - 40, 1, { s: 120 / f[0][2], rot: Math.atan2(s.vy, s.vx), alpha: a * optVal('fx') });
+      drawA(atlasImg, 'sk_wave', i, s.x, s.y - 40, 1, { s: 120 * (s.sc || 1) / f[0][2], rot: Math.atan2(s.vy, s.vx), alpha: a * optVal('fx') });
     } else drawA(atlasImg, 'fx_slashH', 2, s.x, s.y - 40, 1, { s: 0.75, rot: Math.atan2(s.vy, s.vx), alpha: a });
   }
   ctx.globalCompositeOperation = 'source-over';
