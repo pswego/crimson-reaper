@@ -12,7 +12,7 @@
 // The default 사신의 낫 is grade C, so a save without the gacha plays exactly as before (the balance bot uses it).
 
 const GRADES = [
-  { id: 'd', name: 'D', rate: 38, col: '#8a8f98', mul: 0.85, back: 5 },
+  { id: 'd', name: 'D', rate: 37.955, col: '#8a8f98', mul: 0.85, back: 5 },
   { id: 'c', name: 'C', rate: 27, col: '#6fbf5e', mul: 1.0, back: 10 },
   { id: 'b', name: 'B', rate: 17, col: '#4a8fe0', mul: 1.08, back: 20 },
   { id: 'a', name: 'A', rate: 10, col: '#c94fd0', mul: 1.18, back: 40 },
@@ -23,14 +23,40 @@ const GRADES = [
   { id: 'sumin', name: 'sumin', rate: 0.22, col: '#4ff0d0', mul: 1.9, back: 600 },
   { id: 'doraimon', name: 'doraimon', rate: 0.09, col: '#3cb4ff', mul: 2.1, back: 900 },
   { id: 'ruphie', name: 'ruphie', rate: 0.04, col: 'rainbow', mul: 2.4, back: 1500 },
+  { id: 'conan', name: 'conan', rate: 0.02, col: '#7dff5a', mul: 2.8, back: 2500 },
+  { id: 'naruto', name: 'naruto', rate: 0.012, col: 'fire', mul: 3.3, back: 4000 },
+  { id: 'kimbujang', name: 'kimbujang', rate: 0.008, col: '#f4f0ff', mul: 3.9, back: 6000 },
+  // new grades go here, above david: david stays the top grade whatever is added (its weapon and the big scene use G_TOP)
+  { id: 'david', name: 'david', rate: 0.005, col: 'neon', mul: 5, back: 10000 },
 ];
+const G_TOP = GRADES.length - 1;
 const G_S = 4;                       // index of S: S and up is the 'top' pool the pity counts toward
 const PULL_COST = 100, PULL10_COST = 1000, PULL100_COST = 10000, PITY_SOFT = 50, PITY_HARD = 70, GIFT_GEMS = 3000, REFINE_MAX = 5;
 // fusion: FUSE[g] spare copies of grade g → 1 random weapon of grade g+1. Low grades need many, high ones few
 // (doraimon 5 → ruphie 1). Each step costs 2.2x to 8.6x more than the rate gap between the grades, so the
 // altar stays the main way up and fusion is where duplicates go (rate ratio next to it: d/c 1.4 … doraimon/ruphie 2.25).
-const FUSE = [12, 10, 9, 8, 8, 7, 7, 6, 6, 5];
-const gradeCol = g => GRADES[g].col === 'rainbow' ? `hsl(${(time * 220) % 360},95%,62%)` : GRADES[g].col;
+// one number per step, so a grade added above needs one here too; keep the row falling
+const FUSE = [12, 10, 9, 8, 8, 7, 7, 6, 6, 5, 4, 4, 3, 3];
+// summon level: rises with the total number of pulls. Each level makes S and up 5% (relative) likelier and B, A 2%;
+// D and C give up the difference. Level 10: S and up 8.1% -> 11.7%
+const LV_PULLS = [0, 30, 100, 200, 400, 700, 1200, 2000, 3500, 6000];
+const sumLv = n => LV_PULLS.filter(v => n >= v).length;
+function ratesAt(lv) {
+  const k = lv - 1, r = GRADES.map((g, i) => g.rate * (i >= G_S ? 1 + 0.05 * k : i >= 2 ? 1 + 0.02 * k : 1));
+  const hi = r.slice(2).reduce((a, b) => a + b, 0), lo = r[0] + r[1];
+  r[0] *= (100 - hi) / lo; r[1] *= (100 - hi) / lo;
+  return r;
+}
+const curRates = () => ratesAt(sumLv(gachaSave().pulls));
+const pct = v => (v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(v >= 0.1 ? 3 : 4)).replace(/\.?0+$/, '') + '%';
+const G_EPIC = 5;                    // pikachu and up: cut-in, confetti, stars; higher grades stack more on top
+const ANIM_COL = {
+  rainbow: () => `hsl(${(time * 220) % 360},95%,62%)`,
+  // yellow to cyan and back, slow enough not to strobe
+  neon: () => { const k = 0.5 + 0.5 * Math.sin(time * 5), m = (a, b) => Math.round(a + (b - a) * k).toString(16).padStart(2, '0'); return '#' + m(252, 0) + m(238, 240) + m(10, 255); },
+  fire: () => `hsl(${22 + 22 * Math.sin(time * 11)},100%,56%)`,
+};
+const gradeCol = g => ANIM_COL[GRADES[g].col] ? ANIM_COL[GRADES[g].col]() : GRADES[g].col;
 
 // spd: swing speed ×, reach: hit length ×, crit: chance +, cdm: crit damage +, kb: knockback ×
 // trait k: what happens on a hit (onHit, every target) or a swing (onSwing, once per landed swing; fin = 3rd blow)
@@ -52,6 +78,10 @@ const WEAPONS = [
   { id: 'dawnUmbrella', name: '현우', g: 8, ic: 'pool', spd: 1.2, reach: 1.05, kb: 1, crit: 0.08, trait: { k: 'rain', iv: 0.9, n: 6, dmg: 32 }, desc: '휘두르는 동안 0.9초마다 적 6명 위로 피의 비가 떨어진다. 피해 32.' },
   { id: 'pocketHammer', name: '공기포', g: 9, ic: 'u_overcrit', spd: 1.1, reach: 1.15, kb: 1.3, cdm: 0.5, trait: { k: 'cannon', n: 3, dmg: 70, r: 130 }, desc: '3타마다 공기포를 쏜다. 포탄 3발이 줄지은 적을 모두 꿰뚫고 멀리 날려 보낸다. 포탄 피해 70, 치명타 피해 +50%.' },
   { id: 'rubberScythe', name: '고무고무', g: 10, ic: 'dash', spd: 1.3, reach: 2.1, kb: 1.5, crit: 0.12, cdm: 0.6, trait: { k: 'gatling', echo: 2, r: 320, dmg: 90 }, desc: '팔이 늘어나 사거리가 2.1배가 된다. 한 번 휘두르면 두 번 더 때린다. 3타는 반경 320에 충격파를 일으켜 90 피해를 준다.' },
+  { id: 'miranHorn', name: '미란이의 뿔', g: 11, ic: 'u_crit', spd: 1.25, reach: 1.3, kb: 1.4, crit: 0.15, cdm: 0.6, trait: { k: 'horn', len: 640, w: 74, dmg: 130 }, desc: '3타마다 거대한 뿔이 앞으로 솟아 한 줄에 선 적을 전부 들이받는다. 반드시 치명타, 피해 130.' },
+  { id: 'rasengan', name: '나선환', g: 12, ic: 'xp', spd: 1.3, reach: 1.4, kb: 1.2, crit: 0.15, cdm: 0.8, trait: { k: 'spiral', r: 120, tick: 14, dmg: 110 }, desc: '3타마다 소용돌이치는 구슬을 밀어 보낸다. 닿는 동안 14씩 갈아 버리다가 터지면서 110 피해.' },
+  { id: 'cqc', name: 'CQC', g: 13, ic: 'rage', spd: 1.6, reach: 1.45, kb: 0.8, crit: 0.2, cdm: 0.9, trait: { k: 'cqc', stun: 0.6, dmg: 170, r: 260, slam: 240 }, desc: '맞은 적은 0.6초 동안 굳는다. 때릴 때마다 가장 가까운 적을 메쳐 170 피해, 3타는 반경 260을 내려찍어 240 피해.' },
+  { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, ic: 'u_aspd', spd: 1.7, reach: 1.7, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, dmg: 160, slow: 2 }, desc: '잔상이 두 번 더 벤다. 3타마다 적의 시간이 2초 동안 느려진다. 그사이 14명을 순간이동으로 베어 160 피해.' },
 ];
 const WPN_BY = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
 // current run's weapon numbers, read by 04_combat.js (damage, crit, reach, knockback) and 09_player.js (swing speed)
@@ -69,8 +99,10 @@ const refineOf = id => Math.min(REFINE_MAX, Math.max(0, ((SAVE.gacha && SAVE.gac
 function wpnApply() {
   const s = !SIM && SAVE && SAVE.gacha ? gachaSave() : null;
   const def = WPN_BY[s ? s.eq : 'reaper'] || WPN_BY.reaper, ref = s ? refineOf(def.id) : 0;
+  wOrbs = []; wHorns = [];
   WPN = { def, ref, mul: GRADES[def.g].mul * (1 + 0.1 * ref), spd: def.spd, reach: def.reach, kb: def.kb, crit: def.crit || 0, cdm: def.cdm || 0, rainT: 0 };
 }
+let wOrbs = [], wHorns = [];         // naruto's spirals and conan's horns on the field
 // stones at the end of a run (09_player.js buildTally): run.gems, shown on the result screen
 function gachaPayout() {
   if (SIM) return;
@@ -87,6 +119,7 @@ function wpnOnHit(e, h) {
   if (!t) return;
   if (t.k === 'frost') e.slowT = Math.max(e.slowT || 0, t.t);
   else if (t.k === 'burn') { e.wBurn = t.t; e.wBurnD = t.dps * WPN.mul; }
+  else if (t.k === 'cqc' && !e.boss) e.stun = Math.max(e.stun, t.stun);
   else if (t.k === 'leech' && Math.random() < t.p && P.hp < P.maxHp) {
     P.hp = Math.min(P.maxHp, P.hp + t.v);
     nums.push({ x: P.x + rand(-20, 20), y: P.y - 120, v: '+' + t.v, heal: true, life: 0.6, max: 0.6, vy: -90 });
@@ -105,6 +138,16 @@ function wpnOnSwing(h) {
   else if (t.k === 'quake' && fin) wpnQuake(t.r, t.dmg, t.slow);
   else if (t.k === 'vortex' && fin) wpnVortex(t.r, t.dmg);
   else if (t.k === 'cannon' && fin) wpnCannon(t);
+  else if (t.k === 'horn' && fin) wpnHorn(t);
+  else if (t.k === 'spiral' && fin) {
+    const [x, y] = aimPos(80, 0);
+    if (wOrbs.length > 3) wOrbs.shift();
+    wOrbs.push({ x, y, vx: P.ax * 300, vy: P.ay * 220, t: 1.2, tick: 0 }); SFX.charge();
+  } else if (t.k === 'cqc') {
+    const e = wpnNear(1)[0];
+    if (e && Math.hypot(e.x - P.x, e.y - P.y) < 220) { damageEnemy(e, { ...wh(t.dmg, 240), lift: 420 }, { x: P.x, y: P.y, ax: P.ax, ay: P.ay }); spawnFx('fx_spark', e.x, hitY(e), 1, 0.18, 0.8, { rt: true }); }
+    if (fin) wpnQuake(t.r, t.slam, 1);
+  } else if (t.k === 'sande') wpnSande(t, h, fin);
   else if (t.k === 'gatling') {
     for (let k = 0; k < t.echo; k++) cloneQ.push({ t: 0.07 + k * 0.07, h: { ...h, src: "wpn" }, o: { x: P.x, y: P.y, ax: P.ax, ay: P.ay }, mul: 0.6, anim: P.def.frames[P.fi][0], fi: P.def.frames[P.fi][1], face: P.face, ghost: false });
     if (fin) wpnQuake(t.r, t.dmg, 0.6);
@@ -157,8 +200,69 @@ function wpnCannon(t) {
   parts.push({ t: 'glow', x: mx0, y: my0 - 30, r: 140, life: 0.2, max: 0.2, c: '60,180,255', a: 0.6 });
   addShake(10); SFX.slam();
 }
+const wpnNear = n => enemies.filter(e => !e.dead && e.spawnT <= 0.2).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y)).slice(0, n);
+// conan: a horn as long as half the screen; everything on the line takes a sure crit
+function wpnHorn(t) {
+  wHorns.push({ x: P.x, y: P.y, ax: P.ax, ay: P.ay, len: t.len, t: 0 });
+  for (const e of enemies) {
+    if (e.dead) continue;
+    const dx = e.x - P.x, dy = (e.y - P.y) * 1.4, rel = dx * P.ax + dy * P.ay;
+    if (rel > -20 && rel < t.len + e.r && Math.abs(dy * P.ax - dx * P.ay) < t.w + e.r) damageEnemy(e, { ...wh(t.dmg, 700), forceCrit: true }, { x: P.x, y: P.y, ax: P.ax, ay: P.ay });
+  }
+  addShake(14); SFX.slam(); SFX.bolt();
+}
+// david: echoes on every swing; the 3rd one slows the enemies' time and cuts down a crowd at once, an afterimage at each
+function wpnSande(t, h, fin) {
+  const [anim, fi] = P.def.frames[P.fi];
+  for (let k = 0; k < t.echo; k++) cloneQ.push({ t: 0.05 + k * 0.05, h: { ...h, src: 'wpn' }, o: { x: P.x + P.ax * 30 * (k + 1), y: P.y + P.ay * 22 * (k + 1), ax: P.ax, ay: P.ay }, mul: 0.6, anim, fi, face: P.face });
+  if (!fin) return;
+  for (const e of enemies) if (!e.dead && !e.boss) e.slowT = Math.max(e.slowT || 0, t.slow);
+  for (const e of wpnNear(t.n)) {
+    const side = Math.sign(P.x - e.x) || 1;
+    ghosts.push({ anim, fi, x: e.x + side * 46, y: e.y + 2, face: -side, life: 0.6, max: 0.6 });
+    spawnFx('fx_slashX', e.x, hitY(e), -side, 0.22, 0.8, { rt: true });
+    damageEnemy(e, wh(t.dmg, 260), { x: e.x + side * 46, y: e.y, ax: -side, ay: 0 });
+  }
+  parts.push({ t: 'glow', x: P.x, y: P.y - 40, r: 260, life: 0.25, max: 0.25, c: '0,240,255', a: 0.5 });
+  addShake(12); SFX.dash(); SFX.special();
+}
+function wpnTick(dt) {
+  for (const h of wHorns) h.t += dt;
+  wHorns = wHorns.filter(h => h.t < 0.32);
+  const t = WPN.def.trait;
+  for (const o of wOrbs) {
+    o.x += o.vx * dt; o.y += o.vy * dt; o.t -= dt; o.tick -= dt;
+    if (o.t <= 0) { booms.push({ x: o.x, y: o.y + 30, t: 0.01, depth: 9, r: 200, dmg: t.dmg * WPN.mul, src: 'wpn' }); continue; }
+    if (o.tick > 0) continue;
+    o.tick = 0.12;
+    for (const e of enemies) if (!e.dead && Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < t.r + e.r) {
+      damageEnemy(e, wh(t.tick, 0), { x: o.x, y: o.y, ax: 0, ay: 0 });
+      if (!e.boss) { e.kx = (o.x - e.x) * 3 + o.vx; e.ky = (o.y - e.y) * 3 + o.vy; }
+    }
+  }
+  wOrbs = wOrbs.filter(o => o.t > 0);
+}
+// drawn with the shots (07_skills.js drawShots)
+function wpnDraw() {
+  for (const h of wHorns) {
+    const k = Math.min(1, h.t / 0.08), fade = h.t > 0.2 ? 1 - (h.t - 0.2) / 0.12 : 1, L = h.len * k;
+    for (const rim of [true, false]) for (let d = 30; d < L; d += 8) {   // the dark rim first, whole, then the horn over it
+      const w = px2(44 * (1 - d / h.len) * fade) + 2, x = px2(h.x + h.ax * d), y = px2(h.y - 40 + h.ay * d * 0.72 - Math.sin(d / h.len * Math.PI) * 26);
+      if (rim) { ctx.fillStyle = PAL.ink; ctx.fillRect(x - 8, y - w / 2 - 4, 18, w + 8); continue; }
+      ctx.fillStyle = d % 48 < 8 ? '#5a4a3a' : '#e8dcc0'; ctx.fillRect(x - 4, y - w / 2, 10, w);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 4, y - w / 2, 10, Math.max(2, px2(w / 5)));
+    }
+  }
+  for (const o of wOrbs) {
+    const y = o.y - 40, r = 52 + 6 * Math.sin(time * 30);
+    pxEllipse(o.x, y, r + 8, r + 8, '#1c5fd0'); pxEllipse(o.x, y, r, r, '#58b8ff'); pxEllipse(o.x, y, r * 0.45, r * 0.45, '#ffffff');
+    ctx.fillStyle = '#ffffff';
+    for (let a = 0; a < 4; a++) for (let d = 14; d < r + 26; d += 5) { const q = a * Math.PI / 2 + time * 16 + d * 0.045; ctx.fillRect(px2(o.x + Math.cos(q) * d), px2(y + Math.sin(q) * d), 4, 4); }
+  }
+}
 // per frame while fighting (07_skills.js updateSkills): burns tick, the umbrella's rain falls
 function wpnUpdate(dt) {
+  wpnTick(dt);
   for (const e of enemies) {
     if (e.dead || !(e.wBurn > 0)) continue;
     e.wBurn -= dt; e.wBurnTick = (e.wBurnTick || 0) - dt;
@@ -186,26 +290,25 @@ function hexRgb(c) {
 }
 
 // ---------------------------------------------------------------- the draw
-function pickTop() {
-  const pool = GRADES.slice(G_S), sum = pool.reduce((s, g) => s + g.rate, 0);
-  let r = Math.random() * sum;
-  for (let i = 0; i < pool.length; i++) { r -= pool[i].rate; if (r <= 0) return G_S + i; }
+function pickTop(R) {
+  let r = Math.random() * R.slice(G_S).reduce((a, b) => a + b, 0);
+  for (let i = G_S; i < R.length; i++) { r -= R[i]; if (r <= 0) return i; }
   return G_S;
 }
-function rollGrade(pity, floorB) {
-  if (pity + 1 >= PITY_HARD) return pickTop();
-  const top = GRADES.slice(G_S).reduce((s, g) => s + g.rate, 0) + Math.max(0, pity + 1 - PITY_SOFT) * 6;
-  if (Math.random() * 100 < top) return pickTop();
-  const low = GRADES.slice(floorB ? 2 : 0, G_S), sum = low.reduce((s, g) => s + g.rate, 0);
-  let r = Math.random() * sum;
-  for (let i = 0; i < low.length; i++) { r -= low[i].rate; if (r <= 0) return (floorB ? 2 : 0) + i; }
+function rollGrade(pity, floorB, R) {
+  if (pity + 1 >= PITY_HARD) return pickTop(R);
+  const top = R.slice(G_S).reduce((a, b) => a + b, 0) + Math.max(0, pity + 1 - PITY_SOFT) * 6;
+  if (Math.random() * 100 < top) return pickTop(R);
+  const from = floorB ? 2 : 0;
+  let r = Math.random() * R.slice(from, G_S).reduce((a, b) => a + b, 0);
+  for (let i = from; i < G_S; i++) { r -= R[i]; if (r <= 0) return i; }
   return G_S - 1;
 }
 function doPulls(n) {
   const s = gachaSave(), out = [];
   for (let i = 0; i < n; i++) {
     const floorB = n === 10 && i === n - 1 && !out.some(o => o.g >= 2);
-    const g = rollGrade(s.pity, floorB);
+    const g = rollGrade(s.pity, floorB, ratesAt(sumLv(s.pulls)));
     s.pity = g >= G_S ? 0 : s.pity + 1; s.pulls++;
     const pool = WEAPONS.filter(w => w.g === g), w = pool[(Math.random() * pool.length) | 0];
     const had = s.owned[w.id] || 0; s.owned[w.id] = had + 1;
@@ -259,43 +362,99 @@ function startPull(n) {
   const s = gachaSave(), cost = n === 100 ? PULL100_COST : n === 10 ? PULL10_COST : PULL_COST;
   if (s.gems < cost) { SFX.deny(); gMsg(`혼석 ${(cost - s.gems).toLocaleString()}개 부족`); return; }
   s.gems -= cost;
-  startReveal(doPulls(n), null);
-  if (n === 100) {   // no climb, no card turns: straight to the best ten
-    const u = gUI, top = u.res[0].g;
-    u.ph = 'sum'; u.open = u.res.length - 1; u.ot = u.res.map(() => -9);
-    play(top >= G_S ? 'cardEpic' : 'cardRare'); addShake(12); flashT = Math.max(flashT, 0.2); gBurst(160, gradeCol(top), W / 2, H / 2, 1200);
-  }
+  const l0 = sumLv(s.pulls), res = doPulls(n), l1 = sumLv(s.pulls);
+  startReveal(res, null);
+  gUI.lvUp = l1 > l0 ? l1 : 0;
 }
 // the altar's climb and the card reveal, for pulls and for fusion results (back: the screen to return to)
 function startReveal(res, back) {
   if (!gUI) gUI = { ph: 'menu', t: 0, sel: 1, msg: '', msgT: 0, fx: [] };
   if (state !== 'gacha') state = 'gacha';
-  // ten cards fit the table: a big fusion shows its best ten and counts the rest
-  const more = Math.max(0, res.length - 10);
-  if (more) res = res.slice().sort((a, b) => b.g - a.g).slice(0, 10);
+  // more than ten cards (100 pulls, a big fusion) are dealt as a wall of small ones, rapid fire; the wall holds 100
+  const rapid = res.length > 10, more = Math.max(0, res.length - 100);
+  if (more) res = res.slice().sort((a, b) => b.g - a.g).slice(0, 100);
   const best = Math.max(...res.map(r => r.g));
   // the altar's climb: starts blue (B), one step per colour up to the best grade; S and up take bigger steps and stall
   const steps = []; for (let g = Math.min(2, best); g <= best; g++) steps.push(g);
-  gUI = { ...gUI, back, more, ot: [], ph: 'charge', t: 0, res, best, steps, step: 0, stepT: 0, stall: best >= G_S && Math.random() < 0.6, open: -1, flip: 0, splash: null, fx: [] };
+  gUI = { ...gUI, back, more, rapid, wait: 0.35, fast: false, topDone: false, lvUp: 0, ot: [], ph: rapid ? 'rapid' : 'charge', t: 0, res, best, steps, step: 0, stepT: 0, stall: best >= G_S && Math.random() < 0.6, open: -1, flip: 0, splash: null, fx: [], rings: [] };
   SFX.charge();
 }
 function gBurst(n, col, x = W / 2, y = H / 2 - 20, sp = 700) {
   for (let i = 0; i < n; i++) { const a = rand(0, Math.PI * 2), v = rand(sp * 0.3, sp); gUI.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.5, 1.2), max: 1.2, c: col, w: rand(2, 5) }); }
 }
+// the backdrop hides the camera shake and the world flash, so the altar keeps its own
+function gShake(a) { gUI.shake = Math.max(gUI.shake || 0, a * optVal('shake')); }
+function gWhite(a) { gUI.white = Math.max(gUI.white || 0, a * optVal('flash')); }
+function gRing(col, x = W / 2, y = H / 2 - 20, max = 700) { (gUI.rings || (gUI.rings = [])).push({ t: 0, col, x, y, max }); }
+function gConfetti(n, col) {
+  for (let i = 0; i < n; i++) gUI.fx.push({ x: rand(0, W), y: rand(-200, -10), vx: rand(-60, 60), vy: rand(80, 260), life: rand(1.6, 2.8), max: 2.8, c: col || `hsl(${rand(0, 360) | 0},95%,62%)`, w: rand(5, 11), conf: true });
+}
 function gStepUp() {
-  const u = gUI, g = u.steps[u.step];
-  u.stepT = 0;
+  const u = gUI, g = u.steps[u.step], col = gradeCol(g);
+  u.stepT = 0; u.up = 0;
   const big = g >= G_S;
-  play(big ? 'cardEpic' : g >= 3 ? 'cardRare' : 'card', { rate: 0.9 + u.step * 0.07 });
-  if (big) { SFX.roar(); flashT = Math.max(flashT, 0.12 + (g - G_S) * 0.03); }
-  addShake(6 + g * 2.5);
-  gBurst(30 + g * 12, gradeCol(g), W / 2, H / 2 - 20, 500 + g * 90);
+  play(big ? 'cardEpic' : g >= 3 ? 'cardRare' : 'card', { rate: 0.85 + u.step * 0.07 });
+  if (big) { SFX.roar(); gWhite(0.25 + Math.min(g - G_S, 8) * 0.05); }
+  if (g >= G_EPIC) SFX.bolt();
+  gShake(6 + g * 2.2); gRing(col, W / 2, H / 2 + 30, 500 + g * 60);
+  gBurst(30 + g * 12, col, W / 2, H / 2 - 20, 500 + g * 80);
+}
+function gSplash(r) {
+  gUI.splash = { g: r.g, r, t: 0, boom: false, next: 0, stars: 0, beat: 0 };
+  if (r.g === G_TOP) { gUI.fx = []; gUI.rings = []; SFX.die(); return; }   // david: the lights go out first (gDavidPre)
+  if (r.g >= G_EPIC) SFX.charge(); else gImpact(gUI.splash);
+}
+// the moment the card lands (after the cut-in for pikachu and up)
+function gImpact(sp) {
+  const g = sp.g, col = gradeCol(g);
+  sp.boom = true; SFX.boss(); play('cardEpic'); if (g >= G_EPIC) SFX.slam(); if (g >= 8) SFX.massKill();
+  gWhite(0.4 + Math.min(g - G_S, 8) * 0.06); gShake(16 + (g - G_S) * 3);
+  gRing(col, W / 2, H / 2 + 10, 900); gRing('#ffffff', W / 2, H / 2 + 10, 600);
+  gBurst(120 + (g - G_S) * 40, col, W / 2, H / 2, 1400);
+  if (g >= G_EPIC) gConfetti(60 + g * 10, g >= 9 ? null : col);
+  if (g === G_TOP) {
+    SFX.special(); SFX.roar(); play('clear'); gWhite(1); gShake(60); gConfetti(260, null);
+    for (const [c, m] of [['#fcee0a', 1100], ['#00f0ff', 800], ['#ff2a6d', 500]]) { gRing(c, W / 2, H / 2, m); gBurst(160, c, W / 2, H / 2, 1900); }
+  }
+}
+// david before the impact: heartbeats in the dark, then time crawls while afterimages of a runner cross the screen
+const DAVID_PRE = 3;
+function gDavidPre(sp) {
+  const at = [0.15, 0.55, 0.95, 1.25, 1.5, 1.7, 1.88, 2.04, 2.18, 2.3, 2.42, 2.54, 2.66, 2.78, 2.9];
+  while (sp.beat < at.length && sp.t >= at[sp.beat]) { play(sp.beat < 3 ? 'slam' : 'gem', { rate: sp.beat < 3 ? 0.6 : 0.7 + sp.beat * 0.09 }); if (sp.beat === 3) SFX.dash(); gShake(4 + sp.beat * 1.6); sp.beat++; }
+}
+function gUpdateFx(dt) {
+  const u = gUI;
+  u.shake = Math.max(0, (u.shake || 0) - dt * 60); u.white = Math.max(0, (u.white || 0) - dt * 2.2); u.up = (u.up || 0) + dt;
+  for (const f of u.fx) {
+    f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt;
+    if (f.conf) f.x += Math.sin(f.life * 9 + f.w) * 70 * dt;
+    else { f.vy += 600 * dt; f.vx *= Math.exp(-1.5 * dt); }
+  }
+  u.fx = u.fx.filter(f => f.life > 0);
+  if (u.rings) { for (const r of u.rings) r.t += dt; u.rings = u.rings.filter(r => r.t < 0.6); }
+}
+function gUpdateSplash(dt, tap) {
+  const u = gUI, sp = u.splash, g = sp.g;
+  sp.t += dt;
+  if (!sp.boom && g === G_TOP) { gDavidPre(sp); if (sp.t > DAVID_PRE || ((tap || hit('Escape')) && sp.t > 1)) { sp.t = 0; gImpact(sp); } return; }
+  if (!sp.boom) { if (sp.t > 0.55 || (tap && sp.t > 0.2)) { sp.t = 0; gImpact(sp); } return; }
+  // stars tick in one by one
+  const want = Math.min(g - 3, Math.floor((sp.t - 0.25) / 0.09));   // S has one star, david one for every grade above A
+  if (want > sp.stars) { sp.stars = want; play('gem', { rate: 0.9 + want * 0.08 }); gShake(3); }
+  if (g >= G_EPIC && Math.random() < dt * 14) gConfetti(2, g >= 9 ? null : gradeCol(g));
+  // fireworks from jjangu+, more often the higher the grade
+  if (g >= 7 && (sp.next -= dt) <= 0) {
+    sp.next = Math.max(0.16, 0.7 - (g - 7) * 0.07);
+    const x = rand(120, W - 120), y = rand(80, H * 0.6), c = g >= 9 ? `hsl(${rand(0, 360) | 0},95%,62%)` : gradeCol(g);
+    gBurst(40, c, x, y, 450); gRing(c, x, y, 140); play('slam', { rate: 1.3 }); if (g >= 11) gShake(8);
+  }
+  if ((tap || hit('Escape')) && sp.t > (g === G_TOP ? 1.6 : 0.7)) { u.splash = null; u.flip = 0; }
 }
 function updateGacha(dt) {
   const u = gUI, s = gachaSave(), b = clickedBtn();
   u.t += dt; u.ct = (u.ct || 0) + dt; u.msgT -= dt;
-  for (const f of u.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 600 * dt; f.vx *= Math.exp(-1.5 * dt); f.life -= dt; }
-  u.fx = u.fx.filter(f => f.life > 0);
+  gUpdateFx(dt);
   const tap = okHit('Enter', 'NumpadEnter', 'Space', 'Mouse0');
   if (u.ph === 'menu') {
     if (navBack() || b === 'back') { SFX.ui(); state = 'title'; return; }
@@ -310,22 +469,19 @@ function updateGacha(dt) {
   }
   if (u.ph === 'charge') {
     u.stepT += dt;
-    // each colour holds a moment; a stall before the jump to S+ holds longer; a tap skips ahead one step
-    const hold = u.step === 0 ? 0.7 : u.steps[u.step] >= G_S ? 0.9 : 0.5, stallHere = u.stall && u.steps[u.step + 1] === G_S;
+    // colours tick up faster and faster; before the last one (S and up) the altar holds its breath; a tap skips a step
+    const last = u.step === u.steps.length - 1, stallHere = u.stall && u.step === u.steps.length - 2;
+    const hold = (last ? 1.1 : Math.max(0.2, 0.6 - u.step * 0.04)) + (stallHere ? 1.1 : 0);
+    if (stallHere && u.stepT > 0.3) { gShake(3 + u.stepT * 5); if (Math.random() < dt * 8) play('gem', { rate: 0.8 + u.stepT }); }
     if (hit('Escape')) { u.step = u.steps.length - 1; u.stepT = 9; }
-    if (u.stepT > hold + (stallHere ? 0.9 : 0) || tap) {
-      if (u.step < u.steps.length - 1) { u.step++; gStepUp(); }
-      else { u.ph = 'cards'; u.t = 0; u.open = -1; u.flip = 0; SFX.massKill(); addShake(10); gBurst(80, gradeCol(u.best), W / 2, H / 2 - 20, 1100); flashT = Math.max(flashT, 0.2); }
+    if (u.stepT > hold || tap) {
+      if (!last) { u.step++; gStepUp(); }
+      else { u.ph = 'cards'; u.t = 0; u.open = -1; u.flip = 0; SFX.massKill(); gShake(14); gWhite(0.7); gRing(gradeCol(u.best), W / 2, H / 2, 900); gBurst(120, gradeCol(u.best), W / 2, H / 2 - 20, 1200); }
     }
     return;
   }
   if (u.ph === 'cards') {
-    if (u.splash) {
-      u.splash.t += dt;
-      if (u.splash.t > 0.15 && Math.random() < 0.5) gBurst(3, gradeCol(u.splash.g), rand(0, W), -10, 300);
-      if ((tap || hit('Escape')) && u.splash.t > 0.6) { u.splash = null; u.flip = 0; }
-      return;
-    }
+    if (u.splash) return gUpdateSplash(dt, tap);
     const skip = hit('Escape');
     u.flip += dt;
     while (u.open < u.res.length - 1 && (u.flip > (u.res.length === 1 ? 0.2 : 0.16) || skip || tap)) {
@@ -334,8 +490,7 @@ function updateGacha(dt) {
       (u.ot = u.ot || [])[u.open] = u.ct;
       play(r.g >= G_S ? 'cardEpic' : r.g >= 2 ? 'cardRare' : 'card', { rate: 0.95 + Math.min(r.g, 6) * 0.04 });
       if (r.g >= G_S && !skip) {
-        u.splash = { g: r.g, r, t: 0 }; SFX.boss(); flashT = Math.max(flashT, 0.25); addShake(14 + (r.g - G_S) * 3);
-        gBurst(120 + (r.g - G_S) * 40, gradeCol(r.g), W / 2, H / 2, 1300);
+        gSplash(r);
         return;
       }
       if (!skip) break;
@@ -343,7 +498,10 @@ function updateGacha(dt) {
     if (u.open >= u.res.length - 1 && u.flip > 0.5) { u.ph = 'sum'; u.t = 0; }
     return;
   }
+  if (u.ph === 'rapid') return gUpdateRapid(dt, tap);
   if (u.ph === 'sum') {
+    const top = Math.max(...u.res.map(r => r.g));
+    if (top >= G_EPIC && Math.random() < dt * (4 + top)) gConfetti(1, top >= 9 ? null : gradeCol(top));
     if (!u.back && b === 'again10') return startPull(10);
     if (!u.back && b === 'again1') return startPull(1);
     if (!u.back && b === 'again100') return startPull(100);
@@ -352,6 +510,58 @@ function updateGacha(dt) {
       if (u.back === 'armory') { u.back = null; state = 'armory'; }
     }
   }
+}
+// 100 cards at 25 to 40 a second, the tick climbing in pitch; S and up make it catch its breath (longer the higher),
+// david stops everything for the big scene. A tap doubles the pace, Esc turns the rest at once. The best card closes it
+function gUpdateRapid(dt, tap) {
+  const u = gUI, n = u.res.length;
+  if (u.splash) return gUpdateSplash(dt, tap);
+  if (tap) u.fast = true;
+  const skip = hit('Escape');
+  u.wait -= dt * (u.fast ? 2.2 : 1);
+  while (u.open < n - 1 && (u.wait <= 0 || skip)) {
+    const r = u.res[++u.open], i = u.open, [x, y] = gCell(i, n);
+    u.ot[i] = u.ct;
+    if (skip) { if (r.g === G_TOP) { u.topDone = true; return gSplash(r); } continue; }
+    // slow start, full speed in the middle, a drag over the last five
+    u.wait += i < 12 ? 0.08 - i * 0.0045 : i > n - 7 ? 0.05 + (i - n + 7) * 0.025 : 0.025;
+    play('gem', { rate: 0.75 + i / n * 0.9 });
+    if (r.g === 3) play('card', { rate: 1.2 });
+    if (r.g >= G_S) {
+      const c = gradeCol(r.g), k = r.g - G_S;
+      if (r.g === G_TOP) { u.topDone = true; return gSplash(r); }
+      u.wait = 0.16 + k * 0.05; play(k ? 'cardEpic' : 'cardRare', { rate: 1 + k * 0.03 }); if (k > 1) SFX.slam();
+      gShake(5 + k * 3); gRing(c, x + RC_W / 2, y + RC_H / 2, 120 + k * 60); gBurst(18 + k * 14, c, x + RC_W / 2, y + RC_H / 2, 420 + k * 60); if (k > 1) gWhite(0.08 * k);
+    }
+  }
+  if (u.open < n - 1) return;
+  if (skip) u.wait = 0; else if (!u.ended) { u.ended = true; u.wait = 0.5; }
+  if (u.wait > 0) return;
+  const best = u.res.reduce((a, r) => r.g > a.g ? r : a);
+  u.ended = false; u.ph = 'sum'; u.t = 0; u.open = n - 1;
+  if (best.g >= G_S && !u.topDone) { u.ph = 'rapid'; u.topDone = true; gSplash(best); }
+}
+const RC_W = 56, RC_H = 84, RC_G = 4;
+const gCell = (i, n) => { const c = Math.min(20, n); return [W / 2 - (c * (RC_W + RC_G) - RC_G) / 2 + (i % c) * (RC_W + RC_G), 134 + ((i / c) | 0) * (RC_H + RC_G)]; };
+// the wall: tiny cards, a white pop as each lands, grade colour as frame and wash
+function drawRapid(u) {
+  const n = u.res.length;
+  for (let i = 0; i < n; i++) {
+    const [x, y] = gCell(i, n);
+    if (i > u.open) { ctx.fillStyle = PAL.stone; ctx.fillRect(x, y, RC_W, RC_H); ctx.fillStyle = PAL.ink2; ctx.fillRect(x + 2, y + 2, RC_W - 4, RC_H - 4); continue; }
+    const r = u.res[i], col = gradeCol(r.g), age = u.ct - (u.ot[i] || 0), hop = age < 0.12 ? px2((1 - age / 0.12) * 10) : 0;
+    ctx.fillStyle = col; ctx.fillRect(x, y - hop, RC_W, RC_H); ctx.fillStyle = PAL.ink2; ctx.fillRect(x + 2, y - hop + 2, RC_W - 4, RC_H - 4);
+    if (r.g >= 2) { ctx.save(); ctx.globalAlpha = r.g >= G_S ? 0.38 : 0.16; ctx.fillStyle = col; ctx.fillRect(x + 2, y - hop + 2, RC_W - 4, RC_H - 4); ctx.restore(); }
+    drawIcon(r.w.ic, '⚔', x + RC_W / 2, y - hop + 48, 32, col);
+    setFont(10, 400); ptext(GRADES[r.g].name, x + RC_W / 2, y - hop + 16, col, { align: 'center', sh: PAL.ink });
+    if (r.isNew) { setFont(10, 400); ptext('NEW', x + RC_W / 2, y - hop + RC_H - 6, PAL.candle, { align: 'center', sh: PAL.ink }); }
+    if (r.g >= G_S) { ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.strokeRect(x - 1, y - hop - 1, RC_W + 2, RC_H + 2); }
+    if (age < 0.09) { ctx.fillStyle = `rgba(255,255,255,${0.8 * (1 - age / 0.09)})`; ctx.fillRect(x, y - hop, RC_W, RC_H); }
+  }
+  // running tally, best grade first
+  const cnt = GRADES.map((_, g) => u.res.reduce((c, r, i) => c + (i <= u.open && r.g === g), 0));
+  let x = 48; setFont(12, 700);
+  for (let g = G_TOP; g >= 0; g--) if (cnt[g]) x += ptext(`${GRADES[g].name} ${cnt[g]}`, x, 118, gradeCol(g), { sh: PAL.ink }) + 16;
 }
 // a weapon card: frame in the grade colour, icon, name; face-down shows the card back
 function wCard(r, x, y, w, h, up, k = 1) {
@@ -385,6 +595,40 @@ function drawGacha() {
   const u = gUI; if (!u) return;
   const s = gachaSave();
   menuBackdrop(u.ph === 'menu' ? 0.78 : 0.9);
+  const sh = u.ph === 'menu' ? 0 : u.shake || 0;
+  ctx.save(); ctx.translate(px2(rand(-sh, sh)), px2(rand(-sh, sh)));
+  drawGachaBody(u, s);
+  ctx.restore();
+  if (u.white > 0) { ctx.fillStyle = `rgba(255,250,245,${Math.min(0.85, u.white)})`; ctx.fillRect(0, 0, W, H); }
+}
+function gRays(x, y, rot, n, wide, col, alpha) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha; ctx.fillStyle = col;
+  for (let i = 0; i < n; i++) { ctx.rotate(Math.PI * 2 / n); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-wide, -1100); ctx.lineTo(wide, -1100); ctx.fill(); }
+  ctx.restore();
+}
+// a jagged bolt in 4px texels, redrawn differently every frame
+function gBolt(x0, y0, x1, y1, col) {
+  let x = x0, y = y0;
+  for (let i = 1; i <= 10; i++) {
+    const nx = x0 + (x1 - x0) * i / 10 + (i < 10 ? rand(-40, 40) : 0), ny = y0 + (y1 - y0) * i / 10, steps = 8;
+    for (let k = 0; k < steps; k++) { const px = px2(x + (nx - x) * k / steps), py = px2(y + (ny - y) * k / steps); ctx.fillStyle = col; ctx.fillRect(px - 4, py, 10, 8); ctx.fillStyle = '#fff'; ctx.fillRect(px - 1, py, 4, 8); }
+    x = nx; y = ny;
+  }
+}
+function drawGRings() {
+  for (const r of gUI.rings || []) {
+    const k = r.t / 0.6, rad = r.max * (1 - (1 - k) * (1 - k));
+    ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = r.col; ctx.lineWidth = 4 + 18 * (1 - k); ctx.beginPath(); ctx.arc(r.x, r.y, rad, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
+}
+// big centred lettering with a drop shadow (and a red/cyan split while it is still landing)
+function gBig(str, x, y, size, col, split = 0) {
+  ctx.save(); ctx.font = `700 ${size | 0}px ${FONT_UI}`; ctx.textAlign = 'center';
+  if (split > 0) { ctx.globalAlpha = 0.7; ctx.fillStyle = '#ff2850'; ctx.fillText(str, x - split, y); ctx.fillStyle = '#28e0ff'; ctx.fillText(str, x + split, y); ctx.globalAlpha = 1; }
+  ctx.fillStyle = PAL.ink; for (const [dx, dy] of [[5, 5], [-3, 0], [3, 0], [0, -3]]) ctx.fillText(str, x + dx, y + dy);
+  ctx.fillStyle = col; ctx.fillText(str, x, y); ctx.restore();
+}
+function drawGachaBody(u, s) {
   if (u.ph === 'menu') {
     screenHeader('소환', `무기 소환. S 이상 확정까지 ${PITY_HARD - s.pity}회, 지금까지 ${s.pulls.toLocaleString()}회`);
     gemReadout(W - 48, 76);
@@ -392,16 +636,21 @@ function drawGacha() {
     const pulse = 1 + 0.04 * Math.sin(u.t * 3);
     pxEllipse(W / 2 - 120, 400, 150 * pulse, 46 * pulse, PAL.blood0);
     pxEllipse(W / 2 - 120, 400, 130 * pulse, 38 * pulse, PAL.ink);
-    if (ATLAS.it_chest) drawA(atlasImg, 'it_chest', 0, W / 2 - 120, 330 + Math.sin(u.t * 2) * 4, 1, { s: 2 });
+    if (ATLAS.it_chest) drawA(atlasImg, 'it_chest', 0, W / 2 - 120, 344 + Math.sin(u.t * 2) * 4, 1, { s: 2 });
     setFont(15, 400); ptext('10회 소환은 B 이상 1장 확정', W / 2 - 120, 480, PAL.bone, { align: 'center' });
+    // summon level
+    const lv = sumLv(s.pulls), nx = LV_PULLS[lv], lx = W / 2 - 270, k0 = nx ? (s.pulls - LV_PULLS[lv - 1]) / (nx - LV_PULLS[lv - 1]) : 1;
+    setFont(15, 700); ptext(`소환 레벨 ${lv}`, lx, 146, PAL.candle, { sh: PAL.ink });
+    setFont(12, 400); ptext(nx ? `다음 레벨까지 ${(nx - s.pulls).toLocaleString()}회` : '최고 레벨', lx + 300, 146, PAL.bone0, { align: 'right' });
+    box(lx, 154, 300, 8, PAL.ink); box(lx, 154, px2(300 * k0), 8, PAL.candle);
     // rates
-    const rx = W - 330, ry = 140;
-    pframe(rx, ry, 290, 34 + GRADES.length * 30, { fill: PAL.ink2 });
-    setFont(12, 700); ptext('등급별 확률', rx + 16, ry + 24, PAL.bone2);
+    const R = ratesAt(lv), rx = W - 330, ry = 140;
+    pframe(rx, ry, 290, 34 + GRADES.length * 25, { fill: PAL.ink2 });
+    setFont(12, 700); ptext(`등급별 확률, 레벨 ${lv}`, rx + 16, ry + 24, PAL.bone2);
     GRADES.forEach((g, i) => {
-      const y = ry + 52 + i * 30;
+      const y = ry + 48 + i * 25;
       setFont(15, 700); ptext(g.name, rx + 16, y, gradeCol(i), { sh: PAL.ink });
-      setFont(12, 400); ptext(`${g.rate}%`, rx + 274, y, PAL.bone, { align: 'right' });
+      setFont(12, 400); ptext(pct(R[i]), rx + 274, y, PAL.bone, { align: 'right' });
       ptext(`무기 ${WEAPONS.filter(w => w.g === i).length}종`, rx + 190, y, PAL.bone0, { align: 'right' });
     });
     const bw = 210, by = 560, bx = W / 2 - 120 - bw * 2 - 24;
@@ -417,19 +666,21 @@ function drawGacha() {
   }
   if (u.ph === 'charge') {
     const g = u.steps[u.step], col = gradeCol(g), k = Math.min(1, u.stepT / 0.25);
-    // light rays from the altar, faster and wider with each step
-    ctx.save(); ctx.translate(W / 2, H / 2 - 20); ctx.rotate(u.t * (0.6 + g * 0.25));
-    const n = 10 + g * 2;
-    ctx.globalAlpha = 0.14 + g * 0.03; ctx.fillStyle = col;
-    for (let i = 0; i < n; i++) { ctx.rotate(Math.PI * 2 / n); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-40 - g * 6, -900); ctx.lineTo(40 + g * 6, -900); ctx.fill(); }
-    ctx.restore();
-    const sh = (g >= G_S ? 6 : 2) + g;
+    // light rays from the altar, faster and wider with each step; a second layer turns the other way from S up
+    gRays(W / 2, H / 2 - 20, u.t * (0.6 + g * 0.2), 10 + g, 40 + g * 4, col, Math.min(0.45, 0.14 + g * 0.025));
+    if (g >= G_S) gRays(W / 2, H / 2 - 20, -u.t * (1.1 + g * 0.1), 7 + g, 16, '#ffffff', 0.08 + (g - G_S) * 0.012);
+    if (g >= G_EPIC) for (let i = 0; i < Math.min(5, g - 4); i++) if (Math.random() < 0.6) gBolt(rand(0, W), -20, W / 2 + rand(-80, 80), H / 2 + 20, col);
+    drawGRings();
+    const sh = (g >= G_S ? 5 : 2) + g * 0.7;
     const jx = rand(-sh, sh) * (u.stepT < 0.35 ? 1 : 0.4), jy = rand(-sh, sh) * (u.stepT < 0.35 ? 1 : 0.4);
-    const sc = 2 + 0.5 * (1 - k) + Math.min(g, 6) * 0.1;
-    pxEllipse(W / 2, H / 2 + 60, 160 + g * 10, 40, col);
-    pxEllipse(W / 2, H / 2 + 60, 140 + g * 10, 32, PAL.ink);
+    const sc = 2 + 0.6 * (1 - k) + Math.min(g, 10) * 0.08;
+    pxEllipse(W / 2, H / 2 + 60, 160 + g * 8, 40, col);
+    pxEllipse(W / 2, H / 2 + 60, 140 + g * 8, 32, PAL.ink);
     if (ATLAS.it_chest) drawA(atlasImg, 'it_chest', 0, W / 2 + jx, H / 2 + 30 + jy, 1, { s: sc });
-    setFont(36, 700); ptext(GRADES[g].name, W / 2, 150, col, { align: 'center', sh: PAL.ink, k: 2 });
+    const stalled = u.stall && u.step === u.steps.length - 2 && u.stepT > 0.35;
+    const pop = Math.max(0, 1 - (u.up || 0) / 0.18);
+    gBig(stalled ? '???' : GRADES[g].name, W / 2, 140, 48 + Math.min(g, 12) * 3 + pop * 50, stalled ? '#ffffff' : col, pop * 14);
+    if (u.step > 0 && u.up < 0.45) gBig('등급 상승', W / 2, 190 - u.up * 40, 24, PAL.bone2);
     setFont(15, 400); ptext(u.step < u.steps.length - 1 ? '탭' : '...', W / 2, H - 80, PAL.bone, { align: 'center' });
     hintRow([['Enter', '빨리'], ['Esc', '건너뛰기']], W / 2, H - 22, 11);
     drawGFx();
@@ -439,7 +690,8 @@ function drawGacha() {
   const n = u.res.length, cw = n === 1 ? 200 : 150, ch = n === 1 ? 260 : 190;
   const cols = Math.min(5, n), rows = Math.ceil(n / cols), gap = 22;
   const x0 = W / 2 - (cols * cw + (cols - 1) * gap) / 2, y0 = n === 1 ? 200 : 150;
-  u.res.forEach((r, i) => {
+  if (u.rapid) { drawRapid(u); drawGRings(); }
+  else u.res.forEach((r, i) => {
     const x = x0 + (i % cols) * (cw + gap), y = y0 + ((i / cols) | 0) * (ch + gap);
     const age = i <= u.open ? u.ct - (u.ot[i] || 0) : -1, ft = 0.16;
     // a light pillar behind B and up, taller and brighter with the grade
@@ -454,13 +706,21 @@ function drawGacha() {
       ctx.save(); ctx.translate(x + cw / 2, 0); ctx.scale(sx, 1); ctx.translate(-(x + cw / 2), 0);
       wCard(r, x, y, cw, ch, up, n === 1 ? 1.4 : 1); ctx.restore();
     } else wCard(r, x, y, cw, ch, age >= 0, n === 1 ? 1.4 : 1);
+    // S and up: a bright band sweeps the face and the edge breathes
+    if (age > ft && r.g >= G_S) {
+      const col = gradeCol(r.g), sw = ((u.ct * 0.9 + i * 0.17) % 1.6) * (cw + 80) - 60;
+      ctx.save(); ctx.beginPath(); ctx.rect(x + 3, y + 3, cw - 6, ch - 6); ctx.clip(); ctx.globalAlpha = 0.28; ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.moveTo(x + sw, y); ctx.lineTo(x + sw + 26, y); ctx.lineTo(x + sw - 24, y + ch); ctx.lineTo(x + sw - 50, y + ch); ctx.fill(); ctx.restore();
+      const b = 4 + Math.round(2 + 2 * Math.sin(u.ct * 7 + i)); ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.strokeRect(x - b, y - b, cw + b * 2, ch + b * 2); ctx.restore();
+    }
     if (age >= 0 && age < 0.25 && r.g >= 3) { ctx.fillStyle = `rgba(255,255,255,${0.6 * (1 - age / 0.25)})`; ctx.fillRect(x, y, cw, ch); }
   });
   if (u.ph === 'sum') {
     const s2 = gachaSave(), best = u.res.reduce((a, r) => r.g > a.g ? r : a, u.res[0]);
-    setFont(24, 700); ptext(best.g >= G_S ? `${GRADES[best.g].name} 등급 획득` : u.back ? '합성 결과' : '소환 결과', W / 2, 110, best.g >= G_S ? gradeCol(best.g) : PAL.bone2, { align: 'center', sh: PAL.ink });
+    setFont(24, 700); ptext(best.g >= G_S ? `${GRADES[best.g].name} 등급 획득` : u.back ? '합성 결과' : '소환 결과', W / 2, u.rapid ? 74 : 110, best.g >= G_S ? gradeCol(best.g) : PAL.bone2, { align: 'center', sh: PAL.ink });
     gemReadout(W - 48, 76);
-    const by = y0 + rows * (ch + gap) + 16;
+    const by = u.rapid ? 590 : y0 + rows * (ch + gap) + 16;
+    if (u.lvUp) { setFont(15, 700); ptext(`소환 레벨 ${u.lvUp} 달성, 높은 등급 확률 상승`, W / 2, by + 74, PAL.candle, { align: 'center', sh: PAL.ink }); }
     if (u.more) { setFont(12, 400); ptext(`이 밖에 ${u.more}개 더`, W / 2, by - 6, PAL.bone0, { align: 'center' }); }
     if (u.back) uiButton('ok', W / 2 - 115, by, 230, 48, '확인', true);
     else {
@@ -469,37 +729,96 @@ function drawGacha() {
       uiButton('again100', W / 2 + 8, by, 230, 48, `100회 더  ${PULL100_COST.toLocaleString()}`, s2.gems >= PULL100_COST);
       uiButton('ok', W / 2 + 253, by, 230, 48, '확인', true);
     }
-  } else hintRow([['Enter', '넘기기'], ['Esc', '모두 열기']], W / 2, H - 22, 11);
+  } else hintRow([['Enter', u.rapid ? '더 빨리' : '넘기기'], ['Esc', '모두 열기']], W / 2, H - 22, 11);
   if (u.splash) drawSplash(u.splash);
   drawGFx();
 }
-// the full-screen moment for S and up: rotating rays, the grade name slamming in, the weapon large
+// the full-screen moment for S and up. pikachu and up: black cut-in with a slash of light first, then rays, rings,
+// confetti, stars and the odds of the card; jjangu+ fireworks; the four top grades add lightning and speed lines
 function drawSplash(sp) {
-  const g = sp.g, col = gradeCol(g), k = Math.min(1, sp.t / 0.22), r = sp.r;
-  ctx.fillStyle = 'rgba(4,4,6,0.86)'; ctx.fillRect(0, 0, W, H);
-  ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(sp.t * 0.8);
-  ctx.globalAlpha = 0.22; ctx.fillStyle = col;
-  for (let i = 0; i < 16; i++) { ctx.rotate(Math.PI / 8); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-70, -1000); ctx.lineTo(70, -1000); ctx.fill(); }
-  ctx.restore();
-  pxEllipse(W / 2, H / 2 + 10, 150, 150, PAL.ink);
-  drawIcon(r.w.ic === 'chest' ? 'scythe' : r.w.ic, '⚔', W / 2, H / 2 + 10, 160, col);
-  const big = 72 + (1 - k) * 120;
-  ctx.save(); ctx.font = `700 ${big | 0}px ${FONT_UI}`; ctx.textAlign = 'center';
-  ctx.fillStyle = PAL.ink; ctx.fillText(GRADES[g].name, W / 2 + 4, 170 + 4); ctx.fillStyle = col; ctx.fillText(GRADES[g].name, W / 2, 170);
-  ctx.restore();
-  setFont(30, 700); ptext(r.w.name, W / 2, H / 2 + 150, PAL.bone2, { align: 'center', sh: PAL.ink });
-  setFont(15, 400); ptext(r.w.desc, W / 2, H / 2 + 182, PAL.bone, { align: 'center', sh: PAL.ink });
-  if (r.isNew) { setFont(24, 700); ptext('NEW!', W / 2 + 190, H / 2 - 110, PAL.blood2 || PAL.blood, { align: 'center', sh: PAL.ink }); }
-  else { setFont(15, 700); ptext(r.back ? `혼석 +${r.back}` : `강화 +${r.ref}`, W / 2 + 190, H / 2 - 110, PAL.candle, { align: 'center', sh: PAL.ink }); }
-  if (sp.t > 0.6) { setFont(12, 400); ptext('탭해서 계속', W / 2, H - 40, PAL.bone0, { align: 'center' }); }
+  const g = sp.g, col = gradeCol(g), r = sp.r;
+  if (!sp.boom && g === G_TOP) return drawDavidPre(sp);
+  if (!sp.boom) {
+    ctx.fillStyle = '#030305'; ctx.fillRect(-40, -40, W + 80, H + 80);
+    const k = Math.min(1, sp.t / 0.5), ww = W * 1.3 * k, hh = 2 + k * k * k * 90;
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(-0.16);
+    ctx.fillStyle = col; ctx.fillRect(-ww / 2, -hh / 2, ww, hh); ctx.fillStyle = '#fff'; ctx.fillRect(-ww / 2, -hh / 5, ww, hh / 2.5);
+    ctx.restore();
+    for (let i = 0; i < 3 + g; i++) { const a = rand(0, 6.28), d = 420 * (1 - k) + rand(20, 120); ctx.fillStyle = col; ctx.fillRect(px2(W / 2 + Math.cos(a) * d), px2(H / 2 + Math.sin(a) * d), 6, 6); }
+    return;
+  }
+  const k = Math.min(1, sp.t / 0.22), pulse = 1 + 0.03 * Math.sin(sp.t * 9);
+  ctx.fillStyle = 'rgba(4,4,6,0.9)'; ctx.fillRect(-40, -40, W + 80, H + 80);
+  gRays(W / 2, H / 2 + 10, sp.t * 0.8, 16, 70, col, 0.26);
+  if (g >= G_EPIC) gRays(W / 2, H / 2 + 10, -sp.t * 1.5, 24, 18, g >= 9 ? gradeCol(10) : '#ffffff', 0.14);
+  if (g >= 11) {
+    for (let i = 0; i < 40; i++) { const a = rand(0, 6.28), d = rand(260, 700), l = rand(60, 220); ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(a); ctx.globalAlpha = 0.5; ctx.fillStyle = col; ctx.fillRect(d, -2, l, 3); ctx.restore(); }
+    for (let i = 0; i < g - 10; i++) if (Math.random() < 0.5) gBolt(rand(0, W), -20, rand(W * 0.15, W * 0.85), H + 20, col);
+  }
+  if (g === G_TOP) drawDavidBack(sp);
+  drawGRings();
+  pxEllipse(W / 2, H / 2 + 10, 150 * pulse, 150 * pulse, col);
+  pxEllipse(W / 2, H / 2 + 10, 138 * pulse, 138 * pulse, PAL.ink);
+  drawIcon(r.w.ic === 'chest' ? 'scythe' : r.w.ic, '⚔', W / 2, H / 2 + 10 + Math.sin(sp.t * 3) * 6, 160 + (1 - k) * 120, col);
+  gBig(GRADES[g].name, W / 2, 168, 84 + (1 - k) * 160 + Math.min(g, 12) * 2, col, g === G_TOP ? 8 + 4 * Math.sin(sp.t * 6) + Math.max(0, 1 - sp.t / 0.5) * 30 : Math.max(0, 1 - sp.t / 0.5) * 18);
+  if (sp.stars > 0) { setFont(24, 700); ptext('★'.repeat(sp.stars), W / 2, 214, PAL.candle, { align: 'center', sh: PAL.ink }); }
+  gBig(r.w.name, W / 2, H / 2 + 196, 36, PAL.bone2);
+  setFont(15, 400); ptext(r.w.desc, W / 2, H / 2 + 226, PAL.bone, { align: 'center', sh: PAL.ink });
+  if (sp.t > 0.5) gBig(`확률 ${pct(curRates()[g])}`, W / 2 - 300, H / 2 + 20, 30 * pulse, col);
+  if (r.isNew) gBig('NEW!', W / 2 + 300, H / 2 + 20, 44 * pulse, '#ff4a2a');
+  else gBig(r.back ? `혼석 +${r.back}` : `강화 +${r.ref}`, W / 2 + 300, H / 2 + 20, 30, PAL.candle);
+  if (sp.t > 0.7) { setFont(12, 400); ptext('탭해서 계속', W / 2, H - 22, PAL.bone0, { align: 'center' }); }
+}
+// one frame of the hero as a flat colour, cached
+const NEON = ['#fcee0a', '#00f0ff', '#ff2a6d'], tintC = {};
+function gRunner(name, i, x, y, sc, col, alpha) {
+  const f = ATLAS[name] && ATLAS[name][i]; if (!f || !ready) return;
+  const k = texOf(f), w = Math.round(f[2] / k), h = Math.round(f[3] / k), key = name + i + (col || '');
+  let c = tintC[key];
+  if (!c) {
+    c = tintC[key] = document.createElement('canvas'); c.width = w; c.height = h;
+    const q = c.getContext('2d'); q.drawImage(atlasImg[pageOf(f)], f[0], f[1], w, h, 0, 0, w, h);
+    if (col) { q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, w, h); }
+  }
+  ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(c, px2(x - f[4] / k * sc), px2(y - f[5] / k * sc), w * sc, h * sc); ctx.restore();
+}
+function drawDavidPre(sp) {
+  const t = sp.t;
+  ctx.fillStyle = '#020204'; ctx.fillRect(-60, -60, W + 120, H + 120);
+  if (t < 1.25) {      // three heartbeats: a line across the dark that jumps, brighter each time
+    const n = t > 0.95 ? 3 : t > 0.55 ? 2 : t > 0.15 ? 1 : 0, since = t - [0, 0.15, 0.55, 0.95][n], a = n ? Math.max(0, 1 - since / 0.4) : 0;
+    for (let x = 0; x < W; x += 6) { const d = Math.abs(x - W / 2), y = d < 120 ? Math.sin(x * 0.11) * 70 * n * a * (1 - d / 120) : 0; ctx.fillStyle = NEON[(n + 2) % 3]; ctx.fillRect(x, px2(H / 2 + y), 6, 4); }
+    return;
+  }
+  // the run: he crosses fast, slows to a crawl in the middle, and the afterimages pile up behind
+  const k = (t - 1.25) / (DAVID_PRE - 1.25), pos = q => -200 + (W / 2 + 200) * (1 - (1 - q) ** 3);
+  for (let i = 0; i < 46; i++) { const y = (i * 97) % H, l = 120 + (i * 53) % 420, x = W - ((t * (2600 * (1 - k) + 200) + i * 211) % (W + l)); ctx.fillStyle = NEON[i % 3]; ctx.globalAlpha = 0.16 + k * 0.2; ctx.fillRect(px2(x), y, l, 2); }
+  ctx.globalAlpha = 1;
+  for (let i = 16; i > 0; i--) { const q = k - i * 0.028; if (q > 0) gRunner('run', Math.floor(q * 26) % 8, pos(q) - i * 26 * k, H / 2 + 170, 6, NEON[i % 3], 0.75 * (1 - i / 18)); }
+  gRunner('run', Math.floor(k * 26) % 8, pos(k), H / 2 + 170, 6, null, 1);
+  for (let i = 0; i < 24 * k; i++) { const a = i * 2.4 + t, d = 700 * (1 - k) + 160; ctx.fillStyle = NEON[i % 3]; ctx.fillRect(px2(W / 2 + Math.cos(a) * d), px2(H / 2 + Math.sin(a) * d), 8, 8); }
+}
+// behind the weapon after the impact: runners streaming past both ways, neon bars, a second fan of rays
+function drawDavidBack(sp) {
+  gRays(W / 2, H / 2 + 10, sp.t * 2.1, 9, 34, '#00f0ff', 0.2); gRays(W / 2, H / 2 + 10, -sp.t * 1.3, 11, 26, '#ff2a6d', 0.18);
+  for (let r = 0; r < 2; r++) for (let i = 7; i >= 0; i--) {
+    const x = ((sp.t * 520 + r * 700 - i * 44) % (W + 700)) - 250;
+    gRunner('run', (((sp.t * 14) | 0) + 8 - i % 8) % 8, r ? x : x, r ? H - 24 : 250, 4, i ? NEON[(i + r) % 3] : '#ffffff', i ? 0.6 * (1 - i / 9) : 0.95);
+  }
+  for (const [y, c] of [[28, '#fcee0a'], [H - 14, '#00f0ff']]) { ctx.fillStyle = c; for (let x = -((sp.t * 240) % 48) - 48; x < W + 48; x += 48) ctx.fillRect(px2(x), y - 8, 28, 8); }
 }
 function drawGFx() {
-  for (const f of gUI.fx) { ctx.fillStyle = f.c; const s = px2(f.w * Math.min(1, f.life / 0.3)); ctx.fillRect(px2(f.x), px2(f.y), s, s); }
+  for (const f of gUI.fx) {
+    ctx.fillStyle = f.c; const s = px2(f.w * Math.min(1, f.life / 0.3));
+    if (f.conf) ctx.fillRect(px2(f.x), px2(f.y), s, px2(Math.max(2, s * Math.abs(Math.sin(f.life * 7 + f.w)))));
+    else ctx.fillRect(px2(f.x), px2(f.y), s, s);
+  }
 }
 
 // ---------------------------------------------------------------- armory (state 'armory'): every weapon, equip one
 let aUI = null;
-const ARM_COLS = 6, ARM_X = 48, ARM_Y = 140, ARM_CW = 112, ARM_CH = 128, ARM_G = 10;
+const ARM_COLS = 7, ARM_X = 48, ARM_Y = 140, ARM_CW = 98, ARM_CH = 128, ARM_G = 8;
 function openArmory(from = 'title') { const s = gachaSave(); aUI = { from, sel: Math.max(0, WEAPONS.findIndex(w => w.id === s.eq)), msg: '', msgT: 0 }; state = 'armory'; }
 function armAt(x, y) {
   for (let i = 0; i < WEAPONS.length; i++) {

@@ -257,15 +257,15 @@
 07_skills.js	40	evoName	왕도 큰 놈	
 07_skills.js	40	evoDesc	필살기 게이지가 가득 차는 순간 필살기가 저절로 나간다.	
 07_skills.js	41		엘리트와 보스를 상대로는 피해가 {}% 늘어난다.	pctS(SKL.hunter.pct[lv - 1])
-07_skills.js	262	title	{} Lv{}	s.name ‖ to
-07_skills.js	294		기술 Lv{}/5	best.lv
-07_skills.js	295		{} 카드 {}/3장	card.name ‖ best.n
-07_skills.js	296		{} 진화까지: {}	best.s.name ‖ lack.join(', ')
-07_skills.js	340		보스 상자	
-07_skills.js	342		보상 1개 선택	
-07_skills.js	362		바로 선택	
-07_skills.js	362		이동	
-07_skills.js	362		선택	
+07_skills.js	263	title	{} Lv{}	s.name ‖ to
+07_skills.js	295		기술 Lv{}/5	best.lv
+07_skills.js	296		{} 카드 {}/3장	card.name ‖ best.n
+07_skills.js	297		{} 진화까지: {}	best.s.name ‖ lack.join(', ')
+07_skills.js	341		보스 상자	
+07_skills.js	343		보상 1개 선택	
+07_skills.js	363		바로 선택	
+07_skills.js	363		이동	
+07_skills.js	363		선택	
 09_player.js	186		점수	
 09_player.js	187		도달 웨이브	
 09_player.js	187		{}, 생략 {}웨이브 50%	wave ‖ run.skipped
@@ -457,107 +457,124 @@
 10b_achieve.js	231		수령	
 10b_achieve.js	231		Esc	
 10b_achieve.js	231		뒤로	
-10c_gacha.js	38	name	녹슨 괭이	
-10c_gacha.js	38	desc	무덤 파던 괭이다. 특성은 없다.	
-10c_gacha.js	39	name	정강이뼈 몽둥이	
-10c_gacha.js	39	desc	맞은 놈이 멀리 날아간다. 넉백 1.5배.	
-10c_gacha.js	40	name	사신의 낫	
-10c_gacha.js	40	desc	처음부터 들고 있던 낫이다. 특성은 없다.	
-10c_gacha.js	41	name	쌍낫	
-10c_gacha.js	41	desc	공격 속도 1.3배, 치명타 확률 +5%.	
-10c_gacha.js	42	name	장대 낫	
-10c_gacha.js	42	desc	멀리 닿는 대신 느리다.	
-10c_gacha.js	43	name	서리 갈고리	
-10c_gacha.js	43	desc	맞은 적이 1.4초 동안 느려진다.	
-10c_gacha.js	44	name	거머리 칼	
-10c_gacha.js	44	desc	때릴 때 12% 확률로 체력을 2 회복한다.	
-10c_gacha.js	45	name	불씨 도끼	
-10c_gacha.js	45	desc	맞은 적은 3초 동안 불타며 초당 7 피해를 입는다.	
-10c_gacha.js	46	name	사슬 도리깨	
-10c_gacha.js	46	desc	3타의 번개가 가까운 적 3명에게 옮겨 붙어 16 피해를 준다.	
-10c_gacha.js	47	name	월식 대낫	
-10c_gacha.js	47	desc	3타에 검기 3발이 날아가 5명까지 꿰뚫는다. 검기 피해 28, 치명타 피해 +30%.	
-10c_gacha.js	48	name	조종 망치	
-10c_gacha.js	48	desc	3타를 친 자리에서 종이 울리며 터진다. 반경 150, 피해 45.	
-10c_gacha.js	49	name	백만 볼트 낫	
-10c_gacha.js	49	desc	때릴 때마다 번개가 4명에게 튄다. 3타는 9명까지, 피해 20.	
-10c_gacha.js	50	name	우나야하	
-10c_gacha.js	50	desc	3타로 땅을 찧는다. 반경 240 안의 적에게 62 피해를 주고 1.5초 동안 느리게 만든다.	
-10c_gacha.js	51	name	씰룩씰룩 엉덩이 망치	
-10c_gacha.js	51	desc	3타가 반경 400 안의 적을 한데 끌어모은 뒤 터뜨린다. 피해 55.	
-10c_gacha.js	52	name	현우	
-10c_gacha.js	52	desc	휘두르는 동안 0.9초마다 적 6명 위로 피의 비가 떨어진다. 피해 32.	
-10c_gacha.js	53	name	공기포	
-10c_gacha.js	53	desc	3타마다 공기포를 쏜다. 포탄 3발이 줄지은 적을 모두 꿰뚫고 멀리 날려 보낸다. 포탄 피해 70, 치명타 피해 +50%.	
-10c_gacha.js	54	name	고무고무	
-10c_gacha.js	54	desc	팔이 늘어나 사거리가 2.1배가 된다. 한 번 휘두르면 두 번 더 때린다. 3타는 반경 320에 충격파를 일으켜 90 피해를 준다.	
-10c_gacha.js	254		첫 소환 선물: 혼석 +{}	GIFT_GEMS.toLocaleString()
-10c_gacha.js	260		혼석 {}개 부족	(cost - s.gems).toLocaleString()
-10c_gacha.js	382		소환	
-10c_gacha.js	382		무기 소환. S 이상 확정까지 {}회, 지금까지 {}회	PITY_HARD - s.pity ‖ s.pulls.toLocaleString()
-10c_gacha.js	389		10회 소환은 B 이상 1장 확정	
-10c_gacha.js	393		등급별 확률	
-10c_gacha.js	398		무기 {}종	WEAPONS.filter(w => w.g === i).length
-10c_gacha.js	401		1회 소환  {}	PULL_COST
-10c_gacha.js	402		10회 소환  {}	PULL10_COST.toLocaleString()
-10c_gacha.js	403		무기고  {}/{}	Object.keys(s.owned).length ‖ WEAPONS.length
-10c_gacha.js	404		뒤로	
-10c_gacha.js	406		이동	
-10c_gacha.js	406		소환	
-10c_gacha.js	406		Esc	
-10c_gacha.js	406		뒤로	
-10c_gacha.js	425		탭	
-10c_gacha.js	426		빨리	
-10c_gacha.js	426		Esc	
-10c_gacha.js	426		건너뛰기	
-10c_gacha.js	453		{} 등급 획득	GRADES[best.g].name
-10c_gacha.js	453		합성 결과	
-10c_gacha.js	453		소환 결과	
-10c_gacha.js	456		이 밖에 {}개 더	u.more
-10c_gacha.js	457		확인	
-10c_gacha.js	459		1회 더  {}	PULL_COST
-10c_gacha.js	460		10회 더  {}	PULL10_COST.toLocaleString()
-10c_gacha.js	461		확인	
-10c_gacha.js	463		넘기기	
-10c_gacha.js	463		Esc	
-10c_gacha.js	463		모두 열기	
-10c_gacha.js	484		혼석 +{}	r.back
-10c_gacha.js	484		강화 +{}	r.ref
-10c_gacha.js	485		탭해서 계속	
-10c_gacha.js	504		아직 없는 무기	
-10c_gacha.js	505		{} 장착	w.name
-10c_gacha.js	523		최고 등급은 합성 불가	
-10c_gacha.js	525		{} 사본 {}개 부족	GRADES[g].name ‖ FUSE[g] - spareOf(g) % FUSE[g]
-10c_gacha.js	530		합성할 사본 없음	
-10c_gacha.js	537		무기고	
-10c_gacha.js	537		{}종 중 {}종 보유, 장착 {}	WEAPONS.length ‖ Object.keys(s.owned).filter(k => WPN_BY[k]).length ‖ WPN_BY[s.eq].name
-10c_gacha.js	544		장착	
-10c_gacha.js	556		공격력	
-10c_gacha.js	556		공격 속도	
-10c_gacha.js	556		사거리	
-10c_gacha.js	557		치명타 확률	
-10c_gacha.js	557		치명타 피해	
-10c_gacha.js	558		넉백	
-10c_gacha.js	558		강화	
-10c_gacha.js	558		+{}, 최대 +{}	ref ‖ REFINE_MAX
-10c_gacha.js	558		보유 사본	
-10c_gacha.js	558		{}개	own
-10c_gacha.js	561		특성	
-10c_gacha.js	563		소환으로 얻는다.	
-10c_gacha.js	568		{} 사본 {}개, {}개마다 {} 1개	GRADES[g].name ‖ sp ‖ FUSE[g] ‖ nx.name
-10c_gacha.js	569		합성 ×{}	fuseCount(g)
-10c_gacha.js	569		합성	
-10c_gacha.js	570		최고 등급	
-10c_gacha.js	572		모두 합성	
-10c_gacha.js	574		뒤로	
-10c_gacha.js	575		WASD	
-10c_gacha.js	575		이동	
-10c_gacha.js	575		장착	
-10c_gacha.js	575		합성	
-10c_gacha.js	575		모두 합성	
-10c_gacha.js	575		Esc	
-10c_gacha.js	575		뒤로	
-10c_gacha.js	591		혼석 +{}	run.gems.toLocaleString()
+10c_gacha.js	64	name	녹슨 괭이	
+10c_gacha.js	64	desc	무덤 파던 괭이다. 특성은 없다.	
+10c_gacha.js	65	name	정강이뼈 몽둥이	
+10c_gacha.js	65	desc	맞은 놈이 멀리 날아간다. 넉백 1.5배.	
+10c_gacha.js	66	name	사신의 낫	
+10c_gacha.js	66	desc	처음부터 들고 있던 낫이다. 특성은 없다.	
+10c_gacha.js	67	name	쌍낫	
+10c_gacha.js	67	desc	공격 속도 1.3배, 치명타 확률 +5%.	
+10c_gacha.js	68	name	장대 낫	
+10c_gacha.js	68	desc	멀리 닿는 대신 느리다.	
+10c_gacha.js	69	name	서리 갈고리	
+10c_gacha.js	69	desc	맞은 적이 1.4초 동안 느려진다.	
+10c_gacha.js	70	name	거머리 칼	
+10c_gacha.js	70	desc	때릴 때 12% 확률로 체력을 2 회복한다.	
+10c_gacha.js	71	name	불씨 도끼	
+10c_gacha.js	71	desc	맞은 적은 3초 동안 불타며 초당 7 피해를 입는다.	
+10c_gacha.js	72	name	사슬 도리깨	
+10c_gacha.js	72	desc	3타의 번개가 가까운 적 3명에게 옮겨 붙어 16 피해를 준다.	
+10c_gacha.js	73	name	월식 대낫	
+10c_gacha.js	73	desc	3타에 검기 3발이 날아가 5명까지 꿰뚫는다. 검기 피해 28, 치명타 피해 +30%.	
+10c_gacha.js	74	name	조종 망치	
+10c_gacha.js	74	desc	3타를 친 자리에서 종이 울리며 터진다. 반경 150, 피해 45.	
+10c_gacha.js	75	name	백만 볼트 낫	
+10c_gacha.js	75	desc	때릴 때마다 번개가 4명에게 튄다. 3타는 9명까지, 피해 20.	
+10c_gacha.js	76	name	우나야하	
+10c_gacha.js	76	desc	3타로 땅을 찧는다. 반경 240 안의 적에게 62 피해를 주고 1.5초 동안 느리게 만든다.	
+10c_gacha.js	77	name	씰룩씰룩 엉덩이 망치	
+10c_gacha.js	77	desc	3타가 반경 400 안의 적을 한데 끌어모은 뒤 터뜨린다. 피해 55.	
+10c_gacha.js	78	name	현우	
+10c_gacha.js	78	desc	휘두르는 동안 0.9초마다 적 6명 위로 피의 비가 떨어진다. 피해 32.	
+10c_gacha.js	79	name	공기포	
+10c_gacha.js	79	desc	3타마다 공기포를 쏜다. 포탄 3발이 줄지은 적을 모두 꿰뚫고 멀리 날려 보낸다. 포탄 피해 70, 치명타 피해 +50%.	
+10c_gacha.js	80	name	고무고무	
+10c_gacha.js	80	desc	팔이 늘어나 사거리가 2.1배가 된다. 한 번 휘두르면 두 번 더 때린다. 3타는 반경 320에 충격파를 일으켜 90 피해를 준다.	
+10c_gacha.js	81	name	미란이의 뿔	
+10c_gacha.js	81	desc	3타마다 거대한 뿔이 앞으로 솟아 한 줄에 선 적을 전부 들이받는다. 반드시 치명타, 피해 130.	
+10c_gacha.js	82	name	나선환	
+10c_gacha.js	82	desc	3타마다 소용돌이치는 구슬을 밀어 보낸다. 닿는 동안 14씩 갈아 버리다가 터지면서 110 피해.	
+10c_gacha.js	83	name	CQC	
+10c_gacha.js	83	desc	맞은 적은 0.6초 동안 굳는다. 때릴 때마다 가장 가까운 적을 메쳐 170 피해, 3타는 반경 260을 내려찍어 240 피해.	
+10c_gacha.js	84	name	싼데비슷한	
+10c_gacha.js	84	desc	잔상이 두 번 더 벤다. 3타마다 적의 시간이 2초 동안 느려진다. 그사이 14명을 순간이동으로 베어 160 피해.	
+10c_gacha.js	357		첫 소환 선물: 혼석 +{}	GIFT_GEMS.toLocaleString()
+10c_gacha.js	363		혼석 {}개 부족	(cost - s.gems).toLocaleString()
+10c_gacha.js	633		소환	
+10c_gacha.js	633		무기 소환. S 이상 확정까지 {}회, 지금까지 {}회	PITY_HARD - s.pity ‖ s.pulls.toLocaleString()
+10c_gacha.js	640		10회 소환은 B 이상 1장 확정	
+10c_gacha.js	643		소환 레벨 {}	lv
+10c_gacha.js	644		다음 레벨까지 {}회	(nx - s.pulls).toLocaleString()
+10c_gacha.js	644		최고 레벨	
+10c_gacha.js	649		등급별 확률, 레벨 {}	lv
+10c_gacha.js	654		무기 {}종	WEAPONS.filter(w => w.g === i).length
+10c_gacha.js	657		1회 소환  {}	PULL_COST
+10c_gacha.js	658		10회 소환  {}	PULL10_COST.toLocaleString()
+10c_gacha.js	659		100회 소환  {}	PULL100_COST.toLocaleString()
+10c_gacha.js	660		무기고  {}/{}	Object.keys(s.owned).length ‖ WEAPONS.length
+10c_gacha.js	661		뒤로	
+10c_gacha.js	663		이동	
+10c_gacha.js	663		소환	
+10c_gacha.js	663		Esc	
+10c_gacha.js	663		뒤로	
+10c_gacha.js	683		등급 상승	
+10c_gacha.js	684		탭	
+10c_gacha.js	685		빨리	
+10c_gacha.js	685		Esc	
+10c_gacha.js	685		건너뛰기	
+10c_gacha.js	720		{} 등급 획득	GRADES[best.g].name
+10c_gacha.js	720		합성 결과	
+10c_gacha.js	720		소환 결과	
+10c_gacha.js	723		소환 레벨 {} 달성, 높은 등급 확률 상승	u.lvUp
+10c_gacha.js	724		이 밖에 {}개 더	u.more
+10c_gacha.js	725		확인	
+10c_gacha.js	727		1회 더  {}	PULL_COST
+10c_gacha.js	728		10회 더  {}	PULL10_COST.toLocaleString()
+10c_gacha.js	729		100회 더  {}	PULL100_COST.toLocaleString()
+10c_gacha.js	730		확인	
+10c_gacha.js	732		더 빨리	
+10c_gacha.js	732		넘기기	
+10c_gacha.js	732		Esc	
+10c_gacha.js	732		모두 열기	
+10c_gacha.js	767		확률 {}	pct(curRates()[g])
+10c_gacha.js	769		혼석 +{}	r.back
+10c_gacha.js	769		강화 +{}	r.ref
+10c_gacha.js	770		탭해서 계속	
+10c_gacha.js	832		아직 없는 무기	
+10c_gacha.js	833		{} 장착	w.name
+10c_gacha.js	851		최고 등급은 합성 불가	
+10c_gacha.js	853		{} 사본 {}개 부족	GRADES[g].name ‖ FUSE[g] - spareOf(g) % FUSE[g]
+10c_gacha.js	858		합성할 사본 없음	
+10c_gacha.js	865		무기고	
+10c_gacha.js	865		{}종 중 {}종 보유, 장착 {}	WEAPONS.length ‖ Object.keys(s.owned).filter(k => WPN_BY[k]).length ‖ WPN_BY[s.eq].name
+10c_gacha.js	872		장착	
+10c_gacha.js	884		공격력	
+10c_gacha.js	884		공격 속도	
+10c_gacha.js	884		사거리	
+10c_gacha.js	885		치명타 확률	
+10c_gacha.js	885		치명타 피해	
+10c_gacha.js	886		넉백	
+10c_gacha.js	886		강화	
+10c_gacha.js	886		+{}, 최대 +{}	ref ‖ REFINE_MAX
+10c_gacha.js	886		보유 사본	
+10c_gacha.js	886		{}개	own
+10c_gacha.js	889		특성	
+10c_gacha.js	891		소환으로 얻는다.	
+10c_gacha.js	896		{} 사본 {}개, {}개마다 {} 1개	GRADES[g].name ‖ sp ‖ FUSE[g] ‖ nx.name
+10c_gacha.js	897		합성 ×{}	fuseCount(g)
+10c_gacha.js	897		합성	
+10c_gacha.js	898		최고 등급	
+10c_gacha.js	900		모두 합성	
+10c_gacha.js	902		뒤로	
+10c_gacha.js	903		WASD	
+10c_gacha.js	903		이동	
+10c_gacha.js	903		장착	
+10c_gacha.js	903		합성	
+10c_gacha.js	903		모두 합성	
+10c_gacha.js	903		Esc	
+10c_gacha.js	903		뒤로	
+10c_gacha.js	919		혼석 +{}	run.gems.toLocaleString()
 11_render.js	96		보스 상자	
 11_render.js	422		{}초	Math.ceil(p.spcCd)
 11_render.js	427		필살기	

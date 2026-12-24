@@ -97,13 +97,15 @@ ChatGPT 시트는 가짜 픽셀(격자가 없는 그림, 수만 색, 반투명 �
 - 처음 하는 판 보정 (`05_enemies.js`): 웨이브 4까지 엘리트 피해·준비 시간 `BRUTE_EARLY`, 웨이브 3까지 정리 회복 `WAVE_HEAL_EARLY`, 마지막 몇 마리 끌어오기 `HUNT`, 첫 판은 첫 입력 전까지 적이 나오지 않는다(`FIRST_KEYS`)
 - 도전 과제 `ACH` (`10b_achieve.js`): 조건 `goal`, 보상 혈정 `reward`
 - 무기 소환 (`10c_gacha.js`)
-  - 등급 11단계 `GRADES`: d, c, b, a, s, pikachu, usagi_x, jjangu, sumin, doraimon, ruphie. 등급마다 확률 `rate`(합 100), 공격력 배수 `mul`(0.85 ~ 2.4), 강화 한도를 넘은 사본을 돌려주는 혼석 `back`
-  - 무기 `WEAPONS`: 공격 속도 `spd`, 사거리 `reach`, 넉백 `kb`, 치명타 확률 `crit`·피해 `cdm`, 특성 `trait.k`(frost 둔화, leech 흡혈, burn 화상, chain 번개 연쇄, wave 검기, boom 폭발, quake 땅 찧기, vortex 끌어모으기, rain 피의 비, cannon 관통 포탄, gatling 연타+충격파). 무기 배수는 기본 공격과 필살기에만 붙고 기술에는 붙지 않는다
-  - 값: 1회 `PULL_COST` 100, 10회 `PULL10_COST` 1,000 (10회는 B 이상 1장 확정), 100회 `PULL100_COST` 10,000 (연출 없이 바로 좋은 것 10장), 첫 방문 선물 `GIFT_GEMS` 3,000, S 이상 소프트 천장 `PITY_SOFT` 50회부터 회당 +6%, 확정 `PITY_HARD` 70회. 같은 무기는 +1~+5 강화(공격력 +10%씩)
-  - 합성 `FUSE` (무기고, F 한 등급 / R 모두): 같은 등급의 남는 사본(무기마다 첫 1개를 뺀 나머지) 여러 개 → 다음 등급 무기 1개. 필요한 수는 d 12, c 10, b 9, a 8, s 8, pikachu 7, usagi_x 7, jjangu 6, sumin 6, doraimon 5(→ ruphie 1). 인접 등급의 확률 차이(1.4~2.5배)보다 늘 2.2~8.6배 비싸게 잡아 소환이 주된 길이고 합성은 중복이 가는 곳이다. 낮은 등급일수록 손해가 크다
-  - 높은 등급 무기 이름: pikachu 백만 볼트 낫, usagi_x 우나야하, jjangu 씰룩씰룩 엉덩이 망치, sumin 현우, doraimon 공기포, ruphie 고무고무(사용자 지정)
+  - 등급 15단계 `GRADES`: d, c, b, a, s, pikachu, usagi_x, jjangu, sumin, doraimon, ruphie, conan, naruto, kimbujang, david. **david 는 등급을 더 추가해도 늘 최고 등급이다(사용자 지정). 새 등급은 배열에서 david 앞에 넣고 `FUSE` 에도 한 칸 넣는다. david 무기와 전용 연출은 `G_TOP`(마지막 등급)을 따라간다.** 등급마다 확률 `rate`(합 100), 공격력 배수 `mul`(0.85 ~ 5), 강화 한도를 넘은 사본을 돌려주는 혼석 `back`
+  - 무기 `WEAPONS`: 공격 속도 `spd`, 사거리 `reach`, 넉백 `kb`, 치명타 확률 `crit`·피해 `cdm`, 특성 `trait.k`(frost 둔화, leech 흡혈, burn 화상, chain 번개 연쇄, wave 검기, boom 폭발, quake 땅 찧기, vortex 끌어모으기, rain 피의 비, cannon 관통 포탄, horn 뿔 돌진, spiral 소용돌이 구슬, cqc 굳히기+메치기, sande 잔상+시간 둔화, gatling 연타+충격파). 무기 배수는 기본 공격과 필살기에만 붙고 기술에는 붙지 않는다
+  - 값: 1회 `PULL_COST` 100, 10회 `PULL10_COST` 1,000 (10회는 B 이상 1장 확정), 100회 `PULL100_COST` 10,000 (작은 카드 100장을 빠르게 연속으로 뒤집는다, 약 5초. 탭 = 더 빨리, Esc = 모두 열기), 첫 방문 선물 `GIFT_GEMS` 3,000, S 이상 소프트 천장 `PITY_SOFT` 50회부터 회당 +6%, 확정 `PITY_HARD` 70회. 같은 무기는 +1~+5 강화(공격력 +10%씩)
+  - 합성 `FUSE` (무기고, F 한 등급 / R 모두): 같은 등급의 남는 사본(무기마다 첫 1개를 뺀 나머지) 여러 개 → 다음 등급 무기 1개. 필요한 수는 d 12, c 10, b 9, a 8, s 8, pikachu 7, usagi_x 7, jjangu 6, sumin 6, doraimon 5(→ ruphie 1), ruphie 4, conan 4, naruto 3, kimbujang 3(→ david 1). 인접 등급의 확률 차이(1.4~2.5배)보다 늘 1.9~8.5배 비싸게 잡아 소환이 주된 길이고 합성은 중복이 가는 곳이다. 낮은 등급일수록 손해가 크다
+  - 높은 등급 무기 이름: pikachu 백만 볼트 낫, usagi_x 우나야하, jjangu 씰룩씰룩 엉덩이 망치, sumin 현우, doraimon 공기포, ruphie 고무고무, conan 미란이의 뿔, naruto 나선환, kimbujang CQC, david 싼데비슷한(사용자 지정)
+  - 소환 레벨 `LV_PULLS`: 누적 소환 수 0·30·100·200·400·700·1,200·2,000·3,500·6,000회에 레벨 1~10. 레벨마다 S 이상 확률 +5%(상대), B·A +2%, 그만큼 D·C 가 준다(`ratesAt`). S 이상 합계 8.0% → 11.7%. 첫 david 는 중앙값 약 9,000회(모의 40번)
   - 혼석: 판이 끝날 때 25×웨이브 + 100×보스 + 처치/8 (+500 승리), `gachaPayout`
   - 기본 무기 '사신의 낫'(C, 모든 값 1배). 봇·`simRun` 은 늘 기본 무기라 밸런스 곡선은 그대로다. 높은 등급 무기를 쥐면 그만큼 쉬워진다(의도)
+  - 연출: 제단 색이 점점 빨리 오르다 마지막 앞에서 멈칫하고, pikachu 이상은 컷인 → 충격파·색종이·별·확률 표시, jjangu 이상 불꽃놀이, conan 이상 번개·집중선. david 는 전용 장면(암전 속 심장 박동 → 잔상 질주 → 폭발, `DAVID_PRE`)이 100회 소환 도중에도 끼어든다. 흔들림·번쩍임은 설정 값을 따른다
   - 참고한 게임: 확률 공개·10회 확정·소프트/하드 천장(원신, 붕괴: 스타레일), 결과보다 먼저 빛 색으로 등급 예고(원신 유성, 블루 아카이브), 탭할 때마다 색이 한 단계씩 오르다 멈칫하는 연출(브롤스타즈 스타 드롭), 한 장씩 뒤집기와 고등급 전체 화면(FGO, 니케), 중복은 강화로(원신 재련), 무기마다 다른 공격 특성(하데스 무기, 뱀서·브로타토)
 - 게임 중 ` 키: 디버그 패널. 패널이 열린 상태에서 B = 봇이 플레이, N = 4배속
 - 브라우저 콘솔: `simRun(defSave())` 한 판, `simCampaign(40)` 강화를 사며 40판 연속. 저장 데이터는 건드리지 않는다

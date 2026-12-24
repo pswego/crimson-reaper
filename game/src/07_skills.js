@@ -225,6 +225,7 @@ function drawSkillGround() {
   }
 }
 function drawShots() {
+  wpnDraw();
   ctx.globalCompositeOperation = 'lighter';
   for (const s of shots) {
     const a = Math.min(1, s.life / 0.15);
