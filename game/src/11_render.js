@@ -759,14 +759,10 @@ function drawTitle() {
   const rec = SAVE.best.wave ? `최고 기록: 웨이브 ${SAVE.best.wave}, ${SAVE.best.score.toLocaleString()}점` : '기록 없음';
   setFont(12, 400); ptext(rec, 96, H - 38, PAL.bone0);
   if (SAVE.curse) tag(`저주 ${SAVE.curse}단계`, 300, H - 74, PAL.blood2);
-  const mw = marchWaves();
-  if (mw.length > 1) {
-    const sw = Math.min(SAVE.startWave, mw.at(-1));
-    setFont(12, 400); ptext('시작 웨이브', 330, H - 38, PAL.bone);
-    uiButton('swPrev', 410, H - 56, 26, 26, '<', true);
-    setFont(15, 400); ptext(String(sw), 458, H - 37, PAL.bone2, { align: 'center', sh: PAL.ink });
-    uiButton('swNext', 474, H - 56, 26, 26, '>', true);
-  }
+  setFont(12, 400); ptext('시작 웨이브', 330, H - 38, PAL.bone);
+  uiButton('swPrev10', 404, H - 60, 38, 34, '-10', true); uiButton('swPrev', 446, H - 60, 34, 34, '<', true);
+  setFont(15, 400); ptext(String(startWaveOf()), 502, H - 37, PAL.bone2, { align: 'center', sh: PAL.ink });
+  uiButton('swNext', 524, H - 60, 34, 34, '>', true); uiButton('swNext10', 562, H - 60, 38, 34, '+10', true);
   hintRow(titleHints(), W - 250, H - 30, 11);
 }
 // damage by source (Vampire Survivors / Halls of Torment results): the top rows with icon, name, total and share

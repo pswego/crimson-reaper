@@ -186,7 +186,7 @@ function buildTally() {
   const items = [
     // square root: combo multipliers make late scores explode, so score blood grows slower than score
     ['점수', score.toLocaleString(), Math.floor(1.2 * Math.sqrt(score))],
-    ['도달 웨이브', run.skipped ? `${wave}, 생략 ${run.skipped}웨이브 50%` : `${wave}`, Math.round(5 * (wave - run.skipped * 0.5))],
+    ['도달 웨이브', run.skipped ? `${wave}, 생략 ${run.skipped}웨이브 ${run.free ? 0 : 50}%` : `${wave}`, Math.round(5 * (wave - run.skipped * (run.free ? 1 : 0.5)))],
     ['보스 처치', `${run.bossKills}`, 30 * run.bossKills],
     ...(run.win ? [['승리', fmtClock(run.winT), WIN.bonus]] : []),
     ['최고 콤보', `${bestCombo}`, Math.floor(Math.min(bestCombo, 500) / 10)],
@@ -196,10 +196,10 @@ function buildTally() {
   if (greed) mults.push(['탐욕', `+${Math.round(greed * 100)}%`]);
   if (curse) mults.push([`저주 ${curse}단계`, `+${Math.round(15 * curse)}%`]);
   const total = Math.round(base * (1 + greed) * (1 + 0.15 * curse));
-  const rec = wave > SAVE.best.wave || score > SAVE.best.score;
+  const rec = !run.free && (wave > SAVE.best.wave || score > SAVE.best.score);
   SAVE.blood += total;
   gachaPayout();
-  SAVE.best = { ...SAVE.best, wave: Math.max(SAVE.best.wave, wave), score: Math.max(SAVE.best.score, score), combo: Math.max(SAVE.best.combo, bestCombo) };
+  if (!run.free) SAVE.best = { ...SAVE.best, wave: Math.max(SAVE.best.wave, wave), score: Math.max(SAVE.best.score, score), combo: Math.max(SAVE.best.combo, bestCombo) };
   const T = SAVE.totals; T.runs++; T.bosses += run.bossKills; T.brutes += run.brutes; T.kills += kills;
   persist();
   const rowsEnd = 0.35 * (items.length + mults.length);

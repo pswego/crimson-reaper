@@ -39,7 +39,7 @@ function achLive() {
   const live = P && !tally && (state === 'play' || state === 'levelup' || state === 'chest' || state === 'paused' || state === 'win'
     || state === 'options' && optUI && optUI.from === 'paused');
   if (!live) return { kills: 0, combo: 0, wave: 0, bosses: 0, brutes: 0, evo: 0 };
-  return { kills, combo: bestCombo, wave, bosses: run.bossKills, brutes: run.brutes, evo: Object.values(P.sk).filter(s => s.evo).length };
+  return { kills, combo: bestCombo, wave: run.free ? 0 : wave, bosses: run.bossKills, brutes: run.brutes, evo: Object.values(P.sk).filter(s => s.evo).length };
 }
 function achSaveInit() { SAVE.ach = SAVE.ach || {}; SAVE.achSeen = SAVE.achSeen || {}; }
 achSaveInit();

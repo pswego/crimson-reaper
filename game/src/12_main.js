@@ -38,11 +38,11 @@ function toTitle() { resetGame(); state = 'title'; titleUI.sel = 0; }
 // ---------------------------------------------------------------- title & pause menus
 const titleUI = { sel: 0, t: 0 }, pauseUI = { sel: 0, t: 0, confirm: false };
 function titleItems() {
-  const mw = marchWaves(), sw = Math.min(SAVE.startWave, mw.at(-1)), af = affordCount();
+  const sw = startWaveOf(), af = affordCount();
   const unlock = CHARS.some(c => c.ready && !SAVE.chars[c.id] && c.cond() && SAVE.blood >= c.price);
   const owned = CHARS.filter(c => c.ready && SAVE.chars[c.id]).length, total = CHARS.filter(c => c.ready).length;
   return [
-    { id: 'start', label: '출격', sub: mw.length > 1 ? `시작 웨이브 ${sw}` : `캐릭터: ${curChar().name}` },
+    { id: 'start', label: '출격', sub: sw > 1 ? `시작 웨이브 ${sw}` : `캐릭터: ${curChar().name}` },
     { id: 'chars', label: '캐릭터', sub: `보유 ${owned}/${total}`, badge: unlock ? '해금 가능' : null },
     { id: 'shop', label: '혈정 상점', sub: '영구 강화', badge: af ? `구매 가능한 강화 ${af}개` : null },
     { id: 'gacha', label: '무기 소환', sub: `장착: ${WPN_BY[gachaSave().eq].name}`, badge: !gachaSave().gift ? '첫 소환 선물' : gachaSave().gems >= PULL10_COST ? '10회 소환 가능' : null },
@@ -53,7 +53,7 @@ function titleItems() {
 // key hints for the title footer (drawn by drawTitle)
 function titleHints() {
   const h = [['W/S', '이동'], ['Enter', '선택']];
-  if (marchWaves().length > 1) h.push(['A/D', '시작 웨이브']);
+  h.push(['A/D', '시작 웨이브']);
   return h;
 }
 function titleGo(id) {
@@ -67,10 +67,8 @@ function titleGo(id) {
   else if (id === 'options') openOptions('title');
 }
 function stepStartWave(d) {
-  const mw = marchWaves();
-  if (mw.length < 2) return;
-  const i = Math.max(0, mw.indexOf(SAVE.startWave));
-  SAVE.startWave = mw.at((i + d + mw.length) % mw.length); persist(); SFX.card(0);
+  const s = startWaveOf();   // steps of one wrap around the ends, steps of ten stop there
+  SAVE.startWave = Math.abs(d) > 1 ? clamp(d > 0 ? s - s % 10 + d : Math.ceil(s / 10) * 10 + d, 1, START_MAX) : (s - 1 + d + START_MAX) % START_MAX + 1; persist(); SFX.card(0);
 }
 function updateTitle() {
   const n = titleItems().length;
@@ -82,7 +80,7 @@ function updateTitle() {
   if (titleUI.click) { titleGo(titleUI.click); titleUI.click = null; return; }
   if (navOk()) return titleGo(titleItems()[titleUI.sel].id);
   const b = clickedBtn();
-  if (b === 'swPrev' || b === 'swNext') stepStartWave(b === 'swNext' ? 1 : -1);
+  const sw = { swPrev10: -10, swPrev: -1, swNext: 1, swNext10: 10 }[b]; if (sw) stepStartWave(sw);
 }
 function pauseItems() {
   if (pauseUI.confirm) return [{ id: 'quitYes', label: '포기하고 정산', sub: `획득 혈정의 ${Math.round(GIVE_UP_RATE * 100)}%만 정산` }, { id: 'quitNo', label: '뒤로', sub: '전투 재개' }];

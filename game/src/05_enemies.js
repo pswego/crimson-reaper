@@ -462,6 +462,7 @@ function winRun(e) {
     spawnFx('fx_burst', o.x, o.y - o.hgt * 0.4 - o.z, 1, 0.4, 0.4 * Math.sqrt(o.mass), { rt: true, alpha: 0.7 });
   }
   toSpawn = 0;
+  if (run.free) return;   // started past the shop's start wave: the win pays, but is not recorded
   const T = SAVE.totals, B = SAVE.best;
   T.wins++; B.winCurse = Math.max(B.winCurse, run.curse);
   B.winChars = { ...B.winChars, [P.char]: (B.winChars[P.char] || 0) + 1 };

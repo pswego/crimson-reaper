@@ -110,7 +110,7 @@ let wOrbs = [], wHorns = [];         // naruto's spirals and conan's horns on th
 // stones at the end of a run (09_player.js buildTally): run.gems, shown on the result screen
 function gachaPayout() {
   if (SIM) return;
-  const s = gachaSave(), g = Math.round(25 * wave + 100 * run.bossKills + kills / 8 + (run.win ? 500 : 0));
+  const s = gachaSave(), g = Math.round(25 * (wave - (run.free ? run.skipped : 0)) + 100 * run.bossKills + kills / 8 + (run.win ? 500 : 0));
   run.gems = g; s.gems += g;
 }
 

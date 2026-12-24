@@ -107,7 +107,7 @@ const UPG = [
   { id: 'skip', col: 3, name: '건너뛰기', max: 3, per: 1, cost: [40, 100, 300], fmt: v => `건너뛰기 ${v}회`,
     desc: '카드를 고르는 대신 체력을 20 회복한다.' },
   { id: 'march', col: 3, name: '시작 웨이브', max: 3, per: 1, cost: [300, 700, 1800], req: [10, 15, 20], fmt: v => v ? `최대 웨이브 ${[1, 4, 7, 11][v]}` : '없음',
-    desc: '더 뒤의 웨이브에서 시작하고 건너뛴 웨이브의 혈정은 절반만 받는다.' },
+    desc: '이 웨이브까지는 건너뛰어도 기록이 남는다. 건너뛴 웨이브의 혈정은 절반만 받는다.' },
   { id: 'curse', col: 3, name: '저주', max: 5, free: true, per: 1, fmt: v => v ? `적 +${v * 10}%, 혈정 +${v * 15}%` : '꺼짐',
     desc: '단계마다 적의 체력과 수가 10%씩 늘고 경험치는 10%, 혈정은 15% 더 얻는다.' },
 ];
@@ -121,6 +121,10 @@ const M = id => rk(id) * UPG_BY[id].per;
 // simCampaign(20), 156 campaigns: runs 1-5 / 6-10 / 11-20 die at wave 7.9 / 12.6 / 15.7 (before, 84 campaigns: 8.0 / 12.6 / 15.7)
 const upPrice = (u, r) => u.cost[Math.min(r, u.cost.length - 1)];
 const upLocked = u => u.req && rk(u.id) < u.max && SAVE.best.wave < u.req[Math.min(rk(u.id), u.req.length - 1)];
+// any wave can be picked on the title (user request). Up to the wave the shop item allows, a run counts as before;
+// past it the skipped waves pay nothing and the wave and score records stay as they were (09_player.js buildTally)
+const START_MAX = 50;
+const startWaveOf = () => clamp(SAVE.startWave | 0 || 1, 1, START_MAX);
 const marchWaves = () => [1, 4, 7, 11].slice(0, rk('march') + 1);
 function affordCount() {
   return UPG.filter(u => !u.free && rk(u.id) < u.max && !upLocked(u) && upPrice(u, rk(u.id)) <= SAVE.blood).length;
@@ -225,7 +229,7 @@ function resetGame() {
   // best0: the records before this run, so the result screen can say what was beaten
   run = { bossKills: 0, brutes: 0, skipped: 0, curse: SAVE.curse, best0: { ...SAVE.best }, dmg: {} };
   // march: start later, with the level a player would have there; start-level upgrade adds picks
-  const sw = Math.min(SAVE.startWave || 1, marchWaves().at(-1));
+  const sw = startWaveOf(); run.free = sw > marchWaves().at(-1);
   let bonus = rk('startLv');
   if (sw > 1) { wave = sw - 1; run.skipped = sw - 1; bonus += estLevel(sw) - 1; }
   P.lv += bonus; pendingLv = bonus;

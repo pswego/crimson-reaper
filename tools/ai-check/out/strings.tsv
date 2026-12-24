@@ -95,30 +95,30 @@
 03_state.js	109	name	시작 웨이브	
 03_state.js	109		최대 웨이브 {}	[1, 4, 7, 11][v]
 03_state.js	109		없음	
-03_state.js	110	desc	더 뒤의 웨이브에서 시작하고 건너뛴 웨이브의 혈정은 절반만 받는다.	
+03_state.js	110	desc	이 웨이브까지는 건너뛰어도 기록이 남는다. 건너뛴 웨이브의 혈정은 절반만 받는다.	
 03_state.js	111	name	저주	
 03_state.js	111		적 +{}%, 혈정 +{}%	v * 10 ‖ v * 15
 03_state.js	111		꺼짐	
 03_state.js	112	desc	단계마다 적의 체력과 수가 10%씩 늘고 경험치는 10%, 혈정은 15% 더 얻는다.	
-03_state.js	160	name	사신	
-03_state.js	160		체력 100	
-03_state.js	160		치명타 확률 15%	
-03_state.js	162	name	광전사	
-03_state.js	162		잃은 체력 10%당 피해 +10%	
-03_state.js	162		최대 체력 -30%	
-03_state.js	163		콤보 100 달성 ({}/100)	Math.min(100, SAVE.best.combo)
-03_state.js	165	name	묘지기	
-03_state.js	165		3타에 지면 강타, 주변 적 공중으로	
-03_state.js	165		넉백 거리 +100%	
-03_state.js	166		엘리트 100마리 처치 ({}/100)	Math.min(100, SAVE.totals.brutes)
-03_state.js	168	name	칼춤꾼	
-03_state.js	168		대시 2회 충전	
-03_state.js	168		치명타 확률 30%	
-03_state.js	169		웨이브 15 도달 ({}/15)	Math.min(15, SAVE.best.wave)
-03_state.js	171	name	흑기사	
-03_state.js	171		받는 피해 -25%	
-03_state.js	171		대시 경로의 적에게 피해 20	
-03_state.js	172		보스 10마리 처치 ({}/10)	Math.min(10, SAVE.totals.bosses)
+03_state.js	164	name	사신	
+03_state.js	164		체력 100	
+03_state.js	164		치명타 확률 15%	
+03_state.js	166	name	광전사	
+03_state.js	166		잃은 체력 10%당 피해 +10%	
+03_state.js	166		최대 체력 -30%	
+03_state.js	167		콤보 100 달성 ({}/100)	Math.min(100, SAVE.best.combo)
+03_state.js	169	name	묘지기	
+03_state.js	169		3타에 지면 강타, 주변 적 공중으로	
+03_state.js	169		넉백 거리 +100%	
+03_state.js	170		엘리트 100마리 처치 ({}/100)	Math.min(100, SAVE.totals.brutes)
+03_state.js	172	name	칼춤꾼	
+03_state.js	172		대시 2회 충전	
+03_state.js	172		치명타 확률 30%	
+03_state.js	173		웨이브 15 도달 ({}/15)	Math.min(15, SAVE.best.wave)
+03_state.js	175	name	흑기사	
+03_state.js	175		받는 피해 -25%	
+03_state.js	175		대시 경로의 적에게 피해 20	
+03_state.js	176		보스 10마리 처치 ({}/10)	Math.min(10, SAVE.totals.bosses)
 05_enemies.js	5	name	구울	
 05_enemies.js	6	name	박쥐	
 05_enemies.js	7	name	해골	
@@ -132,15 +132,15 @@
 05_enemies.js	156	txt	분노	
 05_enemies.js	158	txt	공격 속도 증가	
 05_enemies.js	443	text	웨이브 {}	wave
-05_enemies.js	484		{} 등장	bossTier(w).name
-05_enemies.js	486		엘리트	
-05_enemies.js	487		{} 등장	fresh.join(', ')
-05_enemies.js	488		대규모 습격	
-05_enemies.js	489		다음 웨이브에 보스 등장	
-05_enemies.js	489		{}웨이브 뒤 보스 등장	5 - w % 5
-05_enemies.js	543	text	웨이브 {} 완료	wave
-05_enemies.js	543		체력 +{}	heal
-05_enemies.js	543		체력 가득	
+05_enemies.js	485		{} 등장	bossTier(w).name
+05_enemies.js	487		엘리트	
+05_enemies.js	488		{} 등장	fresh.join(', ')
+05_enemies.js	489		대규모 습격	
+05_enemies.js	490		다음 웨이브에 보스 등장	
+05_enemies.js	490		{}웨이브 뒤 보스 등장	5 - w % 5
+05_enemies.js	544	text	웨이브 {} 완료	wave
+05_enemies.js	544		체력 +{}	heal
+05_enemies.js	544		체력 가득	
 06_levelup.js	5	name	일반	
 06_levelup.js	6	name	고급	
 06_levelup.js	7	name	희귀	
@@ -268,7 +268,7 @@
 07_skills.js	363		선택	
 09_player.js	188		점수	
 09_player.js	189		도달 웨이브	
-09_player.js	189		{}, 생략 {}웨이브 50%	wave ‖ run.skipped
+09_player.js	189		{}, 생략 {}웨이브 {}%	wave ‖ run.skipped ‖ run.free ? 0 : 50
 09_player.js	190		보스 처치	
 09_player.js	191		승리	
 09_player.js	192		최고 콤보	
@@ -607,58 +607,58 @@
 11_render.js	759		최고 기록: 웨이브 {}, {}점	SAVE.best.wave ‖ SAVE.best.score.toLocaleString()
 11_render.js	759		기록 없음	
 11_render.js	761		저주 {}단계	SAVE.curse
-11_render.js	765		시작 웨이브	
-11_render.js	773		기본 공격	
-11_render.js	773		필살기	
-11_render.js	773		내려찍기	
-11_render.js	773		무기 특성	
-11_render.js	773		대시	
-11_render.js	773		기타	
-11_render.js	782		1% 미만	
-11_render.js	789	title	피해	
-11_render.js	805		합계	
-11_render.js	818		승리	
-11_render.js	818		포기	
-11_render.js	818		사망	
-11_render.js	822		레벨 {} ⏎ 처치 {} ⏎ 시간 {}	P.lv ‖ kills.toLocaleString() ‖ fmtClock(runClock)
-11_render.js	829		신기록!	
-11_render.js	831		신기록!	
-11_render.js	833		웨이브 신기록, 이전 {}	b0.wave
-11_render.js	833		점수 신기록, 이전 {}	b0.score.toLocaleString()
-11_render.js	857	title	정산	
-11_render.js	868		포기	
-11_render.js	876		획득한 혈정	
-11_render.js	881		보유 혈정 {}	(SAVE.blood - tl.total + val).toLocaleString()
-11_render.js	891		구매 가능한 강화 {}개	tl.afford
-11_render.js	893		이동	
-11_render.js	893		Esc	
-11_render.js	893		타이틀	
-11_render.js	893		이동	
-11_render.js	893		선택	
-11_render.js	893		Esc	
-11_render.js	893		타이틀	
-11_render.js	894		건너뛰기	
-11_render.js	901		승리	
-11_render.js	902		웨이브 {}	wave
-11_render.js	902		레벨 {}	P.lv
-11_render.js	902		처치 {}	kills.toLocaleString()
-11_render.js	902		시간 {}	fmtClock(run.winT || runClock)
-11_render.js	911		이동	
-11_render.js	911		선택	
-11_render.js	919		포기 확인	
-11_render.js	919		일시정지	
-11_render.js	928		웨이브 {}	wave
-11_render.js	928		레벨 {}	P.lv
-11_render.js	928		처치 {}	kills
-11_render.js	928		시간 {}	fmtClock(runClock)
-11_render.js	930		이동	
-11_render.js	930		선택	
-11_render.js	930		Esc	
-11_render.js	930		뒤로	
-11_render.js	930		P/Esc	
-11_render.js	930		계속	
-11_render.js	930		이동	
-11_render.js	930		선택	
+11_render.js	762		시작 웨이브	
+11_render.js	769		기본 공격	
+11_render.js	769		필살기	
+11_render.js	769		내려찍기	
+11_render.js	769		무기 특성	
+11_render.js	769		대시	
+11_render.js	769		기타	
+11_render.js	778		1% 미만	
+11_render.js	785	title	피해	
+11_render.js	801		합계	
+11_render.js	814		승리	
+11_render.js	814		포기	
+11_render.js	814		사망	
+11_render.js	818		레벨 {} ⏎ 처치 {} ⏎ 시간 {}	P.lv ‖ kills.toLocaleString() ‖ fmtClock(runClock)
+11_render.js	825		신기록!	
+11_render.js	827		신기록!	
+11_render.js	829		웨이브 신기록, 이전 {}	b0.wave
+11_render.js	829		점수 신기록, 이전 {}	b0.score.toLocaleString()
+11_render.js	853	title	정산	
+11_render.js	864		포기	
+11_render.js	872		획득한 혈정	
+11_render.js	877		보유 혈정 {}	(SAVE.blood - tl.total + val).toLocaleString()
+11_render.js	887		구매 가능한 강화 {}개	tl.afford
+11_render.js	889		이동	
+11_render.js	889		Esc	
+11_render.js	889		타이틀	
+11_render.js	889		이동	
+11_render.js	889		선택	
+11_render.js	889		Esc	
+11_render.js	889		타이틀	
+11_render.js	890		건너뛰기	
+11_render.js	897		승리	
+11_render.js	898		웨이브 {}	wave
+11_render.js	898		레벨 {}	P.lv
+11_render.js	898		처치 {}	kills.toLocaleString()
+11_render.js	898		시간 {}	fmtClock(run.winT || runClock)
+11_render.js	907		이동	
+11_render.js	907		선택	
+11_render.js	915		포기 확인	
+11_render.js	915		일시정지	
+11_render.js	924		웨이브 {}	wave
+11_render.js	924		레벨 {}	P.lv
+11_render.js	924		처치 {}	kills
+11_render.js	924		시간 {}	fmtClock(runClock)
+11_render.js	926		이동	
+11_render.js	926		선택	
+11_render.js	926		Esc	
+11_render.js	926		뒤로	
+11_render.js	926		P/Esc	
+11_render.js	926		계속	
+11_render.js	926		이동	
+11_render.js	926		선택	
 12_main.js	45	label	출격	
 12_main.js	45		시작 웨이브 {}	sw
 12_main.js	45		캐릭터: {}	curChar().name
@@ -679,24 +679,24 @@
 12_main.js	55		이동	
 12_main.js	55		선택	
 12_main.js	56		시작 웨이브	
-12_main.js	88	label	포기하고 정산	
-12_main.js	88	sub	획득 혈정의 {}%만 정산	Math.round(GIVE_UP_RATE * 100)
-12_main.js	88	label	뒤로	
-12_main.js	88	sub	전투 재개	
-12_main.js	89	label	계속하기	
-12_main.js	89	label	설정	
-12_main.js	89	label	포기하고 정산	
-12_main.js	89	sub	지금 끝내면 혈정 {}%만 정산	Math.round(GIVE_UP_RATE * 100)
-12_main.js	103		포기	
-12_main.js	135	label	정산	
-12_main.js	135	sub	승리 보너스 혈정 +{}	WIN.bonus
-12_main.js	136	label	계속하기	
-12_main.js	136	sub	승리 기록과 보너스를 유지한 채 웨이브 21부터 계속	
-12_main.js	164		다시 출격	
-12_main.js	164		혈정 상점	
-12_main.js	164		타이틀	
-12_main.js	211		K  대시하는 동안 무적	
-12_main.js	212		J  공격, 세 번째 타격이 가장 강력	
-12_main.js	213		L  필살기, 게이지가 가득 차면	
-12_main.js	214		경험치 구슬은 다가가면 자동 획득	
+12_main.js	86	label	포기하고 정산	
+12_main.js	86	sub	획득 혈정의 {}%만 정산	Math.round(GIVE_UP_RATE * 100)
+12_main.js	86	label	뒤로	
+12_main.js	86	sub	전투 재개	
+12_main.js	87	label	계속하기	
+12_main.js	87	label	설정	
+12_main.js	87	label	포기하고 정산	
+12_main.js	87	sub	지금 끝내면 혈정 {}%만 정산	Math.round(GIVE_UP_RATE * 100)
+12_main.js	101		포기	
+12_main.js	133	label	정산	
+12_main.js	133	sub	승리 보너스 혈정 +{}	WIN.bonus
+12_main.js	134	label	계속하기	
+12_main.js	134	sub	승리 기록과 보너스를 유지한 채 웨이브 21부터 계속	
+12_main.js	162		다시 출격	
+12_main.js	162		혈정 상점	
+12_main.js	162		타이틀	
+12_main.js	209		K  대시하는 동안 무적	
+12_main.js	210		J  공격, 세 번째 타격이 가장 강력	
+12_main.js	211		L  필살기, 게이지가 가득 차면	
+12_main.js	212		경험치 구슬은 다가가면 자동 획득	
 ../index.html	5	title	Crimson Reaper	
