@@ -37,12 +37,15 @@ const PULL_COST = 100, PULL10_COST = 1000, PULL100_COST = 10000, PITY_SOFT = 50,
 // altar stays the main way up and fusion is where duplicates go (rate ratio next to it: d/c 1.4 … doraimon/ruphie 2.25).
 // one number per step, so a grade added above needs one here too; keep the row falling
 const FUSE = [12, 10, 9, 8, 8, 7, 7, 6, 6, 5, 4, 4, 3, 3];
-// summon level: rises with the total number of pulls. Each level makes S and up 5% (relative) likelier and B, A 2%;
-// D and C give up the difference. Level 10: S and up 8.1% -> 11.7%
-const LV_PULLS = [0, 30, 100, 200, 400, 700, 1200, 2000, 3500, 6000];
+// summon level: rises with the total number of pulls, 20 levels with ever longer gaps. As in the big idle gachas
+// (MapleStory Idle's weapon summon, Legend of Mushroom's lamp) the rarest grades gain the most: per level conan and up
+// +8% (relative), S to ruphie +2.5%, B and A +1%; D and C give up the difference. S and up in all: 8.1% -> 12%
+const LV_PULLS = [0, 50, 150, 300, 500, 800, 1200, 1800, 2600, 3600, 5000, 7000, 9500, 12500, 16000, 20000, 25000, 31000, 38000, 50000];
+const lvGift = lv => 500 * (lv - 1);   // stones for reaching a level
+const G_NEW = GRADES.findIndex(g => g.id === 'conan');   // from here up a grade takes over the whole screen; below it only its card lights up
 const sumLv = n => LV_PULLS.filter(v => n >= v).length;
 function ratesAt(lv) {
-  const k = lv - 1, r = GRADES.map((g, i) => g.rate * (i >= G_S ? 1 + 0.05 * k : i >= 2 ? 1 + 0.02 * k : 1));
+  const k = lv - 1, r = GRADES.map((g, i) => g.rate * (1 + k * (i >= G_NEW ? 0.08 : i >= G_S ? 0.025 : i >= 2 ? 0.01 : 0)));
   const hi = r.slice(2).reduce((a, b) => a + b, 0), lo = r[0] + r[1];
   r[0] *= (100 - hi) / lo; r[1] *= (100 - hi) / lo;
   return r;
@@ -364,7 +367,10 @@ function startPull(n) {
   s.gems -= cost;
   const l0 = sumLv(s.pulls), res = doPulls(n), l1 = sumLv(s.pulls);
   startReveal(res, null);
-  gUI.lvUp = l1 > l0 ? l1 : 0;
+  if (l1 > l0) {
+    let gift = 0; for (let l = l0 + 1; l <= l1; l++) gift += lvGift(l);
+    s.gems += gift; persist(); gUI.lvUp = l1; gUI.lvGift = gift;
+  }
 }
 // the altar's climb and the card reveal, for pulls and for fusion results (back: the screen to return to)
 function startReveal(res, back) {
@@ -376,7 +382,7 @@ function startReveal(res, back) {
   const best = Math.max(...res.map(r => r.g));
   // the altar's climb: starts blue (B), one step per colour up to the best grade; S and up take bigger steps and stall
   const steps = []; for (let g = Math.min(2, best); g <= best; g++) steps.push(g);
-  gUI = { ...gUI, back, more, rapid, wait: 0.35, fast: false, topDone: false, lvUp: 0, ot: [], ph: rapid ? 'rapid' : 'charge', t: 0, res, best, steps, step: 0, stepT: 0, stall: best >= G_S && Math.random() < 0.6, open: -1, flip: 0, splash: null, fx: [], rings: [] };
+  gUI = { ...gUI, back, more, rapid, wait: 0.35, fast: false, lvUp: 0, ot: [], ph: rapid ? 'rapid' : 'charge', t: 0, res, best, steps, step: 0, stepT: 0, stall: best >= G_S && Math.random() < 0.6, open: -1, flip: 0, splash: null, fx: [], rings: [] };
   SFX.charge();
 }
 function gBurst(n, col, x = W / 2, y = H / 2 - 20, sp = 700) {
@@ -489,9 +495,12 @@ function updateGacha(dt) {
       const r = u.res[u.open];
       (u.ot = u.ot || [])[u.open] = u.ct;
       play(r.g >= G_S ? 'cardEpic' : r.g >= 2 ? 'cardRare' : 'card', { rate: 0.95 + Math.min(r.g, 6) * 0.04 });
-      if (r.g >= G_S && !skip) {
-        gSplash(r);
-        return;
+      if (r.g >= G_NEW) return gSplash(r);   // never skipped past
+      if (r.g >= G_S && !skip) {              // S to ruphie: the card itself goes off, and the next one waits a beat
+        const n = u.res.length, c = Math.min(5, n), k = r.g - G_S, col = gradeCol(r.g);
+        const x = n === 1 ? W / 2 : W / 2 - (c * 172 - 22) / 2 + (u.open % c) * 172 + 75, y = n === 1 ? 330 : 245 + ((u.open / c) | 0) * 212;
+        gRing(col, x, y, 180 + k * 40); gBurst(40 + k * 18, col, x, y, 520 + k * 60); gShake(5 + k * 2); if (k > 1) SFX.slam();
+        u.flip = -0.15 - k * 0.06;
       }
       if (!skip) break;
     }
@@ -501,7 +510,7 @@ function updateGacha(dt) {
   if (u.ph === 'rapid') return gUpdateRapid(dt, tap);
   if (u.ph === 'sum') {
     const top = Math.max(...u.res.map(r => r.g));
-    if (top >= G_EPIC && Math.random() < dt * (4 + top)) gConfetti(1, top >= 9 ? null : gradeCol(top));
+    if (top >= G_NEW && Math.random() < dt * (4 + top)) gConfetti(1, top >= 9 ? null : gradeCol(top));
     if (!u.back && b === 'again10') return startPull(10);
     if (!u.back && b === 'again1') return startPull(1);
     if (!u.back && b === 'again100') return startPull(100);
@@ -512,7 +521,7 @@ function updateGacha(dt) {
   }
 }
 // 100 cards at 25 to 40 a second, the tick climbing in pitch; S and up make it catch its breath (longer the higher),
-// david stops everything for the big scene. A tap doubles the pace, Esc turns the rest at once. The best card closes it
+// conan and up stop everything for their full-screen moment. A tap doubles the pace, Esc turns the rest at once
 function gUpdateRapid(dt, tap) {
   const u = gUI, n = u.res.length;
   if (u.splash) return gUpdateSplash(dt, tap);
@@ -522,14 +531,14 @@ function gUpdateRapid(dt, tap) {
   while (u.open < n - 1 && (u.wait <= 0 || skip)) {
     const r = u.res[++u.open], i = u.open, [x, y] = gCell(i, n);
     u.ot[i] = u.ct;
-    if (skip) { if (r.g === G_TOP) { u.topDone = true; return gSplash(r); } continue; }
+    if (skip) { if (r.g >= G_NEW) return gSplash(r); continue; }
     // slow start, full speed in the middle, a drag over the last five
     u.wait += i < 12 ? 0.08 - i * 0.0045 : i > n - 7 ? 0.05 + (i - n + 7) * 0.025 : 0.025;
     play('gem', { rate: 0.75 + i / n * 0.9 });
     if (r.g === 3) play('card', { rate: 1.2 });
     if (r.g >= G_S) {
       const c = gradeCol(r.g), k = r.g - G_S;
-      if (r.g === G_TOP) { u.topDone = true; return gSplash(r); }
+      if (r.g >= G_NEW) { u.wait = 0.4; return gSplash(r); }
       u.wait = 0.16 + k * 0.05; play(k ? 'cardEpic' : 'cardRare', { rate: 1 + k * 0.03 }); if (k > 1) SFX.slam();
       gShake(5 + k * 3); gRing(c, x + RC_W / 2, y + RC_H / 2, 120 + k * 60); gBurst(18 + k * 14, c, x + RC_W / 2, y + RC_H / 2, 420 + k * 60); if (k > 1) gWhite(0.08 * k);
     }
@@ -537,9 +546,7 @@ function gUpdateRapid(dt, tap) {
   if (u.open < n - 1) return;
   if (skip) u.wait = 0; else if (!u.ended) { u.ended = true; u.wait = 0.5; }
   if (u.wait > 0) return;
-  const best = u.res.reduce((a, r) => r.g > a.g ? r : a);
-  u.ended = false; u.ph = 'sum'; u.t = 0; u.open = n - 1;
-  if (best.g >= G_S && !u.topDone) { u.ph = 'rapid'; u.topDone = true; gSplash(best); }
+  u.ended = false; u.ph = 'sum'; u.t = 0;
 }
 const RC_W = 56, RC_H = 84, RC_G = 4;
 const gCell = (i, n) => { const c = Math.min(20, n); return [W / 2 - (c * (RC_W + RC_G) - RC_G) / 2 + (i % c) * (RC_W + RC_G), 134 + ((i / c) | 0) * (RC_H + RC_G)]; };
@@ -641,17 +648,19 @@ function drawGachaBody(u, s) {
     // summon level
     const lv = sumLv(s.pulls), nx = LV_PULLS[lv], lx = W / 2 - 270, k0 = nx ? (s.pulls - LV_PULLS[lv - 1]) / (nx - LV_PULLS[lv - 1]) : 1;
     setFont(15, 700); ptext(`소환 레벨 ${lv}`, lx, 146, PAL.candle, { sh: PAL.ink });
-    setFont(12, 400); ptext(nx ? `다음 레벨까지 ${(nx - s.pulls).toLocaleString()}회` : '최고 레벨', lx + 300, 146, PAL.bone0, { align: 'right' });
+    setFont(12, 400); ptext(nx ? `${(nx - s.pulls).toLocaleString()}회 더 뽑으면 혼석 +${lvGift(lv + 1).toLocaleString()}` : '최고 레벨', lx + 300, 146, PAL.bone0, { align: 'right' });
     box(lx, 154, 300, 8, PAL.ink); box(lx, 154, px2(300 * k0), 8, PAL.candle);
     // rates
     const R = ratesAt(lv), rx = W - 330, ry = 140;
     pframe(rx, ry, 290, 34 + GRADES.length * 25, { fill: PAL.ink2 });
-    setFont(12, 700); ptext(`등급별 확률, 레벨 ${lv}`, rx + 16, ry + 24, PAL.bone2);
+    setFont(12, 700); ptext('등급별 확률', rx + 16, ry + 24, PAL.bone2);
+    const RN = nx ? ratesAt(lv + 1) : null;
+    ptext(`레벨 ${lv}`, rx + (nx ? 196 : 274), ry + 24, PAL.candle, { align: 'right' }); if (nx) ptext(`레벨 ${lv + 1}`, rx + 274, ry + 24, PAL.bone0, { align: 'right' });
     GRADES.forEach((g, i) => {
       const y = ry + 48 + i * 25;
       setFont(15, 700); ptext(g.name, rx + 16, y, gradeCol(i), { sh: PAL.ink });
-      setFont(12, 400); ptext(pct(R[i]), rx + 274, y, PAL.bone, { align: 'right' });
-      ptext(`무기 ${WEAPONS.filter(w => w.g === i).length}종`, rx + 190, y, PAL.bone0, { align: 'right' });
+      setFont(12, 400); ptext(pct(R[i]), rx + (RN ? 196 : 274), y, PAL.bone, { align: 'right' });
+      if (RN) ptext(pct(RN[i]), rx + 274, y, RN[i] > R[i] ? PAL.candle0 : PAL.bone0, { align: 'right' });
     });
     const bw = 210, by = 560, bx = W / 2 - 120 - bw * 2 - 24;
     uiButton('p1', bx, by, bw, 52, `1회 소환  ${PULL_COST}`, true, null, u.sel === 0);
@@ -677,10 +686,11 @@ function drawGachaBody(u, s) {
     pxEllipse(W / 2, H / 2 + 60, 160 + g * 8, 40, col);
     pxEllipse(W / 2, H / 2 + 60, 140 + g * 8, 32, PAL.ink);
     if (ATLAS.it_chest) drawA(atlasImg, 'it_chest', 0, W / 2 + jx, H / 2 + 30 + jy, 1, { s: sc });
-    const stalled = u.stall && u.step === u.steps.length - 2 && u.stepT > 0.35;
+    const stalled = u.stall && u.best >= G_NEW && u.step === u.steps.length - 2 && u.stepT > 0.35;
     const pop = Math.max(0, 1 - (u.up || 0) / 0.18);
-    gBig(stalled ? '???' : GRADES[g].name, W / 2, 140, 48 + Math.min(g, 12) * 3 + pop * 50, stalled ? '#ffffff' : col, pop * 14);
-    if (u.step > 0 && u.up < 0.45) gBig('등급 상승', W / 2, 190 - u.up * 40, 24, PAL.bone2);
+    // the letters are kept for the new grades (and '???' just before one is the tell); the others show by colour alone
+    if (stalled || g >= G_NEW) gBig(stalled ? '???' : GRADES[g].name, W / 2, 140, 48 + Math.min(g, 12) * 3 + pop * 50, stalled ? '#ffffff' : col, pop * 14);
+    if (g >= G_NEW && u.up < 0.45) gBig('등급 상승', W / 2, 190 - u.up * 40, 24, PAL.bone2);
     setFont(15, 400); ptext(u.step < u.steps.length - 1 ? '탭' : '...', W / 2, H - 80, PAL.bone, { align: 'center' });
     hintRow([['Enter', '빨리'], ['Esc', '건너뛰기']], W / 2, H - 22, 11);
     drawGFx();
@@ -717,10 +727,10 @@ function drawGachaBody(u, s) {
   });
   if (u.ph === 'sum') {
     const s2 = gachaSave(), best = u.res.reduce((a, r) => r.g > a.g ? r : a, u.res[0]);
-    setFont(24, 700); ptext(best.g >= G_S ? `${GRADES[best.g].name} 등급 획득` : u.back ? '합성 결과' : '소환 결과', W / 2, u.rapid ? 74 : 110, best.g >= G_S ? gradeCol(best.g) : PAL.bone2, { align: 'center', sh: PAL.ink });
+    setFont(24, 700); ptext(best.g >= G_NEW ? `${GRADES[best.g].name} 등급 획득` : u.back ? '합성 결과' : '소환 결과', W / 2, u.rapid ? 74 : 110, best.g >= G_NEW ? gradeCol(best.g) : PAL.bone2, { align: 'center', sh: PAL.ink });
     gemReadout(W - 48, 76);
     const by = u.rapid ? 590 : y0 + rows * (ch + gap) + 16;
-    if (u.lvUp) { setFont(15, 700); ptext(`소환 레벨 ${u.lvUp} 달성, 높은 등급 확률 상승`, W / 2, by + 74, PAL.candle, { align: 'center', sh: PAL.ink }); }
+    if (u.lvUp) { setFont(15, 700); ptext(`소환 레벨이 ${u.lvUp}로 올랐다. 혼석 +${u.lvGift.toLocaleString()}`, W / 2, by + 74, PAL.candle, { align: 'center', sh: PAL.ink }); }
     if (u.more) { setFont(12, 400); ptext(`이 밖에 ${u.more}개 더`, W / 2, by - 6, PAL.bone0, { align: 'center' }); }
     if (u.back) uiButton('ok', W / 2 - 115, by, 230, 48, '확인', true);
     else {
@@ -733,7 +743,7 @@ function drawGachaBody(u, s) {
   if (u.splash) drawSplash(u.splash);
   drawGFx();
 }
-// the full-screen moment for S and up. pikachu and up: black cut-in with a slash of light first, then rays, rings,
+// the full-screen moment, for the new grades only (G_NEW and up): black cut-in with a slash of light first, then rays, rings,
 // confetti, stars and the odds of the card; jjangu+ fireworks; the four top grades add lightning and speed lines
 function drawSplash(sp) {
   const g = sp.g, col = gradeCol(g), r = sp.r;
