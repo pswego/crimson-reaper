@@ -53,7 +53,7 @@ function titleItems() {
 // key hints for the title footer (drawn by drawTitle)
 function titleHints() {
   const h = [['W/S', '이동'], ['Enter', '선택']];
-  h.push(['A/D', '시작 웨이브']);
+  if (CHEAT || marchWaves().length > 1) h.push(['A/D', '시작 웨이브']);
   return h;
 }
 function titleGo(id) {
@@ -67,7 +67,12 @@ function titleGo(id) {
   else if (id === 'options') openOptions('title');
 }
 function stepStartWave(d) {
-  const s = startWaveOf();   // steps of one wrap around the ends, steps of ten stop there
+  const s = startWaveOf();
+  if (!CHEAT) {
+    const mw = marchWaves(); if (mw.length < 2) return;
+    SAVE.startWave = mw.at((mw.indexOf(s) + d + mw.length) % mw.length); persist(); SFX.card(0); return;
+  }
+  // steps of one wrap around the ends, steps of ten stop there
   SAVE.startWave = Math.abs(d) > 1 ? clamp(d > 0 ? s - s % 10 + d : Math.ceil(s / 10) * 10 + d, 1, START_MAX) : (s - 1 + d + START_MAX) % START_MAX + 1; persist(); SFX.card(0);
 }
 function updateTitle() {
