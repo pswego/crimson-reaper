@@ -228,6 +228,7 @@ function drawShots() {
   wpnDraw();
   ctx.globalCompositeOperation = 'lighter';
   for (const s of shots) {
+    if (s.pix) continue;   // a weapon's own picture (10d_weaponfx.js drawWFx)
     const a = Math.min(1, s.life / 0.15);
     if (ATLAS.sk_wave) {
       const f = ATLAS.sk_wave, i = Math.min(f.length - 1, ((1 - s.life / s.max) * f.length) | 0);

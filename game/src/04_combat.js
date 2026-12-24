@@ -138,7 +138,7 @@ function enterFrame(p, fi) {
   if (h.fx) {
     // a longer weapon draws a longer slash, centred further out
     const wr = p.state === 'attack' ? WPN.reach : 1, [fx, fy] = aimPos(h.fx[1] * wr, h.fx[2]);
-    spawnFx(h.fx[0], fx, fy, p.face, h.fx[4], h.fx[3] * (1 + p.st.area) * wr, { att: [h.fx[1] * wr, h.fx[2]], rot: aimRot() });
+    spawnFx(wn(h.fx[0]), fx, fy, p.face, h.fx[4], h.fx[3] * (1 + p.st.area) * wr, { att: [h.fx[1] * wr, h.fx[2]], rot: aimRot() });
   }
   if (h.radius) {
     if (p.state !== 'special') parts.push({ t: 'glow', x: p.x, y: p.y - 40, r: h.radius * 0.8, life: 0.18, max: 0.18, c: '255,60,90', a: 0.6 });
@@ -154,7 +154,7 @@ function enterFrame(p, fi) {
     spawnFx('fx_dust', p.x - 40, p.y, -1, 0.5, 1.1, { add: false, rt: true });
   }
   const landed = doHit(h);
-  if (landed) wpnOnSwing(h);
+  wpnOnSwing(h, landed);
   // gravekeeper: the heavy 3rd blow cracks the ground around the impact
   if (p.quake && h.heavy && p.state === 'attack') {
     const qx = p.x + p.ax * 90, qy = p.y + p.ay * 60, R = 170 * (1 + p.st.area);
@@ -316,7 +316,7 @@ function killEnemy(e, dir, h, o = P) {
   if (h.radius) { e.kx = dir * kd; e.ky *= 0.5; } else { e.kx = o.ax * kd; e.ky = o.ay * kd * 0.8; }
   onKillSkills(e, h);
   if (!e.fly) e.vz = rand(180, 280) / Math.sqrt(e.mass);
-  kills++; if (P.state === 'special') P.spK = (P.spK || 0) + 1;
+  kills++; wpnOnKill(e); if (P.state === 'special') P.spK = (P.spK || 0) + 1;
   if (e.elite) run.elites = (run.elites || 0) + 1;
   score += Math.round(e.score * (1 + Math.floor(combo / 10) * 0.2));
   addGauge(GAUGE_KILL);

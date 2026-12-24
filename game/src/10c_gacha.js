@@ -62,33 +62,33 @@ const ANIM_COL = {
 const gradeCol = g => ANIM_COL[GRADES[g].col] ? ANIM_COL[GRADES[g].col]() : GRADES[g].col;
 
 // spd: swing speed ×, reach: hit length ×, crit: chance +, cdm: crit damage +, kb: knockback ×
-// trait k: what happens on a hit (onHit, every target) or a swing (onSwing, once per landed swing; fin = 3rd blow)
+// c: the weapon's colour (slash, rings, sparks). trait k: its entry in TRAITS (10d_weaponfx.js); g sorts the damage too
 const WEAPONS = [
-  { id: 'rustyHoe', name: '녹슨 괭이', g: 0, ic: 'dmg', spd: 0.92, reach: 0.9, kb: 1, desc: '무덤 파던 괭이다. 특성은 없다.' },
-  { id: 'boneClub', name: '정강이뼈 몽둥이', g: 0, ic: 'kb', spd: 1.05, reach: 0.82, kb: 1.5, desc: '맞은 놈이 멀리 날아간다. 넉백 1.5배.' },
-  { id: 'reaper', name: '사신의 낫', g: 1, ic: 'scythe', spd: 1, reach: 1, kb: 1, desc: '처음부터 들고 있던 낫이다. 특성은 없다.' },
-  { id: 'twinSickle', name: '쌍낫', g: 1, ic: 'clone', spd: 1.3, reach: 0.85, kb: 0.8, crit: 0.05, desc: '공격 속도 1.3배, 치명타 확률 +5%.' },
-  { id: 'longScythe', name: '장대 낫', g: 1, ic: 'area', spd: 0.85, reach: 1.35, kb: 1.1, desc: '멀리 닿는 대신 느리다.' },
-  { id: 'frostHook', name: '서리 갈고리', g: 2, ic: 'comboT', spd: 1, reach: 1.05, kb: 0.9, trait: { k: 'frost', t: 1.4 }, desc: '맞은 적이 1.4초 동안 느려진다.' },
-  { id: 'leechBlade', name: '거머리 칼', g: 2, ic: 'steal', spd: 1.1, reach: 0.95, kb: 1, trait: { k: 'leech', p: 0.12, v: 2 }, desc: '때릴 때 12% 확률로 체력을 2 회복한다.' },
-  { id: 'emberAxe', name: '불씨 도끼', g: 3, ic: 'heat', spd: 0.85, reach: 1.05, kb: 1.3, trait: { k: 'burn', dps: 7, t: 3 }, desc: '맞은 적은 3초 동안 불타며 초당 7 피해를 입는다.' },
-  { id: 'chainFlail', name: '사슬 도리깨', g: 3, ic: 'ring', spd: 0.95, reach: 1.2, kb: 1, trait: { k: 'chain', n: 3, dmg: 16, fin: true }, desc: '3타의 번개가 가까운 적 3명에게 옮겨 붙어 16 피해를 준다.' },
-  { id: 'moonCleaver', name: '월식 대낫', g: 4, ic: 'wave', spd: 0.95, reach: 1.15, kb: 1.1, cdm: 0.3, trait: { k: 'wave', n: 3, dmg: 28, pierce: 5 }, desc: '3타에 검기 3발이 날아가 5명까지 꿰뚫는다. 검기 피해 28, 치명타 피해 +30%.' },
-  { id: 'gravebell', name: '조종 망치', g: 4, ic: 'boom', spd: 0.8, reach: 1, kb: 1.6, trait: { k: 'boom', r: 150, dmg: 45 }, desc: '3타를 친 자리에서 종이 울리며 터진다. 반경 150, 피해 45.' },
-  { id: 'millionVolt', name: '백만 볼트 낫', g: 5, ic: 'bolt', spd: 1.15, reach: 1.05, kb: 0.9, crit: 0.1, trait: { k: 'chain', n: 4, dmg: 20, fin: false, finN: 9 }, desc: '때릴 때마다 번개가 4명에게 튄다. 3타는 9명까지, 피해 20.' },
-  { id: 'moonPestle', name: '우나야하', g: 6, ic: 'u_curse', spd: 1.15, reach: 1, kb: 1.4, trait: { k: 'quake', r: 240, dmg: 62, slow: 1.5 }, desc: '3타로 땅을 찧는다. 반경 240 안의 적에게 62 피해를 주고 1.5초 동안 느리게 만든다.' },
-  { id: 'wiggleHammer', name: '씰룩씰룩 엉덩이 망치', g: 7, ic: 'hunter', spd: 1.05, reach: 1.1, kb: 1.2, trait: { k: 'vortex', r: 400, dmg: 55 }, desc: '3타가 반경 400 안의 적을 한데 끌어모은 뒤 터뜨린다. 피해 55.' },
-  { id: 'dawnUmbrella', name: '현우', g: 8, ic: 'pool', spd: 1.2, reach: 1.05, kb: 1, crit: 0.08, trait: { k: 'rain', iv: 0.9, n: 6, dmg: 32 }, desc: '휘두르는 동안 0.9초마다 적 6명 위로 피의 비가 떨어진다. 피해 32.' },
-  { id: 'pocketHammer', name: '공기포', g: 9, ic: 'u_overcrit', spd: 1.1, reach: 1.15, kb: 1.3, cdm: 0.5, trait: { k: 'cannon', n: 3, dmg: 70, r: 130 }, desc: '3타마다 공기포를 쏜다. 포탄 3발이 줄지은 적을 모두 꿰뚫고 멀리 날려 보낸다. 포탄 피해 70, 치명타 피해 +50%.' },
-  { id: 'rubberScythe', name: '고무고무', g: 10, ic: 'dash', spd: 1.3, reach: 2.1, kb: 1.5, crit: 0.12, cdm: 0.6, trait: { k: 'gatling', echo: 2, r: 320, dmg: 90 }, desc: '팔이 늘어나 사거리가 2.1배가 된다. 한 번 휘두르면 두 번 더 때린다. 3타는 반경 320에 충격파를 일으켜 90 피해를 준다.' },
-  { id: 'miranHorn', name: '미란이의 뿔', g: 11, ic: 'u_crit', spd: 1.25, reach: 1.3, kb: 1.4, crit: 0.15, cdm: 0.6, trait: { k: 'horn', len: 640, w: 74, dmg: 130 }, desc: '3타마다 거대한 뿔이 앞으로 솟아 한 줄에 선 적을 전부 들이받는다. 반드시 치명타, 피해 130.' },
-  { id: 'rasengan', name: '나선환', g: 12, ic: 'xp', spd: 1.3, reach: 1.4, kb: 1.2, crit: 0.15, cdm: 0.8, trait: { k: 'spiral', r: 120, tick: 14, dmg: 110 }, desc: '3타마다 소용돌이치는 구슬을 밀어 보낸다. 닿는 동안 14씩 갈아 버리다가 터지면서 110 피해.' },
-  { id: 'cqc', name: 'CQC', g: 13, ic: 'rage', spd: 1.6, reach: 1.45, kb: 0.8, crit: 0.2, cdm: 0.9, trait: { k: 'cqc', stun: 0.6, dmg: 170, r: 260, slam: 240 }, desc: '맞은 적은 0.6초 동안 굳는다. 때릴 때마다 가장 가까운 적을 메쳐 170 피해, 3타는 반경 260을 내려찍어 240 피해.' },
-  { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, ic: 'u_aspd', spd: 1.7, reach: 1.7, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, dmg: 340, again: 160, slow: 2 }, desc: '잔상이 두 번 더 벤다. 3타마다 적이 2초 동안 느려지고 14명 사이를 내달린다. 멈추는 순간 지나온 적이 한꺼번에 베여 340 피해.' },
+  { id: 'rustyHoe', name: '녹슨 괭이', g: 0, ic: 'dmg', c: '#b98a5a', spd: 0.92, reach: 0.9, kb: 1, trait: { k: 'dirt', r: 95, dmg: 8, slow: 0.8 }, desc: '3타가 흙을 퍼 올린다. 반경 95 안의 적은 8 피해를 받고 0.8초 동안 느려진다.' },
+  { id: 'boneClub', name: '정강이뼈 몽둥이', g: 0, ic: 'kb', c: '#e8dcc0', spd: 1.05, reach: 0.82, kb: 1.5, trait: { k: 'shard', dmg: 9 }, desc: '맞은 놈이 멀리 날아간다. 3타마다 뼛조각 3개가 부채꼴로 튀어 2명까지 꿰뚫고 9 피해를 준다.' },
+  { id: 'reaper', name: '사신의 낫', g: 1, ic: 'scythe', spd: 1, reach: 1, kb: 1, trait: { k: 'soul', n: 25 }, desc: '처음부터 들고 있던 낫이다. 쓰러진 적의 혼이 낫으로 빨려 든다. 25명을 거둘 때마다 체력을 1 회복한다.' },
+  { id: 'twinSickle', name: '쌍낫', g: 1, ic: 'clone', c: '#9fe07a', spd: 1.2, reach: 0.85, kb: 0.8, crit: 0.05, trait: { k: 'twin', mul: 0.2 }, desc: '한 번 휘두르면 왼손 낫이 따라 벤다. 왼손 피해는 20%, 공격 속도 1.2배.' },
+  { id: 'longScythe', name: '장대 낫', g: 1, ic: 'area', c: '#a8d0c0', spd: 0.85, reach: 1.35, kb: 1.1, trait: { k: 'tip', min: 130, dmg: 8 }, desc: '멀리 닿는 대신 느리다. 낫 끝에 걸린 적은 8 피해를 더 받는다.' },
+  { id: 'frostHook', name: '서리 갈고리', g: 2, ic: 'comboT', c: '#7fd0ff', spd: 1, reach: 1.05, kb: 0.9, trait: { k: 'frost', t: 1.4, dmg: 28 }, desc: '맞은 적은 발이 얼어 1.4초 동안 느려진다. 3타는 가까운 5명의 발밑에서 얼음을 솟구쳐 28 피해를 준다.' },
+  { id: 'leechBlade', name: '거머리 칼', g: 2, ic: 'steal', c: '#e0314f', spd: 1.1, reach: 0.95, kb: 1, trait: { k: 'leech', p: 0.12, v: 2, dmg: 34 }, desc: '때릴 때 12% 확률로 체력을 2 회복한다. 3타는 가까운 4명의 피를 빨아 끌어당기며 34 피해를 준다.' },
+  { id: 'emberAxe', name: '불씨 도끼', g: 3, ic: 'heat', c: '#ff8a2a', spd: 0.85, reach: 1.05, kb: 1.3, trait: { k: 'burn', dps: 9, t: 3, dmg: 30 }, desc: '맞은 적은 3초 동안 불타며 초당 9 피해를 입는다. 3타는 앞으로 불기둥 4개를 세워 30 피해를 준다.' },
+  { id: 'chainFlail', name: '사슬 도리깨', g: 3, ic: 'ring', c: '#a9b8ff', spd: 0.95, reach: 1.2, kb: 1, trait: { k: 'chain', n: 6, dmg: 34 }, desc: '3타의 전류가 적에서 적으로 옮겨 붙는다. 6명까지 이어지고 피해는 34.' },
+  { id: 'moonCleaver', name: '월식 대낫', g: 4, ic: 'wave', c: '#f2c044', spd: 0.95, reach: 1.15, kb: 1.1, cdm: 0.3, trait: { k: 'wave', n: 5, dmg: 40, pierce: 8 }, desc: '3타마다 초승달 5개가 날아가 8명까지 꿰뚫는다. 초승달 피해 40, 치명타 피해 +30%.' },
+  { id: 'gravebell', name: '조종 망치', g: 4, ic: 'boom', c: '#d9a63a', spd: 0.8, reach: 1, kb: 1.6, trait: { k: 'bell', r: 170, dmg: 52, echo: 20 }, desc: '3타마다 커다란 종이 떨어져 52 피해를 준다. 종소리가 두 번 더 퍼지며 20씩 더 때린다.' },
+  { id: 'millionVolt', name: '백만 볼트 낫', g: 5, ic: 'bolt', c: '#ffe03a', spd: 1.15, reach: 1.05, kb: 0.9, crit: 0.1, trait: { k: 'volt', n: 4, dmg: 32, finN: 10 }, desc: '때릴 때마다 벼락이 4명에게 떨어지고 서로 이어진다. 3타는 10명까지, 피해 32.' },
+  { id: 'moonPestle', name: '우나야하', g: 6, ic: 'u_curse', c: '#ff9fd0', spd: 1.15, reach: 1, kb: 1.4, trait: { k: 'quake', r: 240, dmg: 70, slow: 1.5 }, desc: '3타마다 떡메가 떨어져 두 번 찧는다. 처음은 반경 240에 70 피해, 다음은 더 넓게 절반. 맞으면 1.5초 동안 느려진다.' },
+  { id: 'wiggleHammer', name: '씰룩씰룩 엉덩이 망치', g: 7, ic: 'hunter', c: '#ff5a3a', spd: 1.05, reach: 1.1, kb: 1.2, trait: { k: 'vortex', r: 420, dmg: 140 }, desc: '망치가 씰룩거리며 반경 420 안의 적을 한데 끌어모은다. 다 모이면 내려찍어 140 피해를 준다. 3타마다 나간다.' },
+  { id: 'dawnUmbrella', name: '현우', g: 8, ic: 'letter', c: '#4ff0d0', spd: 1.2, reach: 1.05, kb: 1, crit: 0.08, trait: { k: 'mail', n: 2, finN: 9, r: 75, dmg: 50 }, desc: '휘두를 때마다 편지 2통을 날린다. 3타는 9통을 한꺼번에 부친다. 편지는 적을 끝까지 쫓아가 뜯기면서 반경 75에 50 피해를 준다.' },
+  { id: 'pocketHammer', name: '공기포', g: 9, ic: 'u_overcrit', c: '#6fd0ff', spd: 1.1, reach: 1.15, kb: 1.3, cdm: 0.5, trait: { k: 'cannon', n: 3, dmg: 175, r: 150 }, desc: '3타마다 압축한 공기 덩어리 3발을 쏜다. 줄지은 적을 모두 꿰뚫고 멀리 날려 보낸다. 한 발에 175 피해, 치명타 피해 +50%.' },
+  { id: 'rubberScythe', name: '고무고무', g: 10, ic: 'dash', c: 'rainbow', spd: 1.3, reach: 2.1, kb: 1.5, crit: 0.12, cdm: 0.6, trait: { k: 'gatling', echo: 2, r: 320, dmg: 210 }, desc: '팔이 늘어나 사거리가 2.1배가 된다. 휘두를 때마다 주먹이 쏟아져 두 번 더 때린다. 3타는 커다란 주먹으로 반경 320을 쳐서 210 피해를 준다.' },
+  { id: 'miranHorn', name: '미란이의 뿔', g: 11, ic: 'u_crit', c: '#7dff5a', spd: 1.25, reach: 1.3, kb: 1.4, crit: 0.15, cdm: 0.6, trait: { k: 'horn', len: 640, w: 74, dmg: 230, side: 115 }, desc: '3타마다 거대한 뿔이 앞으로 솟아 한 줄에 선 적을 들이받는다. 반드시 치명타, 피해 230. 양옆으로 작은 뿔이 하나씩 더 솟아 115 피해를 준다.' },
+  { id: 'rasengan', name: '나선환', g: 12, ic: 'xp', c: '#4fb4ff', spd: 1.3, reach: 1.4, kb: 1.2, crit: 0.15, cdm: 0.8, trait: { k: 'spiral', r: 120, tick: 34, dmg: 330, palm: 75 }, desc: '1타와 2타는 손바닥의 회오리로 75 피해를 더 준다. 3타는 소용돌이치는 구슬을 밀어 보낸다. 닿는 동안 34씩 갈아 버리다가 터지면서 330 피해.' },
+  { id: 'cqc', name: 'CQC', g: 13, ic: 'rage', c: '#c4d0ff', spd: 1.6, reach: 1.45, kb: 0.8, crit: 0.2, cdm: 0.9, trait: { k: 'cqc', stun: 0.6, dmg: 95, r: 260, slam: 140 }, desc: '맞은 적은 0.6초 동안 굳는다. 때릴 때마다 가장 가까운 적을 메쳐 95 피해, 3타는 반경 260을 내려찍어 140 피해.' },
+  { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, ic: 'u_aspd', c: 'neon', spd: 1.7, reach: 1.7, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, dmg: 340, again: 160, slow: 2 }, desc: '잔상이 두 번 더 벤다. 3타마다 적이 2초 동안 느려지고 14명 사이를 내달린다. 멈추는 순간 지나온 적이 한꺼번에 베여 340 피해.' },
 ];
 const WPN_BY = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
 // current run's weapon numbers, read by 04_combat.js (damage, crit, reach, knockback) and 09_player.js (swing speed)
-let WPN = { def: WPN_BY.reaper, ref: 0, mul: 1, spd: 1, reach: 1, kb: 1, crit: 0, cdm: 0, rainT: 0 };
+let WPN = { def: WPN_BY.reaper, ref: 0, mul: 1, spd: 1, reach: 1, kb: 1, crit: 0, cdm: 0 };
 
 function gachaSave() {
   const s = SAVE.gacha || (SAVE.gacha = {});
@@ -102,8 +102,9 @@ const refineOf = id => Math.min(REFINE_MAX, Math.max(0, ((SAVE.gacha && SAVE.gac
 function wpnApply() {
   const s = !SIM && SAVE && SAVE.gacha ? gachaSave() : null;
   const def = WPN_BY[s ? s.eq : 'reaper'] || WPN_BY.reaper, ref = s ? refineOf(def.id) : 0;
-  wOrbs = []; wHorns = []; wRun = null; wCuts = []; wTrail = []; wTint = 0; wRing = null;
-  WPN = { def, ref, mul: GRADES[def.g].mul * (1 + 0.1 * ref), spd: def.spd, reach: def.reach, kb: def.kb, crit: def.crit || 0, cdm: def.cdm || 0, rainT: 0 };
+  wOrbs = []; wHorns = []; wRun = null; wCuts = []; wTrail = []; wTint = 0; wRing = null; if (typeof wpnFxReset === 'function') wpnFxReset();
+  WPN = { def, ref, mul: GRADES[def.g].mul * (1 + 0.1 * ref), spd: def.spd, reach: def.reach, kb: def.kb, crit: def.crit || 0, cdm: def.cdm || 0 };
+  if (!SIM && typeof wpnSheet === 'function') wpnSheet(def);
 }
 let wRun = null, wCuts = [], wTrail = [], wTint = 0, wGhostN = 0, wRing = null;   // david's run
 let wOrbs = [], wHorns = [];         // naruto's spirals and conan's horns on the field
@@ -115,106 +116,7 @@ function gachaPayout() {
 }
 
 // ---------------------------------------------------------------- weapon traits in combat
-const wpnHot = () => WPN.def.g >= G_S;
-// every target of a basic swing or the ultimate (04_combat.js damageEnemy)
-function wpnOnHit(e, h) {
-  const t = WPN.def.trait;
-  if (WPN.def.g >= 2 && Math.random() < 0.5) burstSparks(e.x, hitY(e), Math.sign(e.x - P.x) || 1, wpnHot() ? 4 : 2, gradeCol(WPN.def.g));
-  if (!t) return;
-  if (t.k === 'frost') e.slowT = Math.max(e.slowT || 0, t.t);
-  else if (t.k === 'burn') { e.wBurn = t.t; e.wBurnD = t.dps * WPN.mul; }
-  else if (t.k === 'cqc' && !e.boss) e.stun = Math.max(e.stun, t.stun);
-  else if (t.k === 'leech' && Math.random() < t.p && P.hp < P.maxHp) {
-    P.hp = Math.min(P.maxHp, P.hp + t.v);
-    nums.push({ x: P.x + rand(-20, 20), y: P.y - 120, v: '+' + t.v, heal: true, life: 0.6, max: 0.6, vy: -90 });
-  }
-}
-// once per landed blow (04_combat.js enterFrame, after doHit); fin = the 3rd swing's heavy blow
-function wpnOnSwing(h) {
-  const t = WPN.def.trait, fin = !!h.fin;
-  if (P.state !== 'attack' && P.state !== 'special') return;
-  if (wpnHot()) { const [fx, fy] = aimPos(90, -40); parts.push({ t: 'glow', x: fx, y: fy, r: fin ? 120 : 70, life: 0.14, max: 0.14, c: hexRgb(gradeCol(WPN.def.g)), a: 0.5 }); }
-  if (!t || P.state === 'special') return;
-  const at = () => aimPos(110, 0);
-  if (t.k === 'chain' && (fin || !t.fin)) wpnChain(fin && t.finN ? t.finN : t.n, t.dmg);
-  else if (t.k === 'wave' && fin) wpnWaves(t.n, t.dmg, t.pierce, 0.22);
-  else if (t.k === 'boom' && fin) { const [x, y] = at(); booms.push({ x, y: y + 40, t: 0.05, depth: 9, r: t.r, dmg: t.dmg * WPN.mul, src: 'wpn' }); }
-  else if (t.k === 'quake' && fin) wpnQuake(t.r, t.dmg, t.slow);
-  else if (t.k === 'vortex' && fin) wpnVortex(t.r, t.dmg);
-  else if (t.k === 'cannon' && fin) wpnCannon(t);
-  else if (t.k === 'horn' && fin) wpnHorn(t);
-  else if (t.k === 'spiral' && fin) {
-    const [x, y] = aimPos(80, 0);
-    if (wOrbs.length > 3) wOrbs.shift();
-    wOrbs.push({ x, y, vx: P.ax * 300, vy: P.ay * 220, t: 1.2, tick: 0 }); SFX.charge();
-  } else if (t.k === 'cqc') {
-    const e = wpnNear(1)[0];
-    if (e && Math.hypot(e.x - P.x, e.y - P.y) < 220) { damageEnemy(e, { ...wh(t.dmg, 240), lift: 420 }, { x: P.x, y: P.y, ax: P.ax, ay: P.ay }); spawnFx('fx_spark', e.x, hitY(e), 1, 0.18, 0.8, { rt: true }); }
-    if (fin) wpnQuake(t.r, t.slam, 1);
-  } else if (t.k === 'sande') wpnSande(t, h, fin);
-  else if (t.k === 'gatling') {
-    for (let k = 0; k < t.echo; k++) cloneQ.push({ t: 0.07 + k * 0.07, h: { ...h, src: "wpn" }, o: { x: P.x, y: P.y, ax: P.ax, ay: P.ay }, mul: 0.6, anim: P.def.frames[P.fi][0], fi: P.def.frames[P.fi][1], face: P.face, ghost: false });
-    if (fin) wpnQuake(t.r, t.dmg, 0.6);
-  }
-}
-const wh = (dmg, kb = 200) => ({ dmg: dmg * WPN.mul, kb, radius: 1, stop: 0, gauge: 0.3, skill: true, src: 'wpn' });
-function wpnChain(n, dmg) {
-  const list = enemies.filter(e => !e.dead && e.spawnT <= 0.2).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y)).slice(0, n);
-  for (const e of list) {
-    parts.push({ t: 'bolt', x: e.x, y: hitY(e), life: 0.2, max: 0.2, seed: Math.random() * 1000 });
-    damageEnemy(e, wh(dmg, 120), { x: e.x, y: e.y - 1, ax: 0, ay: 0 });
-  }
-  if (list.length) SFX.bolt();
-}
-function wpnWaves(n, dmg, pierce, spread, around = false) {
-  const base = Math.atan2(P.ay, P.ax);
-  for (let i = 0; i < n; i++) {
-    const a = around ? i / n * Math.PI * 2 : base + (i - (n - 1) / 2) * spread;
-    shots.push({ x: P.x + Math.cos(a) * 40, y: P.y + Math.sin(a) * 30, vx: Math.cos(a) * 950, vy: Math.sin(a) * 950 * 0.75, life: 0.6, max: 0.6, pierce, hits: new Set(), dmg: dmg * WPN.mul, src: 'wpn' });
-  }
-  SFX.swing(1.6);
-}
-function wpnQuake(r, dmg, slow) {
-  const [qx, qy] = aimPos(80, 0);
-  spawnFx('fx_ring', qx, qy, 1, 0.45, r / 60, { rt: true });
-  spawnFx('fx_dust', qx + 50, qy, 1, 0.5, 1.2, { add: false }); spawnFx('fx_dust', qx - 50, qy, -1, 0.5, 1.2, { add: false });
-  addShake(14); SFX.slam();
-  for (const e of enemies) if (!e.dead && Math.hypot(e.x - qx, (e.y - qy) * 1.4) < r + e.r) { damageEnemy(e, { ...wh(dmg, 520), lift: 380 }, { x: qx, y: qy, ax: 0, ay: 0 }); e.slowT = Math.max(e.slowT || 0, slow); }
-}
-function wpnVortex(r, dmg) {
-  const [vx, vy] = aimPos(100, 0);
-  for (const e of enemies) {
-    if (e.dead || e.boss) continue;
-    const d = Math.hypot(e.x - vx, (e.y - vy) * 1.4);
-    if (d < r && d > 1) { e.kx = (vx - e.x) * 5; e.ky = (vy - e.y) * 5; }
-  }
-  booms.push({ x: vx, y: vy + 30, t: 0.32, depth: 9, r: 170, dmg: dmg * WPN.mul, src: 'wpn' });
-  parts.push({ t: 'glow', x: vx, y: vy - 30, r: r * 0.6, life: 0.32, max: 0.32, c: '255,75,58', a: 0.4 });
-  SFX.whoosh();
-}
-// air cannon: fat, slower shots that go through everything and throw enemies far; a burst at the muzzle
-function wpnCannon(t) {
-  const base = Math.atan2(P.ay, P.ax);
-  for (let i = 0; i < t.n; i++) {
-    const a = base + (i - (t.n - 1) / 2) * 0.12;
-    shots.push({ x: P.x + Math.cos(a) * 50, y: P.y + Math.sin(a) * 36, vx: Math.cos(a) * 1250, vy: Math.sin(a) * 1250 * 0.75, life: 0.55, max: 0.55, pierce: 999, hits: new Set(), dmg: t.dmg * WPN.mul, src: 'wpn', kb: 900, sc: 1.8 });
-  }
-  const [mx0, my0] = aimPos(70, 0);
-  booms.push({ x: mx0, y: my0 + 40, t: 0.02, depth: 9, r: t.r, dmg: t.dmg * 0.5 * WPN.mul, src: 'wpn' });
-  parts.push({ t: 'glow', x: mx0, y: my0 - 30, r: 140, life: 0.2, max: 0.2, c: '60,180,255', a: 0.6 });
-  addShake(10); SFX.slam();
-}
-const wpnNear = n => enemies.filter(e => !e.dead && e.spawnT <= 0.2).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) - Math.hypot(b.x - P.x, b.y - P.y)).slice(0, n);
-// conan: a horn as long as half the screen; everything on the line takes a sure crit
-function wpnHorn(t) {
-  wHorns.push({ x: P.x, y: P.y, ax: P.ax, ay: P.ay, len: t.len, t: 0 });
-  for (const e of enemies) {
-    if (e.dead) continue;
-    const dx = e.x - P.x, dy = (e.y - P.y) * 1.4, rel = dx * P.ax + dy * P.ay;
-    if (rel > -20 && rel < t.len + e.r && Math.abs(dy * P.ax - dx * P.ay) < t.w + e.r) damageEnemy(e, { ...wh(t.dmg, 700), forceCrit: true }, { x: P.x, y: P.y, ax: P.ax, ay: P.ay });
-  }
-  addShake(14); SFX.slam(); SFX.bolt();
-}
+// traits and their looks: 10d_weaponfx.js. David's run stays here
 // david: echoes on every swing. The 3rd one starts a run: the field goes dark, enemies crawl, and the hero sprints from
 // one enemy to the next with neon afterimages behind. The cuts are only marked on the way and all go off at the end
 function wpnSande(t, h, fin) {
@@ -363,13 +265,18 @@ function drawNeonGhost(g) {
   ctx.drawImage(tinted(anim, fi, g.c, 0.6), -f[4] * s, -f[5] * s, f[2] * s, f[3] * s); ctx.restore();
 }
 function wpnTick(dt) {
-  sandeTick(dt);
+  sandeTick(dt); wpnFxTick(dt);
   for (const h of wHorns) h.t += dt;
   wHorns = wHorns.filter(h => h.t < 0.32);
   const t = WPN.def.trait;
   for (const o of wOrbs) {
     o.x += o.vx * dt; o.y += o.vy * dt; o.t -= dt; o.tick -= dt;
-    if (o.t <= 0) { booms.push({ x: o.x, y: o.y + 30, t: 0.01, depth: 9, r: 200, dmg: t.dmg * WPN.mul, src: 'wpn' }); continue; }
+    if ((o.tr = (o.tr || 0) - dt) <= 0) { o.tr = 0.07; fxRing(o.x, o.y, 105, wCol(), { w: 4 }); burstSparks(o.x, o.y - 40, -Math.sign(o.vx) || 1, 2, '#bfe6ff'); }
+    if (o.t <= 0) {
+      const { x, y } = o; wHitR(x, y, 210, t.dmg, 560, 0, 420); fxStar(x, y - 40, 220, wCol(), { d: 0.22 }); fxAdd({ k: 'swirl', x, y: y - 40, s: 7, d: 0.3 }); groundHit(x, y, 210); addShake(14); SFX.slam();
+      for (let i = 0; i < 3; i++) fxRing(x, y, 160 + i * 70, i & 1 ? '#ffffff' : wCol(), { delay: i * 0.05, w: 8 });
+      continue;
+    }
     if (o.tick > 0) continue;
     o.tick = 0.12;
     for (const e of enemies) if (!e.dead && Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < t.r + e.r) {
@@ -382,6 +289,7 @@ function wpnTick(dt) {
 // drawn with the shots (07_skills.js drawShots)
 function wpnDraw() {
   drawSande();
+  drawWFx();
   for (const h of wHorns) {
     const k = Math.min(1, h.t / 0.08), fade = h.t > 0.2 ? 1 - (h.t - 0.2) / 0.12 : 1, L = h.len * k;
     for (const rim of [true, false]) for (let d = 30; d < L; d += 8) {   // the dark rim first, whole, then the horn over it
@@ -394,8 +302,7 @@ function wpnDraw() {
   for (const o of wOrbs) {
     const y = o.y - 40, r = 52 + 6 * Math.sin(time * 30);
     pxEllipse(o.x, y, r + 8, r + 8, '#1c5fd0'); pxEllipse(o.x, y, r, r, '#58b8ff'); pxEllipse(o.x, y, r * 0.45, r * 0.45, '#ffffff');
-    ctx.fillStyle = '#ffffff';
-    for (let a = 0; a < 4; a++) for (let d = 14; d < r + 26; d += 5) { const q = a * Math.PI / 2 + time * 16 + d * 0.045; ctx.fillRect(px2(o.x + Math.cos(q) * d), px2(y + Math.sin(q) * d), 4, 4); }
+    drawPix('swirl', o.x, y, -time * 16, 2);
   }
 }
 // per frame while fighting (07_skills.js updateSkills): burns tick, the umbrella's rain falls
@@ -408,15 +315,6 @@ function wpnUpdate(dt) {
       e.wBurnTick = 0.5;
       damageEnemy(e, { dmg: e.wBurnD * 0.5, kb: 0, radius: 1, stop: 0, gauge: 0.1, skill: true, src: 'wpn' }, { x: e.x, y: e.y - 1, ax: 0, ay: 0 });
       parts.push({ t: 'spark', x: e.x + rand(-10, 10), y: hitY(e), vx: rand(-30, 30), vy: -rand(80, 160), life: 0.3, max: 0.3, c: '#ff8a3a', w: 2 });
-    }
-  }
-  const t = WPN.def.trait;
-  if (t && t.k === 'rain' && (P.state === 'attack' || P.state === 'special') && (WPN.rainT -= dt) <= 0) {
-    WPN.rainT = t.iv;
-    const list = enemies.filter(e => !e.dead && Math.abs(e.x - P.x) < W * 0.55 && Math.abs(e.y - P.y) < H * 0.6);
-    for (let i = 0; i < t.n && list.length; i++) {
-      const e = list.splice((Math.random() * list.length) | 0, 1)[0];
-      booms.push({ x: e.x, y: e.y, t: 0.12 + i * 0.04, depth: 9, r: 60, dmg: t.dmg * WPN.mul, src: 'wpn' });
     }
   }
 }
@@ -610,11 +508,11 @@ function updateGacha(dt) {
   }
   if (u.ph === 'charge') {
     u.stepT += dt;
+    if (hit('Escape')) { u.step = u.steps.length - 1; u.stepT = 9; }
     // colours tick up faster and faster; before the last one (S and up) the altar holds its breath; a tap skips a step
     const last = u.step === u.steps.length - 1, stallHere = u.stall && u.step === u.steps.length - 2;
     const hold = (last ? 1.1 : Math.max(0.2, 0.6 - u.step * 0.04)) + (stallHere ? 1.1 : 0);
     if (stallHere && u.stepT > 0.3) { gShake(3 + u.stepT * 5); if (Math.random() < dt * 8) play('gem', { rate: 0.8 + u.stepT }); }
-    if (hit('Escape')) { u.step = u.steps.length - 1; u.stepT = 9; }
     if (u.stepT > hold || tap) {
       if (!last) { u.step++; gStepUp(); }
       else { u.ph = 'cards'; u.t = 0; u.open = -1; u.flip = 0; SFX.massKill(); gShake(14); gWhite(0.7); gRing(gradeCol(u.best), W / 2, H / 2, 900); gBurst(120, gradeCol(u.best), W / 2, H / 2 - 20, 1200); }
@@ -875,8 +773,25 @@ function drawGachaBody(u, s) {
       uiButton('ok', W / 2 + 253, by, 230, 48, '확인', true);
     }
   } else hintRow([['Enter', u.rapid ? '더 빨리' : '넘기기'], ['Esc', '모두 열기']], W / 2, H - 22, 11);
+  if (u.ph === 'sum') drawCardInfo(u);
   if (u.splash) drawSplash(u.splash);
   drawGFx();
+}
+// the summary: what the card under the pointer (or the tapped one) does
+function gCardRect(i, u) {
+  const n = u.res.length;
+  if (u.rapid) { const [x, y] = gCell(i, n); return [x, y, RC_W, RC_H]; }
+  const cw = n === 1 ? 200 : 150, ch = n === 1 ? 260 : 190, c = Math.min(5, n);
+  return [W / 2 - (c * cw + (c - 1) * 22) / 2 + (i % c) * (cw + 22), (n === 1 ? 200 : 150) + ((i / c) | 0) * (ch + 22), cw, ch];
+}
+function drawCardInfo(u) {
+  const i = u.res.findIndex((_, q) => { const [x, y, w, h] = gCardRect(q, u); return mx >= x && mx <= x + w && my >= y && my <= y + h; });
+  if (i < 0) return;
+  const r = u.res[i], [x, y, w, h] = gCardRect(i, u), bw = 400;
+  setFont(12, 400); const L = wrapText(r.w.desc, bw - 32), bh = 50 + L.length * 20, bx = clamp(x + w / 2 - bw / 2, 20, W - bw - 20), by = y + h + 8 + bh < 560 ? y + h + 8 : y - bh - 8;
+  pframe(bx, by, bw, bh, { edge: gradeCol(r.g), hi: gradeCol(r.g), fill: PAL.ink2 });
+  setFont(15, 700); const tw = ptext(r.w.name, bx + 16, by + 26, PAL.bone2, { sh: PAL.ink }); setFont(12, 700); ptext(GRADES[r.g].name, bx + 28 + tw, by + 26, gradeCol(r.g), { sh: PAL.ink });
+  setFont(12, 400); plines(L, bx + 16, by + 48, PAL.bone, 20);
 }
 // the full-screen moment, for the new grades only (G_NEW and up): black cut-in with a slash of light first, then rays, rings,
 // confetti, stars and the odds of the card; jjangu+ fireworks; the four top grades add lightning and speed lines
@@ -983,14 +898,14 @@ function updateArmory(dt) {
   const u = aUI, b = clickedBtn(), n = WEAPONS.length;
   u.msgT -= dt;
   if (navBack() || b === 'back') { SFX.ui(); if (u.from === 'gacha') { state = 'gacha'; gUI.ph = 'menu'; } else state = 'title'; return; }
-  const hv = armAt(mx, my);
+  const hv = armAt(mx, my), was = u.sel;
   if (mouseMoved && hv >= 0 && hv !== u.sel) { u.sel = hv; SFX.hover(); }
-  if (hv >= 0 && okHit('Mouse0')) { u.sel = hv; return armEquip(hv); }
+  if (hv >= 0 && okHit('Mouse0')) { u.sel = hv; if (TOUCH.on && hv !== was) { SFX.hover(); return; } return armEquip(hv); }   // touch: first tap shows it, second equips
   if (navLeft()) { u.sel = (u.sel + n - 1) % n; SFX.hover(); }
   if (navRight()) { u.sel = (u.sel + 1) % n; SFX.hover(); }
   if (navUp()) { u.sel = (u.sel - ARM_COLS + n) % n; SFX.hover(); }
   if (navDown()) { u.sel = (u.sel + ARM_COLS) % n; SFX.hover(); }
-  if (navOk()) armEquip(u.sel);
+  if (navOk() || b === 'equip') armEquip(u.sel);
   if (b === 'fuse' || hit('KeyF')) armFuse(WEAPONS[u.sel].g);
   if (b === 'fuseAll' || hit('KeyR')) armFuseAll();
 }
@@ -1024,18 +939,23 @@ function drawArmory() {
   pframe(px, py, pw, ph, { fill: PAL.ink2 });
   const col = gradeCol(w.g);
   setFont(15, 700); ptext(GRADES[w.g].name, px + 20, py + 34, col, { sh: PAL.ink });
-  setFont(24, 700); ptext(own ? w.name : '???', px + 20, py + 66, own ? PAL.bone2 : PAL.iron2, { sh: PAL.ink });
-  if (own) {
-    const ref = refineOf(w.id), mul = GRADES[w.g].mul * (1 + 0.1 * ref);
-    const rows = [
-      ['공격력', `×${mul.toFixed(2)}`], ['공격 속도', `×${w.spd.toFixed(2)}`], ['사거리', `×${w.reach.toFixed(2)}`],
-      ['치명타 확률', w.crit ? `+${Math.round(w.crit * 100)}%` : '-'], ['치명타 피해', w.cdm ? `+${Math.round(w.cdm * 100)}%` : '-'],
-      ['넉백', `×${w.kb.toFixed(1)}`], ['강화', `+${ref}, 최대 +${REFINE_MAX}`], ['보유 사본', `${own}개`],
-    ];
-    rows.forEach(([k, v], i) => { setFont(12, 400); ptext(k, px + 20, py + 104 + i * 26, PAL.bone0); setFont(12, 700); ptext(v, px + pw - 20, py + 104 + i * 26, PAL.bone2, { align: 'right' }); });
-    setFont(12, 700); ptext('특성', px + 20, py + 322, col);
-    setFont(12, 400); plines(wrapText(w.desc, pw - 40), px + 20, py + 346, PAL.bone, 20);
-  } else { setFont(12, 400); ptext('소환으로 얻는다.', px + 20, py + 104, PAL.bone0); }
+  setFont(w.name.length > 9 ? 15 : 24, 700); ptext(w.name, px + 20, py + 66, own ? PAL.bone2 : PAL.bone0, { sh: PAL.ink });
+  if (!own) tag('미보유', px + pw - 74, py + 20, PAL.iron2);
+  else if (s.eq === w.id) tag('장착', px + pw - 62, py + 20, PAL.candle);
+  else uiButton('equip', px + pw - 124, py + 14, 108, 40, '장착', true, null);
+  // what it does comes first, in the bigger letters; the numbers under it
+  divider(px + pw / 2, py + 80, pw - 40);
+  setFont(15, 400); const dl = wrapText(w.desc, pw - 40); plines(dl, px + 20, py + 106, PAL.bone2, 24);
+  const ref = refineOf(w.id), mul = GRADES[w.g].mul * (1 + 0.1 * (own ? ref : 0));
+  const rows = [
+    ['공격력', `×${mul.toFixed(2)}`], ['공격 속도', `×${w.spd.toFixed(2)}`], ['사거리', `×${w.reach.toFixed(2)}`], ['넉백', `×${w.kb.toFixed(1)}`],
+    ['치명타 확률', w.crit ? `+${Math.round(w.crit * 100)}%` : '-'], ['치명타 피해', w.cdm ? `+${Math.round(w.cdm * 100)}%` : '-'],
+    ['강화', own ? `+${ref}, 최대 +${REFINE_MAX}` : '-'], ['보유 사본', own ? `${own}개` : '-'],
+  ];
+  rows.forEach(([k, v], i) => {
+    const cx = px + 20 + (i >> 2) * 206, y = py + 296 + (i & 3) * 26;
+    setFont(12, 400); ptext(k, cx, y, PAL.bone0); setFont(12, 700); ptext(v, cx + 186, y, PAL.bone2, { align: 'right' });
+  });
   // fusion for the selected weapon's grade
   const g = w.g, fy = py + ph + 16;
   if (g < FUSE.length) {

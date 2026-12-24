@@ -119,6 +119,7 @@ function rotFrame(src, name, i, f, q, fc, k) {
 // ics_<id> 16 texels for small slots (HUD), ic_<id> 24 texels; drawn at a whole number of pixels per texel
 // (16 -> 32, 24 -> 48 / 72), never more than a few pixels over the requested size.
 function drawIcon(id, glyph, x, y, size, col) {
+  if (typeof PIX !== 'undefined' && PIX[id]) return drawPix(id, x, y, 0, Math.max(1, Math.round(size / 26)) * (size > 40 ? 1.5 : 1));   // drawn in 10d_weaponfx.js
   const small = size <= 40 && ATLAS['ics_' + id], nm = (small ? 'ics_' : 'ic_') + id, f = ATLAS[nm] && ATLAS[nm][0];
   if (f && ready) {
     const T = small ? 16 : 24, sc = ctx.getTransform().a / SC;   // logical size of one canvas unit here
