@@ -48,9 +48,22 @@ function drawA(src, name, i, x, y, face, o) {
   const [sx, sy, w, h, ax, ay] = f, k = texOf(f), tw = Math.round(w / k), th = Math.round(h / k);
   const gx = s * ((o && o.sx) || 1), gy = s * ((o && o.sy) || 1);
   if (!gx || !gy) return;
+  let m = k !== 1 ? ctx.getTransform() : null;
+  if (m && !m.b && !m.c && !(o && o.rot)) {
+    // the usual case, hundreds of times a frame: no save / restore, only what changes is put back
+    const px = Math.max(1, Math.round(Math.abs(m.a * k * gx))), py = Math.max(1, Math.round(Math.abs(m.d * k * gy)));
+    const X = m.e + Math.round(m.a * x / px) * px, Y = m.f + Math.round(m.d * y / py) * py, al = o && o.alpha != null, ga = al ? ctx.globalAlpha : 1;
+    const hw = Math.max(ax / k, tw - ax / k) * px + px, up = ay / k * py + py;     // nothing of it on the canvas: skip
+    if (X + hw < 0 || X - hw > cv.width || Y - up > cv.height || Y - up + (th + 2) * py < 0) return;
+    if (al) ctx.globalAlpha = o.alpha;
+    ctx.setTransform(face * gx * m.a < 0 ? -px : px, 0, 0, py, X, Y);
+    ctx.drawImage(src[pageOf(f)], sx, sy, tw, th, -Math.round(ax / k), -Math.round(ay / k), tw, th);
+    if (al) ctx.globalAlpha = ga;
+    ctx.setTransform(m.a, 0, 0, m.d, m.e, m.f);
+    return;
+  }
   ctx.save();
   if (o && o.alpha != null) ctx.globalAlpha = o.alpha;
-  let m = k !== 1 ? ctx.getTransform() : null;
   if (m && o && o.rot) {
     // a turned pixel sprite: turned at one pixel per texel (in 1/32-turn steps, cached, hard edges) and then drawn on the
     // same texel grid as everything else, instead of rotating the scaled-up art with smooth edges (P-01; AI-tell audit, item 3)

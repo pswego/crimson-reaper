@@ -1,12 +1,13 @@
 "use strict";
 // ================================================================ render
 const renderShake = [0, 0];   // this frame's shake offset, for the few world markers drawn in screen pixels
+const bgCv = document.createElement('canvas'); bgCv.width = W / TEX_SCREEN; bgCv.height = H / TEX_SCREEN;
+const bgG = bgCv.getContext('2d', { alpha: false }); bgG.imageSmoothingEnabled = false;
 function render() {
   uiBtns = [];
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // everything is pixel art: no smoothing anywhere (a canvas resize turns it back on, so set it every frame)
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = PAL.ink; ctx.fillRect(0, 0, cv.width, cv.height);
   const z = cam.zoom, tp = z * ATLAS_PX;      // screen pixels per texel (2)
   // the camera and the shake move in whole texels, so the floor, the sprites and the decals stay on one pixel grid
   const shx = Math.round((Math.random() * 2 - 1) * cam.shake / tp) * tp, shy = Math.round((Math.random() * 2 - 1) * cam.shake / tp) * tp;
@@ -16,14 +17,17 @@ function render() {
   const vx0 = cam.x - W / 2 / z - 160, vx1 = cam.x + W / 2 / z + 160, vy0 = cam.y - H / 2 / z - 150, vy1 = cam.y + H / 2 / z + 260;
   const inView = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
 
-  // floor: 60-texel tiles (02_sprites.js makeFloorTile), one colour set per boss stretch (floorTilesFor)
-  const T = 60 * ATLAS_PX, floorTiles = floorTilesFor(wave);
-  for (let ty = Math.max(0, Math.floor(vy0 / T)); ty <= Math.min(ARENA.h / T, vy1 / T); ty++)
-    for (let tx = Math.max(0, Math.floor(vx0 / T)); tx <= Math.min(ARENA.w / T, vx1 / T); tx++)
-      ctx.drawImage(floorTiles[tileHash(tx, ty) % floorTiles.length], tx * T, ty * T, T, T);
-  ctx.globalAlpha = 0.85; ctx.drawImage(decal, 0, 0, decal.width * ATLAS_PX, decal.height * ATLAS_PX); ctx.globalAlpha = 1;
+  // floor: 60-texel tiles (02_sprites.js makeFloorTile), one colour set per boss stretch (floorTilesFor). Tiles and blood
+  // are put together at one pixel per texel (640x360) and laid down in one go, instead of three full-screen layers
+  const T = 60, floorTiles = floorTilesFor(wave), L0 = Math.round(cam.x / ATLAS_PX) - (W / 2 + shx) / tp, T0 = Math.round(cam.y / ATLAS_PX) - (H / 2 + shy) / tp;
+  bgG.fillStyle = PAL.ink; bgG.fillRect(0, 0, bgCv.width, bgCv.height);
+  for (let ty = Math.max(0, Math.floor(T0 / T)); ty <= Math.min(ARENA.h / ATLAS_PX / T, (T0 + bgCv.height) / T); ty++)
+    for (let tx = Math.max(0, Math.floor(L0 / T)); tx <= Math.min(ARENA.w / ATLAS_PX / T, (L0 + bgCv.width) / T); tx++)
+      bgG.drawImage(floorTiles[tileHash(tx, ty) % floorTiles.length], tx * T - L0, ty * T - T0, T, T);
+  bgG.globalAlpha = 0.85; bgG.drawImage(decal, -L0, -T0); bgG.globalAlpha = 1;
+  ctx.drawImage(bgCv, L0 * ATLAS_PX, T0 * ATLAS_PX, bgCv.width * ATLAS_PX, bgCv.height * ATLAS_PX);
   // arena edge: three flat steps of darkness (40 units each) instead of a smooth fade
-  for (let i = 0; i < 3; i++) {
+  if (vx0 + 160 < 120 || vy0 + 150 < 120 || vx1 - 160 > ARENA.w - 120 || vy1 - 260 > ARENA.h - 120 || cam.shake > 0) for (let i = 0; i < 3; i++) {
     const d = i * 40, k = 40;
     ctx.fillStyle = `rgba(6,6,8,${[0.9, 0.6, 0.3][i]})`;
     ctx.fillRect(0, d, ARENA.w, k); ctx.fillRect(0, ARENA.h - d - k, ARENA.w, k);
@@ -65,10 +69,10 @@ function render() {
 
   // effects
   for (const f of fxs) drawFx(f, false);
-  for (const q of parts) if (q.t === 'chunk' || q.t === 'blood' || q.t === 'dust') drawPartNormal(q);
+  for (const q of parts) if (!inView(q.x, q.y)) continue; else if (q.t === 'chunk' || q.t === 'blood' || q.t === 'dust') drawPartNormal(q);
   ctx.globalCompositeOperation = 'lighter';
   for (const f of fxs) drawFx(f, true);
-  for (const q of parts) drawPart(q);
+  for (const q of parts) if (q.t !== 'spark' || inView(q.x, q.y)) drawPart(q);
   ctx.globalCompositeOperation = 'source-over';
   drawScythes(); drawShots();
   // candle light: a small warm pool centred on the flames of the candelabra
@@ -80,8 +84,8 @@ function render() {
     const rate = 4 + (ph * 1.7) % 4, step = ((time * rate + ph * 3) | 0), fl = step % 3, lean = ((step * 7 + (ph * 5 | 0)) % 3 - 1) * u;
     const r = 54 + (ph * 13) % 18 + fl * 3, sy = 0.72 + (ph % 1) * 0.14;
     const rgb = [24 + (ph * 3 | 0) % 6, 10 + (ph * 2 | 0) % 3, 1].join(',');
-    pxEllipse(c.x, gy + u, r, r * sy, lightFill('q', rgb, u), u);
-    pxEllipse(c.x + lean, gy, r * (0.6 + fl * 0.04), r * (0.6 + fl * 0.04) * sy, lightFill('h', rgb, u), u);
+    pxEllipse(c.x, gy + u, r, r * sy, lightFill('q', rgb), u);
+    pxEllipse(c.x + lean, gy, r * (0.6 + fl * 0.04), r * (0.6 + fl * 0.04) * sy, lightFill('h', rgb), u);
     pxEllipse(c.x + lean, gy - 2 * u, r * 0.3, r * 0.34 * sy, `rgb(${rgb})`, u);
   }
   ctx.globalCompositeOperation = 'source-over';
@@ -156,7 +160,9 @@ function render() {
     ctx.fillRect(px2(e.x), px2(e.y), 2, 2);
   }
   ctx.globalCompositeOperation = 'source-over';
-  ctx.drawImage(vignette, 0, 0);
+  // the middle of the vignette is empty (02_sprites.js buildWorld: nothing under d 0.62), so only the frame around it is laid down
+  const vx = W * 0.28, vy = H * 0.25;
+  for (const [x, y, w, h] of [[0, 0, W, vy], [0, H - vy, W, vy], [0, vy, vx, H - 2 * vy], [W - vx, vy, vx, H - 2 * vy]]) ctx.drawImage(vignette, x, y, w, h, x, y, w, h);
   // hit taken / low HP: the screen border turns red in two flat bands (not a soft radial glow)
   // '화면 번쩍임' option scales every full-screen flash; off keeps the low-HP border but stops it blinking
   const fm = optVal('flash');
@@ -355,7 +361,8 @@ function drawPart(q) {
     case 'glow': {
       // a burst of light as dithered bands on the texel grid, dimming in quarter steps
       const al = Math.ceil(k * 4) / 4 * (q.a == null ? 1 : q.a);
-      pxLight(q.x, q.y, q.r, q.c.split(',').map(v => v * 0.25 * al), ATLAS_PX);
+      const ga = ctx.globalAlpha; ctx.globalAlpha = ga * al;   // dimmed by alpha: one kept picture per light, whatever its age
+      pxLight(q.x, q.y, q.r, q.c.split(',').map(v => v * 0.25), ATLAS_PX); ctx.globalAlpha = ga;
       break;
     }
   }
@@ -612,12 +619,25 @@ const TELE_C = { dot: hexN(PAL.blood), fill: hexN(PAL.blood2), rim: hexN(PAL.emb
 const teleCv = document.createElement('canvas'), teleG = teleCv.getContext('2d');
 // shapes in world space: ellipse {k:'el', x, y, rx, ry}, the boss fan {k:'fan', x, y, face, r, half} (ground depth x1.4),
 // a band {k:'band', x, y, c, sn, len, hw} from (x, y) along the unit direction (c, sn). k scales the reach (charge front).
-function teleIn(s, x, y, k) {
+function teleAt(s, x, y) {   // the reach (0..1) at which the front gets to this point; 9 = outside the shape
   const dx = x - s.x, dy = y - s.y;
-  if (s.k === 'el') { const a = dx / (s.rx * k), b = dy / (s.ry * k); return a * a + b * b <= 1; }
-  if (s.k === 'fan') { const lx = dx * s.face, ly = dy * 1.4, d = Math.hypot(lx, ly); return d <= s.r * k && (d < 2 || Math.atan2(Math.abs(ly), lx) <= s.half); }
+  if (s.k === 'el') { const a = dx / s.rx, b = dy / s.ry; return Math.sqrt(a * a + b * b); }
+  if (s.k === 'fan') { const lx = dx * s.face, ly = dy * 1.4, d = Math.hypot(lx, ly); return d <= s.r && (d < 2 || Math.atan2(Math.abs(ly), lx) <= s.half) ? d / s.r : 9; }
   const lx = dx * s.c + dy * s.sn, ly = -dx * s.sn + dy * s.c;
-  return lx >= 0 && lx <= s.len * k && Math.abs(ly) <= s.hw;
+  return lx >= 0 && Math.abs(ly) <= s.hw ? lx / s.len : 9;
+}
+// worked out once per shape and place, then only compared each frame (both passes, for as long as the warning stands)
+const teleMaps = new Map();
+function teleField(s, i0, j0, w, h) {
+  const key = [s.k, s.x, s.y, s.rx, s.ry, s.r, s.face, s.half, s.c, s.sn, s.len, s.hw].join();
+  let f = teleMaps.get(key);
+  if (!f) {
+    const u = ATLAS_PX; f = new Float32Array(w * h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) f[j * w + i] = teleAt(s, (i0 + i + 0.5) * u, (j0 + j + 0.5) * u);
+    if (teleMaps.size >= 40) teleMaps.delete(teleMaps.keys().next().value);
+    teleMaps.set(key, f);
+  }
+  return f;
 }
 function teleBox(s) {
   if (s.k === 'el') return [s.x - s.rx, s.y - s.ry, s.x + s.rx, s.y + s.ry];
@@ -631,11 +651,8 @@ function pxTele(s, k, top, hot) {
   const u = ATLAS_PX, [x0, y0, x1, y1] = teleBox(s);
   const i0 = Math.floor(x0 / u) - 1, j0 = Math.floor(y0 / u) - 1, w = Math.ceil(x1 / u) + 2 - i0, h = Math.ceil(y1 / u) + 2 - j0;
   if (w < 1 || h < 1 || w * h > 300000) return;
-  const m = new Uint8Array(w * h);
-  for (let j = 0; j < h; j++) {
-    const y = (j0 + j + 0.5) * u;
-    for (let i = 0; i < w; i++) { const x = (i0 + i + 0.5) * u; if (teleIn(s, x, y, 1)) m[j * w + i] = k > 0 && teleIn(s, x, y, k) ? 2 : 1; }
-  }
+  const m = new Uint8Array(w * h), F = teleField(s, i0, j0, w, h);
+  for (let n = 0; n < m.length; n++) if (F[n] <= 1) m[n] = k > 0 && F[n] <= k ? 2 : 1;
   const img = teleG.createImageData(w, h), px = new Uint32Array(img.data.buffer), C = TELE_C;
   for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) {
     const n = j * w + i, v = m[n];

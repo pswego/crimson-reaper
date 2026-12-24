@@ -1,6 +1,6 @@
 "use strict";
 // ================================================================ setup
-const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const cv = document.getElementById('c'), ctx = cv.getContext('2d', { alpha: false });   // opaque: the page behind never has to be blended in
 const W = 1280, H = 720;
 let SC = 1;
 // The canvas is drawn at a whole multiple of 1280x720 (SC = 1, 2, ...) so pixel fonts and sprite texels land on

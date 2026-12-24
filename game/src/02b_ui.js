@@ -29,10 +29,10 @@ function fontCss(size, weight = 700, family = FONT_UI) {
   return `${w} ${st[0]}px ${st[1]}`;
 }
 const fontPx = css => +css.match(/(\d+)px/)[1];
-let fontsReady = !document.fonts;
+let fontsReady = !document.fonts, fontsOk = fontsReady;   // fontsOk: really loaded, so text may be cached
 if (document.fonts) {
   Promise.all(['400 12px Galmuri11', '700 12px Galmuri11', '15px Galmuri14', '10px Galmuri9', '43px Jacquard24']
-    .map(f => document.fonts.load(f))).then(() => { fontsReady = true; }, () => { fontsReady = true; });
+    .map(f => document.fonts.load(f))).then(() => { fontsReady = fontsOk = true; textClear(); }, () => { fontsReady = true; });
   setTimeout(() => { fontsReady = true; }, 4000);
 }
 const px2 = v => Math.round(v / 2) * 2;
@@ -57,22 +57,54 @@ function animSet(id, v) { UIA[id] = v; }
 function setFont(size, weight = 700, family = FONT_UI) { ctx.font = fontCss(size, weight, family); }
 // pixel text: whole-pixel position whatever the alignment, optional 1-pixel outline (out) and hard drop shadow (sh).
 // The outline is the text stamped around itself, not strokeText (that one is anti-aliased and round).
+// Outlined and shadowed text is 2 to 10 stamps; a text seen for the 4th time is kept as a picture (at the canvas' own
+// resolution, so not a pixel changes) and drawn once from then on.
+const textW = new Map(), textPics = new Map(), textSeen = new Map();
+function textClear() { textW.clear(); for (const c of textPics.values()) c.width = 0; textPics.clear(); textSeen.clear(); }
+function textWidth(font, str) {
+  const key = font + '|' + str; let w = textW.get(key);
+  if (w === undefined) { w = ctx.measureText(str).width; if (fontsOk) { if (textW.size > 3000) textW.clear(); textW.set(key, w); } }
+  return w;
+}
 function ptext(str, x, y, col, o = {}) {
   str = String(str);
   if (o.size) setFont(o.size, o.weight == null ? 700 : o.weight, o.family);
-  const align = o.align || 'left', w = ctx.measureText(str).width;
+  const font = ctx.font, align = o.align || 'left', w = textWidth(font, str);
   const x0 = Math.round(align === 'center' ? x - w / 2 : align === 'right' ? x - w : x), y0 = Math.round(y);
-  const ta = ctx.textAlign, tb = ctx.textBaseline;
-  ctx.textAlign = 'left'; ctx.textBaseline = o.base || 'alphabetic';
-  const fp = fontPx(ctx.font), k = o.k || (fp >= 36 ? 3 : fp >= 20 ? 2 : 1);   // outline = one texel of the font
-  if (o.sh) { ctx.fillStyle = o.sh; ctx.fillText(str, x0 + (o.out ? 0 : k), y0 + k * (o.out ? 2 : 1)); }
-  if (o.out) {
-    ctx.fillStyle = o.out;
-    for (const [dx, dy] of [[-k, 0], [k, 0], [0, -k], [0, k], [-k, -k], [k, -k], [-k, k], [k, k]]) ctx.fillText(str, x0 + dx, y0 + dy);
+  const fp = fontPx(font), k = o.k || (fp >= 36 ? 3 : fp >= 20 ? 2 : 1);   // outline = one texel of the font
+  if ((o.out || o.sh) && !o.base && fontsOk && str) {
+    const key = SC + font + '|' + (o.out || '') + '|' + (o.sh || '') + '|' + k + '|' + col + '|' + str;
+    let c = textPics.get(key);
+    const pad = Math.ceil(fp / 4) + 2 * k + 2, up = Math.ceil(fp * 1.3) + pad;
+    if (!c) {
+      const n = (textSeen.get(key) || 0) + 1;
+      if (textSeen.size > 1500) textSeen.clear();
+      textSeen.set(key, n);
+      if (n >= 4) {
+        if (textPics.size >= 300) { let q = 100; for (const [kk, cc] of textPics) { cc.width = 0; textPics.delete(kk); if (!--q) break; } }
+        c = document.createElement('canvas'); c.width = Math.ceil(w + 2 * pad) * SC; c.height = Math.ceil(up + fp * 0.5 + pad) * SC;
+        const g = c.getContext('2d'); g.setTransform(SC, 0, 0, SC, 0, 0); g.font = font;
+        stampText(g, str, pad, up, col, o, k); textPics.set(key, c);
+      }
+    }
+    if (c) {
+      const m = ctx.getTransform();
+      if (m.a === SC && m.d === SC && !m.b && !m.c) { ctx.drawImage(c, x0 - pad, y0 - up, c.width / SC, c.height / SC); return w; }
+    }
   }
-  ctx.fillStyle = col; ctx.fillText(str, x0, y0);
-  ctx.textAlign = ta; ctx.textBaseline = tb;
+  stampText(ctx, str, x0, y0, col, o, k);
   return w;
+}
+function stampText(g, str, x0, y0, col, o, k) {
+  const ta = g.textAlign, tb = g.textBaseline;
+  g.textAlign = 'left'; g.textBaseline = o.base || 'alphabetic';
+  if (o.sh) { g.fillStyle = o.sh; g.fillText(str, x0 + (o.out ? 0 : k), y0 + k * (o.out ? 2 : 1)); }
+  if (o.out) {
+    g.fillStyle = o.out;
+    for (const [dx, dy] of [[-k, 0], [k, 0], [0, -k], [0, k], [-k, -k], [k, -k], [-k, k], [k, k]]) g.fillText(str, x0 + dx, y0 + dy);
+  }
+  g.fillStyle = col; g.fillText(str, x0, y0);
+  g.textAlign = ta; g.textBaseline = tb;
 }
 // several lines ('\n' or an array), one under another; returns the height used
 function plines(lines, x, y, col, lh, o = {}) {
@@ -346,33 +378,44 @@ function dither(x, y, w, h, col) {
 }
 // filled ellipse made of rows u high on a u grid (a pixel shadow / disc instead of an anti-aliased arc).
 // u = 2 on screen; in the world pass give ATLAS_PX so it sits on the sprites' texel grid.
+// Drawn from a small picture (one pixel per u) kept per size and colour: a shadow or a candle's light was 5 to 60
+// fillRects, dithered ones a pattern fill per row, which an iPad could not keep up with. rx is taken to a quarter of u.
+const ellPics = new Map();
 function pxEllipse(cx, cy, rx, ry, col, u = 2) {
-  ctx.fillStyle = col;
-  const g = v => Math.round(v / u) * u, r = Math.max(1, Math.round(ry / u)), x0 = g(cx), y0 = g(cy);
-  for (let j = -r; j < r; j++) {
-    const yy = (j + 0.5) / r, hw = g(rx * Math.sqrt(Math.max(0, 1 - yy * yy)));
-    if (hw > 0) ctx.fillRect(x0 - hw, y0 + j * u, hw * 2, u);
+  const r = Math.max(1, Math.round(ry / u)), q = Math.round(rx / u * 4) / 4, R = Math.round(q);
+  if (!(R > 0) || r > 2000 || R > 2000) return;
+  const gx = Math.round(cx / u), gy = Math.round(cy / u), pat = typeof col !== 'string';
+  // dithered: the dots sit on the grid of the world, so the picture depends on odd / even position too
+  const ox = pat ? (gx - R) & 1 : 0, oy = pat ? (gy - r) & 1 : 0, key = q + '|' + r + '|' + (pat ? col.key + ox + oy : col);
+  let c = ellPics.get(key);
+  if (!c) {
+    if (ellPics.size >= 700) { let n = 200; for (const [kk, cc] of ellPics) { cc.width = 0; ellPics.delete(kk); if (!--n) break; } }
+    c = document.createElement('canvas'); c.width = 2 * R; c.height = 2 * r;
+    const g = c.getContext('2d'); g.fillStyle = pat ? col.rgb : col;
+    for (let j = 0; j < 2 * r; j++) {
+      const yy = (j - r + 0.5) / r, hw = Math.round(q * Math.sqrt(Math.max(0, 1 - yy * yy)));
+      if (hw <= 0) continue;
+      if (!pat) { g.fillRect(R - hw, j, hw * 2, 1); continue; }
+      const odd = (j + oy) & 1;
+      if (odd && col.kind !== 'h') continue;
+      for (let i = R - hw; i < R + hw; i++) if (((i + ox) & 1) === odd) g.fillRect(i, j, 1, 1);
+    }
+    ellPics.set(key, c);
   }
+  ctx.drawImage(c, (gx - R) * u, (gy - r) * u, 2 * R * u, 2 * r * u);
 }
 // light as dithered bands on the texel grid, the way pixel-art lighting is painted: sparse dots on the outside, a
 // checkerboard inside that, solid at the centre. The caller draws it with 'lighter', so rgb is how much each lit texel
 // brightens (an opaque colour, no translucent disc). sy squashes it for the floor.
 const lightPat = {};
-function lightFill(kind, rgb, u) {
-  const key = kind + rgb + u;
-  let p = lightPat[key];
-  if (!p) {
-    const c = document.createElement('canvas'); c.width = c.height = 2;
-    const g = c.getContext('2d'); g.fillStyle = `rgb(${rgb})`;
-    g.fillRect(0, 0, 1, 1); if (kind === 'h') g.fillRect(1, 1, 1, 1);
-    p = lightPat[key] = ctx.createPattern(c, 'repeat'); p.setTransform(new DOMMatrix([u, 0, 0, u, 0, 0]));
-  }
-  return p;
+function lightFill(kind, rgb) {   // kind 'q' = one texel in four, 'h' = checkerboard; read by pxEllipse
+  const key = kind + rgb;
+  return lightPat[key] || (lightPat[key] = { key, kind, rgb: `rgb(${rgb})` });
 }
 function pxLight(cx, cy, r, rgb, u = 2, sy = 1) {
   if (Array.isArray(rgb)) rgb = rgb.map(v => Math.max(0, Math.round(v))).join(',');
-  pxEllipse(cx, cy, r, r * sy, lightFill('q', rgb, u), u);
-  pxEllipse(cx, cy, r * 0.66, r * 0.66 * sy, lightFill('h', rgb, u), u);
+  pxEllipse(cx, cy, r, r * sy, lightFill('q', rgb), u);
+  pxEllipse(cx, cy, r * 0.66, r * 0.66 * sy, lightFill('h', rgb), u);
   pxEllipse(cx, cy, r * 0.36, r * 0.36 * sy, `rgb(${rgb})`, u);
 }
 // direction arrow in 2px texels: oct = 0..7 (eighths of a turn, 0 = right, 2 = down). A triangle for the four sides,

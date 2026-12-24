@@ -310,10 +310,16 @@ function sandeTick(dt) {
 function neonLine(x0, y0, x1, y1, w, col, tip) {   // tip: true = both ends, 'head' = only the start
   const u = ATLAS_PX, n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / u));
   ctx.fillStyle = col;
+  let rx = 0, ry = 0, rh = -1, rn = 0;      // neighbours on the same rows go out as one rect
+  const dx = Math.sign(x1 - x0) || 1;
   for (let i = 0; i <= n; i++) {
     const k = i / n, h = Math.max(u, Math.round(w * (tip === 'head' ? k : tip ? 1 - Math.abs(k * 2 - 1) : 1) / u) * u);
-    ctx.fillRect(Math.round((x0 + (x1 - x0) * k) / u) * u, Math.round((y0 + (y1 - y0) * k - h / 2) / u) * u, u, h);
+    const X = Math.round((x0 + (x1 - x0) * k) / u), Y = Math.round((y0 + (y1 - y0) * k - h / 2) / u);
+    if (Y === ry && h === rh && (X - rx) * dx <= rn) { rn = Math.max(rn, (X - rx) * dx + 1); continue; }
+    if (rh > 0) ctx.fillRect((dx > 0 ? rx : rx - rn + 1) * u, ry * u, rn * u, rh);
+    rx = X; ry = Y; rh = h; rn = 1;
   }
+  ctx.fillRect((dx > 0 ? rx : rx - rn + 1) * u, ry * u, rn * u, rh);
 }
 // under the fighters: the field sinks into a dark teal while he runs (11_render.js)
 function wpnUnder(x0, y0, x1, y1) {
