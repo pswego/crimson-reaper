@@ -1,8 +1,8 @@
 {
-  "_comment": "ChatGPT 등으로 만든 시트 목록. 파일은 상위 폴더(sprites/)에 둔다. layout 은 줄마다 애니메이션 이름, 'dash+hurt' 는 앞 4칸 대시 + 뒤 2칸 피격, 모든 줄 6칸. 게임 쪽 연결은 src/03_state.js 의 CHARS 참고.",
+  "_comment": "ChatGPT 등으로 만든 시트 목록. 파일은 상위 폴더(sprites/)에 둔다. layout 은 줄마다 애니메이션 이름, 'dash+hurt' 는 앞 4칸 대시 + 뒤 2칸 피격, 줄마다 cols 칸(없으면 6). 게임 쪽 연결은 src/03_state.js 의 CHARS 참고.",
   "characters": [
-    { "prefix": "bz", "file": "char_berserker.png",   "layout": ["idle", "run", "atk1", "atk2", "atk3", "spc", "dash+hurt", "death"] },
-    { "prefix": "gk", "file": "char_gravekeeper.png", "layout": ["idle", "run", "atk1", "atk2", "atk3", "spc", "dash+hurt", "death"] },
+    { "prefix": "bz", "file": "char_berserker_v2.png", "cols": 7, "layout": ["idle", "run", "atk1", "atk2", "atk3", "spc", "dash+hurt", "death"] },
+    { "prefix": "gk", "file": "char_gravekeeper_v2.png", "layout": ["idle", "run", "atk1", "atk2", "atk3", "spc", "dash+hurt", "death"] },
     { "prefix": "dn", "file": "char_dancer_v2.png",   "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] },
     { "prefix": "kn", "file": "char_knight.png",      "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] }
   ],

@@ -35,8 +35,8 @@ SHEETS = {
     'old': '1.png',
     'hx': '고딕 검사의 픽셀 애니메이션 시트.png',
     'ha': '고딕 검사의 픽셀 스프라이트 시트.png',
-    'mon': '고딕 몬스터 픽셀 아트 스프라이트 시트.png',
-    'boss': '픽셀 아트 보스 몬스터 스프라이트 시트.png',
+    'mon': 'monsters_v2.png',
+    'boss': 'bosses_v2.png',
     'vfx': '픽셀 아트 전투 이펙트 아틀라스.png',
     'world': '고딕 판타지 픽셀 타일셋.png',
 }
@@ -413,30 +413,41 @@ for nm, (y0, y1) in zip(['atk1', 'atk2', 'atk3', 'spc'], [(15, 245), (245, 520),
     add(nm, anim('ha', y0, y1, 0, 1536, 6, 'cell', S_HA, hero=True))
 
 # ---------------- 몬스터
-# 보라 빼기(U-01): 해골의 넋불·적 투사체는 청록 넋불(ghost 램프)로, 구울·보스 살갗의 보랏빛은 검붉은 색으로
+# 2026-12-26 주인공 화풍으로 다시 그린 시트(monsters_v2, bosses_v2). 예전 원본 두 장은 저장소 루트에 그대로 있다.
+# monsters_v2 는 줄마다 7칸: 걷기는 모두, 공격은 앞 6칸, 사망은 마지막 칸(누운 자세)으로 끝낸다
+# 보라 빼기(U-01): 월드 시트의 적 투사체는 청록 넋불로, 저주 아이콘은 검붉은 색으로
 GHOST, WINE = (245, 320, 180, 0.12), (245, 320, 345, 0.10)
-GS, BS, SS = 0.68, 0.52, 0.52
-add('ghoul_walk', anim('mon', 15, 145, 0, 1024, 6, 'bottom', GS, shift=WINE, reg=True))
-add('ghoul_atk', anim('mon', 148, 282, 0, 1024, 6, 'bottom', GS, shift=WINE))
-add('ghoul_hurt', anim('mon', 284, 432, 0, 1024, 6, 'bottom', GS, take=[0, 1], shift=WINE))
-add('ghoul_death', anim('mon', 434, 560, 0, 1024, 6, 'bottom', GS, shift=WINE))
-add('bat_walk', anim('mon', 562, 690, 0, 1024, 6, 'center', BS, shift=WINE))
-add('bat_atk', anim('mon', 690, 798, 0, 1024, 6, 'center', BS, shift=WINE))
-add('bat_hurt', anim('mon', 800, 912, 0, 1024, 6, 'center', BS, take=[0, 1], shift=WINE))
-add('bat_death', anim('mon', 912, 1023, 0, 1024, 6, 'bottom', BS, shift=WINE))
-add('skull_walk', anim('mon', 1023, 1136, 0, 1024, 6, 'center', SS, shift=GHOST))
-add('skull_atk', anim('mon', 1136, 1252, 0, 1024, 6, 'center', SS, shift=GHOST))
-add('skull_hurt', anim('mon', 1252, 1376, 0, 1024, 6, 'center', SS, take=[0, 1], shift=GHOST))
-add('skull_death', anim('mon', 1376, 1536, 0, 1024, 6, 'bottom', SS, shift=GHOST))
-RS, KS = 0.92, 1.08
-add('brute_walk', anim('boss', 5, 178, 0, 1212, 6, 'feet', RS, shift=WINE, reg=True))
-add('brute_atk', anim('boss', 178, 356, 0, 1212, 6, 'feet', RS, shift=WINE))
-add('brute_hurt', anim('boss', 356, 511, 0, 1212, 6, 'feet', RS, take=[0, 1], shift=WINE))
-add('brute_death', anim('boss', 511, 640, 0, 1212, 6, 'feet', RS, shift=WINE))
-add('knight_walk', anim('boss', 640, 823, 0, 1212, 6, 'feet', KS, shift=WINE, reg=True))
-add('knight_atk', anim('boss', 823, 995, 0, 1212, 6, 'feet', KS, shift=WINE))
-add('knight_dash', anim('boss', 995, 1134, 0, 1212, 6, 'feet', KS, shift=WINE))
-add('knight_death', anim('boss', 1134, 1297, 0, 1212, 6, 'feet', KS, shift=WINE))
+A6, D6 = [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 6]
+def mon(name, y0, y1, mode, sc, take=None, reg=False):
+    add(name, anim('mon', y0, y1, 11, 1005, 7, mode, sc, take=take, reg=reg))
+def big(name, y0, y1, sc, take=None, reg=False):
+    add(name, anim('boss', y0, y1, 0, 1254, 6, 'feet', sc, take=take, reg=reg))
+GS, BS, SS = 0.70, 0.65, 0.72
+mon('ghoul_walk', 15, 150, 'bottom', GS, reg=True)
+# 걷기 줄의 다리 움직임이 작아서, 두 걸음마다 몸을 1텍셀씩 들어 절뚝이는 느낌을 준다
+A['ghoul_walk'] = [(im, ax, ay + (PX if i % 4 in (1, 2) else 0), k) for i, (im, ax, ay, k) in enumerate(A['ghoul_walk'][:4] + A['ghoul_walk'][4:7] + A['ghoul_walk'][:1])]
+mon('ghoul_atk', 155, 285, 'bottom', GS, A6)
+mon('ghoul_hurt', 292, 420, 'bottom', GS, [0, 1])
+mon('ghoul_death', 428, 550, 'bottom', GS, D6)
+mon('bat_walk', 565, 675, 'center', BS)
+mon('bat_atk', 690, 790, 'center', BS, A6)
+# 시트의 날갯짓 줄은 날개가 거의 멈춰 있다. 날개를 접은 공격 칸과 섞어 위 → 중간 → 접음 → 중간으로 친다
+A['bat_walk'] = [A['bat_walk'][0], A['bat_walk'][3], A['bat_atk'][3], A['bat_atk'][0], A['bat_atk'][5], A['bat_atk'][2]]
+mon('bat_hurt', 810, 915, 'center', BS, [0, 1])
+mon('bat_death', 925, 1020, 'bottom', BS, D6)
+mon('skull_walk', 1032, 1135, 'center', SS)
+mon('skull_atk', 1140, 1250, 'center', SS, A6)
+mon('skull_hurt', 1252, 1372, 'center', SS, [0, 1])
+mon('skull_death', 1380, 1500, 'bottom', SS, D6)
+RS, KS = 1.05, 1.36
+big('brute_walk', 5, 158, RS, reg=True)
+big('brute_atk', 160, 322, RS)
+big('brute_hurt', 325, 488, RS, [0, 1])
+big('brute_death', 492, 626, RS)
+big('knight_walk', 630, 781, KS, reg=True)
+big('knight_atk', 783, 955, KS)
+big('knight_dash', 960, 1093, KS)
+big('knight_death', 1096, 1240, KS)
 
 # ---------------- 색 바꾼 변종(palette swap): 같은 그림을 다른 램프로 다시 칠한다. 48색 팔레트 안의 색만 쓴다.
 # 원래 색을 밝기(OKLab L) 단계로 나눠, 단계마다 새 램프의 색 하나로 바꾼다. keep 보다 어두운 색(외곽선·가장 깊은 그림자)은 그대로.
@@ -676,6 +687,10 @@ def strip_bg(G):
             ny, nx = y + dy, x + dx
             if 0 <= ny < H and 0 <= nx < W and near[ny, nx] and not seen[ny, nx]:
                 seen[ny, nx] = True; q.append((ny, nx))
+    if bg.min() > 190:                                 # 밝은 배경이 외곽선에 번진 회색 테: 배경에 닿은 밝은 무채색을 몇 겹 더 걷는다(검은 외곽선에서 멈춘다)
+        pale = (rgb.min(axis=2) > 70) & (rgb.max(axis=2) - rgb.min(axis=2) < 40)
+        for _ in range(4):
+            seen |= dilate(seen, 1) & pale
     G[..., 3] = np.where(seen, 0, 255)
     return G
 
@@ -759,8 +774,9 @@ def clean_slot(sub):
     return out
 
 
-def char_sheet(prefix, fname, layout):
-    """layout: 줄마다 애니메이션 이름. 'dash+hurt' 는 앞 4칸 대시, 뒤 2칸 피격. 모든 줄은 6칸"""
+def char_sheet(prefix, fname, layout, cols=6):
+    """layout: 줄마다 애니메이션 이름. 'dash+hurt' 는 앞 4칸 대시, 뒤 2칸 피격. 줄마다 cols 칸(기본 6).
+    칸이 6보다 많은 시트: 대기·달리기는 모두 쓰고, 공격은 앞 6칸, 사망은 앞 5칸 + 마지막 칸(누운 자세)을 쓴다"""
     path = os.path.join(SRC, fname)
     if not os.path.exists(path):
         return False
@@ -784,8 +800,8 @@ def char_sheet(prefix, fname, layout):
     for r in range(len(layout)):
         y0, y1 = rowsY[r]
         xs = np.where(m[y0:y1].any(0))[0]
-        cc = grid_cuts(m[y0:y1].sum(0).astype(float), xs.min(), xs.max() + 1, 6)
-        slots.append([clean_slot(G[y0:y1, cc[i]:cc[i + 1]]) for i in range(6)])
+        cc = grid_cuts(m[y0:y1].sum(0).astype(float), xs.min(), xs.max() + 1, cols)
+        slots.append([clean_slot(G[y0:y1, cc[i]:cc[i + 1]]) for i in range(cols)])
     def bbox(sub):
         yy, xx = np.where(sub[..., 3] > 100)
         return yy, xx
@@ -810,8 +826,10 @@ def char_sheet(prefix, fname, layout):
         return out
     for nm, row in zip(layout, slots):
         if nm == 'dash+hurt':
-            add(f'{prefix}_dash', frames(row[:4], lying=True)); add(f'{prefix}_hurt', frames(row[4:], True))
+            add(f'{prefix}_dash', frames(row[:4], lying=True)); add(f'{prefix}_hurt', frames(row[-2:], True))
         else:
+            if len(row) > 6 and nm not in ('idle', 'run'):
+                row = row[:5] + [row[-1] if nm == 'death' else row[5]]
             add(f'{prefix}_{nm}', frames(row, nm in ('idle', 'run')))
     print(' ', fname, '->', prefix, len(layout), 'rows', f'scale {sc:.3f}')
     return True
@@ -819,7 +837,7 @@ def char_sheet(prefix, fname, layout):
 
 MANIFEST = json.load(open(os.path.join(HERE, 'sprites.json'), encoding='utf-8'))
 for c in MANIFEST['characters']:
-    char_sheet(c['prefix'], c['file'], c['layout'])
+    char_sheet(c['prefix'], c['file'], c['layout'], c.get('cols', 6))
 
 # ---------------- 아이콘 시트 (스탯 카드 + 기술, 가운데 기준점)
 ICON_LIFT = 0.55   # 아이콘 원본이 검붉은 색 위주라 작게 줄이면 형체가 묻힌다. 감마로 중간톤을 올린다(0.7 보다 방패·장화·단두대가 읽힘)
