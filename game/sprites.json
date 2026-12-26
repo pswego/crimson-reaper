@@ -3,7 +3,7 @@
   "characters": [
     { "prefix": "bz", "file": "char_berserker.png",   "layout": ["idle", "run", "atk1", "atk2", "atk3", "spc", "dash+hurt", "death"] },
     { "prefix": "gk", "file": "char_gravekeeper.png", "layout": ["idle", "run", "atk1", "atk2", "atk3", "spc", "dash+hurt", "death"] },
-    { "prefix": "dn", "file": "char_dancer.png",      "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] },
+    { "prefix": "dn", "file": "char_dancer_v2.png",   "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] },
     { "prefix": "kn", "file": "char_knight.png",      "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] }
   ],
   "icons": [
