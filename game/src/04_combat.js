@@ -233,7 +233,7 @@ function damageEnemy(e, h, o = P, m0 = 1) {
     crit = 2;
     if (cc > 2 && Math.random() < cc - 2) crit = 3;   // crit 3 = MEGA
   }
-  const mul = m0 * (wp ? WPN.mul : 1) * (1 + S.dmg) * (1 + Math.min(0.6, Math.floor(combo / 10) * S.heat)) * cm ** crit
+  const mul = m0 * (wp ? WPN.mul : h.src === 'wpn' ? 1 : WPN.sk) * (e.boss && (wp || h.src === 'wpn') ? WPN.boss : 1) * (1 + S.dmg) * (1 + Math.min(0.6, Math.floor(combo / 10) * S.heat)) * cm ** crit
     * (1 + P.lowHpDmg * (1 - P.hp / P.maxHp)) * (P.state === 'special' && !h.skill ? 1 + P.spc : 1) * (h.fin ? 1 + P.third : 1) * (e.boss || e.armor || e.elite ? (1 + P.bossDmg) * (1 + skVal('hunter')) : 1);
   const dmg = Math.max(1, Math.round(h.dmg * mul * rand(0.9, 1.1)));
   dmgTally(h, o, Math.min(dmg, Math.max(0, e.hp)));
@@ -320,6 +320,7 @@ function killEnemy(e, dir, h, o = P) {
   if (!e.fly) e.vz = rand(180, 280) / Math.sqrt(e.mass);
   kills++; wpnOnKill(e); if (P.state === 'special') P.spK = (P.spK || 0) + 1;
   if (e.elite) run.elites = (run.elites || 0) + 1;
+  if (e.elite || e.boss || e.type === 'brute') stoneDrop(e);
   score += Math.round(e.score * (1 + Math.floor(combo / 10) * 0.2));
   addGauge(GAUGE_KILL);
   dropGems(e);

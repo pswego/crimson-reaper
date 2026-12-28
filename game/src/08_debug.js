@@ -12,7 +12,7 @@ function botInput(dt) {
     lvUI.cards.forEach((k, i) => { const sc = k.r * 2 + (k.kind === 'skill' ? 1.5 : 0) + Math.random(); if (sc > bs) { bs = sc; bi = i; } });
     pressed['Digit' + (bi + 1)] = true; return;
   }
-  if (state === 'chest') { if (chestUI && chestUI.picked < 0 && chestUI.t > CHEST.lock) pressed.Enter = true; return; }
+  if (state === 'chest') { if (chestUI && chestUI.t > CHEST.lock) pressed.Enter = true; return; }
   if (state !== 'play') return;
   if (BOT.human) {
     // re-decide every 0.22s and hold that input in between, like a person's reaction time
@@ -32,7 +32,10 @@ function botInput(dt) {
   }
   if (!BOT.human) for (const pr of projs) { const dx = pr.x - p.x, dy = (pr.y - p.y) * 1.4, d = Math.hypot(dx, dy); if (d < 160) { const w = 2 / Math.max(30, d) ** 2; tx -= dx * w; ty -= dy * w; } }
   let mx2 = 0, my2 = 0;
-  const low = p.hp < p.maxHp * 0.35;
+  // hurt: keep away from a crowd, but not for ever. Without the limit a hurt bot circled the last brute until the time ran out
+  const hurt = p.hp < p.maxHp * 0.35;
+  if (!hurt || BOT.fleeW !== wave) { BOT.fleeT = 0; BOT.fleeW = wave; } else BOT.fleeT += dt;
+  const low = hurt && BOT.fleeT < 25;
   if (p.gauge >= 100 && mid >= 6) pressed.KeyL = true;
   const tl = Math.hypot(tx, ty) || 1;
   let atk = false;
@@ -103,6 +106,33 @@ function simCampaign(n, maxT) {
     out.push({ run: i + 1, wave: r.wave, lv: r.lv, t: r.t, blood: r.blood, win: r.win, winT: r.winT, fbT: r.fbT, spent: Object.values(meta.up).reduce((a, b) => a + b, 0) });
   }
   return { out, meta };
+}
+// the whole game as a player lives it: a run with the best weapon owned, then the shop, every ten-pull the purse allows,
+// the errands and the fusion. first = the run each grade was first drawn in, leap = how far above the old best it was
+function simGacha(n, maxT = 1500) {
+  const meta = defSave(), out = [], first = {}, leap = {}; meta.gacha = { gems: GIFT_GEMS, gift: 1 };
+  simWpn = true; simRun.cont = true;
+  try {
+    for (let i = 1; i <= n; i++) {
+      const keep = SAVE; SAVE = meta; SIM = true;
+      const s = gachaSave(); s.eq = WEAPONS.filter(w => s.owned[w.id]).sort((a, b) => b.g - a.g || refineOf(b.id) - refineOf(a.id))[0].id;
+      const g0 = WPN_BY[s.eq].g, gem0 = s.gems; SAVE = keep; SIM = false;
+      const r = simRun(meta, maxT); simShop(meta);
+      SAVE = meta; SIM = true; let pulls = 0; const inc = s.gems - gem0;
+      try {
+        questClaimAll();
+        const note = o => { const b = bestOwned(); for (const c of o) if (first[c.g] == null && c.g > 1) first[c.g] = i; return b; };
+        while (s.gems >= PULL10_COST && pulls < 2000) {
+          const b0 = bestOwned(), l0 = myLv(); s.gems -= PULL10_COST; note(doPulls(10)); pulls += 10;
+          for (let l = l0 + 1; l <= myLv(); l++) s.gems += lvGift(l);
+          const d = bestOwned() - b0; if (d > 0) leap[d] = (leap[d] || 0) + 1;
+        }
+        const b1 = bestOwned(); note(fuseAll()); if (bestOwned() > b1) leap.fuse = (leap.fuse || 0) + 1;
+      } finally { SAVE = keep; SIM = false; }
+      out.push({ i, g: g0, wave: r.wave, t: r.t, win: r.win, inc, pulls, lv: LV_PULLS.filter(v => s.pulls >= v).length });
+    }
+  } finally { simWpn = false; simRun.cont = false; }
+  return { out, first, leap, meta };
 }
 function drawDebug() {
   if (!DBG.on) return;

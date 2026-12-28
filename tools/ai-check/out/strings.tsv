@@ -125,22 +125,22 @@
 05_enemies.js	11	name	돌진 구울	
 05_enemies.js	12	name	자폭 박쥐	
 05_enemies.js	13	name	거한	
-05_enemies.js	72	txt	부활	
-05_enemies.js	98	name	성기사단장	
-05_enemies.js	99	name	성기사단장, 두 번째 목숨	
-05_enemies.js	101	name	성기사단 총장	
-05_enemies.js	156	txt	분노	
-05_enemies.js	158	txt	공격 속도 증가	
-05_enemies.js	443	text	웨이브 {}	wave
-05_enemies.js	485		{} 등장	bossTier(w).name
-05_enemies.js	487		엘리트	
-05_enemies.js	488		{} 등장	fresh.join(', ')
-05_enemies.js	489		대규모 습격	
-05_enemies.js	490		다음 웨이브에 보스 등장	
-05_enemies.js	490		{}웨이브 뒤 보스 등장	5 - w % 5
-05_enemies.js	544	text	웨이브 {} 완료	wave
-05_enemies.js	544		체력 +{}	heal
-05_enemies.js	544		체력 가득	
+05_enemies.js	74	txt	부활	
+05_enemies.js	100	name	성기사단장	
+05_enemies.js	101	name	성기사단장, 두 번째 목숨	
+05_enemies.js	103	name	성기사단 총장	
+05_enemies.js	158	txt	분노	
+05_enemies.js	160	txt	공격 속도 증가	
+05_enemies.js	445	text	웨이브 {}	wave
+05_enemies.js	487		{} 등장	bossTier(w).name
+05_enemies.js	489		엘리트	
+05_enemies.js	490		{} 등장	fresh.join(', ')
+05_enemies.js	491		대규모 습격	
+05_enemies.js	492		다음 웨이브에 보스 등장	
+05_enemies.js	492		{}웨이브 뒤 보스 등장	5 - w % 5
+05_enemies.js	546	text	웨이브 {} 완료	wave
+05_enemies.js	546		체력 +{}	heal
+05_enemies.js	546		체력 가득	
 06_levelup.js	5	name	일반	
 06_levelup.js	6	name	고급	
 06_levelup.js	7	name	희귀	
@@ -257,15 +257,14 @@
 07_skills.js	40	evoName	왕도 큰 놈	
 07_skills.js	40	evoDesc	필살기 게이지가 가득 차는 순간 필살기가 저절로 나간다.	
 07_skills.js	41		엘리트와 보스를 상대로는 피해가 {}% 늘어난다.	pctS(SKL.hunter.pct[lv - 1])
-07_skills.js	264	title	{} Lv{}	s.name ‖ to
-07_skills.js	296		기술 Lv{}/5	best.lv
-07_skills.js	297		{} 카드 {}/3장	card.name ‖ best.n
-07_skills.js	298		{} 진화까지: {}	best.s.name ‖ lack.join(', ')
-07_skills.js	342		보스 상자	
-07_skills.js	344		보상 1개 선택	
-07_skills.js	364		바로 선택	
-07_skills.js	364		이동	
-07_skills.js	364		선택	
+07_skills.js	264	title	{} Lv{}	s.name ‖ lv
+07_skills.js	267	title	회복	
+07_skills.js	267	sub	체력 전부 회복	
+07_skills.js	290		기술 Lv{}/5	best.lv
+07_skills.js	291		{} 카드 {}/3장	card.name ‖ best.n
+07_skills.js	292		{} 진화까지: {}	best.s.name ‖ lack.join(', ')
+07_skills.js	327		보스 상자	
+07_skills.js	348		계속	
 09_player.js	213		점수	
 09_player.js	214		도달 웨이브	
 09_player.js	214		{}, 생략 {}웨이브 {}%	wave ‖ run.skipped ‖ run.free ? 0 : 50
@@ -457,128 +456,149 @@
 10b_achieve.js	231		수령	
 10b_achieve.js	231		Esc	
 10b_achieve.js	231		뒤로	
-10c_gacha.js	67	name	녹슨 괭이	
-10c_gacha.js	67	desc	3타가 흙을 퍼 올린다. 반경 95 안의 적은 8 피해를 받고 0.8초 동안 느려진다.	
-10c_gacha.js	68	name	정강이뼈 몽둥이	
-10c_gacha.js	68	desc	맞은 놈이 멀리 날아간다. 3타마다 뼛조각 3개가 부채꼴로 튀어 2명까지 꿰뚫고 9 피해를 준다.	
-10c_gacha.js	69	name	사신의 낫	
-10c_gacha.js	69	desc	처음부터 들고 있던 낫이다. 쓰러진 적의 혼이 낫으로 빨려 든다. 25명을 거둘 때마다 체력을 1 회복한다.	
-10c_gacha.js	70	name	쌍낫	
-10c_gacha.js	70	desc	한 번 휘두르면 왼손 낫이 따라 벤다. 왼손 피해는 20%, 공격 속도 1.2배.	
-10c_gacha.js	71	name	장대 낫	
-10c_gacha.js	71	desc	멀리 닿는 대신 느리다. 낫 끝에 걸린 적은 8 피해를 더 받는다.	
-10c_gacha.js	72	name	서리 갈고리	
-10c_gacha.js	72	desc	맞은 적은 발이 얼어 1.4초 동안 느려진다. 3타는 가까운 5명의 발밑에서 얼음을 솟구쳐 28 피해를 준다.	
-10c_gacha.js	73	name	거머리 칼	
-10c_gacha.js	73	desc	때릴 때 12% 확률로 체력을 2 회복한다. 3타는 가까운 4명의 피를 빨아 끌어당기며 34 피해를 준다.	
-10c_gacha.js	74	name	불씨 도끼	
-10c_gacha.js	74	desc	맞은 적은 3초 동안 불타며 초당 9 피해를 입는다. 3타는 앞으로 불기둥 4개를 세워 30 피해를 준다.	
-10c_gacha.js	75	name	사슬 도리깨	
-10c_gacha.js	75	desc	3타의 전류가 적에서 적으로 옮겨 붙는다. 6명까지 이어지고 피해는 34.	
-10c_gacha.js	76	name	월식 대낫	
-10c_gacha.js	76	desc	3타마다 초승달 5개가 날아가 8명까지 꿰뚫는다. 초승달 피해 40, 치명타 피해 +30%.	
-10c_gacha.js	77	name	조종 망치	
-10c_gacha.js	77	desc	3타마다 커다란 종이 떨어져 52 피해를 준다. 종소리가 두 번 더 퍼지며 20씩 더 때린다.	
-10c_gacha.js	78	name	백만 볼트 낫	
-10c_gacha.js	78	desc	때릴 때마다 벼락이 4명에게 떨어지고 서로 이어진다. 3타는 10명까지, 피해 32.	
-10c_gacha.js	79	name	우나야하	
-10c_gacha.js	79	desc	3타마다 떡메가 떨어져 두 번 찧는다. 처음은 반경 240에 70 피해, 다음은 더 넓게 절반. 맞으면 1.5초 동안 느려진다.	
-10c_gacha.js	80	name	씰룩씰룩 엉덩이 망치	
-10c_gacha.js	80	desc	망치가 씰룩거리며 반경 420 안의 적을 한데 끌어모은다. 다 모이면 내려찍어 140 피해를 준다. 3타마다 나간다.	
-10c_gacha.js	81	name	현우	
-10c_gacha.js	81	desc	휘두를 때마다 편지 2통을 날린다. 3타는 9통을 한꺼번에 부친다. 편지는 적을 끝까지 쫓아가 뜯기면서 반경 75에 50 피해를 준다.	
-10c_gacha.js	82	name	공기포	
-10c_gacha.js	82	desc	3타마다 압축한 공기 덩어리 3발을 쏜다. 줄지은 적을 모두 꿰뚫고 멀리 날려 보낸다. 한 발에 175 피해, 치명타 피해 +50%.	
-10c_gacha.js	83	name	고무고무	
-10c_gacha.js	83	desc	팔이 늘어나 사거리가 2.1배가 된다. 휘두를 때마다 주먹이 쏟아져 두 번 더 때린다. 3타는 커다란 주먹으로 반경 320을 쳐서 210 피해를 준다.	
-10c_gacha.js	84	name	미란이의 뿔	
-10c_gacha.js	84	desc	3타마다 거대한 뿔이 앞으로 솟아 한 줄에 선 적을 들이받는다. 반드시 치명타, 피해 230. 양옆으로 작은 뿔이 하나씩 더 솟아 115 피해를 준다.	
-10c_gacha.js	85	name	나선환	
-10c_gacha.js	85	desc	1타와 2타는 손바닥의 회오리로 75 피해를 더 준다. 3타는 소용돌이치는 구슬을 밀어 보낸다. 닿는 동안 34씩 갈아 버리다가 터지면서 330 피해.	
-10c_gacha.js	86	name	CQC	
-10c_gacha.js	86	desc	맞은 적은 0.6초 동안 굳는다. 때릴 때마다 가장 가까운 적을 메쳐 95 피해, 3타는 반경 260을 내려찍어 140 피해.	
-10c_gacha.js	87	name	싼데비슷한	
-10c_gacha.js	87	desc	잔상이 두 번 더 벤다. 3타마다 적이 2초 동안 느려지고 14명 사이를 내달린다. 멈추는 순간 지나온 적이 한꺼번에 베여 340 피해.	
-10c_gacha.js	393		첫 소환 선물: 혼석 +{}	GIFT_GEMS.toLocaleString()
-10c_gacha.js	399		혼석 {}개 부족	(cost - s.gems).toLocaleString()
-10c_gacha.js	673		소환	
-10c_gacha.js	673		무기 소환. S 이상 확정까지 {}회, 지금까지 {}회	PITY_HARD - s.pity ‖ s.pulls.toLocaleString()
-10c_gacha.js	680		10회 소환은 B 이상 1장 확정	
-10c_gacha.js	683		소환 레벨 {}	lv
-10c_gacha.js	684		{}회 더 뽑으면 혼석 +{}	(nx - s.pulls).toLocaleString() ‖ lvGift(lv + 1).toLocaleString()
-10c_gacha.js	684		최고 레벨	
-10c_gacha.js	689		등급별 확률	
-10c_gacha.js	691		레벨 {}	lv
-10c_gacha.js	691		레벨 {}	lv + 1
-10c_gacha.js	699		1회 소환  {}	PULL_COST
-10c_gacha.js	700		10회 소환  {}	PULL10_COST.toLocaleString()
-10c_gacha.js	701		100회 소환  {}	PULL100_COST.toLocaleString()
-10c_gacha.js	702		무기고  {}/{}	Object.keys(s.owned).length ‖ WEAPONS.length
-10c_gacha.js	703		뒤로	
-10c_gacha.js	705		이동	
-10c_gacha.js	705		소환	
-10c_gacha.js	705		Esc	
-10c_gacha.js	705		뒤로	
-10c_gacha.js	726		등급 상승	
-10c_gacha.js	727		탭	
-10c_gacha.js	728		빨리	
-10c_gacha.js	728		Esc	
-10c_gacha.js	728		건너뛰기	
-10c_gacha.js	763		{} 등급 획득	GRADES[best.g].name
-10c_gacha.js	763		합성 결과	
-10c_gacha.js	763		소환 결과	
-10c_gacha.js	766		소환 레벨이 {}로 올랐다. 혼석 +{}	u.lvUp ‖ u.lvGift.toLocaleString()
-10c_gacha.js	767		이 밖에 {}개 더	u.more
-10c_gacha.js	768		확인	
-10c_gacha.js	770		1회 더  {}	PULL_COST
-10c_gacha.js	771		10회 더  {}	PULL10_COST.toLocaleString()
-10c_gacha.js	772		100회 더  {}	PULL100_COST.toLocaleString()
-10c_gacha.js	773		확인	
-10c_gacha.js	775		더 빨리	
-10c_gacha.js	775		넘기기	
-10c_gacha.js	775		Esc	
-10c_gacha.js	775		모두 열기	
-10c_gacha.js	827		확률 {}	pct(curRates()[g])
-10c_gacha.js	829		혼석 +{}	r.back
-10c_gacha.js	829		강화 +{}	r.ref
-10c_gacha.js	830		탭해서 계속	
-10c_gacha.js	894		아직 없는 무기	
-10c_gacha.js	895		{} 장착	w.name
-10c_gacha.js	913		최고 등급은 합성 불가	
-10c_gacha.js	915		{} 사본 {}개 부족	GRADES[g].name ‖ FUSE[g] - spareOf(g) % FUSE[g]
-10c_gacha.js	920		합성할 사본 없음	
-10c_gacha.js	927		무기고	
-10c_gacha.js	927		{}종 중 {}종 보유, 장착 {}	WEAPONS.length ‖ Object.keys(s.owned).filter(k => WPN_BY[k]).length ‖ WPN_BY[s.eq].name
-10c_gacha.js	934		장착	
-10c_gacha.js	943		미보유	
-10c_gacha.js	944		장착	
-10c_gacha.js	945		장착	
-10c_gacha.js	951		공격력	
-10c_gacha.js	951		공격 속도	
-10c_gacha.js	951		사거리	
-10c_gacha.js	951		넉백	
-10c_gacha.js	952		치명타 확률	
-10c_gacha.js	952		치명타 피해	
-10c_gacha.js	953		강화	
-10c_gacha.js	953		+{}, 최대 +{}	ref ‖ REFINE_MAX
-10c_gacha.js	953		보유 사본	
-10c_gacha.js	953		{}개	own
-10c_gacha.js	963		{} 사본 {}개, {}개마다 {} 1개	GRADES[g].name ‖ sp ‖ FUSE[g] ‖ nx.name
-10c_gacha.js	964		합성 ×{}	fuseCount(g)
-10c_gacha.js	964		합성	
-10c_gacha.js	965		최고 등급	
-10c_gacha.js	967		모두 합성	
-10c_gacha.js	969		뒤로	
-10c_gacha.js	970		WASD	
-10c_gacha.js	970		이동	
-10c_gacha.js	970		장착	
-10c_gacha.js	970		합성	
-10c_gacha.js	970		모두 합성	
-10c_gacha.js	970		Esc	
-10c_gacha.js	970		뒤로	
-10c_gacha.js	986		혼석 +{}	run.gems.toLocaleString()
-10d_weaponfx.js	227		우나	
-10d_weaponfx.js	227		야하	
+10c_gacha.js	110	name	녹슨 괭이	
+10c_gacha.js	110	desc	3타가 흙을 퍼 올린다. 반경 95 안의 적은 {dmg} 피해를 받고 0.8초 동안 느려진다.	
+10c_gacha.js	111	name	정강이뼈 몽둥이	
+10c_gacha.js	111	desc	맞은 놈이 멀리 날아간다. 3타마다 뼛조각 3개가 부채꼴로 튀어 2명까지 꿰뚫고 {dmg} 피해를 준다.	
+10c_gacha.js	112	name	사신의 낫	
+10c_gacha.js	112	desc	처음부터 들고 있던 낫이다. 쓰러진 적의 혼이 낫으로 빨려 든다. 25명을 거둘 때마다 체력을 1 회복한다.	
+10c_gacha.js	113	name	쌍낫	
+10c_gacha.js	113	desc	한 번 휘두르면 왼손 낫이 따라 벤다. 왼손 피해는 20%, 공격 속도 1.2배.	
+10c_gacha.js	114	name	장대 낫	
+10c_gacha.js	114	desc	멀리 닿는 대신 느리다. 낫 끝에 걸린 적은 {dmg} 피해를 더 받는다.	
+10c_gacha.js	115	name	서리 갈고리	
+10c_gacha.js	115	desc	3타마다 가까운 5명의 발밑에서 얼음이 솟구쳐 {dmg} 피해를 준다. 얼음에 맞은 적은 0.7초 동안 느려진다.	
+10c_gacha.js	116	name	거머리 칼	
+10c_gacha.js	116	desc	때릴 때 6% 확률로 체력을 1 회복한다. 3타는 가까운 4명의 피를 빨아 끌어당기며 {dmg} 피해를 준다.	
+10c_gacha.js	117	name	불씨 도끼	
+10c_gacha.js	117	desc	맞은 적은 3초 동안 불타며 초당 {dps} 피해를 입는다. 3타는 앞으로 불기둥 4개를 세워 {dmg} 피해를 준다.	
+10c_gacha.js	118	name	사슬 도리깨	
+10c_gacha.js	118	desc	3타의 전류가 적에서 적으로 옮겨 붙는다. 6명까지 이어지고 피해는 {dmg}.	
+10c_gacha.js	119	name	월식 대낫	
+10c_gacha.js	119	desc	3타마다 초승달 5개가 날아가 8명까지 꿰뚫는다. 초승달 피해 {dmg}, 치명타 피해 +30%.	
+10c_gacha.js	120	name	조종 망치	
+10c_gacha.js	120	desc	3타마다 커다란 종이 떨어져 {dmg} 피해를 준다. 종소리가 두 번 더 퍼지며 {echo}씩 더 때린다.	
+10c_gacha.js	121	name	백만 볼트 낫	
+10c_gacha.js	121	desc	때릴 때마다 벼락이 4명에게 떨어지고 서로 이어진다. 3타는 10명까지, 피해 {dmg}.	
+10c_gacha.js	122	name	우나야하	
+10c_gacha.js	122	desc	3타마다 떡메가 떨어져 두 번 찧는다. 처음은 반경 240에 {dmg} 피해, 다음은 더 넓게 절반. 맞으면 0.8초 동안 느려진다.	
+10c_gacha.js	123	name	씰룩씰룩 엉덩이 망치	
+10c_gacha.js	123	desc	망치가 씰룩거리며 반경 420 안의 적을 한데 끌어모은다. 다 모이면 내려찍어 {dmg} 피해를 준다. 3타마다 나간다.	
+10c_gacha.js	124	name	현우	
+10c_gacha.js	124	desc	휘두를 때마다 편지 2통을 날린다. 3타는 9통을 한꺼번에 부친다. 편지는 적을 끝까지 쫓아가 뜯기면서 반경 75에 {dmg} 피해를 준다.	
+10c_gacha.js	125	name	공기포	
+10c_gacha.js	125	desc	3타마다 압축한 공기 덩어리 3발을 쏜다. 줄지은 적을 모두 꿰뚫고 멀리 날려 보낸다. 한 발에 {dmg} 피해, 치명타 피해 +50%.	
+10c_gacha.js	126	name	고무고무	
+10c_gacha.js	126	desc	팔이 늘어나 사거리가 2.1배가 된다. 휘두를 때마다 주먹이 쏟아져 두 번 더 때린다. 3타는 커다란 주먹으로 반경 320을 쳐서 {dmg} 피해를 준다.	
+10c_gacha.js	127	name	미란이의 뿔	
+10c_gacha.js	127	desc	3타마다 거대한 뿔이 앞으로 솟아 한 줄에 선 적을 들이받는다. 반드시 치명타, 피해 {dmg}. 양옆으로 작은 뿔이 하나씩 더 솟아 {side} 피해를 준다.	
+10c_gacha.js	128	name	나선환	
+10c_gacha.js	128	desc	1타와 2타는 손바닥의 회오리로 {palm} 피해를 더 준다. 3타는 소용돌이치는 구슬을 밀어 보낸다. 닿는 동안 {tick}씩 갈아 버리다가 터지면서 {dmg} 피해.	
+10c_gacha.js	129	name	CQC	
+10c_gacha.js	129	desc	맞은 적은 0.3초 동안 굳는다. 때릴 때마다 가장 가까운 적을 메쳐 {dmg} 피해, 3타는 반경 260을 내려찍어 {slam} 피해.	
+10c_gacha.js	130	name	싼데비슷한	
+10c_gacha.js	130	desc	잔상이 두 번 더 벤다. 3타마다 적이 2초 동안 느려지고 14명 사이를 내달린다. 멈추는 순간 지나온 적이 한꺼번에 베여 {dmg} 피해.	
+10c_gacha.js	168	txt	혼석 +{}	n
+10c_gacha.js	177		웨이브	
+10c_gacha.js	177		엘리트와 보스	
+10c_gacha.js	177		신기록	
+10c_gacha.js	452		첫 소환 선물: 혼석 +{}	GIFT_GEMS.toLocaleString()
+10c_gacha.js	453		오늘의 선물: 혼석 +{}	d.toLocaleString()
+10c_gacha.js	465		의뢰 보상: 혼석 +{}	n.toLocaleString()
+10c_gacha.js	470		혼석 {}개 부족	(cost - s.gems).toLocaleString()
+10c_gacha.js	752		소환	
+10c_gacha.js	752		무기 소환. {} 이상 확정까지 {}회, 지금까지 {}회	GRADES[PG].name ‖ Math.max(1, PITY - s.pity) ‖ s.pulls.toLocaleString()
+10c_gacha.js	759		10회 소환은 {} 이상 1장 확정	GRADES[floorG(R)].name
+10c_gacha.js	762		소환 레벨 {}	top
+10c_gacha.js	763		{}회 더 뽑으면 혼석 +{}	(nx - s.pulls).toLocaleString() ‖ lvGift(top + 1).toLocaleString()
+10c_gacha.js	763		최고 레벨	
+10c_gacha.js	766		레벨 {} 확률로 소환	lv
+10c_gacha.js	769		{}: {} 무기를 얻으면 등장	GRADES[ng].name ‖ GRADES[ng - JUMP].name
+10c_gacha.js	769		{}: 레벨 {}부터 등장	GRADES[ng].name ‖ openLv(ng)
+10c_gacha.js	771		등급별 확률	
+10c_gacha.js	771		레벨 {}	lv
+10c_gacha.js	774		보유	
+10c_gacha.js	787		받기  {}	q.r.toLocaleString()
+10c_gacha.js	788		혼석 {}	q.r.toLocaleString()
+10c_gacha.js	791		1회 소환  {}	PULL_COST
+10c_gacha.js	792		10회 소환  {}	PULL10_COST.toLocaleString()
+10c_gacha.js	793		100회 소환  {}	PULL100_COST.toLocaleString()
+10c_gacha.js	794		무기고  {}/{}	Object.keys(s.owned).length ‖ WEAPONS.length
+10c_gacha.js	795		뒤로	
+10c_gacha.js	797		이동	
+10c_gacha.js	797		소환	
+10c_gacha.js	797		레벨	
+10c_gacha.js	797		의뢰 보상	
+10c_gacha.js	797		Esc	
+10c_gacha.js	797		뒤로	
+10c_gacha.js	818		등급 상승	
+10c_gacha.js	819		탭	
+10c_gacha.js	820		빨리	
+10c_gacha.js	820		Esc	
+10c_gacha.js	820		건너뛰기	
+10c_gacha.js	855		{} 등급 획득	GRADES[best.g].name
+10c_gacha.js	855		합성 결과	
+10c_gacha.js	855		소환 결과	
+10c_gacha.js	858		소환 레벨 {} 달성. 혼석 +{}{}	u.lvUp ‖ u.lvGift.toLocaleString() ‖ u.lvNew.length ? `. 새 등급 ${u.lvNew.join(', ')} 등장` : ''
+10c_gacha.js	858		. 새 등급 {} 등장	u.lvNew.join(', ')
+10c_gacha.js	859		이 밖에 {}개 더	u.more
+10c_gacha.js	860		확인	
+10c_gacha.js	862		1회 더  {}	PULL_COST
+10c_gacha.js	863		10회 더  {}	PULL10_COST.toLocaleString()
+10c_gacha.js	864		100회 더  {}	PULL100_COST.toLocaleString()
+10c_gacha.js	865		확인	
+10c_gacha.js	867		더 빨리	
+10c_gacha.js	867		넘기기	
+10c_gacha.js	867		Esc	
+10c_gacha.js	867		모두 열기	
+10c_gacha.js	919		확률 {}	pct(curRates()[g])
+10c_gacha.js	921		혼석 +{}	r.back
+10c_gacha.js	921		강화 +{}	r.ref
+10c_gacha.js	922		탭해서 계속	
+10c_gacha.js	986		아직 없는 무기	
+10c_gacha.js	987		{} 장착	w.name
+10c_gacha.js	1005		최고 등급은 합성 불가	
+10c_gacha.js	1007		{} 사본 {}개 부족	GRADES[g].name ‖ FUSE[g] - spareOf(g) % FUSE[g]
+10c_gacha.js	1012		합성할 사본 없음	
+10c_gacha.js	1019		무기고	
+10c_gacha.js	1019		{}종 중 {}종 보유, 장착 {}	WEAPONS.length ‖ Object.keys(s.owned).filter(k => WPN_BY[k]).length ‖ WPN_BY[s.eq].name
+10c_gacha.js	1026		장착	
+10c_gacha.js	1035		미보유	
+10c_gacha.js	1036		장착	
+10c_gacha.js	1037		장착	
+10c_gacha.js	1043		전투력	
+10c_gacha.js	1043		공격 속도	
+10c_gacha.js	1043		사거리	
+10c_gacha.js	1043		받는 피해	
+10c_gacha.js	1044		치명타 확률	
+10c_gacha.js	1044		치명타 피해	
+10c_gacha.js	1045		강화	
+10c_gacha.js	1045		+{}, 최대 +{}	ref ‖ REFINE_MAX
+10c_gacha.js	1045		보유 사본	
+10c_gacha.js	1045		{}개	own
+10c_gacha.js	1055		{} 사본 {}개, {}개마다 {} 1개	GRADES[g].name ‖ sp ‖ FUSE[g] ‖ nx.name
+10c_gacha.js	1056		합성 ×{}	fuseCount(g)
+10c_gacha.js	1056		합성	
+10c_gacha.js	1057		최고 등급	
+10c_gacha.js	1059		모두 합성	
+10c_gacha.js	1061		뒤로	
+10c_gacha.js	1062		WASD	
+10c_gacha.js	1062		이동	
+10c_gacha.js	1062		장착	
+10c_gacha.js	1062		합성	
+10c_gacha.js	1062		모두 합성	
+10c_gacha.js	1062		Esc	
+10c_gacha.js	1062		뒤로	
+10c_gacha.js	1078		혼석 +{}{}	run.gems.toLocaleString() ‖ q ? `. 완료한 의뢰 ${q}건` : ''
+10c_gacha.js	1078		. 완료한 의뢰 {}건	q
+10d_weaponfx.js	226		우나	
+10d_weaponfx.js	226		야하	
+10e_quest.js	6		적 {}마리 처치	n.toLocaleString()
+10e_quest.js	7		엘리트 {}마리 처치	n
+10e_quest.js	8		보스 {}마리 처치	n
+10e_quest.js	9		웨이브 {}개 돌파	n
+10e_quest.js	10		한 판에서 콤보 {} 달성	n
+10e_quest.js	11		출격 {}회	n
 11_render.js	101		보스 상자	
 11_render.js	431		{}초	Math.ceil(p.spcCd)
 11_render.js	436		필살기	
@@ -674,6 +694,8 @@
 12_main.js	48	label	무기 소환	
 12_main.js	48	sub	장착: {}	WPN_BY[gachaSave().eq].name
 12_main.js	48		첫 소환 선물	
+12_main.js	48		오늘의 선물	
+12_main.js	48		의뢰 보상	
 12_main.js	48		10회 소환 가능	
 12_main.js	49	label	도전 과제	
 12_main.js	49	sub	달성 {}/{}	ACH.filter(a => achDone(a)).length ‖ ACH.length

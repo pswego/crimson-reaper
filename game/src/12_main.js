@@ -45,7 +45,7 @@ function titleItems() {
     { id: 'start', label: '출격', sub: sw > 1 ? `시작 웨이브 ${sw}` : `캐릭터: ${curChar().name}` },
     { id: 'chars', label: '캐릭터', sub: `보유 ${owned}/${total}`, badge: unlock ? '해금 가능' : null },
     { id: 'shop', label: '혈정 상점', sub: '영구 강화', badge: af ? `구매 가능한 강화 ${af}개` : null },
-    { id: 'gacha', label: '무기 소환', sub: `장착: ${WPN_BY[gachaSave().eq].name}`, badge: !gachaSave().gift ? '첫 소환 선물' : gachaSave().gems >= PULL10_COST ? '10회 소환 가능' : null },
+    { id: 'gacha', label: '무기 소환', sub: `장착: ${WPN_BY[gachaSave().eq].name}`, badge: !gachaSave().gift ? '첫 소환 선물' : dayReady() ? '오늘의 선물' : questReady() ? '의뢰 보상' : gachaSave().gems >= PULL10_COST ? '10회 소환 가능' : null },
     { id: 'ach', label: '도전 과제', sub: `달성 ${ACH.filter(a => achDone(a)).length}/${ACH.length}`, badge: achClaimable().length ? `미수령 보상 ${achClaimable().length}개` : null },
     { id: 'options', label: '설정' },
   ];

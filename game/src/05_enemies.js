@@ -19,7 +19,9 @@ const hpCurve = w => w <= 15 ? BAL.hpEarly ** (w - 1) : BAL.hpEarly ** 14 * BAL.
 // 2026-12-15: knight 22 -> 18 and dmgEarly 1.07 -> 1.085 together with MERCY, the brute cap and the wave-clear crystal pull:
 // the wave-5 boss is less of a wall for early runs, later waves hit a little harder so the campaign curve stays put
 // 2026-12-15 (3rd pass): dmgBase back to 1.4 with a steeper dmgEarly, so waves 1-5 hit softer and wave 12+ about the same
-const BAL = { bossHp: 0.75, poise: 0.6, dmgBase: 1.4, dmgEarly: 1.1, dmgExp: 1.18, hpEarly: 1.18, hpExp: 1.3, windup: 0.85 };
+// 2026-12-28: hpEarly 1.18 -> 1.195 and dmgEarly 1.1 -> 1.115: the boss chest gives 1, 3 or 5 rewards again and everyone fights with
+// summoned weapons; with the first scythe the bot is back at 8 / 12 / 14-15 waves
+const BAL = { bossHp: 0.75, poise: 0.6, dmgBase: 1.4, dmgEarly: 1.115, dmgExp: 1.18, hpEarly: 1.195, hpExp: 1.3, windup: 0.85 };
 const dmgCurve = w => BAL.dmgBase * (w <= 15 ? BAL.dmgEarly ** (w - 1) : BAL.dmgEarly ** 14 * BAL.dmgExp ** (w - 15));
 function spawnEnemy(type, x, y, elite = false) {
   const t = MT[type];
@@ -47,7 +49,7 @@ const MERCY = { at: 0.4, inv: 1.35 };
 function hurtPlayer(dmg, sx) {
   const p = P;
   if (state !== 'play' || p.inv > 0 || p.state === 'dash' || p.state === 'sande' || p.state === 'special') return false;
-  dmg *= (1 - p.st.armor / (p.st.armor + 50)) * p.hurtMul;
+  dmg *= (1 - p.st.armor / (p.st.armor + 50)) * p.hurtMul * WPN.hurt;
   // burst guard: once 40% of max HP has gone within ~2s, the next hits wait a little longer,
   // so a pile-up drains HP over several seconds instead of 50 -> 9 -> 0 in a blink
   p.burst = (p.burst || 0) + dmg;

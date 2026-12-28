@@ -204,8 +204,7 @@ const TRAITS = {
   twin: { swing(t, h) { const f = atkFrame(P, P.def.frames[P.fi]); cloneQ.push({ t: 0.07, h: { ...h, src: 'wpn' }, o: { x: P.x, y: P.y, ax: P.ax, ay: P.ay }, mul: t.mul, anim: f[0], fi: f[1], face: P.face }); const [x, y] = aimPos(45, -48); spawnFx(wn('fx_slashU'), x, y, -P.face, 0.18, 0.8, { rt: true }); } },
   tip: { hit(t, e) { if (Math.hypot(e.x - P.x, (e.y - P.y) * 1.4) < t.min) return; fxStar(e.x, hitY(e), 46, wCol()); damageEnemy(e, wh(t.dmg, 120), { x: P.x, y: P.y, ax: P.ax, ay: P.ay }); } },
   frost: {
-    hit(t, e) { e.slowT = Math.max(e.slowT || 0, t.t); e.wIce = t.t; },
-    swing(t, h, fin) { if (!fin) return; for (const e of wpnNear(5, P, 280)) { fxPix('ice', e.x, e.y - 22, { s: 4, d: 0.4 }); burstPix(['ice'], 2, e.x, hitY(e), { s: 1 }); damageEnemy(e, wh(t.dmg, 60), { x: P.x, y: P.y, ax: P.ax, ay: P.ay }); } SFX.bolt(); },
+    swing(t, h, fin) { if (!fin) return; for (const e of wpnNear(5, P, 280)) { fxPix('ice', e.x, e.y - 22, { s: 4, d: 0.4 }); burstPix(['ice'], 2, e.x, hitY(e), { s: 1 }); e.slowT = Math.max(e.slowT || 0, t.t); e.wIce = t.t; damageEnemy(e, wh(t.dmg, 60), { x: P.x, y: P.y, ax: P.ax, ay: P.ay }); } SFX.bolt(); },
   },
   leech: {
     hit(t, e) { if (Math.random() < t.p && P.hp < P.maxHp) { P.hp = Math.min(P.maxHp, P.hp + t.v); nums.push({ x: P.x + rand(-20, 20), y: P.y - 120, v: '+' + t.v, heal: true, life: 0.6, max: 0.6, vy: -90 }); } if (wFx.length < 40) fxHome('drop', e.x, hitY(e)); },

@@ -251,35 +251,29 @@ function drawChest(c) {
   ctx.fillStyle = '#ffcc33'; ctx.fillRect(x0 - 2, y0 + 15, 64, 4); ctx.fillRect(c.x - 5, y0 + 12, 10, 14);
   ctx.strokeStyle = '#120004'; ctx.lineWidth = 2; ctx.strokeRect(x0 - 2, y0, 64, 46);
 }
-// ---------------------------------------------------------------- boss chest: pick one of three (audit G-10: the
-// x1 / x3 / x5 roulette was Vampire Survivors' chest). One option is the evolution when a skill can evolve, one raises
-// an owned skill by CHEST.skillLv levels, the rest are stat cards at rarity CHEST.statR ('영웅').
-const CHEST = { n: 3, skillLv: 2, statR: 3, lock: 0.7, close: 0.55 };
-function chestOptions() {
-  const out = [], evo = SKILLS.find(s => canEvolve(s));
-  if (evo) out.push({ kind: 'evo', id: evo.id, ic: evo.ic, title: evo.evoName, sub: evo.evoDesc });   // the base skill: its icon on the row and the gold word on the right
-  const ups = P.skOrder.filter(id => P.sk[id].lv < 5).sort(() => Math.random() - 0.5).slice(0, evo ? 1 : 2);
-  for (const id of ups) {
-    const s = SK_BY[id], lv = P.sk[id].lv, to = Math.min(5, lv + CHEST.skillLv);
-    out.push({ kind: 'skill', id, ic: s.ic, to, title: `${s.name} Lv${to}`, sub: s.desc(to).replace(/\n/g, ' ') });
+// ---------------------------------------------------------------- boss chest: 1, 3 or 5 rewards, one chance in three each
+// (user's rule; the roulette is Vampire Survivors' chest). Each reward: the evolution when a skill can evolve, otherwise
+// +1 level on an owned skill, and stat cards of at least CHEST.statR once the skills are full
+const CHEST = { n: [1, 3, 5], spin: 1.7, gap: 0.32, statR: 2, lock: 0.35 };
+function chestReward() {
+  const evo = SKILLS.find(s => canEvolve(s));
+  if (evo) { P.sk[evo.id].evo = true; SAVE.totals.evos++; return { kind: 'evo', id: evo.id, ic: evo.ic, title: evo.evoName, sub: evo.evoDesc }; }
+  const ups = P.skOrder.filter(id => P.sk[id].lv < 5);
+  if (ups.length) {
+    const id = pick(ups), s = SK_BY[id]; addSkill(id, 1); const lv = P.sk[id].lv;
+    return { kind: 'skill', id, ic: s.ic, title: `${s.name} Lv${lv}`, sub: s.desc(lv).replace(/\n/g, ' ') };
   }
-  const pool = CARDS.filter(c => !P.banned[c.id] && !(c.cap != null && P.st[c.id] >= c.cap - 1e-9)).sort(() => Math.random() - 0.5);
-  while (out.length < CHEST.n && pool.length) {
-    const c = pool.pop(), k = { c, r: CHEST.statR, kind: 'stat' };
-    out.push({ kind: 'stat', k, id: c.id, ic: c.ic, r: k.r, title: c.name, sub: c.fmt(cardVal(k)) });
-  }
-  return out;
+  const pool = CARDS.filter(c => !P.banned[c.id] && !(c.cap != null && P.st[c.id] >= c.cap - 1e-9));
+  if (!pool.length) { P.hp = P.maxHp; return { kind: 'stat', id: 'hp', ic: 'hp', r: CHEST.statR, title: '회복', sub: '체력 전부 회복' }; }
+  const c = pick(pool), k = { c, r: Math.max(CHEST.statR, rollRarity()), kind: 'stat' };
+  applyCard(k);
+  return { kind: 'stat', id: c.id, ic: c.ic, r: k.r, title: c.name, sub: c.fmt(cardVal(k)) };
 }
 function openChest() {
-  for (const k in UIA) if (k.startsWith('chestr:')) delete UIA[k];
-  const opts = chestOptions();
-  chestUI = { t: 0, opts, sel: 0, picked: -1, pickT: 0, miss: opts.some(o => o.kind === 'evo') ? null : chestEvoMiss() };
+  const i = (Math.random() * 3) | 0;
+  // the rewards are fixed when it opens; the roulette only shows them
+  chestUI = { t: 0, n: CHEST.n[i], target: i, idx: 0, acc: 0, done: false, rows: null, shown: 0, wait: 0, miss: null };
   state = 'chest'; SFX.charge();
-}
-function chestTake(o) {
-  if (o.kind === 'evo') { P.sk[o.id].evo = true; SAVE.totals.evos++; goldT = 1.2; SFX.card(4); addShake(10); }
-  else if (o.kind === 'skill') { addSkill(o.id, o.to - P.sk[o.id].lv); SFX.card(2); }
-  else { applyCard(o.k); SFX.card(o.r); }
 }
 // why nothing evolved: the owned skill closest to its evolution and what it still lacks
 // ('대시 베기 진화 조건: Lv3/5, 깃털 장화 1/3'), or null when there is nothing to say
@@ -297,69 +291,59 @@ function chestEvoMiss() {
   if (best.n < 3) lack.push(`${card.name} 카드 ${best.n}/3장`);
   return `${best.s.name} 진화까지: ${lack.join(', ')}`;
 }
-// option rows of the chest window (screen space): the chest above, three rows under it
-const CHEST_ROW = { w: 600, h: 58, gap: 14, y: 408 };
-function chestRowAt(x, y) {
-  const u = chestUI, x0 = W / 2 - CHEST_ROW.w / 2;
-  for (let i = 0; i < u.opts.length; i++) { const y0 = CHEST_ROW.y + i * (CHEST_ROW.h + CHEST_ROW.gap); if (x >= x0 && x <= x0 + CHEST_ROW.w && y >= y0 && y <= y0 + CHEST_ROW.h) return i; }
-  return -1;
+function chestShow(u, quiet) {
+  const r = u.rows[u.shown++]; u.wait = CHEST.gap; u.lastT = u.t;
+  if (r.kind === 'evo') { goldT = 1.2; SFX.card(4); addShake(10); } else if (!quiet) SFX.card(r.kind === 'skill' ? 2 : r.r);
 }
 function updateChest(dt) {
-  const u = chestUI;
+  const u = chestUI, go = okHit('Enter', 'NumpadEnter', 'Space', 'Mouse0');
   u.t += dt;
-  if (u.t > 0.45 && !u.openT) { u.openT = u.t; SFX.lvl(); flashT = 0.12; }
-  if (u.picked >= 0) {
-    u.pickT += dt;
-    if (u.pickT > CHEST.close) { chestUI = null; state = 'play'; P.inv = Math.max(P.inv, afterWindowInv()); P.buf = 0; P.sbuf = 0; }
+  if (!u.done) {
+    // the light runs over 1, 3, 5, slower and slower, and stops on the drawn one; a press stops it at once
+    u.acc += dt; const k = Math.min(1, u.t / CHEST.spin);
+    if (u.acc >= 0.05 + 0.24 * k * k) { u.acc = 0; u.idx = (u.idx + 1) % 3; SFX.card(0); }
+    if (go && u.t > CHEST.lock) { u.idx = u.target; u.t = CHEST.spin + 0.01; }
+    if (u.t > CHEST.spin && u.idx === u.target) {
+      u.done = true; u.rows = []; for (let i = 0; i < u.n; i++) u.rows.push(chestReward());
+      if (!u.rows.some(r => r.kind === 'evo')) u.miss = chestEvoMiss();
+      u.wait = 0.25; SFX.lvl(); flashT = 0.12; if (u.n === 5) { addShake(14); SFX.massKill(); }
+    }
     return;
   }
-  const n = u.opts.length, hv = chestRowAt(mx, my), prev = u.sel;
-  if (mouseMoved && hv >= 0) u.sel = hv;
-  if (u.t < CHEST.lock || !n) { if (!n && u.t > CHEST.lock) { chestUI = null; state = 'play'; } return; }
-  if (hit('KeyW', 'ArrowUp')) u.sel = (u.sel + n - 1) % n;
-  if (hit('KeyS', 'ArrowDown')) u.sel = (u.sel + 1) % n;
-  if (u.sel !== prev) SFX.hover();
-  let pk = -1;
-  for (let i = 0; i < n; i++) if (okHit('Digit' + (i + 1), 'Numpad' + (i + 1))) pk = i;
-  if (okHit('Enter', 'NumpadEnter', 'Space')) pk = u.sel;
-  if (hv >= 0 && okHit('Mouse0')) pk = hv;
-  if (pk >= 0) { u.picked = u.sel = pk; u.pickT = 0; SFX.pick(); chestTake(u.opts[pk]); }
+  u.wait -= dt;
+  if (u.shown < u.rows.length) { if (go) while (u.shown < u.rows.length) chestShow(u, true); else if (u.wait <= 0) chestShow(u); return; }
+  if (go && u.wait <= CHEST.gap - CHEST.lock + 0.1) { chestUI = null; state = 'play'; P.inv = Math.max(P.inv, afterWindowInv()); P.buf = 0; P.sbuf = 0; }
 }
+const CHEST_ROW = { w: 600, h: 50, gap: 8, y: 376 };
 function drawChestUI() {
   const u = chestUI;
   if (!u) return;
   ctx.fillStyle = 'rgba(6,6,8,0.8)'; ctx.fillRect(0, 0, W, H);
-  const cx = W / 2, cy = 236, open = !!u.openT;
+  const cx = W / 2, cy = 214, open = u.done;
   ctx.globalCompositeOperation = 'lighter';
-  pxLight(cx, cy - 40, 180, [219, 164, 99].map(v => v * (open ? 0.1 : 0.055)), 2, 0.8);
+  pxLight(cx, cy - 40, open ? 130 + u.n * 16 : 130, [219, 164, 99].map(v => v * (open ? 0.1 : 0.055)), 2, 0.8);
   ctx.globalCompositeOperation = 'source-over';
-  if (ATLAS.it_chest) {
-    // rattles 2px left and right until it opens, then sits still (hops 4px for a moment as it opens).
-    // s 1.25 = 2px per texel, the world and UI grid (s 2 gave 3.2 -> 3px texels: final AI-tell audit, item 16)
-    const sh = open ? 0 : ((u.t * 20) | 0) % 2 ? 2 : -2, hop = open && u.t - u.openT < 0.12 ? -4 : 0;
-    drawA(atlasImg, open && ATLAS.it_chest_open ? 'it_chest_open' : 'it_chest', 0, cx + sh, cy + hop, 1, { s: 1.25 });
-  }
+  if (ATLAS.it_chest) drawA(atlasImg, open && ATLAS.it_chest_open ? 'it_chest_open' : 'it_chest', 0, cx + (open ? 0 : ((u.t * 20) | 0) % 2 ? 2 : -2), cy, 1, { s: 1.25 });
   setFont(36, 700); ptext('보스 상자', cx, 74, PAL.candle, { align: 'center', out: PAL.ink, sh: PAL.candle0, k: 3 });
+  // three plates: how many rewards
+  CHEST.n.forEach((n, i) => {
+    const on = u.idx === i, win = open && on, w = 92, h = win ? 60 : 52, x = px2(cx + (i - 1) * 112 - w / 2), y = px2(290 - h / 2);
+    if (open && !on) { pframe(x, y, w, h, { edge: PAL.ink, hi: PAL.stone3, fill: PAL.ink }); setFont(24, 700); ptext(String(n), x + w / 2, y + h / 2 + 9, PAL.iron, { align: 'center' }); return; }
+    pframe(x, y, w, h, { edge: on ? PAL.candle : PAL.iron, hi: on ? PAL.flame : PAL.iron2, fill: on ? PAL.stone3 : PAL.stone });
+    setFont(24, 700); ptext(String(n), x + w / 2, y + h / 2 + 9, on ? PAL.bone2 : PAL.bone0, { align: 'center', sh: PAL.ink });
+  });
   if (!open) return;
-  setFont(12, 400); ptext('보상 1개 선택', cx, cy + 110, PAL.bone, { align: 'center', sh: PAL.ink });
-  if (u.miss) { setFont(12, 700); ptext(u.miss, cx, cy + 132, PAL.blood3, { align: 'center', sh: PAL.ink }); }
-  u.opts.forEach((o, i) => {
-    if (u.picked >= 0 && u.picked !== i) return;
-    const evo = o.kind === 'evo', sel = u.sel === i, col = evo ? PAL.flame : o.kind === 'skill' ? PAL.blood2 : RAR[o.r].col;
-    const rx = px2(cx - CHEST_ROW.w / 2), y0 = px2(CHEST_ROW.y + i * (CHEST_ROW.h + CHEST_ROW.gap)), y = y0 + CHEST_ROW.h / 2;
-    pframe(rx, y0, CHEST_ROW.w, CHEST_ROW.h, { edge: evo ? PAL.candle : col, hi: evo ? PAL.flame : col, fill: evo ? PAL.stone2 : PAL.stone });
-    if (sel && u.picked < 0) {   // bone-white frame 6px outside the row, as on the level-up cards
-      const d = 6, X = rx - d, Y = y0 - d, w = CHEST_ROW.w + 2 * d, h = CHEST_ROW.h + 2 * d;
-      box(X, Y, w, 4, PAL.bone2); box(X, Y + h - 4, w, 4, PAL.bone2); box(X, Y, 4, h, PAL.bone2); box(X + w - 4, Y, 4, h, PAL.bone2);
-    }
-    setFont(15, 400); ptext(String(i + 1), rx + 18, y + 6, sel ? PAL.bone2 : PAL.bone0, { align: 'center' });
-    well(rx + 34, y - 22, 44, 44);
-    drawIcon(o.id, o.ic, rx + 56, y, 36, col);
-    setFont(15, 400); ptext(o.title, rx + 90, y - 4, evo ? PAL.flame : PAL.bone2, { sh: PAL.ink });
-    setFont(12, 400); ptext(o.sub, rx + 90, y + 16, PAL.bone);
+  if (u.miss) { setFont(12, 700); ptext(u.miss, cx, 350, PAL.blood3, { align: 'center', sh: PAL.ink }); }
+  u.rows.slice(0, u.shown).forEach((o, i) => {
+    const evo = o.kind === 'evo', col = evo ? PAL.flame : o.kind === 'skill' ? PAL.blood2 : RAR[o.r].col, late = i === u.shown - 1 && u.t - u.lastT < 0.1 ? 12 : 0;
+    const rx = px2(cx - CHEST_ROW.w / 2) + late, y0 = px2(CHEST_ROW.y + i * (CHEST_ROW.h + CHEST_ROW.gap)), y = y0 + CHEST_ROW.h / 2;
+    pframe(rx, y0, CHEST_ROW.w, CHEST_ROW.h, { edge: evo ? PAL.candle : col, hi: col, fill: evo ? PAL.stone2 : PAL.stone });
+    well(rx + 8, y - 20, 40, 40);
+    drawIcon(o.id, o.ic, rx + 28, y, 32, col);
+    setFont(15, 400); ptext(o.title, rx + 62, y - 3, evo ? PAL.flame : PAL.bone2, { sh: PAL.ink });
+    setFont(12, 400); ptext(o.sub, rx + 62, y + 16, PAL.bone);
     if (evo && ATLAS.w_evolution) drawWord('w_evolution', rx + CHEST_ROW.w - 16, y + 6, 26, 'right');
-    // a stat card's rarity sits on the right in its colour (not '영웅 소 심장 한 근' in front of the name)
     else if (o.kind === 'stat') { setFont(12, 700); ptext(RAR[o.r].name, rx + CHEST_ROW.w - 16, y + 6, RAR[o.r].col, { align: 'right', sh: PAL.ink }); }
   });
-  if (u.picked < 0 && u.t > CHEST.lock) hintRow([['1-' + u.opts.length, '바로 선택'], ['W/S', '이동'], ['Enter', '선택']], W / 2, H - 28, 11);
+  if (u.shown >= u.rows.length) hintRow([['Enter', '계속']], W / 2, H - 20, 11);
 }
