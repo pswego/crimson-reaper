@@ -46,7 +46,7 @@ const OWN = [0.2, 0.4, 0.8, 1, 1.5, 2.5, 4, 5, 7, 9, 12, 15, 19, 25, 35], OWN_MA
 // fusion: FUSE[g] spare copies of grade g → 1 random weapon of grade g+1. Low grades need many, high ones few
 // (doraimon 5 → ruphie 1, the user's number), and the row never rises. Above doraimon it stays at 5: with 3 or 4 the spares alone
 // carried a player from conan to david. Fusion into a grade starts FUSE_LAG levels after the altar has it, so the altar goes first
-// and saved-up spares do not turn into the new grade the moment it opens. About one new best grade in ten comes from here.
+// and saved-up spares do not turn into the new grade the moment it opens. About one new best grade in twenty comes from here.
 // one number per step, so a grade added above needs one here too
 const FUSE = [300, 240, 195, 150, 120, 90, 63, 38, 18, 5, 5, 5, 5, 5], FUSE_LAG = 2;
 // ---- summon level, 50 steps. The table is a window that slides up, as in Legend of Mushroom's lamp (theriagames.com,
@@ -56,7 +56,7 @@ const FUSE = [300, 240, 195, 150, 120, 90, 63, 38, 18, 5, 5, 5, 5, 5], FUSE_LAG 
 // A column stands where a grade opens. The new grade starts at 0.05 to 0.1%, about one in ten 110-pulls to one in
 // twenty, stays low until the next one is about to open and climbs three- or fourfold a column: a run pays for hundreds of pulls,
 // so a faster start gives the next weapon before this one was used
-const RATE_LV = [1, 4, 6, 8, 11, 15, 20, 27, 32, 37, 42, 47, 50];
+const RATE_LV = [1, 4, 7, 9, 11, 15, 20, 27, 32, 37, 42, 47, 50];
 const RATE = [
   [62, 48, 40, 33, 24, 12, 0, 0, 0, 0, 0, 0, 0],                         // D
   [30, 35, 36, 35, 32, 27, 20, 11, 6, 0, 0, 0, 0],                       // C
@@ -75,7 +75,7 @@ const RATE = [
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.2],                             // david
 ];
 // the level each grade opens at. Below it nothing, also where the line between two columns would leave a trace
-const RATE_FROM = { s: 5, pikachu: 6, usagi_x: 8, jjangu: 11, sumin: 15, doraimon: 20, ruphie: 27, conan: 32, naruto: 37, kimbujang: 42, david: 48 };
+const RATE_FROM = { s: 5, pikachu: 7, usagi_x: 9, jjangu: 11, sumin: 15, doraimon: 20, ruphie: 27, conan: 32, naruto: 37, kimbujang: 42, david: 48 };
 // pulls from one level to the next (49 steps); LV_PULLS = the running total. The level is what holds the top grades back.
 // 2026-12-28: 96,840 to the top was far too long (the owner's word), david took over a hundred thousand pulls. Now 36,080: about 31 runs
 // for a player who gets four fifths of the bots' waves, 24 for the bots, and each grade from S up stays in hand for two to four runs
