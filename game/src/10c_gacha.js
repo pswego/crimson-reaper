@@ -839,8 +839,8 @@ function drawGachaBody(u, s) {
     pxEllipse(cx, 420, 150 * pulse, 46 * pulse, PAL.blood0);
     pxEllipse(cx, 420, 130 * pulse, 38 * pulse, PAL.ink);
     if (ATLAS.it_chest) drawA(atlasImg, 'it_chest', 0, cx, 364 + Math.sin(u.t * 2) * 4, 1, { s: 1.8 });
-    setFont(15, 400); ptext(`10+1회 소환은 ${GRADES[floorG(R)].name} 이상 1장 확정`, cx, 516, PAL.bone, { align: 'center' });
-    drawRise(cx, 490);
+    setFont(15, 400); ptext(`10+1회 소환은 ${GRADES[floorG(R)].name} 이상 1장 확정`, cx, 520, PAL.bone, { align: 'center' });
+    drawRise(cx, 484);
     // summon level: the bar to the next one, and the level in use
     const nx = LV_PULLS[top], lx = cx - 150, k0 = nx ? (s.xp - LV_PULLS[top - 1]) / (nx - LV_PULLS[top - 1]) : 1;
     setFont(15, 700); ptext(`소환 레벨 ${top}`, lx, 146, PAL.candle, { sh: PAL.ink });
@@ -877,7 +877,7 @@ function drawGachaBody(u, s) {
       .forEach((t, i) => uiButton(MENU_BTN[i], 45 + i * (bw + 10), by, bw, 52, t, i !== 0 || !fl, null, u.sel === i));
     if (!fl) tag('무료', 51, by - 12, PAL.blood);
     uiButton('back', 44, H - 58, 160, 40, '뒤로', true);
-    if (u.msgT > 0) { setFont(15, 700); ptext(u.msg, cx, 542, PAL.candle, { align: 'center', sh: PAL.ink }); }
+    if (u.msgT > 0) { setFont(15, 700); ptext(u.msg, cx, 546, PAL.candle, { align: 'center', sh: PAL.ink }); }
     hintRow([['A/D', '이동'], ['Enter', '소환'], ['W/S', '레벨'], ['E', '모두 받기'], ['Esc', '뒤로']], W / 2, H - 22, 11);
     drawGFx();
     return;
