@@ -194,9 +194,11 @@ const wpnNear = (n, o = P, r = 1e9) => enemies.filter(e => !e.dead && e.spawnT <
 function wHitR(x, y, r, dmg, kb = 300, slow = 0, lift = 0) {
   for (const e of enemies) if (!e.dead && Math.hypot(e.x - x, (e.y - y) * 1.4) < r + e.r) {
     damageEnemy(e, lift ? { ...wh(dmg, kb), lift } : wh(dmg, kb), { x, y, ax: 0, ay: 0 });
-    if (slow) e.slowT = Math.max(e.slowT || 0, slow);
+    if (slow) wSlow(e, slow);
   }
 }
+// bosses shrug a weapon's slow off, like its pull and its stun: a boss at half speed was worth more than two grades of damage
+const wSlow = (e, t) => { if (!e.boss) e.slowT = Math.max(e.slowT || 0, t); };
 const wShot = (a, v, o) => shots.push({ x: P.x + Math.cos(a) * 45, y: P.y + Math.sin(a) * 32, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.75, life: 0.6, max: 0.6, pierce: 1, hits: new Set(), src: 'wpn', ...o, dmg: o.dmg * WPN.mul });
 const groundHit = (x, y, r) => { spawnFx(wn('fx_ring'), x, y, 1, 0.45, r / 60, { rt: true }); spawnFx('fx_dust', x + 50, y, 1, 0.5, 1.2, { add: false }); spawnFx('fx_dust', x - 50, y, -1, 0.5, 1.2, { add: false }); };
 
@@ -208,7 +210,7 @@ const TRAITS = {
   twin: { swing(t, h) { const f = atkFrame(P, P.def.frames[P.fi]); cloneQ.push({ t: 0.07, h: { ...h, src: 'wpn' }, o: { x: P.x, y: P.y, ax: P.ax, ay: P.ay }, mul: t.mul, anim: f[0], fi: f[1], face: P.face }); const [x, y] = aimPos(45, -48); spawnFx(wn('fx_slashU'), x, y, -P.face, 0.18, 0.8, { rt: true }); } },
   tip: { hit(t, e) { if (Math.hypot(e.x - P.x, (e.y - P.y) * 1.4) < t.min) return; fxStar(e.x, hitY(e), 46, wCol()); damageEnemy(e, wh(t.dmg, 120), { x: P.x, y: P.y, ax: P.ax, ay: P.ay }); } },
   frost: {
-    swing(t, h, fin) { if (!fin) return; for (const e of wpnNear(5, P, 280)) { fxPix('ice', e.x, e.y - 22, { s: 4, d: 0.4 }); burstPix(['ice'], 2, e.x, hitY(e), { s: 1 }); e.slowT = Math.max(e.slowT || 0, t.t); e.wIce = t.t; damageEnemy(e, wh(t.dmg, 60), { x: P.x, y: P.y, ax: P.ax, ay: P.ay }); } SFX.bolt(); },
+    swing(t, h, fin) { if (!fin) return; for (const e of wpnNear(5, P, 280)) { fxPix('ice', e.x, e.y - 22, { s: 4, d: 0.4 }); burstPix(['ice'], 2, e.x, hitY(e), { s: 1 }); wSlow(e, t.t); e.wIce = t.t; damageEnemy(e, wh(t.dmg, 60), { x: P.x, y: P.y, ax: P.ax, ay: P.ay }); } SFX.bolt(); },
   },
   leech: {
     hit(t, e) { if (Math.random() < t.p && P.hp < P.maxHp) { P.hp = Math.min(P.maxHp, P.hp + t.v); nums.push({ x: P.x + rand(-20, 20), y: P.y - 120, v: '+' + t.v, heal: true, life: 0.6, max: 0.6, vy: -90 }); } if (wFx.length < 40) fxHome('drop', e.x, hitY(e)); },
@@ -234,20 +236,20 @@ const TRAITS = {
     if (!fin) return; const [x, y] = aimPos(110, 0);
     for (const e of enemies) { if (e.dead || e.boss) continue; const d = Math.hypot(e.x - x, (e.y - y) * 1.4); if (d < t.r && d > 1) { e.kx = (x - e.x) * 5; e.ky = (y - e.y) * 5; } }
     fxAdd({ k: 'swirl', n: 'whirl', x, y: y - 20, s: 3, d: 0.36 }); fxRing(x, y, 90, wCol(), { d: 0.34 }); fxPix('hammer', x, y - 120, { s: 5, d: 0.36, vy: 90, ang: -0.35, va: 2 }); SFX.whoosh();
-    later(0.36, () => { fxStar(x, y - 30, 170, wCol()); groundHit(x, y, 190); fxRing(x, y, 230, '#ffd84a', { w: 8 }); fxRing(x, y, 170, wCol(), { w: 6, delay: 0.05 }); burstSparks(x, y - 30, 1, 10, '#ffd84a'); burstSparks(x, y - 30, -1, 10, wCol()); wHitR(x, y, 200, t.dmg, 620, 0, 420); addShake(16); SFX.slam(); });
+    later(0.36, () => { fxStar(x, y - 30, 170, wCol()); groundHit(x, y, 190); fxRing(x, y, 230, '#ffd84a', { w: 8 }); fxRing(x, y, 170, wCol(), { w: 6, delay: 0.05 }); burstSparks(x, y - 30, 1, 10, '#ffd84a'); burstSparks(x, y - 30, -1, 10, wCol()); wHitR(x, y, 200, t.dmg, 620, t.slow, 420); addShake(16); SFX.slam(); });
   } },
   // letters: thrown on every swing, hit or miss; each picks someone, flies after them and tears open
   mail: { always: true, swing(t, h, fin) {
     const n = fin ? t.finN : t.n, a = Math.atan2(P.ay, P.ax), near = wpnNear(16);
     for (let i = 0; i < n && wMails.length < 48; i++) { const b = a + (n > 1 ? (i / (n - 1) - 0.5) * (fin ? 3.6 : 1.4) : 0); wMails.push({ x: P.x + Math.cos(b) * 30, y: P.y + Math.sin(b) * 24, vx: Math.cos(b) * 640, vy: Math.sin(b) * 480, t: 0, ph: i, e: near.length ? near[i % near.length] : null }); }
-    if (fin) { fxRing(P.x, P.y, 190, wCol(), { w: 6 }); burstPix(['heart', 'scrap'], 8, P.x, P.y - 50); }
+    if (fin) { fxRing(P.x, P.y, t.push, wCol(), { w: 6 }); burstPix(['heart', 'scrap'], 8, P.x, P.y - 50); wHitR(P.x, P.y, t.push, t.dmg * 0.5, 600); }
     SFX.dash();
   } },
   cannon: { always: true, swing(t, h, fin) {
     if (!fin) return; const a = Math.atan2(P.ay, P.ax), [x, y] = aimPos(75, 0);
     for (let i = 0; i < t.n; i++) wShot(a + (i - (t.n - 1) / 2) * 0.13, 1250, { dmg: t.dmg, pierce: 999, kb: 900, sc: 2.2, pix: 'air', ps: 4 });
     for (let i = 0; i < 3; i++) later(i * 0.05, () => fxRing(x + P.ax * i * 90, y + P.ay * i * 65, 90 + i * 45, i & 1 ? '#ffffff' : wCol(), { w: 6 }));
-    fxStar(x, y - 40, 130, wCol()); spawnFx(wn('sk_boom'), x, y - 35, 1, 0.35, 3, { rt: true }); wHitR(x, y, t.r, t.dmg * 0.5, 600); addShake(13); SFX.slam();
+    fxStar(x, y - 40, 130, wCol()); spawnFx(wn('sk_boom'), x, y - 35, 1, 0.35, 3, { rt: true }); fxRing(P.x, P.y, t.r, '#ffffff', { w: 6 }); wHitR(P.x, P.y, t.r, t.dmg * 0.4, 700); addShake(13); SFX.slam();
   } },
   gatling: { always: true, swing(t, h, fin) {
     const L = 165 * WPN.reach, f = atkFrame(P, P.def.frames[P.fi]);
@@ -260,12 +262,12 @@ const TRAITS = {
   } },
   horn: { always: true, swing(t, h, fin) {
     if (!fin) return; wpnHorn(t);
-    for (const s of [-1, 1]) { const a = Math.atan2(P.ay, P.ax) + s * 0.42, x = P.x, y = P.y, ax = Math.cos(a), ay = Math.sin(a); later(0.07, () => { fxAdd({ k: 'horn', x: x + ax * 30, y: y - 40, ax, ay, len: t.len * 0.62, w: 40, d: 0.22 }); hornHit(x, y, ax, ay, t.len * 0.62, t.w * 0.7, t.side); }); }
+    for (const s of [-1, 1]) { const a = Math.atan2(P.ay, P.ax) + s * 0.42, x = P.x, y = P.y, ax = Math.cos(a), ay = Math.sin(a); later(0.07, () => { fxAdd({ k: 'horn', x: x + ax * 30, y: y - 40, ax, ay, len: t.len * 0.62, w: 40, d: 0.22 }); hornHit(x, y, ax, ay, t.len * 0.62, t.w * 0.7, t.side, t.slow); }); }
     for (let i = 1; i <= 4; i++) { const x = P.x + P.ax * i * 150, y = P.y + P.ay * i * 108; later(i * 0.025, () => { fxRing(x, y, 70 + i * 22, wCol(), { w: 6 }); fxStar(x, y - 40, 60 + i * 18, wCol()); burstSparks(x, y - 40, P.face, 5, wCol()); }); }
   } },
   spiral: { always: true, swing(t, h, fin) {
     const [x, y] = aimPos(80, 0); fxAdd({ k: 'swirl', x, y: y - 40, s: 2, d: 0.16 });
-    if (!fin) { fxRing(x, y, 90, wCol()); wHitR(x, y, 90, t.palm, 260); return; }
+    if (!fin) { fxRing(x, y, 90, wCol()); wHitR(x, y, 90, t.palm, 260, t.slow); return; }
     if (wOrbs.length > 3) wOrbs.shift();
     wOrbs.push({ x, y, vx: P.ax * 300, vy: P.ay * 220, t: 1.2, tick: 0 }); fxStar(x, y - 40, 120, wCol()); SFX.charge();
   } },
@@ -296,17 +298,17 @@ function wpnLink(n, dmg, sky) {
   });
   if (list.length) SFX.bolt();
 }
-function hornHit(x, y, ax, ay, len, w, dmg) {
+function hornHit(x, y, ax, ay, len, w, dmg, slow) {
   for (const e of enemies) {
     if (e.dead) continue;
     const dx = e.x - x, dy = (e.y - y) * 1.4, rel = dx * ax + dy * ay;
-    if (rel > -20 && rel < len + e.r && Math.abs(dy * ax - dx * ay) < w + e.r) damageEnemy(e, { ...wh(dmg, 700), forceCrit: true }, { x, y, ax, ay });
+    if (rel > -20 && rel < len + e.r && Math.abs(dy * ax - dx * ay) < w + e.r) { damageEnemy(e, { ...wh(dmg, 700), forceCrit: true }, { x, y, ax, ay }); wSlow(e, slow); }
   }
 }
 // conan: a horn as long as half the screen; everything on the line takes a sure crit
 function wpnHorn(t) {
   wHorns.push({ x: P.x, y: P.y, ax: P.ax, ay: P.ay, len: t.len, t: 0 });
-  hornHit(P.x, P.y, P.ax, P.ay, t.len, t.w, t.dmg); addShake(14); SFX.slam(); SFX.bolt();
+  hornHit(P.x, P.y, P.ax, P.ay, t.len, t.w, t.dmg, t.slow); addShake(14); SFX.slam(); SFX.bolt();
 }
 
 const wpnHot = () => WPN.def.g >= G_S;

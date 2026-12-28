@@ -12,27 +12,27 @@
 // The default 사신의 낫 is grade C, so a save without the gacha plays exactly as before (the balance bot uses it).
 
 // pow: how strong a weapon of the grade is against the first scythe (C = 1), measured, crowd and boss alike; every grade is
-// about 1.4 times the one below. `mul` and `boss` of each weapon below are set to land on it (README '밸런스 조절').
-// guard: percent less damage taken. Past wave 25 a run ends by the hits taken, not by missing damage; without it the grades
-// above ruphie reached the same wave.
-// back: stones for a copy past +5. sk: how far the weapon lifts the skills too, so cards still count with a strong weapon
+// about 1.5 times the one below (enemy HP grows x1.28 a wave past 20, so a grade is worth a wave and a half before guard and the
+// shop). `mul` and `boss` of each weapon below are set to land on it (README '밸런스 조절').
+// guard: percent less damage taken, a few points a grade: hits grow with the waves too
+// back: stones for a copy past +5. sk: how far the weapon lifts the skills and the ultimate, so cards still count with a strong weapon
 const GRADES = [
   { id: 'd', name: 'D', col: '#8a8f98', back: 5, pow: 0.75, sk: 0.9, guard: 0 },
   { id: 'c', name: 'C', col: '#6fbf5e', back: 8, pow: 1, sk: 1, guard: 0 },
-  { id: 'b', name: 'B', col: '#4a8fe0', back: 12, pow: 1.4, sk: 1.3, guard: 3 },
-  { id: 'a', name: 'A', col: '#c94fd0', back: 16, pow: 2, sk: 1.75, guard: 6 },
-  { id: 's', name: 'S', col: '#f2b134', back: 22, pow: 2.8, sk: 2.4, guard: 9 },
-  { id: 'pikachu', name: 'pikachu', col: '#ffe03a', back: 32, pow: 3.9, sk: 3.3, guard: 12 },
-  { id: 'usagi_x', name: 'usagi_x', col: '#ff8fc8', back: 45, pow: 5.5, sk: 4.5, guard: 16 },
-  { id: 'jjangu', name: 'jjangu', col: '#ff4b3a', back: 65, pow: 7.7, sk: 6.2, guard: 20 },
-  { id: 'sumin', name: 'sumin', col: '#4ff0d0', back: 90, pow: 10.8, sk: 8.5, guard: 24 },
-  { id: 'doraimon', name: 'doraimon', col: '#3cb4ff', back: 130, pow: 15, sk: 11.5, guard: 28 },
-  { id: 'ruphie', name: 'ruphie', col: 'rainbow', back: 190, pow: 21, sk: 16, guard: 29 },
-  { id: 'conan', name: 'conan', col: '#7dff5a', back: 280, pow: 29, sk: 22, guard: 39 },
-  { id: 'naruto', name: 'naruto', col: 'fire', back: 420, pow: 41, sk: 30, guard: 47 },
-  { id: 'kimbujang', name: 'kimbujang', col: '#f4f0ff', back: 650, pow: 58, sk: 42, guard: 52 },
+  { id: 'b', name: 'B', col: '#4a8fe0', back: 12, pow: 1.45, sk: 1.35, guard: 4 },
+  { id: 'a', name: 'A', col: '#c94fd0', back: 16, pow: 2.1, sk: 1.95, guard: 10 },
+  { id: 's', name: 'S', col: '#f2b134', back: 22, pow: 3.2, sk: 3, guard: 16 },
+  { id: 'pikachu', name: 'pikachu', col: '#ffe03a', back: 32, pow: 4.8, sk: 4, guard: 20 },
+  { id: 'usagi_x', name: 'usagi_x', col: '#ff8fc8', back: 45, pow: 7.2, sk: 7, guard: 23 },
+  { id: 'jjangu', name: 'jjangu', col: '#ff4b3a', back: 65, pow: 10.8, sk: 10, guard: 27 },
+  { id: 'sumin', name: 'sumin', col: '#4ff0d0', back: 90, pow: 16, sk: 15, guard: 31 },
+  { id: 'doraimon', name: 'doraimon', col: '#3cb4ff', back: 130, pow: 24, sk: 22, guard: 36 },
+  { id: 'ruphie', name: 'ruphie', col: 'rainbow', back: 190, pow: 36, sk: 35, guard: 40 },
+  { id: 'conan', name: 'conan', col: '#7dff5a', back: 280, pow: 54, sk: 53, guard: 44 },
+  { id: 'naruto', name: 'naruto', col: 'fire', back: 420, pow: 80, sk: 75, guard: 50 },
+  { id: 'kimbujang', name: 'kimbujang', col: '#f4f0ff', back: 650, pow: 120, sk: 107, guard: 55 },
   // new grades go here, above david: david stays the top grade whatever is added (its weapon and the big scene use G_TOP)
-  { id: 'david', name: 'david', col: 'neon', back: 1000, pow: 85, sk: 60, guard: 64 },
+  { id: 'david', name: 'david', col: 'neon', back: 1000, pow: 185, sk: 180, guard: 62 },
 ];
 const G_TOP = GRADES.length - 1;
 const G_S = 4;                       // index of S: S and up is the 'top' pool the pity counts toward
@@ -40,8 +40,9 @@ const PULL_COST = 100, PULL10_COST = 1000, PULL100_COST = 10000, PITY = 60, GIFT
 // 11 weapons for ten pulls' price, 110 for a hundred's (용구 탄생의 비밀 sells 11 for 1,000 diamonds)
 const PACK = { 10: 11, 100: 110 };
 // what a weapon adds just by being owned, in % attack for everything the hero does, whatever is in hand (the 'owned effect' of
-// 슬레이어 키우기). It grows a level each time the copies ever drawn double (1, 2, 4, 8 … 512), so even a D from pull 5,000 counts
-const OWN = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 30], OWN_MAX = 10, OWN_PER = 0.25;
+// 슬레이어 키우기). It grows a level each time the copies ever drawn double (1, 2, 4, 8 … 512), so even a D from pull 5,000 counts.
+// The whole shelf moves up by a tenth when a new grade joins it, a fifth or so of what the grade in hand gives
+const OWN = [0.2, 0.4, 0.8, 1, 1.5, 2.5, 4, 5, 7, 9, 12, 15, 19, 25, 35], OWN_MAX = 10, OWN_PER = 0.25;
 // fusion: FUSE[g] spare copies of grade g → 1 random weapon of grade g+1. Low grades need many, high ones few
 // (doraimon 5 → ruphie 1, the user's number). A run pays for 200 to 1,400 pulls, so the low grades pile up fast: with small numbers
 // fusion alone lifted everyone at the same pace. With these about four of five new grades come from the altar.
@@ -124,27 +125,27 @@ const gradeCol = g => ANIM_COL[GRADES[g].col] ? ANIM_COL[GRADES[g].col]() : GRAD
 // spd: swing speed ×, reach: hit length ×, crit: chance +, cdm: crit damage +, kb: knockback ×
 // c: the weapon's colour (slash, rings, sparks). trait k: its entry in TRAITS (10d_weaponfx.js); g sorts the damage too
 const WEAPONS = [
-  { id: 'rustyHoe', name: '녹슨 괭이', g: 0, mul: 0.777, boss: 0.975, ic: 'dmg', c: '#b98a5a', spd: 0.92, reach: 0.9, kb: 1, trait: { k: 'dirt', r: 95, dmg: 8, slow: 0.8 }, desc: '3타가 흙을 퍼 올린다. 반경 95 안의 적은 {dmg} 피해를 받고 0.8초 동안 느려진다.' },
-  { id: 'boneClub', name: '정강이뼈 몽둥이', g: 0, mul: 0.867, boss: 0.745, ic: 'kb', c: '#e8dcc0', spd: 1.05, reach: 0.82, kb: 1.5, trait: { k: 'shard', dmg: 9 }, desc: '맞은 놈이 멀리 날아간다. 3타마다 뼛조각 3개가 부채꼴로 튀어 2명까지 꿰뚫고 {dmg} 피해를 준다.' },
+  { id: 'rustyHoe', name: '녹슨 괭이', g: 0, mul: 0.612, boss: 1.09, ic: 'dmg', c: '#b98a5a', spd: 0.92, reach: 0.9, kb: 1, trait: { k: 'dirt', r: 95, dmg: 8, slow: 0.8 }, desc: '3타가 흙을 퍼 올린다. 반경 95 안의 적은 {dmg} 피해를 받고 0.8초 동안 느려진다.' },
+  { id: 'boneClub', name: '정강이뼈 몽둥이', g: 0, mul: 0.87, boss: 0.565, ic: 'kb', c: '#e8dcc0', spd: 1.05, reach: 0.82, kb: 1.5, trait: { k: 'shard', dmg: 9 }, desc: '맞은 놈이 멀리 날아간다. 3타마다 뼛조각 3개가 부채꼴로 튀어 2명까지 꿰뚫고 {dmg} 피해를 준다.' },
   { id: 'reaper', name: '사신의 낫', g: 1, mul: 1, boss: 1, ic: 'scythe', spd: 1, reach: 1, kb: 1, trait: { k: 'soul', n: 25 }, desc: '처음부터 들고 있던 낫이다. 쓰러진 적의 혼이 낫으로 빨려 든다. 25명을 거둘 때마다 체력을 1 회복한다.' },
-  { id: 'twinSickle', name: '쌍낫', g: 1, mul: 0.631, boss: 1.41, ic: 'clone', c: '#9fe07a', spd: 1.2, reach: 0.85, kb: 0.8, crit: 0.05, trait: { k: 'twin', mul: 0.2 }, desc: '한 번 휘두르면 왼손 낫이 따라 벤다. 왼손 피해는 20%, 공격 속도 1.2배.' },
-  { id: 'longScythe', name: '장대 낫', g: 1, mul: 0.928, boss: 1.16, ic: 'area', c: '#a8d0c0', spd: 0.85, reach: 1.35, kb: 1.1, trait: { k: 'tip', min: 130, dmg: 8 }, desc: '멀리 닿는 대신 느리다. 낫 끝에 걸린 적은 {dmg} 피해를 더 받는다.' },
-  { id: 'frostHook', name: '서리 갈고리', g: 2, mul: 0.848, boss: 1.11, ic: 'comboT', c: '#7fd0ff', spd: 1, reach: 1.05, kb: 0.9, trait: { k: 'frost', t: 0.7, dmg: 28 }, desc: '3타마다 가까운 5명의 발밑에서 얼음이 솟구쳐 {dmg} 피해를 준다. 얼음에 맞은 적은 0.7초 동안 느려진다.' },
-  { id: 'leechBlade', name: '거머리 칼', g: 2, mul: 0.81, boss: 1.03, ic: 'steal', c: '#e0314f', spd: 1.1, reach: 0.95, kb: 1, trait: { k: 'leech', p: 0.06, v: 1, dmg: 34 }, desc: '때릴 때 6% 확률로 체력을 1 회복한다. 3타는 가까운 4명의 피를 빨아 끌어당기며 {dmg} 피해를 준다.' },
-  { id: 'emberAxe', name: '불씨 도끼', g: 3, mul: 1.03, boss: 1.43, ic: 'heat', c: '#ff8a2a', spd: 0.85, reach: 1.05, kb: 1.3, trait: { k: 'burn', dps: 9, t: 3, dmg: 30 }, desc: '맞은 적은 3초 동안 불타며 초당 {dps} 피해를 입는다. 3타는 앞으로 불기둥 4개를 세워 {dmg} 피해를 준다.' },
-  { id: 'chainFlail', name: '사슬 도리깨', g: 3, mul: 1.13, boss: 1.07, ic: 'ring', c: '#a9b8ff', spd: 0.95, reach: 1.2, kb: 1, trait: { k: 'chain', n: 6, dmg: 34 }, desc: '3타의 전류가 적에서 적으로 옮겨 붙는다. 6명까지 이어지고 피해는 {dmg}.' },
-  { id: 'moonCleaver', name: '월식 대낫', g: 4, mul: 0.983, boss: 0.734, ic: 'wave', c: '#f2c044', spd: 0.95, reach: 1.15, kb: 1.1, cdm: 0.3, trait: { k: 'wave', n: 5, dmg: 40, pierce: 8 }, desc: '3타마다 초승달 5개가 날아가 8명까지 꿰뚫는다. 초승달 피해 {dmg}, 치명타 피해 +30%.' },
-  { id: 'gravebell', name: '조종 망치', g: 4, mul: 1.02, boss: 1.45, ic: 'boom', c: '#d9a63a', spd: 0.8, reach: 1, kb: 1.6, trait: { k: 'bell', r: 170, dmg: 52, echo: 20 }, desc: '3타마다 커다란 종이 떨어져 {dmg} 피해를 준다. 종소리가 두 번 더 퍼지며 {echo}씩 더 때린다.' },
-  { id: 'millionVolt', name: '백만 볼트 낫', g: 5, mul: 0.806, boss: 1.16, ic: 'bolt', c: '#ffe03a', spd: 1.15, reach: 1.05, kb: 0.9, crit: 0.1, trait: { k: 'volt', n: 4, dmg: 32, finN: 10 }, desc: '때릴 때마다 벼락이 4명에게 떨어지고 서로 이어진다. 3타는 10명까지, 피해 {dmg}.' },
-  { id: 'moonPestle', name: '우나야하', g: 6, mul: 0.744, boss: 2.08, ic: 'u_curse', c: '#ff9fd0', spd: 1.15, reach: 1, kb: 1.4, trait: { k: 'quake', r: 240, dmg: 70, slow: 0.8 }, desc: '3타마다 떡메가 떨어져 두 번 찧는다. 처음은 반경 240에 {dmg} 피해, 다음은 더 넓게 절반. 맞으면 0.8초 동안 느려진다.' },
-  { id: 'wiggleHammer', name: '씰룩씰룩 엉덩이 망치', g: 7, mul: 1.01, boss: 2.47, ic: 'hunter', c: '#ff5a3a', spd: 1.05, reach: 1.1, kb: 1.2, trait: { k: 'vortex', r: 420, dmg: 140 }, desc: '망치가 씰룩거리며 반경 420 안의 적을 한데 끌어모은다. 다 모이면 내려찍어 {dmg} 피해를 준다. 3타마다 나간다.' },
-  { id: 'dawnUmbrella', name: '현우', g: 8, mul: 1.23, boss: 0.657, ic: 'letter', c: '#4ff0d0', spd: 1.2, reach: 1.05, kb: 1, crit: 0.08, trait: { k: 'mail', n: 2, finN: 9, r: 75, dmg: 50 }, desc: '휘두를 때마다 편지 2통을 날린다. 3타는 9통을 한꺼번에 부친다. 편지는 적을 끝까지 쫓아가 뜯기면서 반경 75에 {dmg} 피해를 준다.' },
-  { id: 'pocketHammer', name: '공기포', g: 9, mul: 1.55, boss: 0.807, ic: 'u_overcrit', c: '#6fd0ff', spd: 1.1, reach: 1.15, kb: 1.3, cdm: 0.5, trait: { k: 'cannon', n: 3, dmg: 175, r: 150 }, desc: '3타마다 압축한 공기 덩어리 3발을 쏜다. 줄지은 적을 모두 꿰뚫고 멀리 날려 보낸다. 한 발에 {dmg} 피해, 치명타 피해 +50%.' },
-  { id: 'rubberScythe', name: '고무고무', g: 10, mul: 1.57, boss: 1.59, ic: 'dash', c: 'rainbow', spd: 1.3, reach: 2.1, kb: 1.5, crit: 0.12, cdm: 0.6, trait: { k: 'gatling', echo: 2, r: 320, dmg: 210 }, desc: '팔이 늘어나 사거리가 2.1배가 된다. 휘두를 때마다 주먹이 쏟아져 두 번 더 때린다. 3타는 커다란 주먹으로 반경 320을 쳐서 {dmg} 피해를 준다.' },
-  { id: 'miranHorn', name: '미란이의 뿔', g: 11, mul: 2.94, boss: 0.861, ic: 'u_crit', c: '#7dff5a', spd: 1.25, reach: 1.8, kb: 1.4, crit: 0.15, cdm: 0.6, trait: { k: 'horn', len: 640, w: 74, dmg: 230, side: 115 }, desc: '3타마다 거대한 뿔이 앞으로 솟아 한 줄에 선 적을 들이받는다. 반드시 치명타, 피해 {dmg}. 양옆으로 작은 뿔이 하나씩 더 솟아 {side} 피해를 준다.' },
-  { id: 'rasengan', name: '나선환', g: 12, mul: 4.07, boss: 1.43, ic: 'xp', c: '#4fb4ff', spd: 1.3, reach: 1.6, kb: 1.2, crit: 0.15, cdm: 0.8, trait: { k: 'spiral', r: 120, tick: 34, dmg: 330, palm: 75 }, desc: '1타와 2타는 손바닥의 회오리로 {palm} 피해를 더 준다. 3타는 소용돌이치는 구슬을 밀어 보낸다. 닿는 동안 {tick}씩 갈아 버리다가 터지면서 {dmg} 피해.' },
-  { id: 'cqc', name: 'CQC', g: 13, mul: 4.15, boss: 0.98, ic: 'rage', c: '#c4d0ff', spd: 1.6, reach: 1.45, kb: 0.8, crit: 0.2, cdm: 0.9, trait: { k: 'cqc', stun: 0.3, dmg: 95, r: 260, slam: 140 }, desc: '맞은 적은 0.3초 동안 굳는다. 때릴 때마다 가장 가까운 적을 메쳐 {dmg} 피해, 3타는 반경 260을 내려찍어 {slam} 피해.' },
-  { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, mul: 7.23, boss: 0.703, ic: 'u_aspd', c: 'neon', spd: 1.7, reach: 1.8, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, dmg: 340, again: 160, slow: 2 }, desc: '잔상이 두 번 더 벤다. 3타마다 적이 2초 동안 느려지고 14명 사이를 내달린다. 멈추는 순간 지나온 적이 한꺼번에 베여 {dmg} 피해.' },
+  { id: 'twinSickle', name: '쌍낫', g: 1, mul: 0.952, boss: 0.767, ic: 'clone', c: '#9fe07a', spd: 1.2, reach: 0.85, kb: 0.8, crit: 0.05, trait: { k: 'twin', mul: 0.2 }, desc: '한 번 휘두르면 왼손 낫이 따라 벤다. 왼손 피해는 20%, 공격 속도 1.2배.' },
+  { id: 'longScythe', name: '장대 낫', g: 1, mul: 0.701, boss: 1.55, ic: 'area', c: '#a8d0c0', spd: 0.85, reach: 1.35, kb: 1.1, trait: { k: 'tip', min: 130, dmg: 5 }, desc: '멀리 닿는 대신 느리다. 낫 끝에 걸린 적은 {dmg} 피해를 더 받는다.' },
+  { id: 'frostHook', name: '서리 갈고리', g: 2, mul: 0.981, boss: 1.05, ic: 'comboT', c: '#7fd0ff', spd: 1, reach: 1.05, kb: 0.9, trait: { k: 'frost', t: 0.7, dmg: 22 }, desc: '3타마다 가까운 5명의 발밑에서 얼음이 솟구쳐 {dmg} 피해를 준다. 얼음에 맞은 적은 0.7초 동안 느려진다.' },
+  { id: 'leechBlade', name: '거머리 칼', g: 2, mul: 1.03, boss: 0.941, ic: 'steal', c: '#e0314f', spd: 1.1, reach: 0.95, kb: 1, trait: { k: 'leech', p: 0.06, v: 1, dmg: 26 }, desc: '때릴 때 6% 확률로 체력을 1 회복한다. 3타는 가까운 4명의 피를 빨아 끌어당기며 {dmg} 피해를 준다.' },
+  { id: 'emberAxe', name: '불씨 도끼', g: 3, mul: 0.794, boss: 1.51, ic: 'heat', c: '#ff8a2a', spd: 1, reach: 1.05, kb: 1.3, trait: { k: 'burn', dps: 6, t: 3, dmg: 18 }, desc: '맞은 적은 3초 동안 불타며 초당 {dps} 피해를 입는다. 3타는 앞으로 불기둥 4개를 세워 {dmg} 피해를 준다.' },
+  { id: 'chainFlail', name: '사슬 도리깨', g: 3, mul: 1.13, boss: 1.2, ic: 'ring', c: '#a9b8ff', spd: 1.1, reach: 1.2, kb: 1, trait: { k: 'chain', n: 6, dmg: 28 }, desc: '3타의 전류가 적에서 적으로 옮겨 붙는다. 6명까지 이어지고 피해는 {dmg}.' },
+  { id: 'moonCleaver', name: '월식 대낫', g: 4, mul: 1.38, boss: 0.712, ic: 'wave', c: '#f2c044', spd: 1.15, reach: 1.15, kb: 1.1, cdm: 0.3, trait: { k: 'wave', n: 5, dmg: 22, pierce: 8 }, desc: '3타마다 초승달 5개가 날아가 8명까지 꿰뚫는다. 초승달 피해 {dmg}, 치명타 피해 +30%.' },
+  { id: 'gravebell', name: '조종 망치', g: 4, mul: 1.41, boss: 1.09, ic: 'boom', c: '#d9a63a', spd: 1.1, reach: 1, kb: 1.6, trait: { k: 'bell', r: 170, dmg: 32, echo: 13 }, desc: '3타마다 커다란 종이 떨어져 {dmg} 피해를 준다. 종소리가 두 번 더 퍼지며 {echo}씩 더 때린다.' },
+  { id: 'millionVolt', name: '백만 볼트 낫', g: 5, mul: 1.82, boss: 1.02, ic: 'bolt', c: '#ffe03a', spd: 1.15, reach: 1.05, kb: 0.9, crit: 0.1, trait: { k: 'volt', n: 4, dmg: 18, finN: 10 }, desc: '때릴 때마다 벼락이 4명에게 떨어지고 서로 이어진다. 3타는 10명까지, 피해 {dmg}.' },
+  { id: 'moonPestle', name: '우나야하', g: 6, mul: 2.55, boss: 1.19, ic: 'u_curse', c: '#ff9fd0', spd: 1.15, reach: 1, kb: 1.4, trait: { k: 'quake', r: 240, dmg: 45, slow: 0.8 }, desc: '3타마다 떡메가 떨어져 두 번 찧는다. 처음은 반경 240에 {dmg} 피해, 다음은 더 넓게 절반. 맞으면 0.8초 동안 느려진다.' },
+  { id: 'wiggleHammer', name: '씰룩씰룩 엉덩이 망치', g: 7, mul: 3.23, boss: 1.98, ic: 'hunter', c: '#ff5a3a', spd: 1.05, reach: 1.15, kb: 1.2, trait: { k: 'vortex', r: 420, dmg: 35, slow: 1.5 }, desc: '망치가 씰룩거리며 반경 420 안의 적을 한데 끌어모은다. 다 모이면 내려찍어 {dmg} 피해를 주고 1.5초 동안 느려지게 한다. 3타마다 나간다.' },
+  { id: 'dawnUmbrella', name: '현우', g: 8, mul: 4.2, boss: 0.688, ic: 'letter', c: '#4ff0d0', spd: 1.2, reach: 1.2, kb: 1, crit: 0.08, trait: { k: 'mail', n: 2, finN: 9, r: 75, dmg: 14, push: 210 }, desc: '휘두를 때마다 편지 2통을 날린다. 3타는 9통을 한꺼번에 부치며 둘레의 적을 밀쳐 낸다. 편지는 적을 끝까지 쫓아가 뜯기면서 반경 75에 {dmg} 피해를 준다.' },
+  { id: 'pocketHammer', name: '공기포', g: 9, mul: 5.67, boss: 0.772, ic: 'u_overcrit', c: '#6fd0ff', spd: 1.1, reach: 1.35, kb: 1.3, cdm: 0.5, trait: { k: 'cannon', n: 3, dmg: 70, r: 230 }, desc: '3타마다 압축한 공기 덩어리 3발을 쏜다. 줄지은 적을 모두 꿰뚫고 멀리 날려 보낸다. 쏠 때는 반경 230 안의 적도 밀려난다. 한 발에 {dmg} 피해, 치명타 피해 +50%.' },
+  { id: 'rubberScythe', name: '고무고무', g: 10, mul: 7.84, boss: 0.845, ic: 'dash', c: 'rainbow', spd: 1.3, reach: 1.9, kb: 1.5, crit: 0.12, cdm: 0.6, trait: { k: 'gatling', echo: 2, r: 320, dmg: 110 }, desc: '팔이 늘어나 사거리가 1.9배가 된다. 휘두를 때마다 주먹이 쏟아져 두 번 더 때린다. 3타는 커다란 주먹으로 반경 320을 쳐서 {dmg} 피해를 준다.' },
+  { id: 'miranHorn', name: '미란이의 뿔', g: 11, mul: 10, boss: 0.696, ic: 'u_crit', c: '#7dff5a', spd: 1.25, reach: 1.8, kb: 1.4, crit: 0.15, cdm: 0.6, trait: { k: 'horn', len: 640, w: 74, dmg: 100, side: 50, slow: 1.2 }, desc: '3타마다 거대한 뿔이 앞으로 솟아 한 줄에 선 적을 들이받는다. 반드시 치명타, 피해 {dmg}. 양옆으로 작은 뿔이 하나씩 더 솟아 {side} 피해를 준다. 받힌 적은 1.2초 동안 느려진다.' },
+  { id: 'rasengan', name: '나선환', g: 12, mul: 12.9, boss: 1.47, ic: 'xp', c: '#4fb4ff', spd: 1.3, reach: 1.6, kb: 1.2, crit: 0.15, cdm: 0.8, trait: { k: 'spiral', r: 120, tick: 12, dmg: 110, palm: 25, slow: 1 }, desc: '1타와 2타는 손바닥의 회오리로 {palm} 피해를 더 준다. 3타는 소용돌이치는 구슬을 밀어 보낸다. 닿는 동안 {tick}씩 갈아 버리다가 터지면서 {dmg} 피해. 맞은 적은 1초 동안 느려진다.' },
+  { id: 'cqc', name: 'CQC', g: 13, mul: 19, boss: 0.635, ic: 'rage', c: '#c4d0ff', spd: 1.6, reach: 1.45, kb: 0.8, crit: 0.2, cdm: 0.9, trait: { k: 'cqc', stun: 0.3, dmg: 65, r: 260, slam: 95 }, desc: '맞은 적은 0.3초 동안 굳는다. 때릴 때마다 가장 가까운 적을 메쳐 {dmg} 피해, 3타는 반경 260을 내려찍어 {slam} 피해.' },
+  { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, mul: 31.7, boss: 0.382, ic: 'u_aspd', c: 'neon', spd: 1.7, reach: 1.8, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, dmg: 270, again: 130, slow: 2 }, desc: '잔상이 두 번 더 벤다. 3타마다 적이 2초 동안 느려지고 14명 사이를 내달린다. 멈추는 순간 지나온 적이 한꺼번에 베여 {dmg} 피해.' },
 ];
 // trait numbers in a description ({dmg}) are filled with what the weapon deals now, refinement included
 const wMul = w => w.mul * (1 + REFINE_PER * refineOf(w.id)) * (1 + ownAll() / 100);
@@ -385,7 +386,7 @@ function wpnTick(dt) {
     if (o.tick > 0) continue;
     o.tick = 0.12;
     for (const e of enemies) if (!e.dead && Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < t.r + e.r) {
-      damageEnemy(e, wh(t.tick, 0), { x: o.x, y: o.y, ax: 0, ay: 0 });
+      damageEnemy(e, wh(t.tick, 0), { x: o.x, y: o.y, ax: 0, ay: 0 }); wSlow(e, t.slow);
       if (!e.boss) { e.kx = (o.x - e.x) * 3 + o.vx; e.ky = (o.y - e.y) * 3 + o.vy; }
     }
   }
