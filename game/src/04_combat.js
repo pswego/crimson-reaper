@@ -226,15 +226,16 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   if (e.gold) return goldenHit(e, h, o);   // 10f_arcade.js
   // boss roaring between phases: blows glance off
   if (e.roar > 0) { if (Math.random() < 0.3) spawnFx('fx_spark', e.x + rand(-20, 20), hitY(e) + rand(-20, 20), 1, 0.13, 0.4, { rt: true }); return; }
-  // weapon (10c_gacha.js): basic swings and the ultimate take its damage, crit and knockback; skills do not
-  const S = P.st, wp = !h.skill, cc = 0.15 + S.crit + (wp ? WPN.crit : 0), cm = 1.8 + S.critDmg + (wp ? WPN.cdm : 0);
+  // weapon (10c_gacha.js): basic swings and the ultimate take its crit and knockback, skills do not. The swing takes the weapon's own
+  // damage, the ultimate and the skills the grade's (sk): a weapon that lives off its trait had an ultimate as weak as the first scythe's
+  const S = P.st, wp = !h.skill, ult = wp && !!h.radius, cc = 0.15 + S.crit + (wp ? WPN.crit : 0), cm = 1.8 + S.critDmg + (wp ? WPN.cdm : 0);
   // crit 2 = overcrit: crit chance above 100% rolls a second, squared crit
   let crit = h.forceCrit || Math.random() < cc ? 1 : 0;
   if (crit && P.overcrit && cc > 1 && Math.random() < cc - 1) {
     crit = 2;
     if (cc > 2 && Math.random() < cc - 2) crit = 3;   // crit 3 = MEGA
   }
-  const mul = m0 * WPN.own * (wp ? WPN.mul : h.src === 'wpn' ? 1 : WPN.sk) * (e.boss && (wp || h.src === 'wpn') ? WPN.boss : 1) * (1 + S.dmg) * (1 + Math.min(0.6, Math.floor(combo / 10) * S.heat)) * cm ** crit
+  const mul = m0 * WPN.own * (wp && !ult ? WPN.mul : h.src === 'wpn' ? 1 : WPN.sk) * (e.boss && !ult && (wp || h.src === 'wpn') ? WPN.boss : 1) * (1 + S.dmg) * (1 + Math.min(0.6, Math.floor(combo / 10) * S.heat)) * cm ** crit
     * (1 + P.lowHpDmg * (1 - P.hp / P.maxHp)) * (P.state === 'special' && !h.skill ? 1 + P.spc : 1) * (h.fin ? 1 + P.third : 1) * (e.boss || e.armor || e.elite ? (1 + P.bossDmg) * (1 + skVal('hunter')) : 1);
   const dmg = Math.max(1, Math.round(h.dmg * mul * rand(0.9, 1.1)));
   dmgTally(h, o, Math.min(dmg, Math.max(0, e.hp)));
@@ -263,10 +264,10 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   const big = h.heavy || h.radius && !h.skill;
   // armoured: heavy blows stagger and cancel the wind-up, except the boss, which finishes what it started
   if (e.armor) {
-    const hold = e.boss && (e.phase || 0) >= KNIGHT.holdPh && (e.atk > 0 || e.dash > 0);
+    const hold = rageT() > 0 || e.boss && (e.phase || 0) >= KNIGHT.holdPh && (e.atk > 0 || e.dash > 0);
     if (!hold) { e.stun = Math.max(e.stun, big ? 0.3 : 0.04); if (big) { e.atk = 0; e.rec = 0; e.dash = 0; } }
   }
-  else if (big || !(e.poise > time)) {
+  else if (!rageT() && (big || !(e.poise > time))) {
     const st = (h.skill ? 0.15 : 0.4) * (e.elite ? 0.5 : 1) * rand(0.85, 1.15);   // varied, so a crowd does not recover in lockstep
     e.stun = Math.max(e.stun, st); e.atk = 0; e.rec = 0; e.dash = 0;
     e.poise = time + st + BAL.poise;
