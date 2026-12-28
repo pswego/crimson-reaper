@@ -1,11 +1,18 @@
 {
-  "_comment": "ChatGPT 등으로 만든 시트 목록. 파일은 상위 폴더(sprites/)에 둔다. layout 은 줄마다 애니메이션 이름, 'dash+hurt' 는 앞 4칸 대시 + 뒤 2칸 피격, 줄마다 cols 칸(없으면 6). fix 는 [줄, 틀린 칸, 대신 쓸 칸]. 게임 쪽 연결은 src/03_state.js 의 CHARS 참고.",
+  "_comment": "ChatGPT 등으로 만든 시트 목록. 파일은 상위 폴더(sprites/)에 둔다. layout 은 줄마다 애니메이션 이름, 'dash+hurt' 는 앞 4칸 대시 + 뒤 2칸 피격, 줄마다 cols 칸(없으면 6). fix 는 [줄, 틀린 칸, 대신 쓸 칸]. dirs 는 방향 시트(앞·앞대각·뒤대각·뒤 달리기 6칸씩 + 선 자세 줄), stand 는 선 자세 줄에서 앞·앞대각·뒤대각·뒤로 쓸 칸. 게임 쪽 연결은 src/03_state.js 의 CHARS 참고.",
   "characters": [
     { "prefix": "bz", "file": "char_berserker_v2.png", "cols": 7, "layout": ["idle", "run", "atk1", "atk2", "atk3", "spc", "dash+hurt", "death"] },
     { "prefix": "gk", "file": "char_gravekeeper_v2.png", "layout": ["idle", "run", "atk1", "atk2", "atk3", "spc", "dash+hurt", "death"] },
     { "prefix": "dn", "file": "char_dancer_v2.png",   "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] },
     { "prefix": "kn", "file": "char_knight_v2.png",   "fix": [[5, 0, 1]], "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] }
   ],
+  "dirs": {
+    "":    { "file": "char_reaper_dir.png",      "stand": [0, 2, 3, 5] },
+    "bz_": { "file": "char_berserker_dir.png",   "stand": [0, 2, 3, 5] },
+    "gk_": { "file": "char_gravekeeper_dir.png", "stand": [0, 2, 4, 5] },
+    "dn_": { "file": "char_dancer_dir.png",      "stand": [0, 2, 3, 5] },
+    "kn_": { "file": "char_knight_dir.png",      "stand": [0, 2, 4, 5] }
+  },
   "icons": [
     { "file": "icons.png", "rows": 5, "cols": 5,
       "ids": ["dmg", "aspd", "crit", "critDmg", "hp", "spd", "area", "comboT", "heat", "steal", "armor", "magnet", "xp", "rage", "kb",

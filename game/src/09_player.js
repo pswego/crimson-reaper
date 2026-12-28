@@ -1,5 +1,21 @@
 "use strict";
 // ================================================================ player update
+// 8-way facing from five drawn directions: '' side, 's' toward the camera, 'se' / 'ne' diagonals, 'n' away; the left half
+// mirrors the right one (p.face). was: the direction held now. It keeps 6 degrees past its border, so a touch stick
+// resting on a border does not flicker between two drawings
+const DIR_A = { s: 90, se: 45, '': 0, ne: -45, n: -90 };
+function moveDir(ix, iy, was) {
+  const a = Math.atan2(iy, Math.abs(ix)) * 180 / Math.PI;
+  if (was != null && Math.abs(a - DIR_A[was]) <= 28.5) return was;
+  return a > 67.5 ? 's' : a > 22.5 ? 'se' : a >= -22.5 ? '' : a >= -67.5 ? 'ne' : 'n';
+}
+// the atlas name of a hero animation as this character draws it ('' prefix: the reaper)
+const heroPre = () => { const c = CHARS.find(c => c.id === P.char); return c && c.pre || ''; };
+const dirAnim = (an, dir) => dir && ATLAS[heroPre() + an + '_' + dir] ? an + '_' + dir : an;
+// p.runT: how far through the run cycle (0-1). One cycle takes RUN_CYCLE seconds however many frames the character has,
+// and turning keeps the step it was on
+const RUN_CYCLE = 0.52;
+function runFrame(p) { const an = dirAnim('run', p.dir), n = NF(heroPre() + an); return [an, Math.min(n - 1, (p.runT * n) | 0)]; }
 function toIdle(p) { p.state = 'idle'; p.fi = 0; p.ft = 0; }
 // after the 3rd hit: a short breather before the next combo can start (attack speed shortens it a little)
 function comboRecover(p) { p.atkLock = Math.max(0.2, 0.34 / (1 + aspdEff(p) * 0.5)); p.buf = 0; }
@@ -41,11 +57,11 @@ function updatePlayer(dt) {
         const l = Math.hypot(ix, iy), sp = 300 * spd;
         p.x += ix / l * sp * dt; p.y += iy / l * sp * 0.78 * dt;
         if (ix) p.face = Math.sign(ix);
-        if (p.state !== 'move') { p.state = 'move'; p.fi = 0; p.ft = 0; }
-        p.ft += dt;
-        if (p.ft > 0.065) { p.ft = 0; p.fi = (p.fi + 1) % NF('run'); }
+        p.dir = moveDir(ix, iy, p.state === 'move' ? p.dir : null);
+        if (p.state !== 'move') { p.state = 'move'; p.runT = 0; }
+        p.runT = (p.runT + dt / RUN_CYCLE) % 1;
         p.dustT -= dt;
-        if (p.dustT <= 0) { p.dustT = 0.13; parts.push({ t: 'dust', x: p.x - p.face * 10, y: p.y, r: rand(4, 8), life: 0.35, max: 0.35, vx: -p.face * 40, vy: rand(-8, 8) }); }
+        if (p.dustT <= 0) { p.dustT = 0.13; parts.push({ t: 'dust', x: p.x - ix / l * 10, y: p.y, r: rand(4, 8), life: 0.35, max: 0.35, vx: -ix / l * 40, vy: -iy / l * 25 + rand(-8, 8) }); }
       } else if (p.state !== 'idle') toIdle(p);
       break;
     }
@@ -93,7 +109,7 @@ function updatePlayer(dt) {
         }
       }
       p.ghostT -= dt;
-      if (p.ghostT <= 0) { p.ghostT = 0.022; ghosts.push({ anim: 'dash', fi: dashFrame(p), x: p.x, y: p.y, face: p.face, life: 0.25, max: 0.25 }); }
+      if (p.ghostT <= 0) { p.ghostT = 0.022; const [anim, fi] = playerFrame(); ghosts.push({ anim, fi, x: p.x, y: p.y, face: p.face, life: 0.25, max: 0.25 }); }
       if (p.dashT <= 0) { if (p.buf > 0 && p.atkLock <= 0) startAttack(0, ix, iy); else toIdle(p); }
       break;
     }
@@ -105,12 +121,16 @@ function playerFrame() {
   const p = P;
   switch (p.state) {
     case 'attack': case 'special': { const f = p.def.frames[Math.min(p.fi, p.def.frames.length - 1)]; return [f[0], f[1]]; }
-    case 'dash': return ['dash', dashFrame(p)];
+    // the dash is drawn from the side only: any other direction holds a stride of that direction's run
+    case 'dash': { const an = dirAnim('run', p.dir); return an === 'run' ? ['dash', dashFrame(p)] : [an, 1]; }
     case 'sande': return wRun && wRun.pose ? ['atk3', 4] : wRun && wRun.slash ? ['atk2', 2] : ['dash', 2];
-    case 'move': return ['run', p.fi];
+    case 'move': return runFrame(p);
     case 'hurt': return ['hurt', Math.min(2, ((1 - p.hurtT / 0.26) * 3) | 0)];
     case 'dead': return ['death', Math.min(NF('death') - 1, (p.deathT / 1.1 * NF('death')) | 0)];
-    default: return ['idle', ((time * 8) | 0) % NF('idle')];
+    default: {
+      const an = dirAnim('idle', p.dir);
+      return an === 'idle' ? ['idle', ((time * 8) | 0) % NF('idle')] : [an, ((time * 2.7) | 0) % NF(heroPre() + an)];
+    }
   }
 }
 

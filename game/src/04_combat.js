@@ -85,6 +85,7 @@ function aimAt(p, ix, iy, range) {
   const l = Math.hypot(dx, dy) || 1;
   p.ax = dx / l; p.ay = dy / l;
   if (Math.abs(p.ax) > 0.15) p.face = Math.sign(p.ax);
+  p.dir = moveDir(p.ax, p.ay);
 }
 // screen offset / rotation for slash fx that follow the attack direction
 const aimPos = (fwd, up) => [P.x + P.ax * fwd, P.y + P.ay * fwd * 0.72 + up];
@@ -120,6 +121,7 @@ function startDash(ix, iy) {
   if (!dx && !dy) dx = p.face;
   const l = Math.hypot(dx, dy); dx /= l; dy /= l;
   if (dx) p.face = Math.sign(dx);
+  p.dir = moveDir(dx, dy);
   const cd = DASH_CD * p.dashMul * (p.sk.dash && p.sk.dash.lv >= 5 ? 0.7 : 1);
   p.dashMax = cd;
   // flash (evolved dash slash): two charges, each with its own cooldown

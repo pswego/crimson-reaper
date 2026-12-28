@@ -713,12 +713,18 @@ function drawTelegraphs(top) {
 function drawPlayerRing() {
   const p = P, wt = ATLAS_PX, a = blink(2) ? 0.7 : 0.5;
   ctx.fillStyle = `rgba(219,164,99,${a})`;
-  // a dotted ring of square texels and a 3-texel wedge on the facing side
+  // a dotted ring of square texels and a 3-texel wedge on the side the hero looks to
   for (let i = 0; i < 32; i++) {
     const t = i / 32 * Math.PI * 2;
     ctx.fillRect(Math.round((p.x + Math.cos(t) * 34) / wt) * wt, Math.round((p.y + Math.sin(t) * 12) / wt) * wt, wt, wt);
   }
-  for (let k = 0; k < 3; k++) ctx.fillRect(Math.round((p.x + p.face * (38 + k * wt)) / wt) * wt, Math.round(p.y / wt) * wt - (2 - k) * wt, wt, (5 - 2 * k) * wt);
+  const da = DIR_A[p.dir] * Math.PI / 180;
+  if (!p.dir) for (let k = 0; k < 3; k++) ctx.fillRect(Math.round((p.x + p.face * (38 + k * wt)) / wt) * wt, Math.round(p.y / wt) * wt - (2 - k) * wt, wt, (5 - 2 * k) * wt);
+  else if (Math.abs(da) > 1) for (let k = 0; k < 3; k++) ctx.fillRect(Math.round(p.x / wt) * wt - (2 - k) * wt, Math.round((p.y + Math.sign(da) * (15 + k * wt)) / wt) * wt, (5 - 2 * k) * wt, wt);
+  else {   // diagonal: a right-angled corner pointing out
+    const cx = Math.round((p.x + p.face * 31) / wt) * wt, cy = Math.round((p.y + Math.sign(da) * 12) / wt) * wt;
+    for (let k = 0; k < 4; k++) { ctx.fillRect(cx - p.face * k * wt, cy, wt, wt); if (k) ctx.fillRect(cx, cy - Math.sign(da) * k * wt, wt, wt); }
+  }
 }
 // one texel to each side: a crisp 1-pixel rim around a sprite (drawn in a tint under or over it)
 const OUTLINE = [[ATLAS_PX, 0], [-ATLAS_PX, 0], [0, ATLAS_PX], [0, -ATLAS_PX]];

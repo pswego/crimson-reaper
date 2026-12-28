@@ -842,6 +842,78 @@ MANIFEST = json.load(open(os.path.join(HERE, 'sprites.json'), encoding='utf-8'))
 for c in MANIFEST['characters']:
     char_sheet(c['prefix'], c['file'], c['layout'], c.get('cols', 6), c.get('fix', ()))
 
+def _core_x(img, rows=1.0):
+    """굵은 몸통(머리 포함)의 가운데 x(텍셀). 망토 끝·무기·리본처럼 가는 부분은 깎아 낸다. rows: 위에서부터 볼 높이 비율"""
+    m = np.asarray(img)[..., 3] > 100
+    m = m[:max(1, int(m.shape[0] * rows))]
+    for _ in range(4):
+        if _erode4(m).any():
+            m = _erode4(m)
+    return float(np.where(m)[1].mean())
+
+def center_run(run, idle):
+    """달리기 기준점(= 게임의 발밑 그림자)을 몸 한가운데에 둔다. 발 평균이나 머리를 기준으로 잡으면 멈췄다 달릴 때
+    몸이 앞뒤로 튄다. 머리로 프레임끼리 맞추고(떨림 없음), 굵은 몸통의 가운데를 대기 자세와 같은 자리로 옮긴다"""
+    R, I = A[run], A[idle]
+    head = [_core_x(f[0], 0.45) for f in R]
+    lag = float(np.mean([_core_x(f[0]) - h for f, h in zip(R, head)]))          # 머리에서 몸통 가운데까지
+    base = float(np.mean([_core_x(f[0]) - f[1] / f[3] for f in I]))             # 대기 자세 몸통이 기준점에서 떨어진 정도
+    A[run] = [(f[0], round(h + lag - base) * f[3], f[2], f[3]) for f, h in zip(R, head)]
+
+# ---------------- 방향 시트 (sprites.json 의 dirs): 앞(s)·앞대각(se)·뒤대각(ne)·뒤(n) 달리기 6칸씩 + 다섯째 줄 선 자세
+# 옆모습은 원래 시트를 쓰고 왼쪽은 게임이 뒤집어 그린다(09_player.js moveDir)
+def _breathe(img):
+    """선 자세 한 장으로 숨쉬기 두 장: 둘째 장은 허리 위가 1텍셀 내려앉는다(허리 줄 하나가 접힌다)"""
+    a = np.asarray(img).copy(); cut = int(a.shape[0] * 0.68)
+    a[1:cut + 1] = a[:cut].copy(); a[0] = 0
+    return Image.fromarray(a)
+
+def dir_sheet(prefix, fname, stand):
+    """stand: s, se, ne, n 선 자세로 쓸 다섯째 줄 칸 번호(0부터)"""
+    path = os.path.join(SRC, fname)
+    if not os.path.exists(path):
+        return
+    G = strip_bg(np.array(Image.open(path).convert('RGBA')))
+    near = dilate(G[..., 3] < 100, 4)                  # 흰 머리·칼날 가장자리에 남는 초록 번짐(청록 점)
+    rg = G[..., :3].astype(int)
+    G[..., 1] = np.where(near, np.minimum(rg[..., 1], (rg[..., 0] + rg[..., 2]) // 2 + 4), rg[..., 1])
+    m = G[..., 3] > 100
+    ys = np.where(m.sum(1) > 4)[0]
+    cy = grid_cuts(m.sum(1).astype(float), ys.min(), ys.max() + 1, 5)
+    rows = []
+    for r in range(5):
+        y0, y1 = cy[r], cy[r + 1]
+        xs = np.where(m[y0:y1].any(0))[0]
+        cx = grid_cuts(m[y0:y1].sum(0).astype(float), xs.min(), xs.max() + 1, 6)
+        rows.append([clean_slot(G[y0:y1, cx[i]:cx[i + 1]]) for i in range(6)])
+    def ext(s):
+        v = np.where((s[..., 3] > 100).any(1))[0]
+        return v.min(), v.max() + 1
+    # 크기: 선 키를 이 캐릭터의 옆모습 대기 자세와 같게
+    want = float(np.median([f[0].height for f in A[prefix + 'idle']]))
+    sc = float(np.median([ext(s)[1] - ext(s)[0] for s in rows[4]])) / want          # 텍셀 하나에 드는 원본 px
+    def cut(s, base):
+        img, tx, ty = pixelate(s, s.shape[1] / 2, base, sc)
+        return img, ty
+    for r, d in enumerate(('s', 'se', 'ne', 'n')):
+        base = max(ext(s)[1] for s in rows[r])
+        got = [cut(s, base) for s in rows[r]]
+        head = [_core_x(i, 0.45) for i, _ in got]
+        lag = float(np.mean([_core_x(i) - h for (i, _), h in zip(got, head)]))
+        add(f'{prefix}run_{d}', [(i, round(h + lag) * PX, ty * PX, PX) for (i, ty), h in zip(got, head)])
+        s = rows[4][stand[r]]
+        i, ty = cut(s, ext(s)[1])
+        x = round(_core_x(i)) * PX
+        add(f'{prefix}idle_{d}', [(i, x, ty * PX, PX), (_breathe(i), x, ty * PX, PX)])
+    print(' ', fname, '->', prefix or 'reaper', '8방향', f'{sc:.2f}px/텍셀')
+
+for pre, d in MANIFEST.get('dirs', {}).items():
+    dir_sheet(pre, d['file'], d['stand'])
+
+for pre in [''] + [c['prefix'] + '_' for c in MANIFEST['characters']]:
+    if pre + 'run' in A:
+        center_run(pre + 'run', pre + 'idle')
+
 # ---------------- 아이콘 시트 (스탯 카드 + 기술, 가운데 기준점)
 ICON_LIFT = 0.55   # 아이콘 원본이 검붉은 색 위주라 작게 줄이면 형체가 묻힌다. 감마로 중간톤을 올린다(0.7 보다 방패·장화·단두대가 읽힘)
 def icon_sheet(fname, ids, n_rows, n_cols, size=96):

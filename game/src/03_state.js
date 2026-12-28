@@ -147,6 +147,8 @@ let wave, waveState, waveTimer, toSpawn, spawnTimer, maxAlive, kills, score, com
 // map: hero animation name/frame -> this character's atlas animation; scale brings its sprite to hero size
 // characters drawn from their own sheet (prefix_idle, _run, _atk1-3, _dash, _hurt, _death); special = atk3
 const sheetMap = pre => (an, fi) => {
+  // directional frames (run_s, idle_ne ...): 09_player.js dirAnim only asks for the ones this character has
+  if (ATLAS[pre + '_' + an] && /_(s|se|ne|n)$/.test(an)) return [pre + '_' + an, fi % NF(pre + '_' + an)];
   const n = k => NF(pre + '_' + k), clampF = (k, f) => [pre + '_' + k, Math.min(n(k) - 1, f)];
   switch (an) {
     case 'run': return [pre + '_run', fi % n('run')];
@@ -164,19 +166,19 @@ const PORTRAIT_S = 2 / ATLAS_PX;
 const CHARS = [
   { id: 'reaper', name: '사신', price: 0, ready: true, traits: ['체력 100', '치명타 확률 15%'],
     cond: () => true, condTxt: () => '' },
-  { id: 'berserker', name: '광전사', price: 500, ready: !!ATLAS.bz_idle, map: sheetMap('bz'), scale: 1, portrait: ['bz_idle', 0, PORTRAIT_S], traits: ['잃은 체력 10%당 피해 +10%', '최대 체력 -30%'],
+  { id: 'berserker', name: '광전사', price: 500, ready: !!ATLAS.bz_idle, pre: 'bz_', map: sheetMap('bz'), scale: 1, portrait: ['bz_idle', 0, PORTRAIT_S], traits: ['잃은 체력 10%당 피해 +10%', '최대 체력 -30%'],
     cond: () => SAVE.best.combo >= 100, condTxt: () => `콤보 100 달성 (${Math.min(100, SAVE.best.combo)}/100)`,
     mod: p => { p.maxHp = p.hp = Math.round(p.maxHp * 0.7); p.lowHpDmg = 1; } },
-  { id: 'gravekeeper', name: '묘지기', price: 800, ready: !!ATLAS.gk_idle, map: sheetMap('gk'), scale: 1, portrait: ['gk_idle', 0, PORTRAIT_S], traits: ['3타에 지면 강타, 주변 적 공중으로', '넉백 거리 +100%'],
+  { id: 'gravekeeper', name: '묘지기', price: 800, ready: !!ATLAS.gk_idle, pre: 'gk_', map: sheetMap('gk'), scale: 1, portrait: ['gk_idle', 0, PORTRAIT_S], traits: ['3타에 지면 강타, 주변 적 공중으로', '넉백 거리 +100%'],
     cond: () => SAVE.totals.brutes >= 100, condTxt: () => `엘리트 100마리 처치 (${Math.min(100, SAVE.totals.brutes)}/100)`,
     mod: p => { p.st.kb += 1; p.quake = true; } },
-  { id: 'dancer', name: '칼춤꾼', price: 1200, ready: !!ATLAS.dn_idle, map: sheetMap('dn'), scale: 1, portrait: ['dn_idle', 0, PORTRAIT_S], traits: ['대시 2회 충전', '치명타 확률 30%'],
+  { id: 'dancer', name: '칼춤꾼', price: 1200, ready: !!ATLAS.dn_idle, pre: 'dn_', map: sheetMap('dn'), scale: 1, portrait: ['dn_idle', 0, PORTRAIT_S], traits: ['대시 2회 충전', '치명타 확률 30%'],
     cond: () => SAVE.best.wave >= 15, condTxt: () => `웨이브 15 도달 (${Math.min(15, SAVE.best.wave)}/15)`,
     mod: p => { p.st.crit += 0.15; p.dash2 = true; } },
   { id: 'knight', name: '흑기사', price: 2000, ready: true, traits: ['받는 피해 -25%', '대시 경로의 적에게 피해 20'],
     cond: () => SAVE.totals.bosses >= 10, condTxt: () => `보스 10마리 처치 (${Math.min(10, SAVE.totals.bosses)}/10)`,
     mod: p => { p.hurtMul = 0.75; p.dashSlash += 20; },
-    ...(ATLAS.kn_idle ? { map: sheetMap('kn'), scale: 1, portrait: ['kn_idle', 0, PORTRAIT_S] } : { scale: 0.6, portrait: ['knight_walk', 0, 0.95], map: (an, fi) => {
+    ...(ATLAS.kn_idle ? { pre: 'kn_', map: sheetMap('kn'), scale: 1, portrait: ['kn_idle', 0, PORTRAIT_S] } : { scale: 0.6, portrait: ['knight_walk', 0, 0.95], map: (an, fi) => {
       switch (an) {
         case 'run': return ['knight_walk', fi % 6];
         case 'death': return ['knight_death', Math.min(5, fi)];
@@ -203,7 +205,7 @@ function newPlayer() {
   const p = {
     x: ARENA.w / 2, y: ARENA.h / 2, face: 1, kx: 0, ky: 0,
     hp: mhp, maxHp: mhp, hpLag: mhp, gauge: Math.min(100, M('gauge') * 100),
-    state: 'idle', anim: 'idle', fi: 0, ft: 0,
+    state: 'idle', anim: 'idle', fi: 0, ft: 0, dir: '', runT: 0,   // dir, runT: 09_player.js moveDir, runFrame
     def: null, step: 0, buf: 0, sbuf: 0, lungeT: 0, lungeV: 0, ax: 1, ay: 0, sinceHit: 0, hitDone: false,
     dashT: 0, dashCd: 0, dashMax: 1, atkLock: 0, spcCd: 0, dx: 1, dy: 0, inv: 0, ghostT: 0, dustT: 0, hurtT: 0, deathT: 0,
     lv: 1, xp: 0, stealCd: 0, cnt: {},

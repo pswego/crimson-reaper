@@ -79,7 +79,7 @@ function hurtPlayer(dmg, sx) {
     return true;
   }
   if (p.hp <= 0) { p.hp = 0; gameOver(); }
-  else { p.state = 'hurt'; p.hurtT = 0.26; p.face = Math.sign(sx - p.x) || p.face; }
+  else { p.state = 'hurt'; p.hurtT = 0.26; p.face = Math.sign(sx - p.x) || p.face; p.dir = ''; }
   return true;
 }
 function startWindup(e, kind, dur) { dur *= BAL.windup; e.atk = e.atkDur = dur; e.wkind = kind; }
