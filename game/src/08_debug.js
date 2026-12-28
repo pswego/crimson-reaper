@@ -75,6 +75,7 @@ function simRun(meta, maxT = 1500, dt = 1 / 30) {
       for (const k in pressed) delete pressed[k];
       t += dt;
     }
+    if (simRun.cont && state !== 'over') buildTally();   // out of time in the endless waves: a player settles, he does not walk off unpaid
   } finally { SIM = false; SAVE = keep; }
   for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) keys[k] = false;
   const r = { wave, t: Math.round(t), lv: P.lv, kills, blood: tally ? tally.total : 0, win: !!run.win, winT: Math.round(run.winT || 0), fbT: run.fbT || 0, fbIn: run.fbT0 ? Math.round(runClock - run.fbT0) : 0, waves: DBG.waves.map(w => [w.w, Math.round(w.t), w.lv]),
@@ -109,8 +110,8 @@ function simCampaign(n, maxT) {
 }
 // the whole game as a player lives it: a run with the best weapon owned, then the shop, every ten-pull the purse allows,
 // the errands and the fusion. first = the run each grade was first drawn in, leap = how far above the old best it was
-function simGacha(n, maxT = 1500) {
-  const meta = defSave(), out = [], first = {}, leap = {}; meta.gacha = { gems: GIFT_GEMS, gift: 1 };
+function simGacha(n, maxT = 1500, meta = null) {   // meta: go on from the save an earlier call returned
+  const out = [], first = {}, leap = {}; if (!meta) { meta = defSave(); meta.gacha = { gems: GIFT_GEMS, gift: 1 }; }
   simWpn = true; simRun.cont = true;
   try {
     for (let i = 1; i <= n; i++) {
@@ -120,18 +121,18 @@ function simGacha(n, maxT = 1500) {
       const r = simRun(meta, maxT); simShop(meta);
       SAVE = meta; SIM = true; let pulls = 0; const inc = s.gems - gem0;
       try {
-        s.afk = Date.now() - 2 * 3600000; if (i % 4 === 1) { s.day = 0; dayGift(); }   // four runs a day, two hours apart
+        s.afk = Date.now() - 2 * 3600000; if (meta.totals.runs % 4 === 1) { s.day = 0; dayGift(); }   // four runs a day, two hours apart
         rewardClaimAll(); while (s.medal > 0) paperTear(paperBoard().findIndex(v => v >= 0));
         const note = o => { const b = bestOwned(); for (const c of o) if (first[c.g] == null && c.g > 1) first[c.g] = i; return b; };
         note(doPulls(freeN())); s.freeN = (s.freeN || 0) + 1;
-        while (s.gems >= PULL10_COST && pulls < 2000) {
+        while (s.gems >= PULL10_COST && pulls < 6000) {
           const b0 = bestOwned(), l0 = myLv(); s.gems -= PULL10_COST; note(doPulls(PACK[10])); pulls += PACK[10];
           for (let l = l0 + 1; l <= myLv(); l++) s.gems += lvGift(l);
           const d = bestOwned() - b0; if (d > 0) leap[d] = (leap[d] || 0) + 1;
         }
         const b1 = bestOwned(); note(fuseAll()); if (bestOwned() > b1) leap.fuse = (leap.fuse || 0) + 1;
       } finally { SAVE = keep; SIM = false; }
-      out.push({ i, g: g0, wave: r.wave, t: r.t, win: r.win, inc, pulls, lv: LV_PULLS.filter(v => s.xp >= v).length });
+      out.push({ i, g: g0, wave: r.wave, t: r.t, win: r.win, inc, pulls, best: WPN_BY[s.eq] ? Math.max(...WEAPONS.map(w => s.owned[w.id] ? w.g : 0)) : 0, lv: LV_PULLS.filter(v => s.xp >= v).length });
     }
   } finally { simWpn = false; simRun.cont = false; }
   return { out, first, leap, meta };
