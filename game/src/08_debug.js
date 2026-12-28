@@ -88,7 +88,7 @@ function simShop(meta) {
   const keep = SAVE; SAVE = meta;
   try {
     // achievement blood first (10b_achieve.js), as a player would collect it on the list screen
-    if (typeof ACH !== 'undefined') { achSaveInit(); for (const a of achClaimable()) { meta.blood += a.reward; meta.ach[a.id] = 1; } }
+    if (typeof ACH !== 'undefined') { achSaveInit(); for (const a of achClaimable()) { meta.blood += a.reward; if (simWpn) gachaSave().gems += achStone(a); meta.ach[a.id] = 1; } }
     for (;;) {
       const c = UPG.filter(u => !u.free && rk(u.id) < u.max && !upLocked(u) && upPrice(u, rk(u.id)) <= meta.blood)
         .sort((a, b) => upPrice(a, rk(a.id)) - upPrice(b, rk(b.id)))[0];
@@ -120,7 +120,8 @@ function simGacha(n, maxT = 1500) {
       const r = simRun(meta, maxT); simShop(meta);
       SAVE = meta; SIM = true; let pulls = 0; const inc = s.gems - gem0;
       try {
-        questClaimAll();
+        s.afk = Date.now() - 2 * 3600000; if (i % 4 === 1) { s.day = 0; dayGift(); }   // four runs a day, two hours apart
+        rewardClaimAll();
         const note = o => { const b = bestOwned(); for (const c of o) if (first[c.g] == null && c.g > 1) first[c.g] = i; return b; };
         while (s.gems >= PULL10_COST && pulls < 2000) {
           const b0 = bestOwned(), l0 = myLv(); s.gems -= PULL10_COST; note(doPulls(10)); pulls += 10;
@@ -129,7 +130,7 @@ function simGacha(n, maxT = 1500) {
         }
         const b1 = bestOwned(); note(fuseAll()); if (bestOwned() > b1) leap.fuse = (leap.fuse || 0) + 1;
       } finally { SAVE = keep; SIM = false; }
-      out.push({ i, g: g0, wave: r.wave, t: r.t, win: r.win, inc, pulls, lv: LV_PULLS.filter(v => s.pulls >= v).length });
+      out.push({ i, g: g0, wave: r.wave, t: r.t, win: r.win, inc, pulls, lv: LV_PULLS.filter(v => s.xp >= v).length });
     }
   } finally { simWpn = false; simRun.cont = false; }
   return { out, first, leap, meta };

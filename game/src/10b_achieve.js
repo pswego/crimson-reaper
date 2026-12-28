@@ -45,6 +45,7 @@ function achSaveInit() { SAVE.ach = SAVE.ach || {}; SAVE.achSeen = SAVE.achSeen 
 achSaveInit();
 const achNum = (a, L = achLive()) => Math.min(a.goal, Math.max(0, a.prog(L) || 0));
 const achDone = (a, L) => achNum(a, L) >= a.goal;
+const achStone = a => a.reward > 0 ? Math.max(500, a.reward * 5) : 0;   // soul stones on top of the blood
 const achClaimable = () => { const L = achLive(); return ACH.filter(a => a.reward > 0 && !SAVE.ach[a.id] && achDone(a, L)); };
 // a save from before this file: goals already met are marked as seen, so they don't all pop up at once
 if (!SAVE.achV) { const L = achLive(); for (const a of ACH) if (achDone(a, L)) SAVE.achSeen[a.id] = 1; SAVE.achV = 1; persist(); }
@@ -112,7 +113,7 @@ let achUI = null;
 function openAch() { achUI = { sel: 0, bar: -1, fly: [], msg: '', msgT: 0, t: 0 }; state = 'ach'; }
 function achClaim(a) {
   if (!(a.reward > 0) || SAVE.ach[a.id] || !achDone(a)) return false;
-  SAVE.ach[a.id] = 1; SAVE.blood += a.reward; persist();
+  SAVE.ach[a.id] = 1; SAVE.blood += a.reward; gachaSave().gems += achStone(a); persist();
   achUI.fly.push({ id: a.id, txt: '+' + a.reward.toLocaleString(), t: 0 });
   return true;
 }
@@ -132,14 +133,14 @@ function updateAch(dt) {
   const claimAll = () => {
     const list = achClaimable();
     if (!list.length) { SFX.deny(); achMsg('수령할 보상 없음'); return; }
-    let sum = 0; for (const a of list) { achClaim(a); sum += a.reward; }
-    SFX.pick(); achMsg(`혈정 +${sum.toLocaleString()} 획득`, true);
+    let sum = 0, st = 0; for (const a of list) { achClaim(a); sum += a.reward; st += achStone(a); }
+    SFX.pick(); achMsg(`혈정 +${sum.toLocaleString()}, 혼석 +${st.toLocaleString()} 획득`, true);
   };
   if (navBack() || b === 'back') { SFX.ui(); state = 'title'; return; }
   if (b === 'claimAll') return claimAll();
   const one = i => {
     const a = ACH[i];
-    if (achClaim(a)) { SFX.pick(); achMsg(`혈정 +${a.reward.toLocaleString()} 획득`, true); }
+    if (achClaim(a)) { SFX.pick(); achMsg(`혈정 +${a.reward.toLocaleString()}, 혼석 +${achStone(a).toLocaleString()} 획득`, true); }
     else if (a.unlock && achDone(a)) achMsg(`${josa(CHAR_BY[a.unlock].name, '은', '는')} 캐릭터 화면에서 해금`, true);
     else if (SAVE.ach[a.id]) achMsg('이미 수령한 보상');
     else { SFX.deny(); achMsg('아직 미달성'); }
@@ -203,7 +204,7 @@ function drawAch() {
       setFont(12, 700);
       // character conditions pay no blood: the character's name stands where the reward would
       if (a.unlock) ptext(`${CHAR_BY[a.unlock].name} 해금`, w - 10, 19, ok ? PAL.iron2 : PAL.teal2, { align: 'right' });
-      else { const rw = ptext('+' + a.reward.toLocaleString(), w - 10, 19, got ? PAL.iron2 : PAL.bone2, { align: 'right' }); drawBloodIcon(w - 20 - rw, 14, 0.6); }
+      else { const rw = ptext('+' + a.reward.toLocaleString(), w - 10, 19, got ? PAL.iron2 : PAL.bone2, { align: 'right' }); drawBloodIcon(w - 20 - rw, 14, 0.6); ptext(`혼석 +${achStone(a).toLocaleString()}`, w - 38 - rw, 19, got ? PAL.iron2 : PAL.teal2, { align: 'right' }); }
       if (got || a.unlock && ok) { setFont(12, 400); ptext(got ? '수령 완료' : '달성', w - 10, 37, PAL.iron2, { align: 'right' }); }
       else if (ok) pill('수령', w - 30, 32, sel ? PAL.blood2 : PAL.blood, 12);
       else if (a.goal > 1) {   // a one-step goal (0/1) gets no bar, only the check once it is done

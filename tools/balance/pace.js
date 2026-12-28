@@ -4,8 +4,9 @@ const {chromium}=require('playwright');const fs=require('fs');const cfg=process.
 return p.evaluate(()=>{const NP=50,NR=130,out=[];const base=[5,7,8,9,9,11,12,12,13,13];SIM=true;simWpn=true;persist=()=>{};
 for(let k=0;k<NP;k++){SAVE=defSave();SAVE.gacha={gems:GIFT_GEMS,gift:1};const s=gachaSave();const T={g:[],lv:[],pulls:[],inc:[],leap:{},low:[],w:[]};let g=1;
 for(let i=0;i<NR;i++){const b0=i<10?base[i]:Math.min(20,13+(i-10)*.28);const w=Math.max(3,Math.round(b0+Math.log(GRADES[g].pow)/.26*(i<6?.7:.9)+(Math.random()-.5)*5));
-wave=w;run={bossKills:Math.floor(w/5),skipped:0,curse:0,win:w>20&&true,elites:Math.round(w*.9),stones:0};kills=Math.round(w*w*4);bestCombo=Math.min(400,w*9);
-for(let q=5;q<w;q+=5)run.stones+=STONE.boss+STONE.bossW*q;for(let q=3;q<w;q++)run.stones+=STONE.elite+q;const g0=s.gems;gachaPayout();SAVE.best.wave=Math.max(SAVE.best.wave,w);questClaimAll();if(i%3===0)s.gems+=DAY_GEMS;let inc=s.gems-g0,n=0;
+wave=w;run={bossKills:Math.floor(w/5),skipped:0,curse:0,win:w>20,elites:Math.round(w*.9),st:{}};kills=Math.round(w*w*4);bestCombo=Math.min(400,w*9);
+const st={wave:0,drop:0,combo:0,chest:0};for(let q=1;q<w;q++){wave=q;st.wave+=stoneWave(q);st.drop+=Math.round(8*q*STONE.bitP)*(STONE.bit+q)+(q>2?STONE.elite+STONE.eliteW*q:0);if(q%5===0){st.drop+=STONE.boss+STONE.bossW*q;st.chest+=stoneChest([1,3,5][i%3])}}
+for(let c=50;c<=bestCombo;c+=50)st.combo+=c;wave=w;run.st=st;const g0=s.gems;gachaPayout();SAVE.best.wave=Math.max(SAVE.best.wave,w);s.afk=Date.now()-2*3600000;if(i%4===0){s.day=0;dayGift()}if(i<30)s.gems+=700;rewardClaimAll();let inc=s.gems-g0,n=0;
 let low=0;while(s.gems>=PULL10_COST&&n<3000){const a=bestOwned(),l0=myLv();s.gems-=PULL10_COST;const r=doPulls(10);low+=r.filter(x=>x.g<2).length;n+=10;for(let l=l0+1;l<=myLv();l++)s.gems+=lvGift(l);const d=bestOwned()-a;if(d>0&&bestOwned()>=3)T.leap[d]=(T.leap[d]||0)+1}
 const a=bestOwned();fuseAll();if(bestOwned()>a)T.leap.fuse=(T.leap.fuse||0)+1;
 g=bestOwned();T.g.push(g);T.lv.push(myLv());T.pulls.push(n);T.inc.push(inc);T.low.push(n?low/n:0);T.w.push(w)}out.push(T)}return out})}));

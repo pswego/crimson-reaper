@@ -305,6 +305,7 @@ function updateChest(dt) {
     if (go && u.t > CHEST.lock) { u.idx = u.target; u.t = CHEST.spin + 0.01; }
     if (u.t > CHEST.spin && u.idx === u.target) {
       u.done = true; u.rows = []; for (let i = 0; i < u.n; i++) u.rows.push(chestReward());
+      u.gems = stoneChest(u.n); stoneAdd('chest', u.gems, P.x, P.y - 165);
       if (!u.rows.some(r => r.kind === 'evo')) u.miss = chestEvoMiss();
       u.wait = 0.25; SFX.lvl(); flashT = 0.12; if (u.n === 5) { addShake(14); SFX.massKill(); }
     }
@@ -333,6 +334,7 @@ function drawChestUI() {
     setFont(24, 700); ptext(String(n), x + w / 2, y + h / 2 + 9, on ? PAL.bone2 : PAL.bone0, { align: 'center', sh: PAL.ink });
   });
   if (!open) return;
+  if (!SIM) { setFont(15, 700); ptext(`혼석 +${u.gems.toLocaleString()}`, cx + 250, 296, PAL.teal2, { sh: PAL.ink }); }
   if (u.miss) { setFont(12, 700); ptext(u.miss, cx, 350, PAL.blood3, { align: 'center', sh: PAL.ink }); }
   u.rows.slice(0, u.shown).forEach((o, i) => {
     const evo = o.kind === 'evo', col = evo ? PAL.flame : o.kind === 'skill' ? PAL.blood2 : RAR[o.r].col, late = i === u.shown - 1 && u.t - u.lastT < 0.1 ? 12 : 0;

@@ -534,7 +534,7 @@ function updateWaves(dt) {
     if (toSpawn <= 0 && alive === 0) {
       // breather: 5s with nothing on the field and some HP back (shown over the hero and on the HP bar);
       // leftover crystals fly to the player
-      waveState = 'clear'; waveTimer = WAVE_REST;
+      waveState = 'clear'; waveTimer = WAVE_REST; stoneAdd('wave', stoneWave(wave), P.x, P.y - 165);
       slowT = Math.max(slowT, 0.7); slowScale = Math.min(slowScale, 0.25);
       const heal = Math.round(Math.min(P.maxHp - P.hp, Math.max(20, P.maxHp * (wave <= WAVE_HEAL_EARLY.to ? WAVE_HEAL_EARLY.k : WAVE_HEAL))));
       if (heal > 0) {

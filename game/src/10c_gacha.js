@@ -38,10 +38,10 @@ const G_TOP = GRADES.length - 1;
 const G_S = 4;                       // index of S: S and up is the 'top' pool the pity counts toward
 const PULL_COST = 100, PULL10_COST = 1000, PULL100_COST = 10000, PITY = 60, GIFT_GEMS = 3000, REFINE_MAX = 5, REFINE_PER = 0.04;
 // fusion: FUSE[g] spare copies of grade g → 1 random weapon of grade g+1. Low grades need many, high ones few
-// (doraimon 5 → ruphie 1, the user's number). With the old row (12, 10, 9 …) fusion alone lifted everyone at the same pace
-// and pulls hardly mattered; with this one about two of three new grades come from the altar.
+// (doraimon 5 → ruphie 1, the user's number). A run pays for 120 to 650 pulls, so the low grades pile up fast: with small numbers
+// fusion alone lifted everyone at the same pace. With these about four of five new grades come from the altar.
 // one number per step, so a grade added above needs one here too; keep the row falling
-const FUSE = [50, 40, 34, 28, 22, 18, 14, 10, 7, 5, 4, 4, 3, 3];
+const FUSE = [200, 160, 130, 100, 80, 60, 42, 25, 12, 5, 4, 4, 3, 3];
 // ---- summon level, 50 steps. The table is a window that slides up, as in Legend of Mushroom's lamp (theriagames.com,
 // lom-magic-lamp: common gear is gone by level 10, mythic opens at 7, the top one at 24) and MapleStory Idle's weapon
 // summon: low grades fade to nothing, a high grade is not in the pool at all until its level, then starts thin.
@@ -53,21 +53,23 @@ const RATE = [
   [8, 18, 29, 37, 41, 41, 37, 31, 24, 18, 12],                  // B
   [0, 1, 6, 14, 22, 30, 36, 39, 41, 40, 38],                    // A
   [0, 0, 0.4, 2.5, 5, 8, 12, 15.5, 18.5, 21.5, 25],             // S
-  [0, 0, 0, 0.25, 1.2, 2.8, 4.5, 6.2, 8.6, 10.5, 12.5],         // pikachu
-  [0, 0, 0, 0, 0.15, 0.7, 1.7, 2.8, 4.4, 6.2, 8],               // usagi_x
-  [0, 0, 0, 0, 0, 0.1, 0.45, 1.1, 2, 3, 4.2],                   // jjangu
-  [0, 0, 0, 0, 0, 0, 0.07, 0.3, 0.8, 1.5, 2.4],                 // sumin
-  [0, 0, 0, 0, 0, 0, 0, 0.05, 0.25, 0.7, 1.3],                  // doraimon
-  [0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0.25, 0.7],                    // ruphie
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0.06, 0.3],                       // conan
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.12],                         // naruto
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.06],                         // kimbujang
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.03],                         // david
+  [0, 0, 0, 0.18, 0.85, 2, 3.2, 4.4, 6, 7.4, 8.8],          // pikachu
+  [0, 0, 0, 0, 0.08, 0.35, 0.85, 1.4, 2.2, 3.1, 4],          // usagi_x
+  [0, 0, 0, 0, 0, 0.04, 0.18, 0.45, 0.8, 1.2, 1.7],          // jjangu
+  [0, 0, 0, 0, 0, 0, 0.02, 0.09, 0.24, 0.45, 0.72],          // sumin
+  [0, 0, 0, 0, 0, 0, 0, 0.01, 0.05, 0.14, 0.26],          // doraimon
+  [0, 0, 0, 0, 0, 0, 0, 0, 0.008, 0.04, 0.11],          // ruphie
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0.01, 0.045],          // conan
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.018],          // naruto
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.009],          // kimbujang
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.0045],          // david
 ];
 // pulls from one level to the next (49 steps); LV_PULLS = the running total
-const LV_STEP = [20, 24, 28, 32, 36, 42, 48, 54, 60, 66, 72, 78, 86, 94, 102, 110, 118, 126, 134, 142, 150, 160, 170, 180, 190, 200, 210, 220, 230, 240, 250, 260, 270, 280, 290, 300, 310, 320, 330, 340, 350, 360, 370, 380, 390, 400, 410, 420, 430];
+const LV_STEP = [80, 96, 112, 128, 144, 168, 192, 216, 240, 264, 288, 312, 344, 376, 408, 440, 472, 504, 536, 568, 600, 640, 680, 720, 760, 800, 840, 880, 920, 960, 1000, 1040, 1080, 1120, 1160, 1200, 1240, 1280, 1320, 1360, 1400, 1440, 1480, 1520, 1560, 1600, 1640, 1680, 1720];
 const LV_PULLS = [0]; for (const n of LV_STEP) LV_PULLS.push(LV_PULLS.at(-1) + n);
+const CODEX = 300;                     // first copy of a weapon: 300 stones a grade step (D 300 … david 4,500)
 const lvGift = lv => 200 + 20 * lv;   // stones for reaching a level
+const XP_K = LV_PULLS.at(-1) / 9882;  // saves from the first 50-level table (9,882 pulls to the top) keep their level
 const G_NEW = GRADES.findIndex(g => g.id === 'conan');   // from here up a grade takes over the whole screen; below it only its card lights up
 const sumLv = n => LV_PULLS.filter(v => n >= v).length;
 const rateMemo = {}, RATE_FROM = { kimbujang: 48, david: 50 };   // the last two open one after the other, not together with naruto
@@ -75,7 +77,7 @@ function ratesAt(lv) {
   if (rateMemo[lv]) return rateMemo[lv];
   let i = 0; while (i < RATE_LV.length - 2 && lv >= RATE_LV[i + 1]) i++;
   const k = (lv - RATE_LV[i]) / (RATE_LV[i + 1] - RATE_LV[i]);
-  const r = RATE.map((row, g) => { if (lv < (RATE_FROM[GRADES[g].id] || 0)) return 0; const v = row[i] + (row[i + 1] - row[i]) * k; return v >= 1 ? Math.round(v * 10) / 10 : Math.round(v * 1000) / 1000; });
+  const r = RATE.map((row, g) => { if (lv < (RATE_FROM[GRADES[g].id] || 0)) return 0; const v = row[i] + (row[i + 1] - row[i]) * k; return v >= 1 ? Math.round(v * 10) / 10 : Math.round(v * 10000) / 10000; });
   const big = r.indexOf(Math.max(...r)); r[big] += 100 - r.reduce((a, b) => a + b, 0);
   return rateMemo[lv] = r;
 }
@@ -89,7 +91,7 @@ function liveRates(lv, best = bestOwned()) {
   return rateMemo[key] = t > 99.9999 ? r : r.map(v => v * 100 / t);
 }
 // the level in use: the player may turn it down (lvSel), never past the level reached
-const myLv = () => sumLv(gachaSave().pulls);
+const myLv = () => sumLv(gachaSave().xp);
 const useLv = () => { const s = gachaSave(), l = myLv(); return s.lvSel ? Math.min(s.lvSel, l) : l; };
 // the highest grade that comes up (it or better) at least p percent of the time
 const gradeAt = (R, p) => { let t = 0; for (let g = G_TOP; g > 0; g--) if ((t += R[g]) >= p) return g; return 0; };
@@ -142,6 +144,7 @@ function gachaSave() {
   s.gems = s.gems || 0; s.owned = s.owned || {}; if (!s.owned.reaper) s.owned.reaper = 1;
   if (!WPN_BY[s.eq]) s.eq = 'reaper';
   s.pity = s.pity || 0; s.pulls = s.pulls || 0;
+  if (s.xp == null) s.xp = Math.ceil(s.pulls * XP_K);   // pulls counted toward the summon level
   if (!s.got) s.got = { ...s.owned };   // copies ever drawn: refinement counts these, so fusing spares never weakens a weapon
   for (const k in s.owned) s.got[k] = Math.max(s.got[k] || 0, s.owned[k]);
   return s;
@@ -161,21 +164,36 @@ let wOrbs = [], wHorns = [];         // naruto's spirals and conan's horns on th
 // the player back with the summon level, not with the purse (MapleStory Idle, Legend of Mushroom). So: every run pays
 // several ten-pulls, and the level table above decides how good they can be.
 // in the run (04_combat.js killEnemy): elites and bosses drop stones on the spot
-function stoneDrop(e) {
-  if (SIM && !simWpn) return;
-  const n = e.boss ? STONE.boss + STONE.bossW * wave : STONE.elite + wave;
-  run.stones = (run.stones || 0) + n;
-  if (!SIM) { nums.push({ x: e.x, y: hitY(e) - 50, txt: `혼석 +${n}`, life: 1.1, max: 1.1, vy: -60, col: PAL.teal2, size: 24 }); play('gem', { rate: 0.8 }); }
+// kinds are kept apart (run.st) for the settlement rows
+function stoneAdd(k, n, x, y, small) {
+  if (SIM && !simWpn || !(n > 0)) return;
+  const st = run.st || (run.st = {}); st[k] = (st[k] || 0) + n;
+  if (SIM) return;
+  nums.push({ x, y, txt: `혼석 +${n.toLocaleString()}`, life: small ? 0.8 : 1.2, max: small ? 0.8 : 1.2, vy: -60, col: PAL.teal2, size: small ? 15 : 24 });
+  if (!small) play('gem', { rate: 0.8 });
 }
-const STONE = { base: 400, wave: 65, exp: 1.2, elite: 8, boss: 150, bossW: 10, win: 800, rec: 100, curse: 0.2 };
+function stoneKill(e) {
+  if (e.boss) stoneAdd('drop', STONE.boss + STONE.bossW * wave, e.x, hitY(e) - 50);
+  else if (e.elite || e.type === 'brute') stoneAdd('drop', STONE.elite + STONE.eliteW * wave, e.x, hitY(e) - 50);
+  else if (Math.random() < STONE.bitP) stoneAdd('drop', STONE.bit + wave, e.x, hitY(e) - 30, true);
+}
+const stoneWave = w => STONE.clear + STONE.clearW * w;
+const stoneChest = n => n * (STONE.chest + STONE.chestW * wave);
+// every 50 combo, each step once a run: 50 stones for 50, 100 for 100, up to 500
+function stoneCombo() {
+  if (combo % 50 || combo > 500 || combo <= (run.comboSt || 0)) return;
+  run.comboSt = combo; stoneAdd('combo', combo, P.x, P.y - 170);
+}
+const STONE = { base: 600, wave: 90, exp: 1.2, elite: 20, eliteW: 2, boss: 400, bossW: 20, bitP: 0.08, bit: 5, clear: 60, clearW: 12, chest: 100, chestW: 10, win: 2000, rec: 200, curse: 0.25 };
 // at the end (09_player.js buildTally, before the records are updated): waves, new-record waves, a win; curse adds 20% a step
 function gachaPayout() {
   if (SIM && !simWpn) return;
   const s = gachaSave(), w = Math.max(0, wave - (run.free ? run.skipped : 0));
   const base = Math.round(((w ? STONE.base : 0) + STONE.wave * w ** STONE.exp + (run.win ? STONE.win : 0)) * (1 + STONE.curse * run.curse) / 10) * 10;
   const rec = run.free ? 0 : STONE.rec * Math.max(0, wave - SAVE.best.wave);
-  run.gemRows = [['웨이브', base], ['엘리트와 보스', run.stones || 0], ['신기록', rec]].filter(r => r[1] > 0);
-  run.gems = base + (run.stones || 0) + rec; s.gems += run.gems;
+  const st = run.st || {}, sum = Object.values(st).reduce((a, b) => a + b, 0);
+  run.gemRows = [['정산', base], ['웨이브', st.wave], ['처치', st.drop], ['콤보', st.combo], ['상자', st.chest], ['신기록', rec]].filter(r => r[1] > 0);
+  run.gems = base + sum + rec; s.gems += run.gems;
   if (!run.free) questRun();
 }
 
@@ -400,7 +418,8 @@ function gainWeapon(g) {
   const had = s.got[w.id] || 0; s.got[w.id] = had + 1; s.owned[w.id] = (s.owned[w.id] || 0) + 1;
   const back = had > REFINE_MAX ? GRADES[g].back : 0;
   if (back) s.gems += back;
-  return { w, g, isNew: !had, ref: Math.min(REFINE_MAX, had), back };
+  const codex = had ? 0 : CODEX * (g + 1); s.gems += codex;
+  return { w, g, isNew: !had, ref: Math.min(REFINE_MAX, had), back, codex };
 }
 function doPulls(n) {
   const s = gachaSave(), out = [];
@@ -410,7 +429,7 @@ function doPulls(n) {
     // the guarantees give exactly their grade, never a lucky ticket to the top
     if (g < P1 && s.pity + 1 >= PITY) g = P1;
     else if (g < F && n === 10 && i === n - 1 && !out.some(o => o.g >= F)) g = F;
-    s.pity = g >= P1 ? 0 : s.pity + 1; s.pulls++;
+    s.pity = g >= P1 ? 0 : s.pity + 1; s.pulls++; s.xp++;
     out.push(gainWeapon(g));
   }
   persist();
@@ -450,7 +469,7 @@ function openGacha() {
   const s = gachaSave();
   gUI = { ph: 'menu', t: 0, sel: 1, res: [], msg: '', msgT: 0, gift: !s.gift, fx: [] };
   if (!s.gift) { s.gift = 1; s.gems += GIFT_GEMS; persist(); gUI.msg = `첫 소환 선물: 혼석 +${GIFT_GEMS.toLocaleString()}`; gUI.msgT = 3; }
-  else { const d = dayGift(); if (d) { gUI.msg = `오늘의 선물: 혼석 +${d.toLocaleString()}`; gUI.msgT = 3; SFX.lvl(); } }
+  else { const d = dayGift(); if (d) { gUI.msg = `출석 ${s.dayN}일째: 혼석 +${d.toLocaleString()}`; gUI.msgT = 3; SFX.lvl(); } }
   state = 'gacha';
 }
 // the summon level in use: down to 1, up to the level reached (0 in the save = always the newest)
@@ -459,18 +478,20 @@ function lvPick(d) {
   if (l === useLv()) { SFX.deny(); return; }
   s.lvSel = l === top ? 0 : l; persist(); SFX.ui();
 }
-function questTake(i) {
-  const n = i == null ? questClaimAll() : questClaim(i);
-  if (!n) { SFX.deny(); return; }
-  SFX.lvl(); gMsg(`의뢰 보상: 혼석 +${n.toLocaleString()}`); gBurst(24, PAL.teal2, 200, 300, 380);
+function rewardTake(id) {
+  const n = id == null ? rewardClaimAll() : rewardClaim(id);
+  if (!n) { SFX.deny(); if (id === 'swap') gMsg(`혈정 ${SWAP.blood}개가 있어야 교환`); return; }
+  SFX.lvl(); gMsg(`보상: 혼석 +${n.toLocaleString()}`); gBurst(24, PAL.teal2, 200, 300, 380);
 }
 function gMsg(m) { gUI.msg = m; gUI.msgT = 2.2; }
 function startPull(n) {
   const s = gachaSave(), cost = n === 100 ? PULL100_COST : n === 10 ? PULL10_COST : PULL_COST;
   if (s.gems < cost) { SFX.deny(); gMsg(`혼석 ${(cost - s.gems).toLocaleString()}개 부족`); return; }
   s.gems -= cost;
-  const l0 = sumLv(s.pulls), res = doPulls(n), l1 = sumLv(s.pulls);
+  const l0 = myLv(), res = doPulls(n), l1 = myLv();
+  const codex = res.reduce((a, r) => a + (r.codex || 0), 0);
   startReveal(res, null);
+  gUI.codex = codex;
   if (l1 > l0) {
     let gift = 0; for (let l = l0 + 1; l <= l1; l++) gift += lvGift(l);
     s.gems += gift; persist(); gUI.lvUp = l1; gUI.lvGift = gift;
@@ -575,10 +596,11 @@ function updateGacha(dt) {
     if (b === 'armory') { SFX.ui(); return openArmory('gacha'); }
     if (b === 'lvDn') return lvPick(-1);
     if (b === 'lvUp') return lvPick(1);
-    if (b && b.startsWith('quest')) return questTake(+b.slice(5));
+    if (b && b.startsWith('quest')) return rewardTake(b.slice(5));
+    if (b === 'rwAll') return rewardTake();
     if (navUp()) lvPick(1);
     if (navDown()) lvPick(-1);
-    if (hit('KeyE')) questTake();
+    if (hit('KeyE')) rewardTake();
     if (navLeft()) { u.sel = (u.sel + 3) % 4; SFX.hover(); }
     if (navRight()) { u.sel = (u.sel + 1) % 4; SFX.hover(); }
     if (navOk()) { if (u.sel < 3) startPull([1, 10, 100][u.sel]); else { SFX.ui(); openArmory('gacha'); } }
@@ -758,9 +780,9 @@ function drawGachaBody(u, s) {
     if (ATLAS.it_chest) drawA(atlasImg, 'it_chest', 0, cx, 364 + Math.sin(u.t * 2) * 4, 1, { s: 1.8 });
     setFont(15, 400); ptext(`10회 소환은 ${GRADES[floorG(R)].name} 이상 1장 확정`, cx, 500, PAL.bone, { align: 'center' });
     // summon level: the bar to the next one, and the level in use
-    const nx = LV_PULLS[top], lx = cx - 150, k0 = nx ? (s.pulls - LV_PULLS[top - 1]) / (nx - LV_PULLS[top - 1]) : 1;
+    const nx = LV_PULLS[top], lx = cx - 150, k0 = nx ? (s.xp - LV_PULLS[top - 1]) / (nx - LV_PULLS[top - 1]) : 1;
     setFont(15, 700); ptext(`소환 레벨 ${top}`, lx, 146, PAL.candle, { sh: PAL.ink });
-    setFont(12, 400); ptext(nx ? `${(nx - s.pulls).toLocaleString()}회 더 뽑으면 혼석 +${lvGift(top + 1).toLocaleString()}` : '최고 레벨', lx + 300, 146, PAL.bone0, { align: 'right' });
+    setFont(12, 400); ptext(nx ? `${(nx - s.xp).toLocaleString()}회 더 뽑으면 혼석 +${lvGift(top + 1).toLocaleString()}` : '최고 레벨', lx + 300, 146, PAL.bone0, { align: 'right' });
     box(lx, 154, 300, 8, PAL.stone3); box(lx, 154, px2(300 * k0), 8, PAL.candle);
     uiButton('lvDn', cx - 150, 174, 44, 40, '−', lv > 1); uiButton('lvUp', cx + 106, 174, 44, 40, '+', lv < top);
     setFont(15, 700); ptext(`레벨 ${lv} 확률로 소환`, cx, 200, lv < top ? PAL.teal2 : PAL.bone2, { align: 'center', sh: PAL.ink });
@@ -776,17 +798,18 @@ function drawGachaBody(u, s) {
       setFont(12, 400); ptext(pct(R[g]), rx + 274, y, PAL.bone, { align: 'right' });
     });
     if (shut) { setFont(12, 400); ptext(shut, rx + 16, ry + 50 + rows.length * 25, PAL.bone0); }
-    // errands
-    const qx = 44, qy = 140, qh = 112;
-    questList().forEach((q, i) => {
-      const y = qy + i * (qh + 10), d = QUEST_BY[q.k], ok = q.p >= q.n;
-      pframe(qx, y, 300, qh, { fill: PAL.ink2, edge: ok ? PAL.candle : PAL.iron, hi: ok ? PAL.flame : PAL.iron2 });
-      setFont(15, 700); ptext(d.t(q.n), qx + 16, y + 28, PAL.bone2, { sh: PAL.ink });
-      box(qx + 16, y + 42, 268, 8, PAL.stone3); box(qx + 16, y + 42, px2(268 * Math.min(1, q.p / q.n)), 8, ok ? PAL.candle : PAL.teal);
-      setFont(12, 400); ptext(`${q.p.toLocaleString()} / ${q.n.toLocaleString()}`, qx + 16, y + 84, PAL.bone0);
-      if (ok) uiButton('quest' + i, qx + 134, y + 62, 150, 40, `받기  ${q.r.toLocaleString()}`, true);
-      else { setFont(12, 700); ptext(`혼석 ${q.r.toLocaleString()}`, qx + 284, y + 84, PAL.teal2, { align: 'right' }); }
+    // rewards: errands, what gathered on the altar, the record steps, blood for stones. The whole row is the button
+    const qx = 44, qh = 54;
+    rewardRows().forEach((r, i) => {
+      const y = 140 + i * (qh + 5), col = r.ok ? PAL.candle : PAL.iron;
+      if (r.ok) uiButton('quest' + r.id, qx, y, 300, qh, '', true);
+      pframe(qx, y, 300, qh, { fill: r.ok ? PAL.stone : PAL.ink2, edge: col, hi: r.ok ? PAL.flame : PAL.iron2 });
+      setFont(12, 700); ptext(r.name, qx + 12, y + 21, r.ok ? PAL.bone2 : PAL.bone, { sh: PAL.ink });
+      ptext(`+${r.gems.toLocaleString()}`, qx + 288, y + 21, PAL.teal2, { align: 'right', sh: PAL.ink });
+      setFont(12, 400); const w = ptext(r.sub, qx + 288, y + 43, PAL.bone0, { align: 'right' }), bw = px2(260 - w);
+      box(qx + 12, y + 34, bw, 6, PAL.stone3); box(qx + 12, y + 34, px2(bw * clamp01(r.k)), 6, r.ok ? PAL.candle : PAL.teal);
     });
+    const rn = rewardReady(); uiButton('rwAll', qx, 140 + 6 * (qh + 5) + 3, 300, 40, rn ? `모두 받기  ${rn}` : '모두 받기', rn > 0);
     const bw = 210, by = 560, bx = W / 2 - bw * 2 - 24;
     uiButton('p1', bx, by, bw, 52, `1회 소환  ${PULL_COST}`, true, null, u.sel === 0);
     uiButton('p10', bx + bw + 16, by, bw, 52, `10회 소환  ${PULL10_COST.toLocaleString()}`, true, null, u.sel === 1);
@@ -794,7 +817,7 @@ function drawGachaBody(u, s) {
     uiButton('armory', bx + (bw + 16) * 3, by, bw, 52, `무기고  ${Object.keys(s.owned).length}/${WEAPONS.length}`, true, null, u.sel === 3);
     uiButton('back', 44, H - 58, 160, 40, '뒤로', true);
     if (u.msgT > 0) { setFont(15, 700); ptext(u.msg, cx, 536, PAL.candle, { align: 'center', sh: PAL.ink }); }
-    hintRow([['A/D', '이동'], ['Enter', '소환'], ['W/S', '레벨'], ['E', '의뢰 보상'], ['Esc', '뒤로']], W / 2, H - 22, 11);
+    hintRow([['A/D', '이동'], ['Enter', '소환'], ['W/S', '레벨'], ['E', '모두 받기'], ['Esc', '뒤로']], W / 2, H - 22, 11);
     drawGFx();
     return;
   }
@@ -856,6 +879,7 @@ function drawGachaBody(u, s) {
     gemReadout(W - 48, 76);
     const by = u.rapid ? 590 : y0 + rows * (ch + gap) + 16;
     if (u.lvUp) { setFont(15, 700); ptext(`소환 레벨 ${u.lvUp} 달성. 혼석 +${u.lvGift.toLocaleString()}${u.lvNew.length ? `. 새 등급 ${u.lvNew.join(', ')} 등장` : ''}`, W / 2, by + 74, PAL.candle, { align: 'center', sh: PAL.ink }); }
+    if (u.codex) { setFont(12, 700); ptext(`새 무기 보너스: 혼석 +${u.codex.toLocaleString()}`, W / 2, by + (u.lvUp ? 96 : 74), PAL.teal2, { align: 'center', sh: PAL.ink }); }
     if (u.more) { setFont(12, 400); ptext(`이 밖에 ${u.more}개 더`, W / 2, by - 6, PAL.bone0, { align: 'center' }); }
     if (u.back) uiButton('ok', W / 2 - 115, by, 230, 48, '확인', true);
     else {
@@ -1075,7 +1099,7 @@ function drawGemGain() {
   if (!run || !(run.gems > 0) || overT < 1) return;
   const x = W / 2, y = 34;
   setFont(15, 700);
-  const q = questReady(), t = `혼석 +${run.gems.toLocaleString()}${q ? `. 완료한 의뢰 ${q}건` : ''}`, w = ctx.measureText(t).width + 60;
+  const q = rewardReady(), t = `혼석 +${run.gems.toLocaleString()}${q ? `. 받을 보상 ${q}개` : ''}`, w = ctx.measureText(t).width + 60;
   pframe(px2(x - w / 2), 12, px2(w), 34, { fill: PAL.ink2, edge: PAL.teal, hi: PAL.teal2 });
   ptext(t, x + 10, y + 3, PAL.bone2, { align: 'center' });
 }

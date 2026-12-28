@@ -283,7 +283,7 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   pushDmgNum(e, dmg, crit, hy - 30, lite);
   if (crit === 3) nums.push({ x: e.x, y: hy - 80, word: 'w_mega', wh: 22, ev: true, life: 0.7, max: 0.7, vy: -120 });
   if (dmg >= 1000) addShake(Math.min(14, 4 + dmg / 500));
-  combo++; comboT = comboMax(); comboPop = 1; bestCombo = Math.max(bestCombo, combo);
+  combo++; comboT = comboMax(); comboPop = 1; bestCombo = Math.max(bestCombo, combo); stoneCombo();
   addGauge((h.gauge || 0) * GAUGE_HIT);
   if (e.hp <= 0) killEnemy(e, dir, h, o);
 }
@@ -320,7 +320,7 @@ function killEnemy(e, dir, h, o = P) {
   if (!e.fly) e.vz = rand(180, 280) / Math.sqrt(e.mass);
   kills++; wpnOnKill(e); if (P.state === 'special') P.spK = (P.spK || 0) + 1;
   if (e.elite) run.elites = (run.elites || 0) + 1;
-  if (e.elite || e.boss || e.type === 'brute') stoneDrop(e);
+  stoneKill(e);
   score += Math.round(e.score * (1 + Math.floor(combo / 10) * 0.2));
   addGauge(GAUGE_KILL);
   dropGems(e);
