@@ -43,34 +43,40 @@ const PACK = { 10: 11, 100: 110 };
 // 슬레이어 키우기). It grows a level each time the copies ever drawn double (1, 2, 4, 8 … 512), so even a D from pull 5,000 counts
 const OWN = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 30], OWN_MAX = 10, OWN_PER = 0.25;
 // fusion: FUSE[g] spare copies of grade g → 1 random weapon of grade g+1. Low grades need many, high ones few
-// (doraimon 5 → ruphie 1, the user's number). A run pays for 200 to 1,400 pulls, so the low grades pile up fast: with small numbers
-// fusion alone lifted everyone at the same pace. With these about four of five new grades come from the altar.
-// one number per step, so a grade added above needs one here too; keep the row falling
-const FUSE = [300, 240, 195, 150, 120, 90, 63, 38, 18, 5, 4, 4, 3, 3];
+// (doraimon 5 → ruphie 1, the user's number), and the row never rises. Above doraimon it stays at 5: with 3 or 4 the spares alone
+// carried a player from conan to david. Fusion into a grade starts FUSE_LAG levels after the altar has it, so the altar goes first
+// and saved-up spares do not turn into the new grade the moment it opens. About one new best grade in ten comes from here.
+// one number per step, so a grade added above needs one here too
+const FUSE = [300, 240, 195, 150, 120, 90, 63, 38, 18, 5, 5, 5, 5, 5], FUSE_LAG = 1;
 // ---- summon level, 50 steps. The table is a window that slides up, as in Legend of Mushroom's lamp (theriagames.com,
 // lom-magic-lamp: common gear is gone by level 10, mythic opens at 7, the top one at 24) and MapleStory Idle's weapon
 // summon: low grades fade to nothing, a high grade is not in the pool at all until its level, then starts thin.
-// Rows: percent at the levels of RATE_LV, straight lines between; B and A take what is left over (see ratesAt)
-const RATE_LV = [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50];
+// Rows: percent at the levels of RATE_LV, straight lines between; B and A take what is left over (see ratesAt).
+// A column stands where a grade opens. The new grade starts at 0.02 to 0.03% and stays low until the next one is about to open, then
+// climbs about fourfold a column: a run pays for hundreds of pulls, so a faster start gives the next weapon before this one was used
+const RATE_LV = [1, 4, 6, 8, 11, 15, 20, 27, 32, 37, 42, 47, 50];
 const RATE = [
-  [62, 46, 29, 15, 6, 0, 0, 0, 0, 0, 0],                        // D
-  [30, 35, 35, 30, 23, 15, 8, 4, 0, 0, 0],                      // C
-  [8, 18, 29, 37, 41, 41, 37, 31, 24, 18, 12],                  // B
-  [0, 1, 6, 14, 22, 30, 36, 39, 41, 40, 38],                    // A
-  [0, 0, 0.4, 2.5, 5, 8, 12, 15.5, 18.5, 21.5, 25],             // S
-  [0, 0, 0, 0.18, 0.85, 2, 3.2, 4.4, 6, 7.4, 8.8],          // pikachu
-  [0, 0, 0, 0, 0.08, 0.35, 0.85, 1.4, 2.2, 3.1, 4],          // usagi_x
-  [0, 0, 0, 0, 0, 0.04, 0.18, 0.45, 0.8, 1.2, 1.7],          // jjangu
-  [0, 0, 0, 0, 0, 0, 0.02, 0.09, 0.24, 0.45, 0.72],          // sumin
-  [0, 0, 0, 0, 0, 0, 0, 0.01, 0.05, 0.14, 0.26],          // doraimon
-  [0, 0, 0, 0, 0, 0, 0, 0, 0.008, 0.04, 0.11],          // ruphie
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0.01, 0.045],          // conan
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.018],          // naruto
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.009],          // kimbujang
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.0045],          // david
+  [62, 48, 40, 33, 24, 12, 0, 0, 0, 0, 0, 0, 0],                        // D
+  [30, 35, 36, 35, 32, 27, 20, 11, 6, 0, 0, 0, 0],                      // C
+  [8, 15, 20, 25, 32, 38, 41, 38, 32, 26, 20, 15, 12],                  // B
+  [0, 1.5, 3.5, 6, 11, 18, 27, 35, 40, 42, 42, 40, 38],                 // A
+  [0, 0.05, 0.14, 0.4, 1.3, 4, 7, 11.5, 15, 18, 20.5, 22.5, 24],        // S
+  [0, 0, 0.04, 0.08, 0.25, 1.1, 2.6, 4.6, 6.4, 8, 9.3, 10.3, 11],       // pikachu
+  [0, 0, 0, 0.03, 0.035, 0.22, 1, 2.2, 3.3, 4.3, 5, 5.6, 6],            // usagi_x
+  [0, 0, 0, 0, 0.02, 0.022, 0.26, 1, 1.75, 2.4, 2.9, 3.3, 3.5],         // jjangu
+  [0, 0, 0, 0, 0, 0.02, 0.022, 0.3, 0.85, 1.3, 1.6, 1.8, 2],            // sumin
+  [0, 0, 0, 0, 0, 0, 0.02, 0.024, 0.2, 0.6, 0.9, 1.1, 1.25],            // doraimon
+  [0, 0, 0, 0, 0, 0, 0, 0.025, 0.045, 0.22, 0.48, 0.65, 0.75],          // ruphie
+  [0, 0, 0, 0, 0, 0, 0, 0, 0.02, 0.05, 0.22, 0.45, 0.6],                // conan
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0.02, 0.06, 0.25, 0.42],                  // naruto
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.025, 0.07, 0.26],                    // kimbujang
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.15],                           // david
 ];
-// pulls from one level to the next (49 steps); LV_PULLS = the running total
-const LV_STEP = [100, 130, 150, 180, 210, 250, 290, 330, 380, 430, 480, 530, 590, 660, 730, 800, 880, 960, 1030, 1120, 1200, 1300, 1410, 1520, 1630, 1740, 1860, 1980, 2100, 2220, 2350, 2480, 2610, 2750, 2890, 3030, 3170, 3320, 3470, 3620, 3780, 3940, 4100, 4260, 4430, 4600, 4770, 4950, 5130];
+// the level each grade opens at. Below it nothing, also where the line between two columns would leave a trace
+const RATE_FROM = { s: 5, pikachu: 6, usagi_x: 8, jjangu: 11, sumin: 15, doraimon: 20, ruphie: 27, conan: 32, naruto: 37, kimbujang: 42, david: 48 };
+// pulls from one level to the next (49 steps); LV_PULLS = the running total. The level is what holds the top grades back: a stronger
+// weapon reaches later waves and earns more stones, so the steps grow faster from 40 up
+const LV_STEP = [100, 120, 150, 190, 230, 290, 350, 410, 470, 540, 610, 680, 750, 800, 850, 900, 950, 1000, 1050, 1100, 1140, 1180, 1220, 1270, 1320, 1380, 1450, 1540, 1640, 1740, 1840, 1950, 2060, 2170, 2280, 2400, 2530, 2680, 2850, 3050, 3350, 3700, 4100, 4500, 4900, 5400, 6000, 6800, 7600];
 const LV_PULLS = [0]; for (const n of LV_STEP) LV_PULLS.push(LV_PULLS.at(-1) + n);
 const CODEX = 300;                     // first copy of a weapon: 300 stones a grade step (D 300 … david 4,500)
 const lvGift = lv => 200 + 20 * lv;   // stones for reaching a level
@@ -87,7 +93,7 @@ function xpMove(xp, T) {
 }
 const G_NEW = GRADES.findIndex(g => g.id === 'conan');   // from here up a grade takes over the whole screen; below it only its card lights up
 const sumLv = n => LV_PULLS.filter(v => n >= v).length;
-const rateMemo = {}, RATE_FROM = { kimbujang: 48, david: 50 };   // the last two open one after the other, not together with naruto
+const rateMemo = {};
 function ratesAt(lv) {
   if (rateMemo[lv]) return rateMemo[lv];
   let i = 0; while (i < RATE_LV.length - 2 && lv >= RATE_LV[i + 1]) i++;
@@ -433,8 +439,8 @@ function hexRgb(c) {
 // ---------------------------------------------------------------- the draw
 // ---- the climb: from B up, RISE[g] pulls without a better weapon than the best one owned give exactly the next grade g.
 // Only pulls at a level that has grade g open count, and any new best grade (altar or fusion) starts the count again.
-// Shown as a bar on the altar, so there is always a known end to a dry spell
-const RISE = [0, 0, 0, 200, 400, 600, 900, 1200, 1500, 1800, 2200, 2600, 3000, 3500, 4000];
+// Shown as a bar on the altar, so there is always a known end to a dry spell. It catches the unlucky third or less of each grade
+const RISE = [0, 0, 0, 300, 800, 1400, 2300, 3800, 4600, 5000, 5000, 5100, 5200, 5400, 6000];
 function riseOf(R = liveRates(useLv())) {   // { g: the next grade, left: pulls to go, n } or null at the top or while it is shut
   const s = gachaSave(), b = bestOwned(), g = b + 1;
   if (s.riseG !== b) { s.riseG = b; s.rise = 0; }
@@ -472,8 +478,9 @@ function doPulls(n) {
 
 // spare copies of a grade: every copy past the first of each weapon (fusion never takes the last one)
 const spareOf = g => WEAPONS.filter(w => w.g === g).reduce((n, w) => n + Math.max(0, (gachaSave().owned[w.id] || 0) - 1), 0);
-// a grade the summon level has not opened yet cannot be fused either
-const fuseOpen = g => myLv() >= openLv(g + 1);
+// a grade the summon level has not opened yet cannot be fused either, and the altar has it FUSE_LAG levels before fusion does
+const fuseLv = g => Math.min(LV_PULLS.length, openLv(g + 1) + FUSE_LAG);
+const fuseOpen = g => myLv() >= fuseLv(g);
 const fuseCount = g => g < FUSE.length && fuseOpen(g) ? Math.floor(spareOf(g) / FUSE[g]) : 0;
 function doFuse(g, times) {
   const s = gachaSave(), out = [];
@@ -840,7 +847,7 @@ function drawGachaBody(u, s) {
     pxEllipse(cx, 420, 130 * pulse, 38 * pulse, PAL.ink);
     if (ATLAS.it_chest) drawA(atlasImg, 'it_chest', 0, cx, 364 + Math.sin(u.t * 2) * 4, 1, { s: 1.8 });
     setFont(15, 400); ptext(`10+1회 소환은 ${GRADES[floorG(R)].name} 이상 1장 확정`, cx, 516, PAL.bone, { align: 'center' });
-    drawRise(cx, 490);
+    drawRise(cx, 482);
     // summon level: the bar to the next one, and the level in use
     const nx = LV_PULLS[top], lx = cx - 150, k0 = nx ? (s.xp - LV_PULLS[top - 1]) / (nx - LV_PULLS[top - 1]) : 1;
     setFont(15, 700); ptext(`소환 레벨 ${top}`, lx, 146, PAL.candle, { sh: PAL.ink });
@@ -1098,6 +1105,7 @@ function updateArmory(dt) {
 function armFuse(g) {
   if (g >= FUSE.length) { SFX.deny(); aUI.msg = '최고 등급은 합성 불가'; aUI.msgT = 1.8; return; }
   const n = fuseCount(g);
+  if (!fuseOpen(g)) { SFX.deny(); aUI.msg = `${GRADES[g + 1].name} 합성은 소환 레벨 ${fuseLv(g)}부터`; aUI.msgT = 1.8; return; }
   if (!n) { SFX.deny(); aUI.msg = `${GRADES[g].name} 사본 ${FUSE[g] - spareOf(g) % FUSE[g]}개 부족`; aUI.msgT = 1.8; return; }
   startReveal(doFuse(g, n), 'armory');
 }
@@ -1147,7 +1155,7 @@ function drawArmory() {
   if (g < FUSE.length) {
     const sp = spareOf(g), nx = GRADES[g + 1];
     setFont(12, 400); ptext(`${GRADES[g].name} 사본 ${sp}개, ${FUSE[g]}개마다 ${nx.name} 1개`, px + 20, fy + 14, PAL.bone);
-    uiButton('fuse', px, fy + 26, 210, 44, fuseCount(g) ? `합성 ×${fuseCount(g)}` : '합성', fuseCount(g) > 0, null);
+    uiButton('fuse', px, fy + 26, 210, 44, fuseCount(g) ? `합성 ×${fuseCount(g)}` : fuseOpen(g) ? '합성' : `레벨 ${fuseLv(g)}부터 합성`, fuseCount(g) > 0, null);
   } else { setFont(12, 400); ptext('최고 등급', px + 20, fy + 14, PAL.bone0); }
   const anyF = FUSE.some((_, i) => fuseCount(i) > 0);
   uiButton('fuseAll', px + 222, fy + 26, 210, 44, '모두 합성', anyF, null);
