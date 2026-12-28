@@ -120,7 +120,7 @@ function gachaPayout() {
 // david: echoes on every swing. The 3rd one starts a run: the field goes dark, enemies crawl, and the hero sprints from
 // one enemy to the next with neon afterimages behind. The cuts are only marked on the way and all go off at the end
 function wpnSande(t, h, fin) {
-  const [anim, fi] = P.def.frames[P.fi];
+  const [anim, fi] = atkFrame(P, P.def.frames[P.fi]);
   for (let k = 0; k < t.echo; k++) cloneQ.push({ t: 0.05 + k * 0.05, h: { ...h, src: 'wpn' }, o: { x: P.x + P.ax * 30 * (k + 1), y: P.y + P.ay * 22 * (k + 1), ax: P.ax, ay: P.ay }, mul: 0.6, anim, fi, face: P.face });
   if (fin && !wRun && sandeNext(P, new Set())) wRun = { t, i: 0, seen: new Set(), seg: null, wait: 0.07, end: 0, last: null };
 }

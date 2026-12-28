@@ -201,7 +201,7 @@ const TRAITS = {
   dirt: { swing(t, h, fin) { if (!fin) return; const [x, y] = aimPos(90, 0); burstPix(['clod'], 9, x, y); spawnFx('fx_dust', x, y, P.face, 0.5, 1.3, { add: false }); wHitR(x, y, t.r, t.dmg, 150, t.slow); SFX.slam(); } },
   shard: { always: true, swing(t, h, fin) { if (!fin) return; const a = Math.atan2(P.ay, P.ax); for (let i = -1; i <= 1; i++) wShot(a + i * 0.3, 720, { dmg: t.dmg, pierce: 2, pix: 'bone', spin: 22 }); } },
   soul: {},
-  twin: { swing(t, h) { const f = P.def.frames[P.fi]; cloneQ.push({ t: 0.07, h: { ...h, src: 'wpn' }, o: { x: P.x, y: P.y, ax: P.ax, ay: P.ay }, mul: t.mul, anim: f[0], fi: f[1], face: P.face }); const [x, y] = aimPos(45, -48); spawnFx(wn('fx_slashU'), x, y, -P.face, 0.18, 0.8, { rt: true }); } },
+  twin: { swing(t, h) { const f = atkFrame(P, P.def.frames[P.fi]); cloneQ.push({ t: 0.07, h: { ...h, src: 'wpn' }, o: { x: P.x, y: P.y, ax: P.ax, ay: P.ay }, mul: t.mul, anim: f[0], fi: f[1], face: P.face }); const [x, y] = aimPos(45, -48); spawnFx(wn('fx_slashU'), x, y, -P.face, 0.18, 0.8, { rt: true }); } },
   tip: { hit(t, e) { if (Math.hypot(e.x - P.x, (e.y - P.y) * 1.4) < t.min) return; fxStar(e.x, hitY(e), 46, wCol()); damageEnemy(e, wh(t.dmg, 120), { x: P.x, y: P.y, ax: P.ax, ay: P.ay }); } },
   frost: {
     hit(t, e) { e.slowT = Math.max(e.slowT || 0, t.t); e.wIce = t.t; },
@@ -247,7 +247,7 @@ const TRAITS = {
     fxStar(x, y - 40, 130, wCol()); spawnFx(wn('sk_boom'), x, y - 35, 1, 0.35, 3, { rt: true }); wHitR(x, y, t.r, t.dmg * 0.5, 600); addShake(13); SFX.slam();
   } },
   gatling: { always: true, swing(t, h, fin) {
-    const L = 165 * WPN.reach, f = P.def.frames[P.fi];
+    const L = 165 * WPN.reach, f = atkFrame(P, P.def.frames[P.fi]);
     for (let k = 0; k < t.echo; k++) cloneQ.push({ t: 0.07 + k * 0.07, h: { ...h, src: 'wpn' }, o: { x: P.x, y: P.y, ax: P.ax, ay: P.ay }, mul: 0.6, anim: f[0], fi: f[1], face: P.face });
     for (let k = 0; k < (fin ? 6 : 4); k++) fxAdd({ k: 'arm', ax: P.ax, ay: P.ay, oy: rand(-46, 46), len: L * rand(0.75, 1.05), s: 2, d: 0.15, delay: k * 0.035 });
     if (!fin) return;
@@ -272,7 +272,7 @@ const TRAITS = {
       const e = wpnNear(1, P, 260)[0];
       if (e) {
         damageEnemy(e, { ...wh(t.dmg, 240), lift: 420 }, { x: P.x, y: P.y, ax: P.ax, ay: P.ay });
-        const f = P.def.frames[P.fi]; ghosts.push({ anim: f[0], fi: f[1], x: e.x - P.face * 34, y: e.y + 1, face: P.face, life: 0.3, max: 0.3 });
+        const f = atkFrame(P, P.def.frames[P.fi]); ghosts.push({ anim: f[0], fi: f[1], x: e.x - P.face * 34, y: e.y + 1, face: P.face, life: 0.3, max: 0.3 });
         fxStar(e.x, hitY(e), 105, '#9fb4ff'); fxRing(e.x, e.y, 95, '#ffffff', { w: 4 }); burstSparks(e.x, hitY(e), P.face, 7, '#ffffff');
       }
       if (!fin) return;

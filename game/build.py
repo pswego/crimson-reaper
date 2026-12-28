@@ -3,7 +3,7 @@
 실행: py -I build.py          (프레임 확인용 미리보기: py -I build.py --preview <경로접두어>)
 새로 생성한 시트(캐릭터·아이콘·아이템·이펙트·단어)는 sprites.json 에 한 줄 추가하면 된다. README.md 참고.
 """
-import json, io, os, sys
+import importlib.util, json, io, os, sys
 from PIL import Image, ImageDraw
 import numpy as np
 
@@ -907,8 +907,26 @@ def dir_sheet(prefix, fname, stand):
         add(f'{prefix}idle_{d}', [(i, x, ty * PX, PX), (_breathe(i), x, ty * PX, PX)])
     print(' ', fname, '->', prefix or 'reaper', '8방향', f'{sc:.2f}px/텍셀')
 
+# 방향별 공격 1~3타: 방향 시트의 몸에 팔과 무기를 휘두르는 각도로 찍는다(dir_attack.py)
+_sp = importlib.util.spec_from_file_location('dir_attack', os.path.join(HERE, 'dir_attack.py'))
+DIRATK = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(DIRATK)
+def _to_pal(img):
+    a = np.asarray(img).copy(); on = a[..., 3] > 0
+    a[..., :3][on] = PAL[nearest(a[..., :3][on])]
+    return Image.fromarray(a)
+def dir_attacks(prefix):
+    tex = lambda f: (f[0], round(f[1] / f[3]), round(f[2] / f[3]))
+    for d in ('s', 'se', 'ne', 'n'):
+        if f'{prefix}run_{d}' not in A:
+            continue
+        for nm in ('atk1', 'atk2', 'atk3'):
+            fr = DIRATK.make(tex(A[f'{prefix}idle_{d}'][0]), tex(A[f'{prefix}run_{d}'][1]), d, nm, DIRATK.SPECS[prefix])
+            add(f'{prefix}{nm}_{d}', [(_to_pal(i), x * PX, y * PX, PX) for i, x, y in fr])
+
 for pre, d in MANIFEST.get('dirs', {}).items():
     dir_sheet(pre, d['file'], d['stand'])
+    if pre in DIRATK.SPECS:
+        dir_attacks(pre)
 
 for pre in [''] + [c['prefix'] + '_' for c in MANIFEST['characters']]:
     if pre + 'run' in A:

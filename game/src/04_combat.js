@@ -173,7 +173,7 @@ function enterFrame(p, fi) {
   const cl = p.sk.clone;
   if (cl) {
     const n = cl.evo ? 3 : cl.lv >= 5 ? 2 : 1, mul = cl.evo ? 1 : SKL.clone.mul[cl.lv - 1];
-    const f = def.frames[fi];
+    const f = atkFrame(p, def.frames[fi]);
     for (let k = 0; k < n; k++) cloneQ.push({ t: 0.3 + k * 0.12, h, o: { x: p.x - p.ax * 26 * (k + 1), y: p.y - p.ay * 18 * (k + 1), ax: p.ax, ay: p.ay }, mul, anim: f[0], fi: f[1], face: p.face });
   }
 }

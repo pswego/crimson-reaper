@@ -16,6 +16,11 @@ const dirAnim = (an, dir) => dir && ATLAS[heroPre() + an + '_' + dir] ? an + '_'
 // and turning keeps the step it was on
 const RUN_CYCLE = 0.52;
 function runFrame(p) { const an = dirAnim('run', p.dir), n = NF(heroPre() + an); return [an, Math.min(n - 1, (p.runT * n) | 0)]; }
+// attack frame f of a move in the hero's direction. The ultimate has no drawings of its own there: it uses the 3rd hit
+function atkFrame(p, f) {
+  const an = dirAnim(f[0] === 'charge' || f[0] === 'spc' ? 'atk3' : f[0], p.dir);
+  return /_/.test(an) ? [an, f[0] === 'charge' ? Math.min(1, f[1]) : f[1]] : [f[0], f[1]];
+}
 function toIdle(p) { p.state = 'idle'; p.fi = 0; p.ft = 0; }
 // after the 3rd hit: a short breather before the next combo can start (attack speed shortens it a little)
 function comboRecover(p) { p.atkLock = Math.max(0.2, 0.34 / (1 + aspdEff(p) * 0.5)); p.buf = 0; }
@@ -74,7 +79,7 @@ function updatePlayer(dt) {
       if (p.lungeT > 0) {
         p.lungeT -= dt;
         p.x += p.ax * p.lungeV * dt; p.y += p.ay * p.lungeV * 0.78 * dt;
-        if (p.state === 'special') { p.ghostT -= dt; if (p.ghostT <= 0) { p.ghostT = 0.025; const f = def.frames[p.fi]; ghosts.push({ anim: f[0], fi: f[1], x: p.x, y: p.y, face: p.face, life: 0.3, max: 0.3 }); } }
+        if (p.state === 'special') { p.ghostT -= dt; if (p.ghostT <= 0) { p.ghostT = 0.025; const [anim, fi] = atkFrame(p, def.frames[p.fi]); ghosts.push({ anim, fi, x: p.x, y: p.y, face: p.face, life: 0.3, max: 0.3 }); } }
       } else if (p.state === 'attack' && (ix || iy)) {
         const l = Math.hypot(ix, iy), sp = (p.hitDone ? 130 : 60) * spd;
         p.x += ix / l * sp * dt; p.y += iy / l * sp * 0.78 * dt;
@@ -120,7 +125,7 @@ const dashFrame = p => Math.min(3, ((1 - p.dashT / 0.2) * 4) | 0);
 function playerFrame() {
   const p = P;
   switch (p.state) {
-    case 'attack': case 'special': { const f = p.def.frames[Math.min(p.fi, p.def.frames.length - 1)]; return [f[0], f[1]]; }
+    case 'attack': case 'special': { return atkFrame(p, p.def.frames[Math.min(p.fi, p.def.frames.length - 1)]); }
     // the dash is drawn from the side only: any other direction holds a stride of that direction's run
     case 'dash': { const an = dirAnim('run', p.dir); return an === 'run' ? ['dash', dashFrame(p)] : [an, 1]; }
     case 'sande': return wRun && wRun.pose ? ['atk3', 4] : wRun && wRun.slash ? ['atk2', 2] : ['dash', 2];
