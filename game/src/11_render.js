@@ -54,6 +54,7 @@ function render() {
   for (const pr of projs) list.push({ y: pr.y, k: 3, o: pr });
   list.push({ y: P.y, k: 4, o: P });
   for (const gh of ghosts) list.push({ y: gh.y - 0.1, k: 5, o: gh });
+  for (const h of haz) if (h.k === 'run' && h.on && !h.body) list.push({ y: shadePos(h)[1], k: 8, o: h });
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
     const o = it.o;
@@ -64,6 +65,7 @@ function render() {
     else if (it.k === 4) drawPlayer();
     else if (it.k === 6) drawXpOrb(o);
     else if (it.k === 7) drawChest(o);
+    else if (it.k === 8) drawShade(o);
     else drawGhost(o);
   }
 
@@ -611,67 +613,82 @@ function drawXpOrb(g) {
   ctx.drawImage(sp, Math.round((g.x - w / 2) / T) * T, Math.round((y - w / 2) / T) * T, w, w);
 }
 // ---- world-space readability helpers
-// enemy attack warnings are shapes painted on the floor in red-orange, the same shape as the hit area:
-// a fan for the boss's sword, a circle for slams, a straight band for the charge. Ground pass: a faint area plus a
-// fill that grows as the attack charges. Top pass: the rim and the charge front, above every effect so a busy
+// enemy attack warnings are shapes painted on the floor in red-orange, the same shape as the hit area: fans, discs, rings
+// and beams of the boss (05b_bosses.js shapeAt does both), a straight band for the charging ghoul. Ground pass: a faint
+// area plus a fill that grows as the attack charges. Top pass: the rim and the charge front, above every effect so a busy
 // screen never hides them; the last quarter flashes brighter.
 // Every shape is filled texel by texel on the sprites' grid (no anti-aliased arcs, no translucent fill): sparse dots
 // over the area, a checkerboard over the charged part, a solid 1-texel rim (first AI-tell audit, item 3).
 const hexN = h => (255 << 24 | parseInt(h.slice(5, 7), 16) << 16 | parseInt(h.slice(3, 5), 16) << 8 | parseInt(h.slice(1, 3), 16)) >>> 0;
-const TELE_C = { dot: hexN(PAL.blood), fill: hexN(PAL.blood2), rim: hexN(PAL.ember), hot: hexN(PAL.bone2), front: hexN(PAL.candle), bar: hexN(PAL.blood2) };
-const teleCv = document.createElement('canvas'), teleG = teleCv.getContext('2d');
-// shapes in world space: ellipse {k:'el', x, y, rx, ry}, the boss fan {k:'fan', x, y, face, r, half} (ground depth x1.4),
-// a band {k:'band', x, y, c, sn, len, hw} from (x, y) along the unit direction (c, sn). k scales the reach (charge front).
+const TELE_C = { dot: hexN(PAL.blood), fill: hexN(PAL.blood2), rim: hexN(PAL.ember), hot: hexN(PAL.bone2), front: hexN(PAL.candle) };
+// world space: the boss's shapes, and a band {k:'band', x, y, c, sn, len, hw} from (x, y) along the unit direction (c, sn)
 function teleAt(s, x, y) {   // the reach (0..1) at which the front gets to this point; 9 = outside the shape
-  const dx = x - s.x, dy = y - s.y;
-  if (s.k === 'el') { const a = dx / s.rx, b = dy / s.ry; return Math.sqrt(a * a + b * b); }
-  if (s.k === 'fan') { const lx = dx * s.face, ly = dy * 1.4, d = Math.hypot(lx, ly); return d <= s.r && (d < 2 || Math.atan2(Math.abs(ly), lx) <= s.half) ? d / s.r : 9; }
-  const lx = dx * s.c + dy * s.sn, ly = -dx * s.sn + dy * s.c;
+  if (s.k !== 'band') return shapeAt(s, x, y);
+  const dx = x - s.x, dy = y - s.y, lx = dx * s.c + dy * s.sn, ly = -dx * s.sn + dy * s.c;
   return lx >= 0 && Math.abs(ly) <= s.hw ? lx / s.len : 9;
 }
-// worked out once per shape and place, then only compared each frame (both passes, for as long as the warning stands)
-const teleMaps = new Map();
-function teleField(s, i0, j0, w, h) {
-  const key = [s.k, s.x, s.y, s.rx, s.ry, s.r, s.face, s.half, s.c, s.sn, s.len, s.hw].join();
-  let f = teleMaps.get(key);
-  if (!f) {
-    const u = ATLAS_PX; f = new Float32Array(w * h);
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) f[j * w + i] = teleAt(s, (i0 + i + 0.5) * u, (j0 + j + 0.5) * u);
-    if (teleMaps.size >= 40) teleMaps.delete(teleMaps.keys().next().value);
-    teleMaps.set(key, f);
+function teleBox(s) {   // relative to (s.x, s.y)
+  if (s.k === 'el') return [-s.rx, -s.ry, s.rx, s.ry];
+  if (s.k === 'fan' || s.k === 'ring') { const r = s.r || s.r1; return [-r, -r / 1.4, r, r / 1.4]; }
+  if (s.k === 'beam') {
+    const c = s.c, n = s.n, px = [s.len * c, -s.back * c], py = [s.len * n, -s.back * n], ex = Math.abs(n) * s.hw, ey = Math.abs(c) * s.hw;
+    return [Math.min(...px) - ex, (Math.min(...py) - ey) / 1.4, Math.max(...px) + ex, (Math.max(...py) + ey) / 1.4];
   }
-  return f;
+  const ex = s.c * s.len, ey = s.sn * s.len, h = s.hw;
+  return [Math.min(0, ex) - h, Math.min(0, ey) - h, Math.max(0, ex) + h, Math.max(0, ey) + h];
 }
-function teleBox(s) {
-  if (s.k === 'el') return [s.x - s.rx, s.y - s.ry, s.x + s.rx, s.y + s.ry];
-  if (s.k === 'fan') return [s.x - s.r, s.y - s.r / 1.4, s.x + s.r, s.y + s.r / 1.4];
-  const ex = s.x + s.c * s.len, ey = s.y + s.sn * s.len, h = s.hw * 1.5;
-  return [Math.min(s.x, ex) - h, Math.min(s.y, ey) - h, Math.max(s.x, ex) + h, Math.max(s.y, ey) + h];
-}
-// floor pass (top false): dots, and the checkerboard inside the k front. Top pass: rim (hot = flashing colour),
-// the front line while charging, and for the boss's charge cross bars every 48 units.
-function pxTele(s, k, top, hot) {
-  const u = ATLAS_PX, [x0, y0, x1, y1] = teleBox(s);
-  const i0 = Math.floor(x0 / u) - 1, j0 = Math.floor(y0 / u) - 1, w = Math.ceil(x1 / u) + 2 - i0, h = Math.ceil(y1 / u) + 2 - j0;
-  if (w < 1 || h < 1 || w * h > 300000) return;
-  const m = new Uint8Array(w * h), F = teleField(s, i0, j0, w, h);
-  for (let n = 0; n < m.length; n++) if (F[n] <= 1) m[n] = k > 0 && F[n] <= k ? 2 : 1;
-  const img = teleG.createImageData(w, h), px = new Uint32Array(img.data.buffer), C = TELE_C;
-  for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) {
-    const n = j * w + i, v = m[n];
-    if (!v) continue;
-    const gi = i0 + i, gj = j0 + j;
-    if (!top) { if (v === 2 ? ((gi + gj) & 1) === 0 : (gi & 1) === 0 && (gj & 1) === 0) px[n] = v === 2 ? C.fill : C.dot; continue; }
-    if (!m[n - 1] || !m[n + 1] || !m[n - w] || !m[n + w]) px[n] = hot ? C.hot : C.rim;
-    else if (v === 2 && k < 1 && (m[n - 1] === 1 || m[n + 1] === 1 || m[n - w] === 1 || m[n + w] === 1)) px[n] = C.front;
-    else if (s.bars) {
-      const dx = (gi + 0.5) * u - s.x, dy = (gj + 0.5) * u - s.y, lx = dx * s.c + dy * s.sn, ly = -dx * s.sn + dy * s.c;
-      if (lx > 40 && lx < s.len - 20 && (lx - 40) % 48 < 6 && Math.abs(ly) < 26) px[n] = C.bar;
+// Each shape is painted once per step of its charge (8 steps, 4 for the very big ones) into its own small picture and then
+// only laid down: the same disc under the player five times over is one picture. Painting every texel again each frame was
+// fine for one shape, not for a boss that puts up to fifteen on the floor (iPad). TELE_MAX: texels kept, the oldest go first
+const TELE_MAX = 8e6, telePics = new Map(), teleMaps = new Map();
+let teleSum = 0, teleWarm = [];
+const teleSteps = b => (b[2] - b[0]) * (b[3] - b[1]) > 2.5e5 ? 4 : 8;
+function telePic(s, st, top, hot) {
+  const u = ATLAS_PX, gx = Math.floor(s.x / (2 * u) + 1e-6) * 2, gy = Math.floor(s.y / (2 * u) + 1e-6) * 2;   // even texels: the dots stay on the world's grid
+  const at = [s.k, s.rx, s.ry, s.r, s.r0, s.r1, s.a, s.half, s.c, s.sn, s.len, s.hw, s.back, (s.x / u - gx).toFixed(2), (s.y / u - gy).toFixed(2)].join();
+  const key = at + '|' + st + (top ? hot ? 'h' : 't' : 'f');
+  let p = telePics.get(key);
+  if (p) return p;
+  const b = teleBox(s), i0 = Math.floor(b[0] / u) - 2, j0 = Math.floor(b[1] / u) - 2, w = Math.ceil(b[2] / u) + 4 - i0, h = Math.ceil(b[3] / u) + 4 - j0;
+  if (w < 3 || h < 3 || w * h > 400000) return null;
+  let F = teleMaps.get(at);
+  if (!F) {
+    F = new Float32Array(w * h);
+    for (let j = 0; j < h; j++) {
+      let a = 0, e = w;
+      if (s.k === 'beam') {   // a slanted beam is a thin stripe of its box: only the texels of each row that can be in it
+        F.fill(9, j * w, (j + 1) * w);
+        if (Math.abs(s.n) > 0.05) { const m = ((gy + j0 + j + 0.5) * u - s.y) * 1.4 * s.c / s.n, r = s.hw / Math.abs(s.n), x0 = s.x / u - gx - i0; a = Math.max(0, Math.floor((m - r) / u + x0) - 1); e = Math.min(w, Math.ceil((m + r) / u + x0) + 1); }
+      }
+      for (let i = a; i < e; i++) F[j * w + i] = teleAt(s, (gx + i0 + i + 0.5) * u, (gy + j0 + j + 0.5) * u);
     }
+    if (teleMaps.size >= 24) teleMaps.delete(teleMaps.keys().next().value);
+    teleMaps.set(at, F);
   }
-  if (teleCv.width < w || teleCv.height < h) { teleCv.width = Math.max(w, teleCv.width); teleCv.height = Math.max(h, teleCv.height); }
-  teleG.putImageData(img, 0, 0);
-  ctx.drawImage(teleCv, 0, 0, w, h, i0 * u, j0 * u, w * u, h * u);
+  const f = st / teleSteps(b), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'), img = g.createImageData(w, h), px = new Uint32Array(img.data.buffer), C = TELE_C, V = new Uint8Array(w * h);
+  for (let n = 0; n < V.length; n++) if (F[n] <= 1) V[n] = st && F[n] <= f ? 2 : 1;
+  for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) {
+    const n = j * w + i, q = V[n];
+    if (!q) continue;
+    const gi = i0 + i, gj = j0 + j;
+    if (!top) { if (q === 2 ? ((gi + gj) & 1) === 0 : (gi & 1) === 0 && (gj & 1) === 0) px[n] = q === 2 ? C.fill : C.dot; continue; }
+    if (!V[n - 1] || !V[n + 1] || !V[n - w] || !V[n + w]) px[n] = hot ? C.hot : C.rim;
+    else if (q === 2 && f < 1 && (V[n - 1] === 1 || V[n + 1] === 1 || V[n - w] === 1 || V[n + w] === 1)) px[n] = C.front;
+  }
+  g.putImageData(img, 0, 0);
+  p = { c, i0, j0 }; telePics.set(key, p); teleSum += w * h;
+  for (const [kk, o] of telePics) { if (teleSum <= TELE_MAX || kk === key) break; teleSum -= o.c.width * o.c.height; o.c.width = 0; telePics.delete(kk); }
+  return p;
+}
+function pxTele(s, k, top, hot) {
+  const u = ATLAS_PX, N = teleSteps(teleBox(s)), p = telePic(s, k >= 1 ? N : Math.max(0, (k * N) | 0), top, hot);
+  if (p) ctx.drawImage(p.c, (Math.floor(s.x / (2 * u) + 1e-6) * 2 + p.i0) * u, (Math.floor(s.y / (2 * u) + 1e-6) * 2 + p.j0) * u, p.c.width * u, p.c.height * u);
+}
+// a new boss: queue the shapes of its moves that never change (05b_bosses.js FIXED), one picture a frame from drawHaz
+function teleAhead(list) {
+  teleWarm = [];
+  for (const s of list) for (let N = teleSteps(teleBox(s)), i = 0; i <= N; i++) { teleWarm.push([s, i, false, false], [s, i, true, false]); if (i >= N * 0.75) teleWarm.push([s, i, true, true]); }
 }
 const teleEl = (x, y, r, sy = 1.4) => ({ k: 'el', x, y, rx: r, ry: r / sy });
 const teleBand = (x, y, vx, vy, len, hw) => { const d = Math.hypot(vx, vy) || 1; return { k: 'band', x, y, c: vx / d, sn: vy / d, len, hw }; };
@@ -686,30 +703,65 @@ function drawTelegraphs(top) {
   }
   const fl = (time * 16 | 0) % 2 === 0;
   for (const e of enemies) {
-    // the last boss's ground bursts still to go off (05_enemies.js quakeTick): full checkerboard, flashing rim
-    if (e.qq && !e.dead) for (const q of e.qq) if (!q.done) pxTele(teleEl(q.x, q.y, FINAL.qR), 1, top, fl);
-    if (e.dead || e.atk <= 0) continue;
+    if (e.dead || e.boss || e.atk <= 0) continue;
     const t = clamp01(1 - e.atk / e.atkDur), hot = t > 0.75 && fl;
     let s = null;
     if (e.type === 'brute') s = teleEl(e.x + e.face * 40, e.y, 135, 1.5);   // hit test: hypot(dx, dy * 1.5) < 135
-    else if (e.type === 'knight' && e.wkind === 'bslam') s = teleEl(e.x, e.y, KNIGHT.slamR);
-    else if (e.type === 'knight' && e.wkind === 'swing') s = { k: 'fan', x: e.x, y: e.y, face: e.face, r: KNIGHT.fanR, half: KNIGHT.fanHalf };   // inBossFan
-    else if (e.type === 'knight' && e.wkind === 'dash') {
-      // the charge goes toward where the player is when the wind-up ends: a straight band of that length.
-      // Cross bars in blood red (arrowheads here had the player marker's shape and colour: first-player test, item 2)
-      const nx = P.x - e.x, ny = P.y - e.y, d = Math.hypot(nx, ny) || 1, vx = nx / d * 760, vy = ny / d * 560;
-      s = teleBand(e.x, e.y, vx, vy, Math.hypot(vx, vy) * 0.5 + e.r, 38); s.bars = true;
-    } else if (e.wkind === 'quake' && e.qk) {
-      // the last boss: every burst of the coming line(s), the nearest ones first to fill
-      for (const q of e.qk) pxTele(teleEl(q.x, q.y, FINAL.qR), clamp01(t * 1.3 - q.t * 2), top, hot);
-    } else if (e.wkind === 'charge') {
+    else if (e.wkind === 'charge') {
       // charging ghoul: a band along its locked direction, as long as the run (CHARGER.spd x dur)
       const vx = e.cdx * CHARGER.spd, vy = e.cdy * CHARGER.spd * 0.75;
       s = teleBand(e.x, e.y, vx, vy, Math.hypot(vx, vy) * CHARGER.dur + e.r, 30);
     } else if (e.wkind === 'blow') s = teleEl(e.x, e.y, BOMBER.r);   // bursting bat: the blast circle under it
     if (s) pxTele(s, t, top, hot);
   }
+  drawHaz(top, fl);
   if (clip) ctx.restore();
+}
+// ---- the boss's shapes (05b_bosses.js haz) and the blades that come out of the floor
+// three blades by size, in the colour of the boss that calls them: w edge, m face, d shade
+const BLADE = [
+  ['..o..', '.owo.', '.owo.', 'owmdo', 'owmdo', 'owmdo', 'owmdo', 'owmdo', 'owmdo', 'owmdo', 'owmdo', 'owmdo', 'owmdo'],
+  ['...o...', '..owo..', '..owo..', '..owdo.', '.owmdo.', '.owmdo.', '.owmdo.', '.owmdo.', 'owwmddo', 'owwmddo', 'owwmddo', 'owwmddo', 'owwmddo', 'owwmddo', 'owwmddo', 'owwmddo', 'owwmddo', 'owwmddo', 'owwmddo', 'owwmddo', 'owwmddo'],
+  ['....o....', '...owo...', '...owo...', '...owdo..', '..owwdo..', '..owmdo..', '..owmddo.', '.owwmddo.', '.owwmddo.', '.owwmddo.', '.owwmddo.', ...Array(21).fill('owwwmdddo')],
+];
+const BLADE_C = { iron: [PAL.bone2, PAL.steel2, PAL.steel], red: [PAL.blood3, PAL.blood2, PAL.blood0], gold: ['#ffffff', PAL.flame, PAL.candle0], P: ['#ffffff', PAL.moss, PAL.teal] };
+const bladePics = {};
+function bladePic(kind, big) {
+  const key = kind + big; if (bladePics[key]) return bladePics[key];
+  const [w, m, d] = BLADE_C[kind], col = { o: PAL.ink, w, m, d }, r = BLADE[big], c = bladePics[key] = document.createElement('canvas'); c.width = r[0].length; c.height = r.length;
+  const g = c.getContext('2d'); r.forEach((l, j) => [...l].forEach((q, i) => { if (col[q]) { g.fillStyle = col[q]; g.fillRect(i, j, 1, 1); } })); return c;
+}
+// one blade standing on the floor, h (0..1) of it out. The ones behind the player are drawn under everything, the rest on top
+function blade(kind, big, x, y, h, top) {
+  if ((y > P.y) !== top) return;
+  const c = bladePic(kind, big), u = ATLAS_PX, n = Math.max(2, Math.round(c.height * h));
+  ctx.drawImage(c, 0, 0, c.width, n, (Math.round(x / u) - (c.width >> 1)) * u, (Math.round(y / u) - n) * u, c.width * u, n * u);
+}
+function drawHaz(top, fl) {
+  if (top && teleWarm.length) telePic(...teleWarm.shift());
+  for (const h of haz) {
+    if (!h.on) continue;
+    const kind = h.own.bt.skin || h.own.bt.tint || 'iron';
+    if (h.k === 'zone') {
+      if (!h.done) { const k = clamp01(1 - h.t / h.dur); pxTele(h.s, k, top, k > 0.75 && fl); }
+      else if (h.pins) { const q = 0.34 - h.after, out = q < 0.04 ? 0.5 : q < 0.2 ? 1 : q < 0.27 ? 0.6 : 0.25; for (const [x, y, big] of h.pins) blade(kind, big, x, y, out, top); }
+    } else if (h.k === 'run') { const k = clamp01(1 - h.t / h.dur); if (h.t > 0) pxTele(h.s, k, top, k > 0.75 && fl); else if (!top) pxTele(h.s, 1, false); }
+    else if (h.k === 'wave') {
+      const n = Math.round(TAU * h.R / Math.max(17, h.R / 17)), wait = h.t > 0, out = wait ? (fl ? 0.45 : 0.3) : 1;
+      for (let i = 0; i < n; i++) { const a = i * TAU / n; if (!inGap(h, a)) blade(kind, wait ? 0 : i % 3 === 0 ? 2 : 1, h.x + Math.cos(a) * h.R, h.y + Math.sin(a) * h.R / 1.4, out, top); }
+    } else {
+      const wait = h.t > 0, low = h.life < 0.2 || h.flip && h.rest < 0.4;
+      for (let i = 0; i < h.n; i++) for (let r = h.r0 + 8, j = 0; r < h.r1; r += 19, j++) { const a = h.a + i * TAU / h.n; blade(kind, wait ? 0 : j % 3 === 1 ? 2 : 1, h.x + Math.cos(a) * r, h.y + Math.sin(a) * r / 1.4, wait ? (fl ? 0.45 : 0.3) : low ? 0.5 : 1, top); }
+    }
+  }
+}
+// a shade of the boss waiting at the start of its band, then running down it (sorted in with the enemies)
+const shadePos = h => h.t > 0 ? [h.s.x, h.s.y] : [h.s.x + Math.cos(h.s.a) * h.front, h.s.y + Math.sin(h.s.a) * h.front / 1.4];
+function drawShade(h) {
+  const [x, y] = shadePos(h), an = skinAnim('knight_dash', h.own), i = h.t > 0 ? 0 : 1 + ((time * 14) | 0) % 5, face = Math.cos(h.s.a) < 0 ? -1 : 1, k = h.own.bt.scale;
+  pxEllipse(x, y, 44, 15, 'rgba(0,0,0,0.35)', ATLAS_PX);
+  drawA(atlasImg, an, i, x, y, face, { sx: k, sy: k, alpha: 0.55 });
+  ctx.globalCompositeOperation = 'lighter'; drawA(h.own.bt.skin ? atlasWhite : atlasGold, an, i, x, y, face, { sx: k, sy: k, alpha: h.t > 0 && h.t < 0.2 ? 0.5 : 0.25 }); ctx.globalCompositeOperation = 'source-over';
 }
 // a ring at the player's feet (ground layer) and, above all effects, a faint copy of the player plus a small marker,
 // so the hero can always be found in a crowd

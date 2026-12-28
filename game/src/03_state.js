@@ -225,7 +225,7 @@ function newPlayer() {
 function resetGame() {
   if (typeof wpnApply === 'function') wpnApply();
   P = newPlayer();
-  enemies = []; parts = []; nums = []; ghosts = []; projs = []; orbs = []; fxs = []; gems = [];
+  enemies = []; haz = []; parts = []; nums = []; ghosts = []; projs = []; orbs = []; fxs = []; gems = [];
   pendingLv = 0; lvT = 0; lvUI = null; gemChain = 0; tally = null;
   booms = []; pools = []; shots = []; cloneQ = []; ringQ = []; chests = []; chestUI = null; goldT = 0;
   wave = 0; kills = 0; score = 0; combo = 0; comboT = 0; comboPop = 0; bestCombo = 0;

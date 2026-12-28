@@ -24,7 +24,7 @@ const { chromium } = require('playwright');
     }
   };
   const fights = async (p, k, n) => {
-    const ids = await p.evaluate(() => WEAPONS.map(w => w.id)), waves = [3, 5, 8, 10, 13, 15, 18, 20, 23, 25];
+    const ids = await p.evaluate(() => WEAPONS.map(w => w.id)), waves = [3, 5, 8, 10, 13, 15, 20, 25, 30, 35];
     for (let i = k; i < ids.length; i += n) {
       p.tag = `${ids[i]}, wave ${waves[i % waves.length]}`;
       await p.evaluate(([id, w]) => { gachaSave().owned = { reaper: 1, [id]: 1 }; SAVE.gacha.eq = id; resetGame(); state = 'play'; wave = w - 1; nextWave(); if (w > 20) waveT = END.rage - 1; P.gauge = 100; BOT.on = true; DBG.fast = 4; }, [ids[i], waves[i % waves.length]]);

@@ -11,7 +11,7 @@ const MT = {
   ghoulC: { name: '돌진 구울', base: 'ghoul', hp: 34, speed: [60, 85], r: 20, dmg: 9, mass: 1.1, score: 14, fly: 0, fps: 9, deathDur: 0.6, rec: [3, 4, 5], blood: '#5a0a18', gib: ['#bb7547', '#71413b', '#3c4436', '#7a0f22'] },
   batX:   { name: '자폭 박쥐', base: 'bat', hp: 18, speed: [125, 155], r: 16, dmg: 12, mass: 0.7, score: 12, fly: 52, fps: 12, deathDur: 0.5, rec: [5], blood: '#122020', gib: ['#477d85', '#20d6c7', '#122020'] },
   brute:  { name: '거한', hp: 260, speed: [48, 58], r: 42, dmg: 18, mass: 4, score: 60, fly: 0, fps: 7, deathDur: 0.9, rec: [4, 4, 5], armor: true, blood: '#5a0a18', gib: ['#8e5252', '#5b3138', '#c7b08b', '#3b1725', '#73172d'] },
-  knight: { name: BOSS_NAME, hp: 1500, speed: [72, 72], r: 46, dmg: 14, mass: 9, score: 500, fly: 0, fps: 7, deathDur: 1.4, rec: [3, 4, 5], armor: true, boss: true, blood: '#3a0612', gib: ['#2a1a26', '#5a1020', '#8a2030', '#151018'] },
+  knight: { name: BOSS_NAME, hp: 1500, speed: [72, 72], r: 46, dmg: 11, mass: 9, score: 500, fly: 0, fps: 7, deathDur: 1.4, rec: [3, 4, 5], armor: true, boss: true, blood: '#3a0612', gib: ['#2a1a26', '#5a1020', '#8a2030', '#151018'] },
 };
 // enemy HP multiplier: x hpEarly a wave to 15, x hpExp to the last boss, then the endless waves (END)
 const hpCurve = w => w > FINAL_WAVE ? hpCurve(FINAL_WAVE) * END.jump * END.hp ** (w - FINAL_WAVE) : w <= 15 ? BAL.hpEarly ** (w - 1) : BAL.hpEarly ** 14 * BAL.hpExp ** (w - 15);
@@ -94,52 +94,34 @@ function hurtPlayer(dmg, sx) {
 }
 function startWindup(e, kind, dur) { dur *= BAL.windup; e.atk = e.atkDur = dur; e.wkind = kind; }
 function startRec(e, dur) { e.rec = e.recDur = dur; }
-// ---- wave-5 boss: phases, fan-shaped sword swing, ground slam (the telegraphs in 11_render.js draw these same shapes)
-// holdPh: from this phase on the boss finishes its wind-up even when hit hard (other armoured enemies, and the boss
-// before that, are cancelled by heavy blows)
-// 2026-12-15 (2nd pass): the first boss lasted ~10s for players. Now x1.45 HP at wave 5, two roars, the slam, holding its
-// swing in the last third; its hits are lighter (dmg 18 -> 14) and fewer adds spawn meanwhile, so the bot campaign stays put
-// (bot: boss-5 kill median 16s -> 28s; campaign runs 1-5 / 6-10 / 11-20 within 1 wave of before)
-const KNIGHT = { ph: [0.67, 0.34], slamR: 190, slamMul: 0.7, fanR: 235, fanHalf: 0.75, holdPh: 2, hp5: 1.45, hpLate: 1, addGap: 2.2, alive: 12 };
-// later boss waves bring a stronger knight of the same order: its own name and tint (11_render.js), the ground slam
-// from the first phase and a quicker pace. Wave 5 -> tier 0, wave 10 -> 1, wave 15 and later -> 2
+// ---- bosses: numbers and who comes when. What they do is in 05b_bosses.js
+// ph: the HP shares where a boss roars and gets quicker. holdPh: from this phase on heavy blows never stop it, poise: before that
+// they stop a plain attack at most once in this many seconds. hp5, hpLate: x HP at wave 5 and later. addGap, alive: adds while it is up
+const KNIGHT = { ph: [0.67, 0.34], fanR: 235, fanHalf: 0.75, holdPh: 2, poise: 2.5, hp5: 1.45, hpLate: 1, addGap: 2.2, alive: 12 };
+// kit: move -> [from phase, nearest, farthest (floor units), cooldown from, to]; without a cooldown it is the plain attack,
+// used when nothing else is ready. gap: seconds between moves. No two bosses share a plain attack and a special pair
+const FAR = 9999;
 const BOSS_TIERS = [
-  { name: BOSS_NAME, fast: 0, slam0: false, scale: 1 },
-  { name: '성기사단장', fast: 0.08, slam0: true, scale: 1.08, tint: 'red' },
-  { name: '성기사단장, 두 번째 목숨', fast: 0.14, slam0: true, scale: 1.14, tint: 'gold' },
-  // wave 20 only: the last boss (FINAL). Pale copy of the sheet (knightP_*), drawn at 3 screen px per texel like elites
-  { name: '성기사단 총장', fast: 0.18, slam0: true, scale: 1.5, skin: 'P', final: true, ph: [0.75, 0.5, 0.25] },
+  // wave 5, the first boss anyone meets: two shapes to learn, and time between them
+  { name: BOSS_NAME, fast: 0, scale: 1, gap: [1.1, 1.6], kit: { swing: [0, 0, 215], cross: [0, 0, 330, 6, 8], charge: [0, 290, FAR, 4, 6] } },
+  // wave 10, the hunter: keeps the player's feet moving
+  { name: '성기사단장', fast: 0.08, scale: 1.08, tint: 'red', gap: [0.8, 1.2], kit: { thrust: [0, 0, 310], marks: [0, 0, FAR, 7, 9], wave: [0, 0, 430, 7, 9], chain: [0, 230, FAR, 5, 7] } },
+  // wave 15, back from the dead: strikes from where it is not
+  { name: '성기사단장, 두 번째 목숨', fast: 0.14, scale: 1.14, tint: 'gold', gap: [0.7, 1.1], kit: { cut: [0, 0, FAR], blink: [0, 0, FAR, 3.5, 5], clones: [0, 0, FAR, 7, 9], arms: [0, 0, 280, 9, 11] } },
+  // wave 20, the last boss (FINAL): takes the floor away. Pale copy of the sheet (knightP_*), drawn at 3 screen px per texel like elites
+  { name: '성기사단 총장', fast: 0.18, scale: 1.5, skin: 'P', final: true, ph: [0.75, 0.5, 0.25], gap: [0.6, 1], reach: 1.15, kit: { swing: [0, 0, 260], inout: [0, 0, 430, 6, 8], quake: [0, 0, 560, 5, 7], leap: [0, 250, FAR, 4, 6], lanes: [1, 0, FAR, 8, 10], wave: [3, 0, 430, 7, 9] } },
 ];
-// wave 20 gets the last boss; the endless waves after a win (25, 30 ...) bring the third one again, on the HP curve
+// the endless waves (25, 30, 35, then round again): old faces with each other's moves, on the HP curve
+const END_BOSSES = [
+  { name: '돌아온 오스발트', fast: 0.14, scale: 1.14, tint: 'red', back: 0, gap: [0.6, 1], kit: { swing: [0, 0, 215], cross: [0, 0, 330, 5, 7], marks: [0, 0, FAR, 7, 9], chain: [0, 230, FAR, 5, 7], inout: [1, 0, 430, 7, 9] } },
+  { name: '성기사단장, 세 번째 목숨', fast: 0.16, scale: 1.14, tint: 'gold', gap: [0.6, 1], kit: { thrust: [0, 0, 310], cut: [0, 0, FAR, 3, 4], blink: [0, 0, FAR, 4, 6], arms: [0, 0, 280, 9, 11], wave: [0, 0, 430, 7, 9], clones: [1, 0, FAR, 7, 9] } },
+  { name: '직위를 잃은 총장', fast: 0.18, scale: 1.3, skin: 'P', gap: [0.6, 1], kit: { swing: [0, 0, 240], lanes: [0, 0, FAR, 8, 10], quake: [0, 0, 560, 5, 7], leap: [0, 250, FAR, 4, 6], inout: [0, 0, 430, 7, 9], clones: [1, 0, FAR, 8, 10] } },
+];
 const FINAL_WAVE = 20;
-const bossTier = w => w === FINAL_WAVE ? BOSS_TIERS[3] : BOSS_TIERS[clamp(Math.floor(w / 5) - 1, 0, 2)];
-// the last boss: 4 phases and a 4th attack, a line of ground bursts running from the boss toward the player
-// (3 lines, fanned out, from the 3rd phase on). Each burst is a ring on the floor before it goes off; a dash goes through.
-// hp, dmg: x the usual boss HP and hit at wave 20 (bots that summon: first win around run 6 or 7; with the first scythe alone it is close to unbeatable). qN bursts per line, qR radius, q0 first one's distance, qGap between them,
-// qDt seconds between them, qMul share of the boss's hit, qWind wind-up, qCd cooldown, qFan angle between lines
-const FINAL = { hp: 2.2, dmg: 0.8, qN: 4, qR: 80, q0: 110, qGap: 115, qDt: 0.14, qMul: 0.6, qWind: 1.05, qCd: [5, 7], qFan: 0.6, qNear: 200, qFar: 560 };
-function startQuake(e) {
-  const gx = P.x - e.x, gy = (P.y - e.y) * 1.4, a0 = Math.atan2(gy, gx);
-  const lines = (e.phase || 0) >= 2 ? [-FINAL.qFan, 0, FINAL.qFan] : [0];
-  e.qk = [];
-  for (const da of lines) for (let i = 0; i < FINAL.qN; i++) {
-    const d = FINAL.q0 + i * FINAL.qGap, a = a0 + da;
-    e.qk.push({ x: clamp(e.x + Math.cos(a) * d, 30, ARENA.w - 30), y: clamp(e.y + Math.sin(a) * d / 1.4, 40, ARENA.h - 20), t: i * FINAL.qDt, first: i === 0 });
-  }
-  e.face = Math.sign(gx) || e.face;
-  startWindup(e, 'quake', FINAL.qWind);
-}
-function quakeTick(e, dt) {
-  for (const q of e.qq) {
-    if (q.done || (q.t -= dt) > 0) continue;
-    q.done = true;
-    spawnFx('fx_ring', q.x, q.y, 1, 0.35, FINAL.qR * 2 / 150, { rt: true });
-    spawnFx('fx_dust', q.x, q.y, Math.random() < 0.5 ? 1 : -1, 0.45, 0.9, { add: false });
-    addShake(4); if (q.first) SFX.slam(q.x);
-    if (Math.hypot(P.x - q.x, (P.y - q.y) * 1.4) < FINAL.qR + 12) hurtPlayer(Math.round(e.dmg * FINAL.qMul), q.x);
-  }
-  if (e.qq.every(q => q.done)) e.qq = null;
-}
+const bossTier = w => w > FINAL_WAVE ? END_BOSSES[(Math.floor((w - FINAL_WAVE) / 5) + END_BOSSES.length - 1) % END_BOSSES.length] : BOSS_TIERS[clamp(Math.floor(w / 5) - 1, 0, 3)];
+// hp, dmg: x the usual boss HP and hit at wave 20 (bots that summon: first win around run 6 or 7; with the first scythe alone it is close to unbeatable).
+// q..: the line of bursts: qN per line, qR radius, q0 first one's distance, qGap between them, qDt seconds between them, qMul share of the hit, qFan angle between lines
+const FINAL = { hp: 2.2, dmg: 0.8, qN: 5, qR: 80, q0: 70, qGap: 115, qDt: 0.13, qMul: 0.6, qFan: 0.6 };
 // ghoulC: 140-420 away it stops (wind), a band shows its path, then it runs along it (spd, dur) and stands open (rec).
 // batX: within near it stops over the player, blinks over a ring on the floor (r) and bursts; a hit cancels the wind-up
 const CHARGER = { near: 140, far: 420, wind: 0.75, spd: 640, dur: 0.42, rec: 0.7, cd: [2.4, 3.4], share: [[9, 0.15], [11, 0.2], [14, 0.25]] };
@@ -154,13 +136,8 @@ function batBurst(e) {
   e.dead = true; e.remove = true;   // gone with the blast: no xp, no score, not a kill
 }
 const bossName = e => (e && e.bt ? e.bt : BOSS_TIERS[0]).name;
-// the swing hits a fan in front of the boss (ground distance uses the usual 1.4 depth scale)
-function inBossFan(e, x, y) {
-  const dx = (x - e.x) * e.face, dy = (y - e.y) * 1.4, d = Math.hypot(dx, dy);
-  return d < 60 || d < KNIGHT.fanR + 16 && Math.abs(Math.atan2(dy, dx)) < KNIGHT.fanHalf;
-}
 function bossRoar(e, ph) {
-  e.phase = ph; e.roar = 1.1; e.atk = 0; e.dash = 0; e.rec = 0; e.stun = 0; e.slamCd = 0.6;
+  e.phase = ph; e.roar = 1.1; e.stun = 0; e.atkCd = 0.4;
   addShake(14); SFX.roar(e.x);
   spawnFx('fx_ring', e.x, e.y, 1, 0.6, 3.2, { rt: true, alpha: 0.8 });
   nums.push({ x: e.x, y: e.y - e.hgt - 40, txt: '분노', size: 34, life: 1.2, max: 1.2, vy: -40 });
@@ -195,13 +172,13 @@ function updateEnemy(e, dt) {
   e.x = clamp(e.x, 30, ARENA.w - 30); e.y = clamp(e.y, 40, ARENA.h - 20);
   const mad = rageT() > 0 && !e.gold;
   if (mad) { dt *= 1 + END.spd; e.stun = Math.min(e.stun, 0); }
-  else if (e.slowT > 0) { e.slowT -= dt; dt *= 0.5; }
+  else if (e.slowT > 0) { e.slowT -= dt; if (!e.boss) dt *= 0.5; }   // a boss only walks slower (bossTick)
   if (e.gold) { if (state === 'play') goldenMove(e, dt); return; }
   e.stun -= dt; e.atkCd -= dt; e.dashCd -= dt;
   if (e.stun > 0 || state !== 'play') return;
   const dx = P.x - e.x, dy = P.y - e.y, dist = Math.hypot(dx, dy) || 1;
   const nx = dx / dist, ny = dy / dist;
-  const busy = e.atk > 0 || e.rec > 0 || e.dash > 0;
+  const busy = e.atk > 0 || e.rec > 0 || e.dash > 0 || e.busy > 0;
   if (!busy && Math.abs(dx) > 4) e.face = Math.sign(dx);
   if (e.rec > 0) { e.rec -= dt; return; }
   switch (e.type) {
@@ -308,66 +285,18 @@ function updateEnemy(e, dt) {
         if (dist < 145 && e.atkCd <= 0) startWindup(e, 'slam', wave <= BRUTE_EARLY.to ? BRUTE_EARLY.wind : 0.75);
       }
       break;
-    case 'knight': {
-      // three phases (100-67-34%): each step down starts with a short roar (no damage taken, pushes the player back),
-      // then the boss gets quicker and adds a ground slam around itself
-      if (e.qq) quakeTick(e, dt);
-      const ph = ((e.bt && e.bt.ph) || KNIGHT.ph).filter(k => e.hp < e.maxHp * k).length;
-      if (ph > (e.phase || 0)) bossRoar(e, ph);
-      if (e.roar > 0) { e.roar -= dt; break; }
-      const bt = e.bt || BOSS_TIERS[0], fast = 1 + (e.phase || 0) * 0.12 + bt.fast;
-      if (e.dash > 0) {
-        e.dash -= dt; e.x += e.dvx * dt; e.y += e.dvy * dt;
-        if (Math.random() < 0.4) parts.push({ t: 'dust', x: e.x - e.face * 30, y: e.y, r: rand(8, 16), life: 0.4, max: 0.4, vx: -e.dvx * 0.1, vy: rand(-10, 10) });
-        if (!e.hitP && Math.hypot(P.x - e.x, (P.y - e.y) * 1.4) < e.r + 30) { e.hitP = hurtPlayer(16, e.x); if (e.hitP) addShake(10); }
-        if (e.dash <= 0) { e.dashCd = rand(4, 6) / fast; startRec(e, 0.35); }
-      } else if (e.atk > 0) {
-        e.atk -= dt;
-        if (e.atk <= 0) {
-          if (e.wkind === 'swing') {
-            SFX.bossSwing(e.x); addShake(12);
-            spawnFx('fx_slashX', e.x + e.face * 70, e.y - 80, e.face, 0.3, 1.5);
-            if (inBossFan(e, P.x, P.y)) hurtPlayer(e.dmg, e.x);
-            e.kx = e.face * 260; e.atkCd = rand(1.4, 2.0) / fast;
-            startRec(e, 0.45);
-          } else if (e.wkind === 'bslam') {
-            addShake(14); SFX.slam(e.x);
-            spawnFx('fx_ring', e.x, e.y, 1, 0.45, KNIGHT.slamR * 2 / 150, { rt: true });
-            spawnFx('fx_dust', e.x + 50, e.y, 1, 0.5, 1.1, { add: false }); spawnFx('fx_dust', e.x - 50, e.y, -1, 0.5, 1.1, { add: false });
-            if (Math.hypot(P.x - e.x, (P.y - e.y) * 1.4) < KNIGHT.slamR) hurtPlayer(Math.round(e.dmg * KNIGHT.slamMul), e.x);
-            e.slamCd = rand(4.5, 6) / fast; e.atkCd = Math.max(e.atkCd, 0.8);
-            startRec(e, 0.6);
-          } else if (e.wkind === 'quake') {
-            e.qq = e.qk; e.qk = null; addShake(10); SFX.bossSwing(e.x);
-            e.quakeCd = rand(...FINAL.qCd) / fast; e.atkCd = Math.max(e.atkCd, 0.7);
-            startRec(e, 0.5);
-          } else {
-            e.dash = 0.5; e.dvx = nx * 760; e.dvy = ny * 560; e.hitP = false; e.face = Math.sign(nx) || e.face;
-            SFX.bossSwing(e.x);
-          }
-        }
-      } else {
-        e.slamCd = (e.slamCd == null ? 2 : e.slamCd) - dt;
-        e.quakeCd = (e.quakeCd == null ? 3 : e.quakeCd) - dt;
-        e.x += nx * e.speed * fast * dt; e.y += ny * e.speed * fast * 0.8 * dt;
-        if ((e.phase || bt.slam0) && dist < KNIGHT.slamR - 20 && e.slamCd <= 0) startWindup(e, 'bslam', 0.95);
-        else if (dist < 205 && e.atkCd <= 0) startWindup(e, 'swing', 0.6);
-        else if (bt.final && e.quakeCd <= 0 && dist > FINAL.qNear && dist < FINAL.qFar) startQuake(e);
-        else if (dist > 330 && e.dashCd <= 0) startWindup(e, 'dash', 0.5);
-      }
-      break;
-    }
+    case 'knight': bossTick(e, dt, nx, ny); break;   // 05b_bosses.js
   }
 }
 function enemyFrame(e) {
   const T = MT[e.type].base || e.type;   // a variant names the base sheet; skinAnim draws its own copy
   if (e.dead) return [T + '_death', Math.min(NF(T + '_death') - 1, (e.deathT / e.deathDur * NF(T + '_death')) | 0)];
   if (e.roar > 0) return [T + '_atk', e.roar > 0.8 ? 0 : 1];
+  if (e.pose && e.busy > 0) return e.pose;   // the boss, held by its move (05b_bosses.js)
   if (e.stun > 0.1 && !e.armor) return [T + '_hurt', e.stun > 0.28 ? 0 : 1];
   if (e.stun > 0.1 && e.armor && ATLAS[T + '_hurt']) return [T + '_hurt', 0];
   if (e.atk > 0) {
     const p = 1 - e.atk / e.atkDur;
-    if (e.wkind === 'dash') return ['knight_dash', 0];
     if (e.wkind === 'dive') return ['bat_atk', Math.min(1, (p * 2) | 0)];
     if (e.wkind === 'charge') return [T + '_atk', 0];
     if (e.wkind === 'blow') return [T + '_walk', ((e.anim * 2) | 0) % NF(T + '_walk')];
@@ -457,10 +386,10 @@ function nextWave() {
   if (bossWave) {
     const [sx, sy] = edgeSpot();
     boss = spawnEnemy('knight', sx, sy);
-    const bt = boss.bt = bossTier(wave);
+    haz = []; const bt = boss.bt = bossTier(wave);
     boss.r *= bt.scale; boss.hgt *= bt.scale;
     if (bt.final) { boss.hp *= FINAL.hp; boss.maxHp *= FINAL.hp; boss.dmg *= FINAL.dmg; run.fbT0 = runClock; }
-    run.bossHit = false;
+    run.bossHit = false; if (!SIM) teleAhead(fixedShapes(bt));
     SFX.boss(sx);
   } else SFX.wave();
 }

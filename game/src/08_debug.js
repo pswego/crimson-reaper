@@ -3,7 +3,22 @@
 // ` toggles the panel; with it open, B = bot plays, N = x4 speed while the bot plays
 const DBG = { on: false, fast: 1, acc: 0, t: 0, hist: [], waves: [] };
 const dpsNow = () => DBG.hist.length ? Math.round(DBG.hist.reduce((a, b) => a + b, 0) / DBG.hist.length) : 0;
-const BOT = { on: false, atkT: 0, human: false, thinkT: 0, last: null };
+// react: seconds a boss's shape must have been on the floor before the bot acts on it, miss: share of the shapes it overlooks
+const BOT = { on: false, atkT: 0, human: false, thinkT: 0, last: null, react: 0.28, miss: 0.3 };
+const botSees = h => h.luck >= BOT.miss && (h.t <= 0 || h.dur - h.t > BOT.react);
+// out of the boss's shapes: null when nothing painted is about to reach the bot, else the way to the best spot near by
+function botDodge(p) {
+  const t0 = haz.length ? hazTime(p.x, p.y, botSees) : Infinity;
+  if (t0 > 0.6) return null;
+  let best = null, bs = -1e9;
+  for (let i = 0; i < 16; i++) for (const r of [50, 100, 170]) {
+    const a = i * Math.PI / 8, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r * 0.75;
+    if (x < 50 || y < 70 || x > ARENA.w - 50 || y > ARENA.h - 30) continue;
+    const s = Math.min(2, hazTime(x, y, botSees)) + 0.3 * Math.min(1, hazTime(p.x + (x - p.x) / 2, p.y + (y - p.y) / 2, botSees)) - r * 0.0022;
+    if (s > bs) { bs = s; best = [Math.cos(a), Math.sin(a), r]; }
+  }
+  return best && { x: best[0], y: best[1], dash: t0 < 0.14 };
+}
 function botInput(dt) {
   for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) keys[k] = false;
   if (state === 'levelup' && lvUI && lvUI.picked < 0 && lvUI.t > 0.55) {
@@ -50,6 +65,11 @@ function botInput(dt) {
     if (ch) { gx = ch.x; gy = ch.y; } else if (orb) { gx = orb.x; gy = orb.y; } else if (nearest) { gx = nearest.x; gy = nearest.y; } else { gx = ARENA.w / 2; gy = ARENA.h / 2; }
     const dx = gx - p.x, dy = gy - p.y, l = Math.hypot(dx, dy) || 1;
     mx2 = dx / l + tx / tl * (low ? 1.2 : 0.5); my2 = dy / l + ty / tl * (low ? 1.2 : 0.5);
+  }
+  const dg = botDodge(p);
+  if (dg) {
+    delete pressed.KeyJ; atk = false; mx2 = dg.x; my2 = dg.y; if (dg.dash && p.dashCd <= 0) pressed.KeyK = true;
+    keys.KeyD = mx2 > 0.38; keys.KeyA = mx2 < -0.38; keys.KeyS = my2 > 0.38; keys.KeyW = my2 < -0.38; BOT.last = null; return;
   }
   // stay off the walls
   const m = mid >= 4 ? 180 : 0;   // with few enemies left, chase them into corners

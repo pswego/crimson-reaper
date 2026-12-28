@@ -291,6 +291,7 @@ function tick(dt) {
         for (const e of enemies) updateEnemy(e, gdt);
         enemies = enemies.filter(e => !e.remove);
         separate();
+        updateHaz(gdt);
         updateProjs(gdt);
         updateOrbs(gdt);
         updateGems(gdt);

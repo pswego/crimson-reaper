@@ -240,6 +240,7 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   const dmg = Math.max(1, Math.round(h.dmg * mul * rand(0.9, 1.1)));
   dmgTally(h, o, Math.min(dmg, Math.max(0, e.hp)));
   e.hp -= dmg; e.flash = 0.12; e.sq = 1; DBG.acc += dmg;
+  if (e.boss) e.hp = Math.max(e.hp, bossFloor(e));   // one phase at a time (05b_bosses.js)
   // execute: low-HP non-boss enemies die on the spot
   if (e.hp > 0 && !e.boss && P.sk.exec && e.hp <= e.maxHp * skVal('exec')) {
     dmgTally({ src: 'exec' }, o, e.hp); e.hp = 0; freeze = Math.max(freeze, 0.05);
@@ -262,10 +263,10 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   else { e.kx = o.ax * kb; e.ky = o.ay * kb * 0.8 + rand(-40, 40); }
   if (h.lift && !e.fly && !e.armor) e.vz = Math.max(e.vz, h.lift / Math.sqrt(e.mass));
   const big = h.heavy || h.radius && !h.skill;
-  // armoured: heavy blows stagger and cancel the wind-up, except the boss, which finishes what it started
-  if (e.armor) {
-    const hold = rageT() > 0 || e.boss && (e.phase || 0) >= KNIGHT.holdPh && (e.atk > 0 || e.dash > 0);
-    if (!hold) { e.stun = Math.max(e.stun, big ? 0.3 : 0.04); if (big) { e.atk = 0; e.rec = 0; e.dash = 0; } }
+  // armoured: heavy blows stagger and cancel the wind-up. The boss has its own rule (05b_bosses.js bossHolds), light hits do not slow it
+  if (e.boss) { if (big) bossStagger(e); }
+  else if (e.armor) {
+    if (!(rageT() > 0)) { e.stun = Math.max(e.stun, big ? 0.3 : 0.04); if (big) { e.atk = 0; e.rec = 0; e.dash = 0; } }
   }
   else if (!rageT() && (big || !(e.poise > time))) {
     const st = (h.skill ? 0.15 : 0.4) * (e.elite ? 0.5 : 1) * rand(0.85, 1.15);   // varied, so a crowd does not recover in lockstep
@@ -336,7 +337,7 @@ function killEnemy(e, dir, h, o = P) {
   if (e.type === 'brute') run.brutes++;
   if (e.type === 'ghoulC' || e.type === 'batX') SAVE.totals[e.type]++;
   if (e.boss) {
-    boss = null; run.bossKills++; run.bossDown = { w: wave, name: bossName(e) };
+    haz = []; boss = null; run.bossKills++; run.bossDown = { w: wave, name: bossName(e) };
     freeze = Math.max(freeze, 0.22);   // a beat of stillness before the slow motion
     if (!run.bossHit) SAVE.totals.cleanBoss++;
     if (e.bt && e.bt.final && !run.win) winRun(e);
