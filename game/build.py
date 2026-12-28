@@ -774,9 +774,10 @@ def clean_slot(sub):
     return out
 
 
-def char_sheet(prefix, fname, layout, cols=6):
+def char_sheet(prefix, fname, layout, cols=6, fix=()):
     """layout: 줄마다 애니메이션 이름. 'dash+hurt' 는 앞 4칸 대시, 뒤 2칸 피격. 줄마다 cols 칸(기본 6).
-    칸이 6보다 많은 시트: 대기·달리기는 모두 쓰고, 공격은 앞 6칸, 사망은 앞 5칸 + 마지막 칸(누운 자세)을 쓴다"""
+    칸이 6보다 많은 시트: 대기·달리기는 모두 쓰고, 공격은 앞 6칸, 사망은 앞 5칸 + 마지막 칸(누운 자세)을 쓴다
+    fix: [줄, 칸, 대신 쓸 칸] 목록(0부터). 그림이 틀린 칸을 같은 줄의 다른 칸으로 바꾼다"""
     path = os.path.join(SRC, fname)
     if not os.path.exists(path):
         return False
@@ -802,6 +803,8 @@ def char_sheet(prefix, fname, layout, cols=6):
         xs = np.where(m[y0:y1].any(0))[0]
         cc = grid_cuts(m[y0:y1].sum(0).astype(float), xs.min(), xs.max() + 1, cols)
         slots.append([clean_slot(G[y0:y1, cc[i]:cc[i + 1]]) for i in range(cols)])
+    for row, bad, good in fix:
+        slots[row][bad] = slots[row][good]
     def bbox(sub):
         yy, xx = np.where(sub[..., 3] > 100)
         return yy, xx
@@ -837,7 +840,7 @@ def char_sheet(prefix, fname, layout, cols=6):
 
 MANIFEST = json.load(open(os.path.join(HERE, 'sprites.json'), encoding='utf-8'))
 for c in MANIFEST['characters']:
-    char_sheet(c['prefix'], c['file'], c['layout'], c.get('cols', 6))
+    char_sheet(c['prefix'], c['file'], c['layout'], c.get('cols', 6), c.get('fix', ()))
 
 # ---------------- 아이콘 시트 (스탯 카드 + 기술, 가운데 기준점)
 ICON_LIFT = 0.55   # 아이콘 원본이 검붉은 색 위주라 작게 줄이면 형체가 묻힌다. 감마로 중간톤을 올린다(0.7 보다 방패·장화·단두대가 읽힘)

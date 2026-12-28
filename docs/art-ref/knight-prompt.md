@@ -1,4 +1,6 @@
-# 흑기사 새 시트 (아직 안 만듦)
+# 흑기사 새 시트 (2026-12-28 완료, `char_knight_v2.png`)
+
+다시 뽑을 때를 위해 남겨 둔 프롬프트다.
 
 ChatGPT 새 채팅에 `ref_knight.png` 를 첨부하고 아래를 그대로 보낸다. 받은 파일은 저장소 루트에 `char_knight_v2.png` 로 두고, `game/sprites.json` 의 `kn` 줄 파일 이름을 바꾼 뒤 `game/` 에서 `py -I build.py` 를 돌린다. 한 줄이 7칸으로 나오면 그 줄에 `"cols": 7` 을 넣는다. 예전 `char_knight.png` 는 지우지 않는다.
 
