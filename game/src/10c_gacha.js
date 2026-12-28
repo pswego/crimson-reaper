@@ -48,7 +48,7 @@ const OWN = [0.2, 0.4, 0.8, 1, 1.5, 2.5, 4, 5, 7, 9, 12, 15, 19, 25, 35], OWN_MA
 // carried a player from conan to david. Fusion into a grade starts FUSE_LAG levels after the altar has it, so the altar goes first
 // and saved-up spares do not turn into the new grade the moment it opens. About one new best grade in twenty comes from here.
 // one number per step, so a grade added above needs one here too
-const FUSE = [300, 240, 195, 150, 120, 90, 63, 38, 18, 5, 5, 5, 5, 5], FUSE_LAG = 2;
+const FUSE = [300, 240, 195, 150, 120, 90, 63, 38, 18, 5, 5, 5, 5, 5], FUSE_LAG = 3;
 // ---- summon level, 50 steps. The table is a window that slides up, as in Legend of Mushroom's lamp (theriagames.com,
 // lom-magic-lamp: common gear is gone by level 10, mythic opens at 7, the top one at 24) and MapleStory Idle's weapon
 // summon: low grades fade to nothing, a high grade is not in the pool at all until its level, then starts thin.
@@ -72,13 +72,14 @@ const RATE = [
   [0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0.12, 0.36, 0.6, 0.75],                 // conan
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0.12, 0.36, 0.5],                    // naruto
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0.12, 0.35],                      // kimbujang
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.2],                             // david
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.03, 0.2],                             // david
 ];
-// the level each grade opens at. Below it nothing, also where the line between two columns would leave a trace
-const RATE_FROM = { s: 5, pikachu: 7, usagi_x: 9, jjangu: 11, sumin: 15, doraimon: 20, ruphie: 27, conan: 32, naruto: 37, kimbujang: 42, david: 48 };
+// the level each grade opens at. From jjangu up that is two or three levels before its column, at 0.02 to 0.04%: with nothing better in
+// the pool a stretch of pulls has no hope in it (a tester counted 64% of all pulls). Below this level nothing at all
+const RATE_FROM = { s: 5, pikachu: 7, usagi_x: 9, jjangu: 10, sumin: 13, doraimon: 18, ruphie: 24, conan: 29, naruto: 34, kimbujang: 39, david: 45 };
 // pulls from one level to the next (49 steps); LV_PULLS = the running total. The level is what holds the top grades back.
 // 2026-12-28: 96,840 to the top was far too long (the owner's word), david took over a hundred thousand pulls. Now 36,080: about 31 runs
-// for a player who gets four fifths of the bots' waves, 24 for the bots, and each grade from S up stays in hand for two to four runs
+// for a player who gets four fifths of the bots' waves, 24 for the bots, and each grade from A up stays in hand for two to four runs
 const LV_STEP = [80, 100, 140, 200, 250, 310, 350, 380, 400, 430, 450, 470, 490, 510, 530, 550, 570, 580, 590, 610, 630, 640, 650, 660, 670, 690, 710, 730, 750, 770, 790, 820, 840, 860, 880, 900, 940, 980, 1030, 1080, 1130, 1180, 1230, 1280, 1340, 1400, 1460, 1500, 1550];
 const LV_PULLS = [0]; for (const n of LV_STEP) LV_PULLS.push(LV_PULLS.at(-1) + n);
 const CODEX = 300;                     // first copy of a weapon: 300 stones a grade step (D 300 … david 4,500)
@@ -443,7 +444,7 @@ function hexRgb(c) {
 // ---- the climb: from B up, RISE[g] pulls without a better weapon than the best one owned give exactly the next grade g.
 // Only pulls at a level that has grade g open count, and any new best grade (altar or fusion) starts the count again.
 // Shown as a bar on the altar, so there is always a known end to a dry spell. It catches the unlucky third or less of each grade
-const RISE = [0, 0, 0, 200, 550, 850, 1150, 1500, 1900, 2300, 2600, 2800, 3000, 3300, 3600];
+const RISE = [0, 0, 0, 200, 550, 850, 1150, 1600, 2100, 2600, 3000, 3300, 3500, 3800, 4200];
 function riseOf(R = liveRates(useLv())) {   // { g: the next grade, left: pulls to go, n } or null at the top or while it is shut
   const s = gachaSave(), b = bestOwned(), g = b + 1;
   if (s.riseG !== b) { s.riseG = b; s.rise = 0; }
@@ -466,14 +467,14 @@ function doPulls(n) {
   const s = gachaSave(), out = [];
   for (let i = 0; i < n; i++) {
     const R = liveRates(useLv()), P1 = pityG(R), F = floorG(R);
-    let g = rollGrade(R);
+    let g = rollGrade(R); const g0 = g;
     // the guarantees give exactly their grade, never a lucky ticket to the top
     if (g < P1 && s.pity + 1 >= PITY) g = P1;
     else if (g < F && n === PACK[10] && i === n - 1 && !out.some(o => o.g >= F)) g = F;
     const up = riseOf(R);
     if (up) { if (g < up.g && up.left <= 1) g = up.g; else s.rise++; }
     s.pity = g >= P1 ? 0 : s.pity + 1; s.pulls++; s.xp++;
-    out.push(gainWeapon(g));
+    out.push({ ...gainWeapon(g), sure: g !== g0, p: R[g] });   // p: the chance it was drawn at, a level-up in the same deal changes the table
   }
   persist();
   return out;
@@ -536,6 +537,7 @@ function startAuto() {
 }
 function autoNext() {
   const a = gUI.auto, s = gachaSave(), b = bestOwned();
+  if (b > a.best && b >= 3) a.hit = b;   // the summary says why it stopped
   a.on = a.on && s.gems >= PULL10_COST && !(b > a.best && b >= 3);
   if (a.on) startPull(s.gems >= PULL100_COST ? 100 : 10);
 }
@@ -556,6 +558,8 @@ function startPull(n) {   // 10, 100 or 'free'
     gUI.lvNew = GRADES.filter((g, i) => ratesAt(l0)[i] === 0 && ratesAt(l1)[i] > 0).map(g => g.name);
   }
 }
+// the summary's buttons sleep this long, and as long as the taps go on: 'one more hundred' comes up right where the finger was hurrying the cards
+const SUM_HOLD = 0.45;
 // the altar's climb and the card reveal, for pulls and for fusion results (back: the screen to return to)
 function startReveal(res, back) {
   if (!gUI) gUI = { ph: 'menu', t: 0, sel: 1, msg: '', msgT: 0, fx: [] };
@@ -568,7 +572,7 @@ function startReveal(res, back) {
   const best = Math.max(...res.map(r => r.g));
   // the altar's climb: starts blue (B), one step per colour up to the best grade; S and up take bigger steps and stall
   const steps = []; for (let g = Math.min(2, best); g <= best; g++) steps.push(g);
-  gUI = { ...gUI, back, pw, more, rapid, wait: gUI.auto ? 0.1 : 0.35, fast: !!gUI.auto, lvUp: 0, ot: [], ph: rapid ? 'rapid' : 'charge', t: 0, res, best, steps, step: 0, stepT: 0, stall: best >= G_S && Math.random() < 0.6, open: -1, flip: 0, splash: null, tallied: false, pwT: null, fx: [], rings: [] };
+  gUI = { ...gUI, back, pw, more, rapid, wait: gUI.auto ? 0.1 : 0.35, fast: !!gUI.auto, lvUp: 0, ot: [], ph: rapid ? 'rapid' : 'charge', t: 0, res, best, steps, step: 0, stepT: 0, stall: best >= G_S && Math.random() < 0.6, open: -1, flip: 0, splash: null, hold: SUM_HOLD, tallied: false, pwT: null, fx: [], rings: [] };
   SFX.charge();
 }
 function gBurst(n, col, x = W / 2, y = H / 2 - 20, sp = 700) {
@@ -593,6 +597,7 @@ function gStepUp() {
 }
 function gSplash(r) {
   gUI.splash = { g: r.g, r, t: 0, boom: false, next: 0, stars: 0, beat: 0 };
+  if (gUI.auto && gUI.auto.on && !r.isNew) return gImpact(gUI.splash);   // auto: a repeat goes straight to the blow
   if (r.g === G_TOP) { gUI.fx = []; gUI.rings = []; SFX.die(); return; }   // david: the lights go out first (gDavidPre)
   if (r.g >= G_EPIC) SFX.charge(); else gImpact(gUI.splash);
 }
@@ -642,7 +647,7 @@ function gUpdateSplash(dt, tap) {
     gBurst(40, c, x, y, 450); gRing(c, x, y, 140); play('slam', { rate: 1.3 }); if (g >= 11) gShake(8);
   }
   // the auto run goes on by itself past a weapon already owned; a new one waits for the tap
-  const own = u.auto && u.auto.on && !sp.r.isNew, end = g === G_TOP ? 1.6 : own ? 1.1 : 0.7;
+  const own = u.auto && u.auto.on && !sp.r.isNew, end = own ? 0.6 : g === G_TOP ? 1.6 : 0.7;
   if ((own || tap || hit('Escape')) && sp.t > end) { u.splash = null; u.flip = 0; }
 }
 const MENU_BTN = ['free', 'p10', 'p100', 'auto', 'armory', 'arcade'];
@@ -664,7 +669,7 @@ function updateGacha(dt) {
     if (hit('KeyE')) rewardTake();
     if (navLeft()) { u.sel = (u.sel + 5) % 6; SFX.hover(); }
     if (navRight()) { u.sel = (u.sel + 1) % 6; SFX.hover(); }
-    if (navOk()) go[u.sel]();
+    if (navOk() && u.t > 0.4) go[u.sel]();
     return;
   }
   if (u.ph === 'charge') {
@@ -708,6 +713,8 @@ function updateGacha(dt) {
     if (u.auto && u.auto.on) { if (u.t > 0.45) autoNext(); return; }
     const top = Math.max(...u.res.map(r => r.g));
     if (top >= G_NEW && Math.random() < dt * (4 + top)) gConfetti(1, top >= 9 ? null : gradeCol(top));
+    if (tap) u.hold = Math.max(u.hold, u.hold > 0 ? SUM_HOLD : 0);
+    if ((u.hold -= dt) > 0) return;
     if (!u.back && b === 'again10') return startPull(10);
     if (!u.back && b === 'auto') return startAuto();
     if (b === 'eqBest') { const w = bestWpn(), p0 = power(); gachaSave().eq = w.id; persist(); SFX.lvl(); u.pw = [p0, power()]; u.pwT = u.ct; powerSeen = power(); gRing(gradeCol(w.g), W / 2, 110, 500); return; }
@@ -726,6 +733,7 @@ function gUpdateRapid(dt, tap) {
   if (tap) u.fast = true;
   const skip = hit('Escape');
   u.wait -= dt * (u.fast ? 2.2 : 1);
+  const rare = pityG(liveRates(useLv()));   // by level 50 half the wall is S and up, and only what comes 4% of the time still stops it
   while (u.open < n - 1 && (u.wait <= 0 || skip)) {
     const r = u.res[++u.open], i = u.open, [x, y] = gCell(i, n);
     u.ot[i] = u.ct;
@@ -737,6 +745,7 @@ function gUpdateRapid(dt, tap) {
     if (r.g >= G_S) {
       const c = gradeCol(r.g), k = r.g - G_S;
       if (r.g >= G_NEW) { u.wait = 0.4; return gSplash(r); }
+      if (r.g < rare && !r.isNew) { play('cardRare', { rate: 1 + k * 0.03 }); gRing(c, x + RC_W / 2, y + RC_H / 2, 90); gBurst(8, c, x + RC_W / 2, y + RC_H / 2, 360); continue; }
       u.wait = 0.16 + k * 0.05; play(k ? 'cardEpic' : 'cardRare', { rate: 1 + k * 0.03 }); if (k > 1) SFX.slam();
       gShake(5 + k * 3); gRing(c, x + RC_W / 2, y + RC_H / 2, 120 + k * 60); gBurst(18 + k * 14, c, x + RC_W / 2, y + RC_H / 2, 420 + k * 60); if (k > 1) gWhite(0.08 * k);
     }
@@ -744,7 +753,7 @@ function gUpdateRapid(dt, tap) {
   if (u.open < n - 1) return;
   if (skip) u.wait = 0; else if (!u.ended) { u.ended = true; u.wait = 0.5; }
   if (u.wait > 0) return;
-  u.ended = false; u.ph = 'sum'; u.t = 0;
+  u.ended = false; u.ph = 'sum'; u.t = 0; if (TOUCH.on) mx = my = -99;   // the last tap is no pointer: it opened a card's description
 }
 const RC_W = 54, RC_H = 84, RC_G = 2;
 const gCell = (i, n) => { const c = Math.min(22, n); return [W / 2 - (c * (RC_W + RC_G) - RC_G) / 2 + (i % c) * (RC_W + RC_G), 134 + ((i / c) | 0) * (RC_H + RC_G)]; };
@@ -836,10 +845,13 @@ function gBig(str, x, y, size, col, split = 0) {
 }
 // the bar of the next grade's guarantee, centred on x
 function drawRise(x, y, w = 300) {
-  const up = riseOf(); if (!up) return;
-  const col = gradeCol(up.g);
-  setFont(12, 700); ptext(`${GRADES[up.g].name} 확정까지 ${up.left.toLocaleString()}회`, x, y, col, { align: 'center', sh: PAL.ink });
-  box(px2(x - w / 2), y + 6, w, 6, PAL.stone3); box(px2(x - w / 2), y + 6, px2(w * (1 - up.left / up.n)), 6, col);
+  const up = riseOf(), g = bestOwned() + 1; if (g > G_TOP || !RISE[g]) return;
+  // still shut: count down to the level that opens it, from the level that opened the best weapon in hand
+  const at = LV_PULLS[openLv(g) - 1], xp = gachaSave().xp, from = LV_PULLS[openLv(g - 1) - 1], col = gradeCol(g), name = GRADES[g].name;
+  const t = up ? `${name} 확정까지 ${up.left.toLocaleString()}회` : xp < at ? `${name} 등장까지 ${(at - xp).toLocaleString()}회` : `${name}: 레벨 ${openLv(g)} 이상 확률에서 등장`;
+  setFont(12, 700); ptext(t, x, y, col, { align: 'center', sh: PAL.ink });
+  const k = up ? 1 - up.left / up.n : xp < at ? clamp01((xp - from) / (at - from)) : 0;
+  box(px2(x - w / 2), y + 6, w, 6, PAL.stone3); box(px2(x - w / 2), y + 6, px2(w * k), 6, up ? col : PAL.iron2);
 }
 function drawGachaBody(u, s) {
   if (u.ph === 'menu') {
@@ -948,7 +960,8 @@ function drawGachaBody(u, s) {
   });
   if (u.ph === 'sum') {
     const s2 = gachaSave(), best = u.res.reduce((a, r) => r.g > a.g ? r : a, u.res[0]);
-    setFont(24, 700); ptext(best.g >= G_NEW ? `${GRADES[best.g].name} 등급 획득` : u.back ? '합성 결과' : u.auto ? `자동 소환 ${u.auto.n.toLocaleString()}회` : '소환 결과', W / 2, u.rapid ? 74 : 110, best.g >= G_NEW ? gradeCol(best.g) : PAL.bone2, { align: 'center', sh: PAL.ink });
+    const got = u.auto && u.auto.hit || (best.g >= G_NEW ? best.g : 0);
+    setFont(24, 700); ptext(got ? `${GRADES[got].name} 등급 획득` : u.back ? '합성 결과' : u.auto ? `자동 소환 ${u.auto.n.toLocaleString()}회` : '소환 결과', W / 2, u.rapid ? 74 : 110, got ? gradeCol(got) : PAL.bone2, { align: 'center', sh: PAL.ink });
     gemReadout(W - 48, 76); if (!u.back) drawRise(W - 148, 98, 200);
     const by = u.rapid ? 590 : y0 + rows * (ch + gap) + 16;
     if (u.lvUp) { setFont(15, 700); ptext(`소환 레벨 ${u.lvUp} 달성. 혼석 +${u.lvGift.toLocaleString()}${u.lvNew.length ? `. 새 등급 ${u.lvNew.join(', ')} 등장` : ''}`, W / 2, by + 74, PAL.candle, { align: 'center', sh: PAL.ink }); }
@@ -1021,8 +1034,7 @@ function drawSplash(sp) {
   if (sp.stars > 0) { setFont(24, 700); ptext('★'.repeat(sp.stars), W / 2, 214, PAL.candle, { align: 'center', sh: PAL.ink }); }
   gBig(r.w.name, W / 2, H / 2 + 196, 36, PAL.bone2);
   setFont(15, 400); ptext(wDesc(r.w), W / 2, H / 2 + 226, PAL.bone, { align: 'center', sh: PAL.ink });
-  const odds = liveRates(useLv())[g];   // 0 for a fused grade the level in use does not have
-  if (sp.t > 0.5 && odds > 0 && !gUI.back) gBig(`확률 ${pct(odds)}`, W / 2 - 300, H / 2 + 20, 30 * pulse, col);
+  if (sp.t > 0.5 && (r.sure || r.p)) gBig(r.sure ? '확정' : `확률 ${pct(r.p)}`, W / 2 - 300, H / 2 + 20, 30 * pulse, col);
   if (r.isNew) gBig('NEW!', W / 2 + 300, H / 2 + 20, 44 * pulse, '#ff4a2a');
   else gBig(r.back ? `혼석 +${r.back}` : `강화 +${r.ref}`, W / 2 + 300, H / 2 + 20, 30, PAL.candle);
   if (sp.t > 0.7) { setFont(12, 400); ptext('탭해서 계속', W / 2, H - 22, PAL.bone0, { align: 'center' }); }
@@ -1117,7 +1129,10 @@ function armFuse(g) {
 }
 function armFuseAll() {
   const res = fuseAll();
-  if (!res.length) { SFX.deny(); aUI.msg = '합성할 사본 없음'; aUI.msgT = 1.8; return; }
+  if (!res.length) {
+    const g = FUSE.findIndex((n, i) => !fuseOpen(i) && spareOf(i) >= n);
+    SFX.deny(); aUI.msg = g < 0 ? '합성할 사본 부족' : `${GRADES[g + 1].name} 합성은 소환 레벨 ${fuseLv(g)}부터`; aUI.msgT = 1.8; return;
+  }
   startReveal(res, 'armory');
 }
 function drawArmory() {
