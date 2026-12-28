@@ -74,12 +74,16 @@ const LV_STEP = [100, 130, 150, 180, 210, 250, 290, 330, 380, 430, 480, 530, 590
 const LV_PULLS = [0]; for (const n of LV_STEP) LV_PULLS.push(LV_PULLS.at(-1) + n);
 const CODEX = 300;                     // first copy of a weapon: 300 stones a grade step (D 300 … david 4,500)
 const lvGift = lv => 200 + 20 * lv;   // stones for reaching a level
-// the table before the arcade and the free pulls (39,528 to the top), kept to move old saves over: same level, same share of the bar
-const LV_OLD = [80, 96, 112, 128, 144, 168, 192, 216, 240, 264, 288, 312, 344, 376, 408, 440, 472, 504, 536, 568, 600, 640, 680, 720, 760, 800, 840, 880, 920, 960, 1000, 1040, 1080, 1120, 1160, 1200, 1240, 1280, 1320, 1360, 1400, 1440, 1480, 1520, 1560, 1600, 1640, 1680, 1720];
-const XP_K = 39528 / 9882;   // and the first 50-level table before that (9,882 pulls to the top)
-function xpMove(xp) {
-  let l = 0; while (l < LV_OLD.length && xp >= LV_OLD[l]) xp -= LV_OLD[l++];
-  return l >= LV_OLD.length ? LV_PULLS.at(-1) + xp : Math.ceil(LV_PULLS[l] + LV_STEP[l] * xp / LV_OLD[l]);
+// level tables of older saves, by gacha.xpV (1 or none: 39,528 pulls to the top, 2: 96,840), kept to move them over: same level, same
+// share of the bar. Changing LV_STEP: put the old row here under the next number and raise LV_VER
+const LV_VER = 3, LV_OLD = {
+  1: [80, 96, 112, 128, 144, 168, 192, 216, 240, 264, 288, 312, 344, 376, 408, 440, 472, 504, 536, 568, 600, 640, 680, 720, 760, 800, 840, 880, 920, 960, 1000, 1040, 1080, 1120, 1160, 1200, 1240, 1280, 1320, 1360, 1400, 1440, 1480, 1520, 1560, 1600, 1640, 1680, 1720],
+  2: [100, 130, 150, 180, 210, 250, 290, 330, 380, 430, 480, 530, 590, 660, 730, 800, 880, 960, 1030, 1120, 1200, 1300, 1410, 1520, 1630, 1740, 1860, 1980, 2100, 2220, 2350, 2480, 2610, 2750, 2890, 3030, 3170, 3320, 3470, 3620, 3780, 3940, 4100, 4260, 4430, 4600, 4770, 4950, 5130],
+};
+const XP_K = 39528 / 9882;   // and the first 50-level table before those (9,882 pulls to the top)
+function xpMove(xp, T) {
+  let l = 0; while (l < T.length && xp >= T[l]) xp -= T[l++];
+  return l >= T.length ? LV_PULLS.at(-1) + xp : Math.ceil(LV_PULLS[l] + LV_STEP[l] * xp / T[l]);
 }
 const G_NEW = GRADES.findIndex(g => g.id === 'conan');   // from here up a grade takes over the whole screen; below it only its card lights up
 const sumLv = n => LV_PULLS.filter(v => n >= v).length;
@@ -163,7 +167,7 @@ function gachaSave() {
   if (!WPN_BY[s.eq]) s.eq = 'reaper';
   s.pity = s.pity || 0; s.pulls = s.pulls || 0; s.medal = s.medal || 0;
   if (s.xp == null) { s.xp = Math.ceil(s.pulls * XP_K); s.xpV = 0; }
-  if (!s.xpV) { s.xp = xpMove(s.xp); s.xpV = 2; }   // pulls counted toward the summon level
+  if (s.xpV !== LV_VER) { s.xp = xpMove(s.xp, LV_OLD[s.xpV || 1] || LV_STEP); s.xpV = LV_VER; }   // pulls counted toward the summon level
   if (!s.got) s.got = { ...s.owned };   // copies ever drawn: refinement counts these, so fusing spares never weakens a weapon
   for (const k in s.owned) s.got[k] = Math.max(s.got[k] || 0, s.owned[k]);
   return s;
@@ -427,6 +431,15 @@ function hexRgb(c) {
 }
 
 // ---------------------------------------------------------------- the draw
+// ---- the climb: from B up, RISE[g] pulls without a better weapon than the best one owned give exactly the next grade g.
+// Only pulls at a level that has grade g open count, and any new best grade (altar or fusion) starts the count again.
+// Shown as a bar on the altar, so there is always a known end to a dry spell
+const RISE = [0, 0, 0, 200, 400, 600, 900, 1200, 1500, 1800, 2200, 2600, 3000, 3500, 4000];
+function riseOf(R = liveRates(useLv())) {   // { g: the next grade, left: pulls to go, n } or null at the top or while it is shut
+  const s = gachaSave(), b = bestOwned(), g = b + 1;
+  if (s.riseG !== b) { s.riseG = b; s.rise = 0; }
+  return g > G_TOP || !RISE[g] || !(R[g] > 0) ? null : { g, n: RISE[g], left: Math.max(1, RISE[g] - s.rise) };
+}
 function rollGrade(R) {
   let r = Math.random() * 100;
   for (let i = 0; i < R.length; i++) { r -= R[i]; if (r < 0) return i; }
@@ -448,6 +461,8 @@ function doPulls(n) {
     // the guarantees give exactly their grade, never a lucky ticket to the top
     if (g < P1 && s.pity + 1 >= PITY) g = P1;
     else if (g < F && n === PACK[10] && i === n - 1 && !out.some(o => o.g >= F)) g = F;
+    const up = riseOf(R);
+    if (up) { if (g < up.g && up.left <= 1) g = up.g; else s.rise++; }
     s.pity = g >= P1 ? 0 : s.pity + 1; s.pulls++; s.xp++;
     out.push(gainWeapon(g));
   }
@@ -807,6 +822,13 @@ function gBig(str, x, y, size, col, split = 0) {
   ctx.fillStyle = PAL.ink; for (const [dx, dy] of [[5, 5], [-3, 0], [3, 0], [0, -3]]) ctx.fillText(str, x + dx, y + dy);
   ctx.fillStyle = col; ctx.fillText(str, x, y); ctx.restore();
 }
+// the bar of the next grade's guarantee, centred on x
+function drawRise(x, y, w = 300) {
+  const up = riseOf(); if (!up) return;
+  const col = gradeCol(up.g);
+  setFont(12, 700); ptext(`${GRADES[up.g].name} 확정까지 ${up.left.toLocaleString()}회`, x, y, col, { align: 'center', sh: PAL.ink });
+  box(px2(x - w / 2), y + 6, w, 6, PAL.stone3); box(px2(x - w / 2), y + 6, px2(w * (1 - up.left / up.n)), 6, col);
+}
 function drawGachaBody(u, s) {
   if (u.ph === 'menu') {
     const top = myLv(), lv = useLv(), best = bestOwned(), R = liveRates(lv, best), PG = pityG(R), cx = W / 2 - 10;
@@ -817,7 +839,8 @@ function drawGachaBody(u, s) {
     pxEllipse(cx, 420, 150 * pulse, 46 * pulse, PAL.blood0);
     pxEllipse(cx, 420, 130 * pulse, 38 * pulse, PAL.ink);
     if (ATLAS.it_chest) drawA(atlasImg, 'it_chest', 0, cx, 364 + Math.sin(u.t * 2) * 4, 1, { s: 1.8 });
-    setFont(15, 400); ptext(`10+1회 소환은 ${GRADES[floorG(R)].name} 이상 1장 확정`, cx, 500, PAL.bone, { align: 'center' });
+    setFont(15, 400); ptext(`10+1회 소환은 ${GRADES[floorG(R)].name} 이상 1장 확정`, cx, 516, PAL.bone, { align: 'center' });
+    drawRise(cx, 490);
     // summon level: the bar to the next one, and the level in use
     const nx = LV_PULLS[top], lx = cx - 150, k0 = nx ? (s.xp - LV_PULLS[top - 1]) / (nx - LV_PULLS[top - 1]) : 1;
     setFont(15, 700); ptext(`소환 레벨 ${top}`, lx, 146, PAL.candle, { sh: PAL.ink });
@@ -854,7 +877,7 @@ function drawGachaBody(u, s) {
       .forEach((t, i) => uiButton(MENU_BTN[i], 45 + i * (bw + 10), by, bw, 52, t, i !== 0 || !fl, null, u.sel === i));
     if (!fl) tag('무료', 51, by - 12, PAL.blood);
     uiButton('back', 44, H - 58, 160, 40, '뒤로', true);
-    if (u.msgT > 0) { setFont(15, 700); ptext(u.msg, cx, 536, PAL.candle, { align: 'center', sh: PAL.ink }); }
+    if (u.msgT > 0) { setFont(15, 700); ptext(u.msg, cx, 542, PAL.candle, { align: 'center', sh: PAL.ink }); }
     hintRow([['A/D', '이동'], ['Enter', '소환'], ['W/S', '레벨'], ['E', '모두 받기'], ['Esc', '뒤로']], W / 2, H - 22, 11);
     drawGFx();
     return;
@@ -914,7 +937,7 @@ function drawGachaBody(u, s) {
   if (u.ph === 'sum') {
     const s2 = gachaSave(), best = u.res.reduce((a, r) => r.g > a.g ? r : a, u.res[0]);
     setFont(24, 700); ptext(best.g >= G_NEW ? `${GRADES[best.g].name} 등급 획득` : u.back ? '합성 결과' : u.auto ? `자동 소환 ${u.auto.n.toLocaleString()}회` : '소환 결과', W / 2, u.rapid ? 74 : 110, best.g >= G_NEW ? gradeCol(best.g) : PAL.bone2, { align: 'center', sh: PAL.ink });
-    gemReadout(W - 48, 76);
+    gemReadout(W - 48, 76); if (!u.back) drawRise(W - 148, 98, 200);
     const by = u.rapid ? 590 : y0 + rows * (ch + gap) + 16;
     if (u.lvUp) { setFont(15, 700); ptext(`소환 레벨 ${u.lvUp} 달성. 혼석 +${u.lvGift.toLocaleString()}${u.lvNew.length ? `. 새 등급 ${u.lvNew.join(', ')} 등장` : ''}`, W / 2, by + 74, PAL.candle, { align: 'center', sh: PAL.ink }); }
     if (u.codex) { setFont(12, 700); ptext(`새 무기 보너스: 혼석 +${u.codex.toLocaleString()}`, W / 2, by + (u.lvUp ? 96 : 74), PAL.teal2, { align: 'center', sh: PAL.ink }); }

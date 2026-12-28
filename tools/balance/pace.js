@@ -1,6 +1,6 @@
 // surrogate: waves reached from the run count and the weapon's power, everything else is the game's own summon code
 const {chromium}=require('playwright');const fs=require('fs');const cfg=process.argv[2]?fs.readFileSync(process.argv[2],'utf8'):'';
-(async()=>{const b=await chromium.launch();const rs=await Promise.all([1,2,3].map(async()=>{const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://localhost:8765/index.html');await p.waitForFunction(()=>ready);await p.addScriptTag({content:cfg+';for(const k in rateMemo)delete rateMemo[k];LV_PULLS.length=1;for(const n of LV_STEP)LV_PULLS.push(LV_PULLS.at(-1)+n);'});
+(async()=>{const b=await chromium.launch();const rs=await Promise.all([1,2,3].map(async()=>{const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://localhost:'+(process.env.PORT||8765)+'/index.html');await p.waitForFunction(()=>ready);await p.addScriptTag({content:cfg+';for(const k in rateMemo)delete rateMemo[k];LV_PULLS.length=1;for(const n of LV_STEP)LV_PULLS.push(LV_PULLS.at(-1)+n);'});
 await p.evaluate(n=>{window.__NP=n},+process.env.NP||50);
 return p.evaluate(()=>{const NP=__NP,NR=130,out=[];const base=[5,7,8,9,9,11,12,12,13,13];SIM=true;simWpn=true;persist=()=>{};
 for(let k=0;k<NP;k++){SAVE=defSave();SAVE.gacha={gems:GIFT_GEMS,gift:1};const s=gachaSave();const T={g:[],lv:[],pulls:[],inc:[],leap:{},low:[],w:[]};let g=1;
