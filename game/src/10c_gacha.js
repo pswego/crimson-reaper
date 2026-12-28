@@ -37,11 +37,16 @@ const GRADES = [
 const G_TOP = GRADES.length - 1;
 const G_S = 4;                       // index of S: S and up is the 'top' pool the pity counts toward
 const PULL_COST = 100, PULL10_COST = 1000, PULL100_COST = 10000, PITY = 60, GIFT_GEMS = 3000, REFINE_MAX = 5, REFINE_PER = 0.04;
+// 11 weapons for ten pulls' price, 110 for a hundred's (용구 탄생의 비밀 sells 11 for 1,000 diamonds)
+const PACK = { 10: 11, 100: 110 };
+// what a weapon adds just by being owned, in % attack for everything the hero does, whatever is in hand (the 'owned effect' of
+// 슬레이어 키우기). It grows a level each time the copies ever drawn double (1, 2, 4, 8 … 512), so even a D from pull 5,000 counts
+const OWN = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 30], OWN_MAX = 10, OWN_PER = 0.25;
 // fusion: FUSE[g] spare copies of grade g → 1 random weapon of grade g+1. Low grades need many, high ones few
-// (doraimon 5 → ruphie 1, the user's number). A run pays for 120 to 650 pulls, so the low grades pile up fast: with small numbers
+// (doraimon 5 → ruphie 1, the user's number). A run pays for 200 to 1,400 pulls, so the low grades pile up fast: with small numbers
 // fusion alone lifted everyone at the same pace. With these about four of five new grades come from the altar.
 // one number per step, so a grade added above needs one here too; keep the row falling
-const FUSE = [200, 160, 130, 100, 80, 60, 42, 25, 12, 5, 4, 4, 3, 3];
+const FUSE = [300, 240, 195, 150, 120, 90, 63, 38, 18, 5, 4, 4, 3, 3];
 // ---- summon level, 50 steps. The table is a window that slides up, as in Legend of Mushroom's lamp (theriagames.com,
 // lom-magic-lamp: common gear is gone by level 10, mythic opens at 7, the top one at 24) and MapleStory Idle's weapon
 // summon: low grades fade to nothing, a high grade is not in the pool at all until its level, then starts thin.
@@ -65,11 +70,17 @@ const RATE = [
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.0045],          // david
 ];
 // pulls from one level to the next (49 steps); LV_PULLS = the running total
-const LV_STEP = [80, 96, 112, 128, 144, 168, 192, 216, 240, 264, 288, 312, 344, 376, 408, 440, 472, 504, 536, 568, 600, 640, 680, 720, 760, 800, 840, 880, 920, 960, 1000, 1040, 1080, 1120, 1160, 1200, 1240, 1280, 1320, 1360, 1400, 1440, 1480, 1520, 1560, 1600, 1640, 1680, 1720];
+const LV_STEP = [100, 130, 150, 180, 210, 250, 290, 330, 380, 430, 480, 530, 590, 660, 730, 800, 880, 960, 1030, 1120, 1200, 1300, 1410, 1520, 1630, 1740, 1860, 1980, 2100, 2220, 2350, 2480, 2610, 2750, 2890, 3030, 3170, 3320, 3470, 3620, 3780, 3940, 4100, 4260, 4430, 4600, 4770, 4950, 5130];
 const LV_PULLS = [0]; for (const n of LV_STEP) LV_PULLS.push(LV_PULLS.at(-1) + n);
 const CODEX = 300;                     // first copy of a weapon: 300 stones a grade step (D 300 … david 4,500)
 const lvGift = lv => 200 + 20 * lv;   // stones for reaching a level
-const XP_K = LV_PULLS.at(-1) / 9882;  // saves from the first 50-level table (9,882 pulls to the top) keep their level
+// the table before the arcade and the free pulls (39,528 to the top), kept to move old saves over: same level, same share of the bar
+const LV_OLD = [80, 96, 112, 128, 144, 168, 192, 216, 240, 264, 288, 312, 344, 376, 408, 440, 472, 504, 536, 568, 600, 640, 680, 720, 760, 800, 840, 880, 920, 960, 1000, 1040, 1080, 1120, 1160, 1200, 1240, 1280, 1320, 1360, 1400, 1440, 1480, 1520, 1560, 1600, 1640, 1680, 1720];
+const XP_K = 39528 / 9882;   // and the first 50-level table before that (9,882 pulls to the top)
+function xpMove(xp) {
+  let l = 0; while (l < LV_OLD.length && xp >= LV_OLD[l]) xp -= LV_OLD[l++];
+  return l >= LV_OLD.length ? LV_PULLS.at(-1) + xp : Math.ceil(LV_PULLS[l] + LV_STEP[l] * xp / LV_OLD[l]);
+}
 const G_NEW = GRADES.findIndex(g => g.id === 'conan');   // from here up a grade takes over the whole screen; below it only its card lights up
 const sumLv = n => LV_PULLS.filter(v => n >= v).length;
 const rateMemo = {}, RATE_FROM = { kimbujang: 48, david: 50 };   // the last two open one after the other, not together with naruto
@@ -132,19 +143,27 @@ const WEAPONS = [
   { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, mul: 7.23, boss: 0.703, ic: 'u_aspd', c: 'neon', spd: 1.7, reach: 1.8, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, dmg: 340, again: 160, slow: 2 }, desc: '잔상이 두 번 더 벤다. 3타마다 적이 2초 동안 느려지고 14명 사이를 내달린다. 멈추는 순간 지나온 적이 한꺼번에 베여 {dmg} 피해.' },
 ];
 // trait numbers in a description ({dmg}) are filled with what the weapon deals now, refinement included
-const wMul = w => w.mul * (1 + REFINE_PER * refineOf(w.id));
+const wMul = w => w.mul * (1 + REFINE_PER * refineOf(w.id)) * (1 + ownAll() / 100);
+const ownLv = id => { const n = (SAVE.gacha && SAVE.gacha.got && SAVE.gacha.got[id]) || 0; return n ? Math.min(OWN_MAX, 1 + Math.floor(Math.log2(n))) : 0; };
+const ownOf = w => { const l = ownLv(w.id); return l ? OWN[w.g] * (1 + OWN_PER * (l - 1)) : 0; };   // %
+const ownAll = () => WEAPONS.reduce((a, w) => a + ownOf(w), 0);
+// one big number for the summon screens: grade, refinement and everything owned
+const power = (w = WPN_BY[gachaSave().eq]) => Math.round(1000 * GRADES[w.g].pow * (1 + REFINE_PER * refineOf(w.id)) * (1 + ownAll() / 100));
+let powerSeen = 0;
+const bestWpn = () => WEAPONS.filter(w => gachaSave().owned[w.id]).sort((a, b) => b.g - a.g || refineOf(b.id) - refineOf(a.id))[0];
 const wDesc = w => w.desc.replace(/\{(\w+)\}/g, (_, k) => Math.round(w.trait[k] * wMul(w)).toLocaleString());
 const WPN_BY = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
 // current run's weapon numbers, read by 04_combat.js (damage, crit, reach, knockback) and 09_player.js (swing speed)
-let WPN = { def: WPN_BY.reaper, ref: 0, mul: 1, spd: 1, reach: 1, kb: 1, crit: 0, cdm: 0, sk: 1, boss: 1, hurt: 1 };
+let WPN = { def: WPN_BY.reaper, ref: 0, mul: 1, spd: 1, reach: 1, kb: 1, crit: 0, cdm: 0, sk: 1, boss: 1, hurt: 1, own: 1 };
 let simWpn = false;   // the campaign simulator with summoning (08_debug.js simGacha) plays with what it drew
 
 function gachaSave() {
   const s = SAVE.gacha || (SAVE.gacha = {});
   s.gems = s.gems || 0; s.owned = s.owned || {}; if (!s.owned.reaper) s.owned.reaper = 1;
   if (!WPN_BY[s.eq]) s.eq = 'reaper';
-  s.pity = s.pity || 0; s.pulls = s.pulls || 0;
-  if (s.xp == null) s.xp = Math.ceil(s.pulls * XP_K);   // pulls counted toward the summon level
+  s.pity = s.pity || 0; s.pulls = s.pulls || 0; s.medal = s.medal || 0;
+  if (s.xp == null) { s.xp = Math.ceil(s.pulls * XP_K); s.xpV = 0; }
+  if (!s.xpV) { s.xp = xpMove(s.xp); s.xpV = 2; }   // pulls counted toward the summon level
   if (!s.got) s.got = { ...s.owned };   // copies ever drawn: refinement counts these, so fusing spares never weakens a weapon
   for (const k in s.owned) s.got[k] = Math.max(s.got[k] || 0, s.owned[k]);
   return s;
@@ -155,7 +174,7 @@ function wpnApply() {
   const s = (!SIM || simWpn) && SAVE && SAVE.gacha ? gachaSave() : null;
   const def = WPN_BY[s ? s.eq : 'reaper'] || WPN_BY.reaper, ref = s ? refineOf(def.id) : 0;
   wOrbs = []; wHorns = []; wRun = null; wCuts = []; wTrail = []; wTint = 0; wRing = null; if (typeof wpnFxReset === 'function') wpnFxReset();
-  WPN = { def, ref, mul: def.mul * (1 + REFINE_PER * ref), sk: GRADES[def.g].sk, boss: def.boss, hurt: 1 - GRADES[def.g].guard / 100, spd: def.spd, reach: def.reach, kb: def.kb, crit: def.crit || 0, cdm: def.cdm || 0 };
+  WPN = { def, ref, own: s ? 1 + ownAll() / 100 : 1, mul: def.mul * (1 + REFINE_PER * ref), sk: GRADES[def.g].sk, boss: def.boss, hurt: 1 - GRADES[def.g].guard / 100, spd: def.spd, reach: def.reach, kb: def.kb, crit: def.crit || 0, cdm: def.cdm || 0 };
   if (!SIM && typeof wpnSheet === 'function') wpnSheet(def);
 }
 let wRun = null, wCuts = [], wTrail = [], wTint = 0, wGhostN = 0, wRing = null;   // david's run
@@ -192,8 +211,8 @@ function gachaPayout() {
   const base = Math.round(((w ? STONE.base : 0) + STONE.wave * w ** STONE.exp + (run.win ? STONE.win : 0)) * (1 + STONE.curse * run.curse) / 10) * 10;
   const rec = run.free ? 0 : STONE.rec * Math.max(0, wave - SAVE.best.wave);
   const st = run.st || {}, sum = Object.values(st).reduce((a, b) => a + b, 0);
-  run.gemRows = [['정산', base], ['웨이브', st.wave], ['처치', st.drop], ['콤보', st.combo], ['상자', st.chest], ['신기록', rec]].filter(r => r[1] > 0);
-  run.gems = base + sum + rec; s.gems += run.gems;
+  run.gemRows = [['정산', base], ['웨이브', st.wave], ['처치', st.drop], ['황금 구울', st.gold], ['콤보', st.combo], ['상자', st.chest], ['신기록', rec]].filter(r => r[1] > 0);
+  run.gems = base + sum + rec; s.gems += run.gems; run.medals = medalRun(w); s.medal += run.medals;
   if (!run.free) questRun();
 }
 
@@ -428,7 +447,7 @@ function doPulls(n) {
     let g = rollGrade(R);
     // the guarantees give exactly their grade, never a lucky ticket to the top
     if (g < P1 && s.pity + 1 >= PITY) g = P1;
-    else if (g < F && n === 10 && i === n - 1 && !out.some(o => o.g >= F)) g = F;
+    else if (g < F && n === PACK[10] && i === n - 1 && !out.some(o => o.g >= F)) g = F;
     s.pity = g >= P1 ? 0 : s.pity + 1; s.pulls++; s.xp++;
     out.push(gainWeapon(g));
   }
@@ -467,9 +486,9 @@ function fuseAll() {
 let gUI = null;
 function openGacha() {
   const s = gachaSave();
-  gUI = { ph: 'menu', t: 0, sel: 1, res: [], msg: '', msgT: 0, gift: !s.gift, fx: [] };
+  gUI = { ph: 'menu', t: 0, sel: 1, res: [], msg: '', msgT: 0, gift: !s.gift, fx: [] }; powerSeen = power();
   if (!s.gift) { s.gift = 1; s.gems += GIFT_GEMS; persist(); gUI.msg = `첫 소환 선물: 혼석 +${GIFT_GEMS.toLocaleString()}`; gUI.msgT = 3; }
-  else { const d = dayGift(); if (d) { gUI.msg = `출석 ${s.dayN}일째: 혼석 +${d.toLocaleString()}`; gUI.msgT = 3; SFX.lvl(); } }
+  else { const d = dayGift(); if (d) { gUI.msg = `출석 ${s.dayN}일째: 혼석 +${d.toLocaleString()}, 메달 +${MEDAL_DAY}`; gUI.msgT = 3; SFX.lvl(); } }
   state = 'gacha';
 }
 // the summon level in use: down to 1, up to the level reached (0 in the save = always the newest)
@@ -484,11 +503,25 @@ function rewardTake(id) {
   SFX.lvl(); gMsg(`보상: 혼석 +${n.toLocaleString()}`); gBurst(24, PAL.teal2, 200, 300, 380);
 }
 function gMsg(m) { gUI.msg = m; gUI.msgT = 2.2; }
-function startPull(n) {
-  const s = gachaSave(), cost = n === 100 ? PULL100_COST : n === 10 ? PULL10_COST : PULL_COST;
+// auto: keeps dealing hundreds (tens when the purse is short) until the purse is empty, a new best grade from A up, or a stop
+function startAuto() {
+  gUI.auto = { on: true, n: 0, cnt: GRADES.map(() => 0), best: bestOwned() };
+  startPull(gachaSave().gems >= PULL100_COST ? 100 : 10);
+  if (gUI.ph === 'menu') gUI.auto = null;
+}
+function autoNext() {
+  const a = gUI.auto, s = gachaSave(), b = bestOwned();
+  a.on = a.on && s.gems >= PULL10_COST && !(b > a.best && b >= 3);
+  if (a.on) startPull(s.gems >= PULL100_COST ? 100 : 10);
+}
+function startPull(n) {   // 10, 100 or 'free'
+  const s = gachaSave(), cost = n === 100 ? PULL100_COST : n === 10 ? PULL10_COST : 0;
+  if (n === 'free' && freeLeft()) { SFX.deny(); gMsg(`무료 소환은 ${mmss(freeLeft())} 뒤`); return; }
   if (s.gems < cost) { SFX.deny(); gMsg(`혼석 ${(cost - s.gems).toLocaleString()}개 부족`); return; }
+  if (!(gUI.auto && gUI.auto.on)) gUI.auto = null;
   s.gems -= cost;
-  const l0 = myLv(), res = doPulls(n), l1 = myLv();
+  const cards = PACK[n] || freeN(); if (n === 'free') { s.freeAt = Date.now(); s.freeN = (s.freeN || 0) + 1; }
+  const l0 = myLv(), res = doPulls(cards), l1 = myLv();
   const codex = res.reduce((a, r) => a + (r.codex || 0), 0);
   startReveal(res, null);
   gUI.codex = codex;
@@ -502,13 +535,15 @@ function startPull(n) {
 function startReveal(res, back) {
   if (!gUI) gUI = { ph: 'menu', t: 0, sel: 1, msg: '', msgT: 0, fx: [] };
   if (state !== 'gacha') state = 'gacha';
-  // more than ten cards (100 pulls, a big fusion) are dealt as a wall of small ones, rapid fire; the wall holds 100
-  const rapid = res.length > 10, more = Math.max(0, res.length - 100);
-  if (more) res = res.slice().sort((a, b) => b.g - a.g).slice(0, 100);
+  // more than ten cards (100 pulls, a big fusion) are dealt as a wall of small ones, rapid fire; the wall holds 110
+  const rapid = res.length > 11 || !!(gUI.auto && !back), more = Math.max(0, res.length - 110);
+  if (more) res = res.slice().sort((a, b) => b.g - a.g).slice(0, 110);
+  if (back) gUI.auto = null;
+  const pw = [powerSeen || power(), power()]; powerSeen = pw[1];
   const best = Math.max(...res.map(r => r.g));
   // the altar's climb: starts blue (B), one step per colour up to the best grade; S and up take bigger steps and stall
   const steps = []; for (let g = Math.min(2, best); g <= best; g++) steps.push(g);
-  gUI = { ...gUI, back, more, rapid, wait: 0.35, fast: false, lvUp: 0, ot: [], ph: rapid ? 'rapid' : 'charge', t: 0, res, best, steps, step: 0, stepT: 0, stall: best >= G_S && Math.random() < 0.6, open: -1, flip: 0, splash: null, fx: [], rings: [] };
+  gUI = { ...gUI, back, pw, more, rapid, wait: gUI.auto ? 0.1 : 0.35, fast: !!gUI.auto, lvUp: 0, ot: [], ph: rapid ? 'rapid' : 'charge', t: 0, res, best, steps, step: 0, stepT: 0, stall: best >= G_S && Math.random() < 0.6, open: -1, flip: 0, splash: null, tallied: false, pwT: null, fx: [], rings: [] };
   SFX.charge();
 }
 function gBurst(n, col, x = W / 2, y = H / 2 - 20, sp = 700) {
@@ -583,6 +618,7 @@ function gUpdateSplash(dt, tap) {
   }
   if ((tap || hit('Escape')) && sp.t > (g === G_TOP ? 1.6 : 0.7)) { u.splash = null; u.flip = 0; }
 }
+const MENU_BTN = ['free', 'p10', 'p100', 'auto', 'armory', 'arcade'];
 function updateGacha(dt) {
   const u = gUI, s = gachaSave(), b = clickedBtn();
   u.t += dt; u.ct = (u.ct || 0) + dt; u.msgT -= dt;
@@ -590,10 +626,8 @@ function updateGacha(dt) {
   const tap = okHit('Enter', 'NumpadEnter', 'Space', 'Mouse0');
   if (u.ph === 'menu') {
     if (navBack() || b === 'back') { SFX.ui(); state = 'title'; return; }
-    if (b === 'p1') return startPull(1);
-    if (b === 'p10') return startPull(10);
-    if (b === 'p100') return startPull(100);
-    if (b === 'armory') { SFX.ui(); return openArmory('gacha'); }
+    const go = [() => startPull('free'), () => startPull(10), () => startPull(100), startAuto, () => { SFX.ui(); openArmory('gacha'); }, () => { SFX.ui(); openArcade(); }], bi = MENU_BTN.indexOf(b);
+    if (bi >= 0) return go[bi]();
     if (b === 'lvDn') return lvPick(-1);
     if (b === 'lvUp') return lvPick(1);
     if (b && b.startsWith('quest')) return rewardTake(b.slice(5));
@@ -601,9 +635,9 @@ function updateGacha(dt) {
     if (navUp()) lvPick(1);
     if (navDown()) lvPick(-1);
     if (hit('KeyE')) rewardTake();
-    if (navLeft()) { u.sel = (u.sel + 3) % 4; SFX.hover(); }
-    if (navRight()) { u.sel = (u.sel + 1) % 4; SFX.hover(); }
-    if (navOk()) { if (u.sel < 3) startPull([1, 10, 100][u.sel]); else { SFX.ui(); openArmory('gacha'); } }
+    if (navLeft()) { u.sel = (u.sel + 5) % 6; SFX.hover(); }
+    if (navRight()) { u.sel = (u.sel + 1) % 6; SFX.hover(); }
+    if (navOk()) go[u.sel]();
     return;
   }
   if (u.ph === 'charge') {
@@ -630,7 +664,7 @@ function updateGacha(dt) {
       play(r.g >= G_S ? 'cardEpic' : r.g >= 2 ? 'cardRare' : 'card', { rate: 0.95 + Math.min(r.g, 6) * 0.04 });
       if (r.g >= G_NEW) return gSplash(r);   // never skipped past
       if (r.g >= G_S && !skip) {              // S to ruphie: the card itself goes off, and the next one waits a beat
-        const n = u.res.length, c = Math.min(5, n), k = r.g - G_S, col = gradeCol(r.g);
+        const n = u.res.length, c = n > 10 ? 6 : Math.min(5, n), k = r.g - G_S, col = gradeCol(r.g);
         const x = n === 1 ? W / 2 : W / 2 - (c * 172 - 22) / 2 + (u.open % c) * 172 + 75, y = n === 1 ? 330 : 245 + ((u.open / c) | 0) * 212;
         gRing(col, x, y, 180 + k * 40); gBurst(40 + k * 18, col, x, y, 520 + k * 60); gShake(5 + k * 2); if (k > 1) SFX.slam();
         u.flip = -0.15 - k * 0.06;
@@ -640,12 +674,16 @@ function updateGacha(dt) {
     if (u.open >= u.res.length - 1 && u.flip > 0.5) { u.ph = 'sum'; u.t = 0; }
     return;
   }
+  if (u.auto && u.auto.on && (b === 'stop' || hit('Escape'))) { u.auto.on = false; SFX.ui(); }
   if (u.ph === 'rapid') return gUpdateRapid(dt, tap);
   if (u.ph === 'sum') {
+    if (u.auto && !u.tallied) { u.tallied = true; u.auto.n += u.res.length; for (const r of u.res) u.auto.cnt[r.g]++; }
+    if (u.auto && u.auto.on) { if (u.t > 0.45) autoNext(); return; }
     const top = Math.max(...u.res.map(r => r.g));
     if (top >= G_NEW && Math.random() < dt * (4 + top)) gConfetti(1, top >= 9 ? null : gradeCol(top));
     if (!u.back && b === 'again10') return startPull(10);
-    if (!u.back && b === 'again1') return startPull(1);
+    if (!u.back && b === 'auto') return startAuto();
+    if (b === 'eqBest') { const w = bestWpn(), p0 = power(); gachaSave().eq = w.id; persist(); SFX.lvl(); u.pw = [p0, power()]; u.pwT = u.ct; powerSeen = power(); gRing(gradeCol(w.g), W / 2, 110, 500); return; }
     if (!u.back && b === 'again100') return startPull(100);
     if (b === 'ok' || navBack() || (navOk() && u.t > 0.4)) {
       SFX.ui(); u.ph = 'menu'; u.t = 0;
@@ -681,8 +719,8 @@ function gUpdateRapid(dt, tap) {
   if (u.wait > 0) return;
   u.ended = false; u.ph = 'sum'; u.t = 0;
 }
-const RC_W = 56, RC_H = 84, RC_G = 4;
-const gCell = (i, n) => { const c = Math.min(20, n); return [W / 2 - (c * (RC_W + RC_G) - RC_G) / 2 + (i % c) * (RC_W + RC_G), 134 + ((i / c) | 0) * (RC_H + RC_G)]; };
+const RC_W = 54, RC_H = 84, RC_G = 2;
+const gCell = (i, n) => { const c = Math.min(22, n); return [W / 2 - (c * (RC_W + RC_G) - RC_G) / 2 + (i % c) * (RC_W + RC_G), 134 + ((i / c) | 0) * (RC_H + RC_G)]; };
 // the wall: tiny cards, a white pop as each lands, grade colour as frame and wash
 function drawRapid(u) {
   const n = u.res.length;
@@ -699,7 +737,8 @@ function drawRapid(u) {
     if (age < 0.09) { ctx.fillStyle = `rgba(255,255,255,${0.8 * (1 - age / 0.09)})`; ctx.fillRect(x, y - hop, RC_W, RC_H); }
   }
   // running tally, best grade first
-  const cnt = GRADES.map((_, g) => u.res.reduce((c, r, i) => c + (i <= u.open && r.g === g), 0));
+  const cnt = GRADES.map((_, g) => u.res.reduce((c, r, i) => c + (i <= u.open && r.g === g), u.auto && !u.tallied ? u.auto.cnt[g] : 0));
+  if (u.auto && u.tallied) u.auto.cnt.forEach((c, g) => cnt[g] = c);
   let x = 48; setFont(12, 700);
   for (let g = G_TOP; g >= 0; g--) if (cnt[g]) x += ptext(`${GRADES[g].name} ${cnt[g]}`, x, 118, gradeCol(g), { sh: PAL.ink }) + 16;
 }
@@ -771,14 +810,14 @@ function gBig(str, x, y, size, col, split = 0) {
 function drawGachaBody(u, s) {
   if (u.ph === 'menu') {
     const top = myLv(), lv = useLv(), best = bestOwned(), R = liveRates(lv, best), PG = pityG(R), cx = W / 2 - 10;
-    screenHeader('소환', `무기 소환. ${GRADES[PG].name} 이상 확정까지 ${Math.max(1, PITY - s.pity)}회, 지금까지 ${s.pulls.toLocaleString()}회`);
+    screenHeader('소환', `무기 소환. ${GRADES[PG].name} 이상 확정까지 ${Math.max(1, PITY - s.pity)}회, 지금까지 ${s.pulls.toLocaleString()}회. 전투력 ${power().toLocaleString()}`);
     gemReadout(W - 48, 76);
     // the altar: the boss chest on a pulsing ring
     const pulse = 1 + 0.04 * Math.sin(u.t * 3);
     pxEllipse(cx, 420, 150 * pulse, 46 * pulse, PAL.blood0);
     pxEllipse(cx, 420, 130 * pulse, 38 * pulse, PAL.ink);
     if (ATLAS.it_chest) drawA(atlasImg, 'it_chest', 0, cx, 364 + Math.sin(u.t * 2) * 4, 1, { s: 1.8 });
-    setFont(15, 400); ptext(`10회 소환은 ${GRADES[floorG(R)].name} 이상 1장 확정`, cx, 500, PAL.bone, { align: 'center' });
+    setFont(15, 400); ptext(`10+1회 소환은 ${GRADES[floorG(R)].name} 이상 1장 확정`, cx, 500, PAL.bone, { align: 'center' });
     // summon level: the bar to the next one, and the level in use
     const nx = LV_PULLS[top], lx = cx - 150, k0 = nx ? (s.xp - LV_PULLS[top - 1]) / (nx - LV_PULLS[top - 1]) : 1;
     setFont(15, 700); ptext(`소환 레벨 ${top}`, lx, 146, PAL.candle, { sh: PAL.ink });
@@ -810,11 +849,10 @@ function drawGachaBody(u, s) {
       box(qx + 12, y + 34, bw, 6, PAL.stone3); box(qx + 12, y + 34, px2(bw * clamp01(r.k)), 6, r.ok ? PAL.candle : PAL.teal);
     });
     const rn = rewardReady(); uiButton('rwAll', qx, 140 + 6 * (qh + 5) + 3, 300, 40, rn ? `모두 받기  ${rn}` : '모두 받기', rn > 0);
-    const bw = 210, by = 560, bx = W / 2 - bw * 2 - 24;
-    uiButton('p1', bx, by, bw, 52, `1회 소환  ${PULL_COST}`, true, null, u.sel === 0);
-    uiButton('p10', bx + bw + 16, by, bw, 52, `10회 소환  ${PULL10_COST.toLocaleString()}`, true, null, u.sel === 1);
-    uiButton('p100', bx + (bw + 16) * 2, by, bw, 52, `100회 소환  ${PULL100_COST.toLocaleString()}`, true, null, u.sel === 2);
-    uiButton('armory', bx + (bw + 16) * 3, by, bw, 52, `무기고  ${Object.keys(s.owned).length}/${WEAPONS.length}`, true, null, u.sel === 3);
+    const bw = 190, by = 560, fl = freeLeft();
+    [fl ? `무료  ${mmss(fl)}` : `무료 ${freeN()}회`, `10+1회  ${PULL10_COST.toLocaleString()}`, `100+10회  ${PULL100_COST.toLocaleString()}`, '자동 소환', `무기고  ${Object.keys(s.owned).length}/${WEAPONS.length}`, `오락실  메달 ${s.medal}`]
+      .forEach((t, i) => uiButton(MENU_BTN[i], 45 + i * (bw + 10), by, bw, 52, t, i !== 0 || !fl, null, u.sel === i));
+    if (!fl) tag('무료', 51, by - 12, PAL.blood);
     uiButton('back', 44, H - 58, 160, 40, '뒤로', true);
     if (u.msgT > 0) { setFont(15, 700); ptext(u.msg, cx, 536, PAL.candle, { align: 'center', sh: PAL.ink }); }
     hintRow([['A/D', '이동'], ['Enter', '소환'], ['W/S', '레벨'], ['E', '모두 받기'], ['Esc', '뒤로']], W / 2, H - 22, 11);
@@ -846,7 +884,7 @@ function drawGachaBody(u, s) {
   }
   // cards / summary
   const n = u.res.length, cw = n === 1 ? 200 : 150, ch = n === 1 ? 260 : 190;
-  const cols = Math.min(5, n), rows = Math.ceil(n / cols), gap = 22;
+  const cols = n > 10 ? 6 : Math.min(5, n), rows = Math.ceil(n / cols), gap = 22;
   const x0 = W / 2 - (cols * cw + (cols - 1) * gap) / 2, y0 = n === 1 ? 200 : 150;
   if (u.rapid) { drawRapid(u); drawGRings(); }
   else u.res.forEach((r, i) => {
@@ -875,20 +913,28 @@ function drawGachaBody(u, s) {
   });
   if (u.ph === 'sum') {
     const s2 = gachaSave(), best = u.res.reduce((a, r) => r.g > a.g ? r : a, u.res[0]);
-    setFont(24, 700); ptext(best.g >= G_NEW ? `${GRADES[best.g].name} 등급 획득` : u.back ? '합성 결과' : '소환 결과', W / 2, u.rapid ? 74 : 110, best.g >= G_NEW ? gradeCol(best.g) : PAL.bone2, { align: 'center', sh: PAL.ink });
+    setFont(24, 700); ptext(best.g >= G_NEW ? `${GRADES[best.g].name} 등급 획득` : u.back ? '합성 결과' : u.auto ? `자동 소환 ${u.auto.n.toLocaleString()}회` : '소환 결과', W / 2, u.rapid ? 74 : 110, best.g >= G_NEW ? gradeCol(best.g) : PAL.bone2, { align: 'center', sh: PAL.ink });
     gemReadout(W - 48, 76);
     const by = u.rapid ? 590 : y0 + rows * (ch + gap) + 16;
     if (u.lvUp) { setFont(15, 700); ptext(`소환 레벨 ${u.lvUp} 달성. 혼석 +${u.lvGift.toLocaleString()}${u.lvNew.length ? `. 새 등급 ${u.lvNew.join(', ')} 등장` : ''}`, W / 2, by + 74, PAL.candle, { align: 'center', sh: PAL.ink }); }
     if (u.codex) { setFont(12, 700); ptext(`새 무기 보너스: 혼석 +${u.codex.toLocaleString()}`, W / 2, by + (u.lvUp ? 96 : 74), PAL.teal2, { align: 'center', sh: PAL.ink }); }
     if (u.more) { setFont(12, 400); ptext(`이 밖에 ${u.more}개 더`, W / 2, by - 6, PAL.bone0, { align: 'center' }); }
-    if (u.back) uiButton('ok', W / 2 - 115, by, 230, 48, '확인', true);
+    // attack power, counted up from what it was before this draw
+    if (u.pw) {
+      const k = clamp01((u.pwT == null ? u.t : u.ct - u.pwT) / 0.6), v = Math.round(u.pw[0] + (u.pw[1] - u.pw[0]) * k), up = u.pw[1] - u.pw[0];
+      setFont(15, 700); const tw = ptext(`전투력 ${v.toLocaleString()}`, 48, 60, PAL.bone2, { sh: PAL.ink }); if (up > 0) ptext(`+${up.toLocaleString()}`, 60 + tw, 60, PAL.moss, { sh: PAL.ink });
+      const bw2 = bestWpn(); if (bw2.g > WPN_BY[s2.eq].g && !(u.auto && u.auto.on)) uiButton('eqBest', 48, 70, 240, 34, `${bw2.name} 장착`, true);
+    }
+    if (u.auto && u.auto.on) uiButton('stop', W / 2 - 115, by, 230, 48, '멈춤', true);
+    else if (u.back) uiButton('ok', W / 2 - 115, by, 230, 48, '확인', true);
     else {
-      uiButton('again1', W / 2 - 482, by, 230, 48, `1회 더  ${PULL_COST}`, s2.gems >= PULL_COST);
-      uiButton('again10', W / 2 - 237, by, 230, 48, `10회 더  ${PULL10_COST.toLocaleString()}`, s2.gems >= PULL10_COST);
-      uiButton('again100', W / 2 + 8, by, 230, 48, `100회 더  ${PULL100_COST.toLocaleString()}`, s2.gems >= PULL100_COST);
+      uiButton('again10', W / 2 - 482, by, 230, 48, `10+1회 더  ${PULL10_COST.toLocaleString()}`, s2.gems >= PULL10_COST);
+      uiButton('again100', W / 2 - 237, by, 230, 48, `100+10회 더  ${PULL100_COST.toLocaleString()}`, s2.gems >= PULL100_COST);
+      uiButton('auto', W / 2 + 8, by, 230, 48, '자동 소환', s2.gems >= PULL10_COST);
       uiButton('ok', W / 2 + 253, by, 230, 48, '확인', true);
     }
-  } else hintRow([['Enter', u.rapid ? '더 빨리' : '넘기기'], ['Esc', '모두 열기']], W / 2, H - 22, 11);
+  } else if (u.auto && u.auto.on) uiButton('stop', W / 2 - 115, 590, 230, 48, '멈춤', true);
+  else hintRow([['Enter', u.rapid ? '더 빨리' : '넘기기'], ['Esc', '모두 열기']], W / 2, H - 22, 11);
   if (u.ph === 'sum') drawCardInfo(u);
   if (u.splash) drawSplash(u.splash);
   drawGFx();
@@ -897,7 +943,7 @@ function drawGachaBody(u, s) {
 function gCardRect(i, u) {
   const n = u.res.length;
   if (u.rapid) { const [x, y] = gCell(i, n); return [x, y, RC_W, RC_H]; }
-  const cw = n === 1 ? 200 : 150, ch = n === 1 ? 260 : 190, c = Math.min(5, n);
+  const cw = n === 1 ? 200 : 150, ch = n === 1 ? 260 : 190, c = n > 10 ? 6 : Math.min(5, n);
   return [W / 2 - (c * cw + (c - 1) * 22) / 2 + (i % c) * (cw + 22), (n === 1 ? 200 : 150) + ((i / c) | 0) * (ch + 22), cw, ch];
 }
 function drawCardInfo(u) {
@@ -997,7 +1043,8 @@ function drawGFx() {
 // ---------------------------------------------------------------- armory (state 'armory'): every weapon, equip one
 let aUI = null;
 const ARM_COLS = 7, ARM_X = 48, ARM_Y = 140, ARM_CW = 98, ARM_CH = 128, ARM_G = 8;
-function openArmory(from = 'title') { const s = gachaSave(); aUI = { from, sel: Math.max(0, WEAPONS.findIndex(w => w.id === s.eq)), msg: '', msgT: 0 }; state = 'armory'; }
+const pc1 = v => v.toFixed(1).replace(/\.0$/, '');
+function openArmory(from = 'title') { const s = gachaSave(); powerSeen = power(); aUI = { from, sel: Math.max(0, WEAPONS.findIndex(w => w.id === s.eq)), msg: '', msgT: 0 }; state = 'armory'; }
 function armAt(x, y) {
   for (let i = 0; i < WEAPONS.length; i++) {
     const cx = ARM_X + (i % ARM_COLS) * (ARM_CW + ARM_G), cy = ARM_Y + ((i / ARM_COLS) | 0) * (ARM_CH + ARM_G);
@@ -1008,7 +1055,7 @@ function armAt(x, y) {
 function armEquip(i) {
   const s = gachaSave(), w = WEAPONS[i];
   if (!s.owned[w.id]) { SFX.deny(); aUI.msg = '아직 없는 무기'; aUI.msgT = 1.6; return; }
-  s.eq = w.id; persist(); SFX.pick(); aUI.msg = `${w.name} 장착`; aUI.msgT = 1.6;
+  s.eq = w.id; persist(); powerSeen = power(); SFX.pick(); aUI.msg = `${w.name} 장착`; aUI.msgT = 1.6;
 }
 function updateArmory(dt) {
   const u = aUI, b = clickedBtn(), n = WEAPONS.length;
@@ -1040,7 +1087,7 @@ function drawArmory() {
   const u = aUI; if (!u) return;
   const s = gachaSave();
   menuBackdrop(0.82);
-  screenHeader('무기고', `${WEAPONS.length}종 중 ${Object.keys(s.owned).filter(k => WPN_BY[k]).length}종 보유, 장착 ${WPN_BY[s.eq].name}`);
+  screenHeader('무기고', `${WEAPONS.length}종 중 ${Object.keys(s.owned).filter(k => WPN_BY[k]).length}종 보유. 모든 보유 효과 합계 공격력 +${pc1(ownAll())}%`);
   gemReadout(W - 48, 76);
   WEAPONS.forEach((w, i) => {
     const x = ARM_X + (i % ARM_COLS) * (ARM_CW + ARM_G), y = ARM_Y + ((i / ARM_COLS) | 0) * (ARM_CH + ARM_G);
@@ -1062,14 +1109,14 @@ function drawArmory() {
   // what it does comes first, in the bigger letters; the numbers under it
   divider(px + pw / 2, py + 80, pw - 40);
   setFont(15, 400); const dl = wrapText(wDesc(w), pw - 40); plines(dl, px + 20, py + 106, PAL.bone2, 24);
-  const ref = refineOf(w.id), power = Math.round(100 * GRADES[w.g].pow * (1 + REFINE_PER * ref));
+  const ref = refineOf(w.id), pwr = power(w), ol = ownLv(w.id);
   const rows = [
-    ['전투력', power.toLocaleString()], ['공격 속도', `×${w.spd.toFixed(2)}`], ['사거리', `×${w.reach.toFixed(2)}`], ['받는 피해', GRADES[w.g].guard ? `-${GRADES[w.g].guard}%` : '-'],
+    ['전투력', pwr.toLocaleString()], ['공격 속도', `×${w.spd.toFixed(2)}`], ['사거리', `×${w.reach.toFixed(2)}`], ['받는 피해', GRADES[w.g].guard ? `-${GRADES[w.g].guard}%` : '-'],
     ['치명타 확률', w.crit ? `+${Math.round(w.crit * 100)}%` : '-'], ['치명타 피해', w.cdm ? `+${Math.round(w.cdm * 100)}%` : '-'],
-    ['강화', own ? `+${ref}, 최대 +${REFINE_MAX}` : '-'], ['보유 사본', own ? `${own}개` : '-'],
+    ['강화', own ? `+${ref}, 최대 +${REFINE_MAX}` : '-'], ['보유 사본', own ? `${own}개` : '-'], ['보유 효과', ol ? `공격력 +${pc1(ownOf(w))}%` : `공격력 +${OWN[w.g]}%`], ['효과 레벨', ol >= OWN_MAX ? '최대' : ol ? `${ol}, ${2 ** ol - s.got[w.id]}개 더` : '-'],
   ];
   rows.forEach(([k, v], i) => {
-    const cx = px + 20 + (i >> 2) * 206, y = py + 296 + (i & 3) * 26;
+    const cx = px + 20 + (i % 2) * 206, y = py + 276 + (i >> 1) * 26;
     setFont(12, 400); ptext(k, cx, y, PAL.bone0); setFont(12, 700); ptext(v, cx + 186, y, PAL.bone2, { align: 'right' });
   });
   // fusion for the selected weapon's grade
@@ -1099,7 +1146,7 @@ function drawGemGain() {
   if (!run || !(run.gems > 0) || overT < 1) return;
   const x = W / 2, y = 34;
   setFont(15, 700);
-  const q = rewardReady(), t = `혼석 +${run.gems.toLocaleString()}${q ? `. 받을 보상 ${q}개` : ''}`, w = ctx.measureText(t).width + 60;
+  const q = rewardReady(), t = `혼석 +${run.gems.toLocaleString()}${run.medals ? `, 메달 +${run.medals}` : ''}${q ? `. 받을 보상 ${q}개` : ''}`, w = ctx.measureText(t).width + 60;
   pframe(px2(x - w / 2), 12, px2(w), 34, { fill: PAL.ink2, edge: PAL.teal, hi: PAL.teal2 });
   ptext(t, x + 10, y + 3, PAL.bone2, { align: 'center' });
 }

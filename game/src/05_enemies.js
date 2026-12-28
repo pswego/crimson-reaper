@@ -186,6 +186,7 @@ function updateEnemy(e, dt) {
   }
   e.x = clamp(e.x, 30, ARENA.w - 30); e.y = clamp(e.y, 40, ARENA.h - 20);
   if (e.slowT > 0) { e.slowT -= dt; dt *= 0.5; }
+  if (e.gold) { if (state === 'play') goldenMove(e, dt); return; }
   e.stun -= dt; e.atkCd -= dt; e.dashCd -= dt;
   if (e.stun > 0 || state !== 'play') return;
   const dx = P.x - e.x, dy = P.y - e.y, dist = Math.hypot(dx, dy) || 1;
@@ -441,7 +442,7 @@ function nextWave() {
   DBG.waves.push({ w: wave, t: time, lv: P.lv, hp: Math.round(P.hp), dps: dpsNow() });
   maxAlive = ew ? ew.alive : Math.round(Math.min(34 + wave * 12, 220) * (horde ? HORDE.alive : 1));
   spawnTimer = ew ? ew.first : bossWave ? 2.5 : 0.5; waveState = 'fight';
-  waveKills0 = kills; clearHold = 0; huntT = 0;
+  waveKills0 = kills; clearHold = 0; huntT = 0; goldenRoll();
   banner = { text: `웨이브 ${wave}`, sub: waveInfo(wave, bossWave, horde), t: 0, dur: bossWave ? 2.8 : 2.4, boss: bossWave };
   if (bossWave) {
     const [sx, sy] = edgeSpot();
@@ -517,7 +518,7 @@ function updateWaves(dt) {
   const alive = enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0);
   if (waveState === 'fight') {
     if (wave === 1 && !SAVE.totals.runs && !run.go && !(run.go = P.state !== 'idle' || FIRST_KEYS.some(k => keys[k]))) return;
-    spawnTimer -= dt;
+    spawnTimer -= dt; goldenTick(dt);
     const cap = boss ? Math.min(maxAlive, KNIGHT.alive + wave) : maxAlive, ew = EARLY[wave];
     if (toSpawn > 0 && spawnTimer <= 0 && alive < cap) {
       spawnCluster(cap - alive);
@@ -526,7 +527,7 @@ function updateWaves(dt) {
     // the last few enemies: after 10s they stop keeping their distance, come at the player and get outlined
     huntT = toSpawn <= 0 && alive <= HUNT.n ? huntT + dt : 0;
     if (huntT >= HUNT.after) for (const e of enemies) {
-      if (e.dead) continue;
+      if (e.dead || e.gold) continue;
       e.hunt = true;
       const dx = e.x - P.x, dy = (e.y - P.y) * 1.4, d = Math.hypot(dx, dy);
       if (d > HUNT.far) { e.x = P.x + dx / d * HUNT.far; e.y = P.y + dy / d * HUNT.far / 1.4; }

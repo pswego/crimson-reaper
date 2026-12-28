@@ -121,10 +121,11 @@ function simGacha(n, maxT = 1500) {
       SAVE = meta; SIM = true; let pulls = 0; const inc = s.gems - gem0;
       try {
         s.afk = Date.now() - 2 * 3600000; if (i % 4 === 1) { s.day = 0; dayGift(); }   // four runs a day, two hours apart
-        rewardClaimAll();
+        rewardClaimAll(); while (s.medal > 0) paperTear(paperBoard().findIndex(v => v >= 0));
         const note = o => { const b = bestOwned(); for (const c of o) if (first[c.g] == null && c.g > 1) first[c.g] = i; return b; };
+        note(doPulls(freeN())); s.freeN = (s.freeN || 0) + 1;
         while (s.gems >= PULL10_COST && pulls < 2000) {
-          const b0 = bestOwned(), l0 = myLv(); s.gems -= PULL10_COST; note(doPulls(10)); pulls += 10;
+          const b0 = bestOwned(), l0 = myLv(); s.gems -= PULL10_COST; note(doPulls(PACK[10])); pulls += PACK[10];
           for (let l = l0 + 1; l <= myLv(); l++) s.gems += lvGift(l);
           const d = bestOwned() - b0; if (d > 0) leap[d] = (leap[d] || 0) + 1;
         }

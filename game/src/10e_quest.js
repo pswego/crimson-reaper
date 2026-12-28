@@ -36,7 +36,7 @@ const dayReady = () => gachaSave().day !== dayKey();
 function dayGift() {
   const s = gachaSave(); if (!dayReady()) return 0;
   const n = DAY_GEMS[(s.dayN || 0) % DAY_GEMS.length];
-  s.day = dayKey(); s.dayN = (s.dayN || 0) + 1; s.gems += n; persist(); return n;
+  s.day = dayKey(); s.dayN = (s.dayN || 0) + 1; s.gems += n; s.medal += MEDAL_DAY; persist(); return n;
 }
 // stones gather on the altar by the clock, also with the game closed (the AFK chest of idle games), up to AFK.cap hours
 const AFK = { hour: 200, wave: 20, cap: 12 };

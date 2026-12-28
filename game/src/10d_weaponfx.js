@@ -17,6 +17,10 @@ const PIX = {
   bell: ['......ooo', '.....oyygo', '....oyggggo', '...oyggggggo', '...oyggggggo', '..oyggggggGo', '..oyggggggGGo', '..oyggggggGGo', '.oyggggggggGGo', '.oyggggggggGGo', 'oyyyyyyyyyyyGGo', 'oGGGGGGGGGGGGGo', '.oooookkkooooo', '......kkk'],
   pestle: ['.....obBo', '.....obBo', '.....obBo', '.....obBo', '.....obBo', '.....obBo', 'ooooooooooooooo', 'oPPPPPPPPPPPPpo', 'oPppppppppppppo', 'owwwwwwwwwwwwwo', 'oPppppppppppppo', 'oPppppppppppppo', 'ooooooooooooooo'],
   hammer: ['.....obBo', '.....obBo', '.....obBo', '.....obBo', '.....obBo', '.....obBo', 'ooooooooooooooo', 'oFFrrrrrrrrrFFo', 'oFFrrrrrrrrrFFo', 'oFFrRRRRRRRrFFo', 'oFFRRRRRRRRRFFo', 'ooooooooooooooo'],
+  // hands of the rock-paper-scissors machine (10f_arcade.js)
+  hRock: ['...oooooooo...', '..osoosoosoo..', '.ohsohsohsohso', '.ossssssssssso', 'oossssssssssso', 'ohsoooooosssso', 'osssssssosssso', 'osssssssosssso', '.oosssssosssso', '..odddooddddo.', '...oddddddo...', '...osssssso...', '...oddddddo...'],
+  hScis: ['.oo......oo..', 'ohso....ohso.', 'ohso....ohso.', '.ohso..ohso..', '.ohso..ohso..', '..ohsoohso...', '..ohsssssooo.', '..osssssoohso', '.oossssssssso', 'ohssoooosssso', 'osssssssossso', '.odddddodddo.', '..oddddddddo.', '...ossssso...', '...odddddo...'],
+  hPaper: ['....oo.oo.....', '.oo.ohohoo....', 'ohsoohsohso.oo', 'ohsoohsohsoohso', 'ohsoohsohsoohso', '.ossssssssssso', '.ossssssssssso', 'oossssssssssso', 'hsosssssssssso', 'ossssssssssso', '.odssssssddo..', '..oddddddddo..', '...osssssso...', '...oddddddo...'],
   bone: ['.oo......oo', 'onnooooonno', 'onnnnnnnnno', 'onnooooonno', '.oo......oo'], clod: ['.oo.', 'obBo', 'oBBBo', '.ooo'],
   flame: ['...f', '..ff', '.fFf.f', '.fFFff', 'fFFFFf', 'fFwwFf', '.fwwf'], flame2: ['....f', 'f..ff', 'ff.fFf', '.ffFFf', 'fFFFFf', 'fFwwFf', '.fwwf'],
   ice: ['....o', '...oIo', '...oIo.o', '.o.oIiooIo', 'oIooIioIio', 'oIioIiiiio', '.oiiiiiio', '..oooooo'],

@@ -182,6 +182,7 @@ function drawScreens() {
   else if (state === 'ach') drawAch();
   else if (state === 'gacha') drawGacha();
   else if (state === 'armory') drawArmory();
+  else if (state === 'arcade') drawArcade();
   else if (state === 'options') { if (optUI.from === 'paused') { drawHUD(); } drawOptions(); }
   else {
     // layers, bottom to top: HUD, first-run tips, debug, then the windows that darken everything under them
@@ -215,7 +216,7 @@ function drawEnemy(e) {
   if (e.spawnT > 0) alpha = 1 - e.spawnT / 0.35;
   if (e.atk > 0) jx = ((time * 30) | 0) % 2 ? ATLAS_PX : -ATLAS_PX;   // wind-up shiver: one texel left / right
   if (e.dead && e.deathT > e.deathDur + 0.25) alpha = clamp(1 - (e.deathT - e.deathDur - 0.25) / 0.3, 0, 1);
-  if (e.elite) { sx = 1.5; sy = 1.5; }
+  if (e.elite || e.gold) { sx = 1.5; sy = 1.5; }
   const x = e.x + jx, y = e.y - e.z, o = { sx, sy, alpha };
   if (e.elite && !e.dead) {
     ctx.globalCompositeOperation = 'lighter';
@@ -231,7 +232,9 @@ function drawEnemy(e) {
   }
   if (e.bt && e.bt.scale !== 1) { o.sx *= e.bt.scale; o.sy *= e.bt.scale; sx = o.sx; sy = o.sy; }
   if (e.bt && e.bt.tint === 'gold' && atlasGold && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: 0.6 * alpha });
+  if (e.gold && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox * 1.5, y + oy * 1.5, e.face, { sx, sy, alpha });
   drawA(atlasImg, an, fi, x, y, e.face, o);
+  if (e.gold) { drawA(atlasGold, an, fi, x, y, e.face, { sx, sy, alpha: (blink(4) ? 0.6 : 0.45) * alpha }); if (!e.dead) goldenBar(e, e.x, y - e.hgt - 14); }
   // later bosses (BOSS_TIERS): a crimson sheen; the last one also gets a thin gold rim
   if (e.bt && e.bt.tint && !e.dead) {
     ctx.globalCompositeOperation = 'lighter';
