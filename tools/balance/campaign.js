@@ -1,11 +1,11 @@
 // the whole game played by bots: runs, shop, every pull, errands, fusion (08_debug.js simGacha). The truth check for pace.js.
-// node campaign.js [runs 22]. Env: NP bots (4), PORT
-const { chromium } = require('playwright');
+// node campaign.js [runs 22] [cfg.js, as in pace.js]. Env: NP bots (4), PORT
+const { chromium } = require('playwright'), cfg = process.argv[3] ? require('fs').readFileSync(process.argv[3], 'utf8') : '';
 (async () => {
   const N = +process.argv[2] || 22, NP = +process.env.NP || 4, b = await chromium.launch(), t = Date.now(), row = (k, a) => console.log(k.padEnd(6), a.map(v => String(v).padStart(4)).join(' '));
   const R = await Promise.all(Array.from({ length: NP }, async () => {
     const p = await b.newPage(); p.on('pageerror', e => console.log('ERR', e.message));
-    await p.goto(`http://localhost:${process.env.PORT || 8765}/index.html`); await p.waitForFunction(() => ready);
+    await p.goto(`http://localhost:${process.env.PORT || 8765}/index.html`); await p.waitForFunction(() => ready); if (cfg) await p.addScriptTag({ content: cfg });
     return p.evaluate(n => {
       const pay = [], o = gachaPayout; gachaPayout = () => { const best = SAVE.best.wave; o(); if (simWpn) pay.push([wave, run.gems - (run.free ? 0 : STONE.rec * Math.max(0, wave - best))]); };
       const r = simGacha(n); return { out: r.out, leap: r.leap, total: r.meta.gacha.pulls, pay };

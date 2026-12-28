@@ -115,9 +115,9 @@ const FINAL_WAVE = 20;
 const bossTier = w => w === FINAL_WAVE ? BOSS_TIERS[3] : BOSS_TIERS[clamp(Math.floor(w / 5) - 1, 0, 2)];
 // the last boss: 4 phases and a 4th attack, a line of ground bursts running from the boss toward the player
 // (3 lines, fanned out, from the 3rd phase on). Each burst is a ring on the floor before it goes off; a dash goes through.
-// hp, dmg: x the usual boss HP and hit at wave 20 (bots that summon: first win around run 8, fight 10 to 40 s; with the first scythe alone it is close to unbeatable). qN bursts per line, qR radius, q0 first one's distance, qGap between them,
+// hp, dmg: x the usual boss HP and hit at wave 20 (bots that summon: first win around run 6 or 7; with the first scythe alone it is close to unbeatable). qN bursts per line, qR radius, q0 first one's distance, qGap between them,
 // qDt seconds between them, qMul share of the boss's hit, qWind wind-up, qCd cooldown, qFan angle between lines
-const FINAL = { hp: 3, dmg: 0.8, qN: 4, qR: 80, q0: 110, qGap: 115, qDt: 0.14, qMul: 0.6, qWind: 1.05, qCd: [5, 7], qFan: 0.6, qNear: 200, qFar: 560 };
+const FINAL = { hp: 2.2, dmg: 0.8, qN: 4, qR: 80, q0: 110, qGap: 115, qDt: 0.14, qMul: 0.6, qWind: 1.05, qCd: [5, 7], qFan: 0.6, qNear: 200, qFar: 560 };
 function startQuake(e) {
   const gx = P.x - e.x, gy = (P.y - e.y) * 1.4, a0 = Math.atan2(gy, gx);
   const lines = (e.phase || 0) >= 2 ? [-FINAL.qFan, 0, FINAL.qFan] : [0];

@@ -48,36 +48,38 @@ const OWN = [0.2, 0.4, 0.8, 1, 1.5, 2.5, 4, 5, 7, 9, 12, 15, 19, 25, 35], OWN_MA
 // carried a player from conan to david. Fusion into a grade starts FUSE_LAG levels after the altar has it, so the altar goes first
 // and saved-up spares do not turn into the new grade the moment it opens. About one new best grade in ten comes from here.
 // one number per step, so a grade added above needs one here too
-const FUSE = [300, 240, 195, 150, 120, 90, 63, 38, 18, 5, 5, 5, 5, 5], FUSE_LAG = 1;
+const FUSE = [300, 240, 195, 150, 120, 90, 63, 38, 18, 5, 5, 5, 5, 5], FUSE_LAG = 2;
 // ---- summon level, 50 steps. The table is a window that slides up, as in Legend of Mushroom's lamp (theriagames.com,
 // lom-magic-lamp: common gear is gone by level 10, mythic opens at 7, the top one at 24) and MapleStory Idle's weapon
 // summon: low grades fade to nothing, a high grade is not in the pool at all until its level, then starts thin.
 // Rows: percent at the levels of RATE_LV, straight lines between; B and A take what is left over (see ratesAt).
-// A column stands where a grade opens. The new grade starts at 0.02 to 0.03% and stays low until the next one is about to open, then
-// climbs about fourfold a column: a run pays for hundreds of pulls, so a faster start gives the next weapon before this one was used
+// A column stands where a grade opens. The new grade starts at 0.05 to 0.1%, about one in ten 110-pulls to one in
+// twenty, stays low until the next one is about to open and climbs three- or fourfold a column: a run pays for hundreds of pulls,
+// so a faster start gives the next weapon before this one was used
 const RATE_LV = [1, 4, 6, 8, 11, 15, 20, 27, 32, 37, 42, 47, 50];
 const RATE = [
-  [62, 48, 40, 33, 24, 12, 0, 0, 0, 0, 0, 0, 0],                        // D
-  [30, 35, 36, 35, 32, 27, 20, 11, 6, 0, 0, 0, 0],                      // C
-  [8, 15, 20, 25, 32, 38, 41, 38, 32, 26, 20, 15, 12],                  // B
-  [0, 1.5, 3.5, 6, 11, 18, 27, 35, 40, 42, 42, 40, 38],                 // A
-  [0, 0.05, 0.14, 0.4, 1.3, 4, 7, 11.5, 15, 18, 20.5, 22.5, 24],        // S
-  [0, 0, 0.04, 0.08, 0.25, 1.1, 2.6, 4.6, 6.4, 8, 9.3, 10.3, 11],       // pikachu
-  [0, 0, 0, 0.03, 0.035, 0.22, 1, 2.2, 3.3, 4.3, 5, 5.6, 6],            // usagi_x
-  [0, 0, 0, 0, 0.02, 0.022, 0.26, 1, 1.75, 2.4, 2.9, 3.3, 3.5],         // jjangu
-  [0, 0, 0, 0, 0, 0.02, 0.022, 0.3, 0.85, 1.3, 1.6, 1.8, 2],            // sumin
-  [0, 0, 0, 0, 0, 0, 0.02, 0.024, 0.2, 0.6, 0.9, 1.1, 1.25],            // doraimon
-  [0, 0, 0, 0, 0, 0, 0, 0.025, 0.045, 0.22, 0.48, 0.65, 0.75],          // ruphie
-  [0, 0, 0, 0, 0, 0, 0, 0, 0.02, 0.05, 0.22, 0.45, 0.6],                // conan
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0.02, 0.06, 0.25, 0.42],                  // naruto
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.025, 0.07, 0.26],                    // kimbujang
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.15],                           // david
+  [62, 48, 40, 33, 24, 12, 0, 0, 0, 0, 0, 0, 0],                         // D
+  [30, 35, 36, 35, 32, 27, 20, 11, 6, 0, 0, 0, 0],                       // C
+  [8, 15, 20, 25, 32, 38, 41, 38, 32, 26, 20, 15, 12],                   // B
+  [0, 1.5, 3.5, 6, 11, 18, 27, 35, 40, 42, 42, 40, 38],                  // A
+  [0, 0.1, 0.25, 0.7, 1.8, 4.5, 8, 12, 15, 18, 20.5, 22.5, 24],          // S
+  [0, 0, 0.1, 0.18, 0.5, 1.6, 3.2, 5, 6.8, 8.2, 9.3, 10.3, 11],          // pikachu
+  [0, 0, 0, 0.08, 0.13, 0.45, 1.4, 2.6, 3.6, 4.5, 5.2, 5.8, 6.2],        // usagi_x
+  [0, 0, 0, 0, 0.06, 0.1, 0.45, 1.3, 2, 2.6, 3.1, 3.5, 3.8],             // jjangu
+  [0, 0, 0, 0, 0, 0.05, 0.09, 0.5, 1.1, 1.5, 1.8, 2.1, 2.3],             // sumin
+  [0, 0, 0, 0, 0, 0, 0.05, 0.09, 0.4, 0.8, 1.1, 1.35, 1.5],              // doraimon
+  [0, 0, 0, 0, 0, 0, 0, 0.05, 0.12, 0.42, 0.65, 0.85, 1],                // ruphie
+  [0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0.12, 0.36, 0.6, 0.75],                 // conan
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0.12, 0.36, 0.5],                    // naruto
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0.12, 0.35],                      // kimbujang
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.2],                             // david
 ];
 // the level each grade opens at. Below it nothing, also where the line between two columns would leave a trace
 const RATE_FROM = { s: 5, pikachu: 6, usagi_x: 8, jjangu: 11, sumin: 15, doraimon: 20, ruphie: 27, conan: 32, naruto: 37, kimbujang: 42, david: 48 };
-// pulls from one level to the next (49 steps); LV_PULLS = the running total. The level is what holds the top grades back: a stronger
-// weapon reaches later waves and earns more stones, so the steps grow faster from 40 up
-const LV_STEP = [100, 120, 150, 190, 230, 290, 350, 410, 470, 540, 610, 680, 750, 800, 850, 900, 950, 1000, 1050, 1100, 1140, 1180, 1220, 1270, 1320, 1380, 1450, 1540, 1640, 1740, 1840, 1950, 2060, 2170, 2280, 2400, 2530, 2680, 2850, 3050, 3350, 3700, 4100, 4500, 4900, 5400, 6000, 6800, 7600];
+// pulls from one level to the next (49 steps); LV_PULLS = the running total. The level is what holds the top grades back.
+// 2026-12-28: 96,840 to the top was far too long (the owner's word), david took over a hundred thousand pulls. Now 36,080: about 31 runs
+// for a player who gets four fifths of the bots' waves, 24 for the bots, and each grade from S up stays in hand for two to four runs
+const LV_STEP = [80, 100, 140, 200, 250, 310, 350, 380, 400, 430, 450, 470, 490, 510, 530, 550, 570, 580, 590, 610, 630, 640, 650, 660, 670, 690, 710, 730, 750, 770, 790, 820, 840, 860, 880, 900, 940, 980, 1030, 1080, 1130, 1180, 1230, 1280, 1340, 1400, 1460, 1500, 1550];
 const LV_PULLS = [0]; for (const n of LV_STEP) LV_PULLS.push(LV_PULLS.at(-1) + n);
 const CODEX = 300;                     // first copy of a weapon: 300 stones a grade step (D 300 … david 4,500)
 const lvGift = lv => 200 + 20 * lv;   // stones for reaching a level
@@ -90,7 +92,7 @@ const LV_VER = 3, LV_OLD = {
 const XP_K = 39528 / 9882;   // and the first 50-level table before those (9,882 pulls to the top)
 function xpMove(xp, T) {
   let l = 0; while (l < T.length && xp >= T[l]) xp -= T[l++];
-  return l >= T.length ? LV_PULLS.at(-1) + xp : Math.ceil(LV_PULLS[l] + LV_STEP[l] * xp / T[l]);
+  return l >= T.length ? LV_PULLS.at(-1) + xp : Math.floor(LV_PULLS[l] + LV_STEP[l] * xp / T[l]);
 }
 const G_NEW = GRADES.findIndex(g => g.id === 'conan');   // from here up a grade takes over the whole screen; below it only its card lights up
 const sumLv = n => LV_PULLS.filter(v => n >= v).length;
@@ -441,7 +443,7 @@ function hexRgb(c) {
 // ---- the climb: from B up, RISE[g] pulls without a better weapon than the best one owned give exactly the next grade g.
 // Only pulls at a level that has grade g open count, and any new best grade (altar or fusion) starts the count again.
 // Shown as a bar on the altar, so there is always a known end to a dry spell. It catches the unlucky third or less of each grade
-const RISE = [0, 0, 0, 300, 800, 1400, 2300, 3800, 4600, 5000, 5000, 5100, 5200, 5400, 6000];
+const RISE = [0, 0, 0, 200, 550, 850, 1150, 1500, 1900, 2300, 2600, 2800, 3000, 3300, 3600];
 function riseOf(R = liveRates(useLv())) {   // { g: the next grade, left: pulls to go, n } or null at the top or while it is shut
   const s = gachaSave(), b = bestOwned(), g = b + 1;
   if (s.riseG !== b) { s.riseG = b; s.rise = 0; }
@@ -639,7 +641,9 @@ function gUpdateSplash(dt, tap) {
     const x = rand(120, W - 120), y = rand(80, H * 0.6), c = g >= 9 ? `hsl(${rand(0, 360) | 0},95%,62%)` : gradeCol(g);
     gBurst(40, c, x, y, 450); gRing(c, x, y, 140); play('slam', { rate: 1.3 }); if (g >= 11) gShake(8);
   }
-  if ((tap || hit('Escape')) && sp.t > (g === G_TOP ? 1.6 : 0.7)) { u.splash = null; u.flip = 0; }
+  // the auto run goes on by itself past a weapon already owned; a new one waits for the tap
+  const own = u.auto && u.auto.on && !sp.r.isNew, end = g === G_TOP ? 1.6 : own ? 1.1 : 0.7;
+  if ((own || tap || hit('Escape')) && sp.t > end) { u.splash = null; u.flip = 0; }
 }
 const MENU_BTN = ['free', 'p10', 'p100', 'auto', 'armory', 'arcade'];
 function updateGacha(dt) {
@@ -1017,7 +1021,8 @@ function drawSplash(sp) {
   if (sp.stars > 0) { setFont(24, 700); ptext('★'.repeat(sp.stars), W / 2, 214, PAL.candle, { align: 'center', sh: PAL.ink }); }
   gBig(r.w.name, W / 2, H / 2 + 196, 36, PAL.bone2);
   setFont(15, 400); ptext(wDesc(r.w), W / 2, H / 2 + 226, PAL.bone, { align: 'center', sh: PAL.ink });
-  if (sp.t > 0.5) gBig(`확률 ${pct(curRates()[g])}`, W / 2 - 300, H / 2 + 20, 30 * pulse, col);
+  const odds = liveRates(useLv())[g];   // 0 for a fused grade the level in use does not have
+  if (sp.t > 0.5 && odds > 0 && !gUI.back) gBig(`확률 ${pct(odds)}`, W / 2 - 300, H / 2 + 20, 30 * pulse, col);
   if (r.isNew) gBig('NEW!', W / 2 + 300, H / 2 + 20, 44 * pulse, '#ff4a2a');
   else gBig(r.back ? `혼석 +${r.back}` : `강화 +${r.ref}`, W / 2 + 300, H / 2 + 20, 30, PAL.candle);
   if (sp.t > 0.7) { setFont(12, 400); ptext('탭해서 계속', W / 2, H - 22, PAL.bone0, { align: 'center' }); }
@@ -1163,15 +1168,6 @@ function drawArmory() {
   if (u.msgT > 0) { setFont(15, 700); ptext(u.msg, W / 2, H - 76, PAL.candle, { align: 'center', sh: PAL.ink }); }
   uiButton('back', 44, H - 58, 160, 40, '뒤로', true);
   hintRow([['WASD', '이동'], ['Enter', '장착'], ['F', '합성'], ['R', '모두 합성'], ['Esc', '뒤로']], W / 2, H - 22, 11);
-}
-function wrapText(str, maxW) {
-  const out = []; let line = '';
-  for (const word of str.split(' ')) {
-    const t = line ? line + ' ' + word : word;
-    if (ctx.measureText(t).width > maxW && line) { out.push(line); line = word; } else line = t;
-  }
-  if (line) out.push(line);
-  return out;
 }
 // result screen: the stones this run paid (drawScreens, over and win)
 function drawGemGain() {

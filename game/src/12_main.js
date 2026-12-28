@@ -1,7 +1,13 @@
 "use strict";
 // ================================================================ main loop
 let last = performance.now(), booted = false;
+// the next frame is booked first: an error in one screen shows in the console and must not stop the game for good
+// (2026-12-28: a missing name in the conan splash froze every pull of conan and up)
 function frame(now) {
+  requestAnimationFrame(frame);
+  try { frameBody(now); } finally { for (const k2 in pressed) delete pressed[k2]; mouseMoved = false; }
+}
+function frameBody(now) {
   let dt = Math.min(0.033, (now - last) / 1000); last = now;
   if (!booted) { booted = true; buildWorld(); makeGemSprites(); resetGame(); state = 'title'; }
   uiDt = dt; transT = Math.max(0, transT - dt);
@@ -18,9 +24,6 @@ function frame(now) {
   updateEmbers(dt);
   render();
   drawTouch();
-  for (const k2 in pressed) delete pressed[k2];
-  mouseMoved = false;
-  requestAnimationFrame(frame);
 }
 // ---------------------------------------------------------------- shared menu keys
 // every menu: W/S or arrows move, Enter/Space (or a click) confirm, Esc goes back. J/Z attack only and never confirm.

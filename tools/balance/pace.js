@@ -1,16 +1,16 @@
 // surrogate for the summon pacing: waves and stones of a run come from two small tables measured with campaign.js, everything
-// else is the game's own summon code. A player stops at david. node pace.js [cfg.js]. Env: NP players a page (12), NR runs (75), INC times the stones of a fight (1), PORT
+// else is the game's own summon code. A player stops at david. node pace.js [cfg.js]. Env: NP players a page (12), NR runs (75), INC times the stones of a fight (1), WV times the wave reached (1; a player who gets 0.8 of the bot's waves earns about 0.6 of its stones), PORT
 // Measure WAVE and PAY again when the enemies, the weapons or STONE change: campaign.js 40 prints both
 const { chromium } = require('playwright'), fs = require('fs');
 const cfg = process.argv[2] ? fs.readFileSync(process.argv[2], 'utf8') : '';
 const M = {
   // wave reached = WAVE[best grade] + 0.3 a run for the shop (30 runs), sd 2.3
-  WAVE: [6, 7.5, 10, 14, 16, 19.5, 22, 21.8, 23.2, 24.2, 27.7, 28.5, 31, 37, 37.5],
+  WAVE: [6, 6.7, 10, 16, 17.6, 18.3, 18.5, 20.5, 22.5, 25.5, 27.8, 30.2, 33.5, 38.5, 41],
   // stones of a run by wave, everything paid for the fight, new-record waves aside
-  PAY: [[1, 500], [5, 2200], [10, 7500], [15, 14600], [20, 25000], [25, 44600], [30, 64600], [35, 93000], [40, 128000], [45, 170000], [50, 222000], [60, 340000]],
+  PAY: [[1, 500], [5, 2100], [10, 7000], [15, 14900], [20, 27200], [25, 42800], [30, 56200], [35, 74500], [40, 93100], [45, 118800], [50, 145700], [60, 210000]],
   ACH: [800, 1700, 1400, 1100, 1100, 1300, 900, 900, 700, 700, 500, 500, 400, 400, 400, 300, 300, 300, 200, 200],   // achievements, by run
 };
-function play({ NP, NR, INC, M }) {   // in the page
+function play({ NP, NR, INC, WV, M }) {   // in the page
   const lerp = (T, x) => { let i = 0; while (i < T.length - 2 && x > T[i + 1][0]) i++; const [a, p] = T[i], [b, q] = T[i + 1]; return p + (q - p) * (x - a) / (b - a); };
   const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.2832 * Math.random());
   SIM = true; simWpn = true; persist = () => {}; const out = [];
@@ -23,7 +23,7 @@ function play({ NP, NR, INC, M }) {   // in the page
     const pull = m => { const up = riseOf(), l0 = myLv(), r = doPulls(m); r.forEach((c, j) => { if (c.g < 2) low++; rise(c.g, up && c.g === up.g && j === up.left - 1 ? 'sure' : 'luck'); }); n += m; for (let l = l0 + 1; l <= myLv(); l++) s.gems += lvGift(l); };
     T.best = bestOwned();
     for (i = 1; i <= NR && T.best < G_TOP; i++) {
-      const w = Math.max(3, Math.round(M.WAVE[T.best] + 0.3 * Math.min(i, 30) + gauss() * 2.3)), base = STONE.base + STONE.wave * w ** STONE.exp + (w > 20 ? STONE.win : 0);
+      const w = Math.max(3, Math.round((M.WAVE[T.best] + 0.3 * Math.min(i, 30) + gauss() * 2.3) * WV)), base = STONE.base + STONE.wave * w ** STONE.exp + (w > 20 ? STONE.win : 0);
       wave = w; kills = Math.round(w * w * 4.6); bestCombo = 1000; n = low = 0;
       run = { bossKills: Math.floor((w - 1) / 5), skipped: 0, curse: 0, win: w > 20, elites: Math.round(w * w * 0.3), medal: Math.max(0, Math.round(w * 0.35 - 4)), st: { drop: Math.max(0, lerp(M.PAY, w) * INC - base) } };
       gachaPayout(); s.gems += M.ACH[i - 1] || 0; SAVE.best.wave = Math.max(SAVE.best.wave, w);
@@ -39,7 +39,7 @@ function play({ NP, NR, INC, M }) {   // in the page
   return { out, names: GRADES.map(g => g.id) };
 }
 (async () => {
-  const b = await chromium.launch(), arg = { NP: +process.env.NP || 12, NR: +process.env.NR || 75, INC: +process.env.INC || 1, M };
+  const b = await chromium.launch(), arg = { NP: +process.env.NP || 12, NR: +process.env.NR || 75, INC: +process.env.INC || 1, WV: +process.env.WV || 1, M };
   const rs = await Promise.all([1, 2, 3].map(async () => {
     const p = await b.newPage(); p.on('pageerror', e => console.log('ERR', e.message));
     await p.goto(`http://localhost:${process.env.PORT || 8765}/index.html`); await p.waitForFunction(() => ready);
