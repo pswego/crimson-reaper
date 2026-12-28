@@ -100,25 +100,25 @@
 03_state.js	111		적 +{}%, 혈정 +{}%	v * 10 ‖ v * 15
 03_state.js	111		꺼짐	
 03_state.js	112	desc	단계마다 적의 체력과 수가 10%씩 늘고 경험치는 10%, 혈정은 15% 더 얻는다.	
-03_state.js	165	name	사신	
-03_state.js	165		체력 100	
-03_state.js	165		치명타 확률 15%	
-03_state.js	167	name	광전사	
-03_state.js	167		잃은 체력 10%당 피해 +10%	
-03_state.js	167		최대 체력 -30%	
-03_state.js	168		콤보 100 달성 ({}/100)	Math.min(100, SAVE.best.combo)
-03_state.js	170	name	묘지기	
-03_state.js	170		3타에 지면 강타, 주변 적 공중으로	
-03_state.js	170		넉백 거리 +100%	
-03_state.js	171		엘리트 100마리 처치 ({}/100)	Math.min(100, SAVE.totals.brutes)
-03_state.js	173	name	칼춤꾼	
-03_state.js	173		대시 2회 충전	
-03_state.js	173		치명타 확률 30%	
-03_state.js	174		웨이브 15 도달 ({}/15)	Math.min(15, SAVE.best.wave)
-03_state.js	176	name	흑기사	
-03_state.js	176		받는 피해 -25%	
-03_state.js	176		대시 경로의 적에게 피해 20	
-03_state.js	177		보스 10마리 처치 ({}/10)	Math.min(10, SAVE.totals.bosses)
+03_state.js	167	name	사신	
+03_state.js	167		체력 100	
+03_state.js	167		치명타 확률 15%	
+03_state.js	169	name	광전사	
+03_state.js	169		잃은 체력 10%당 피해 +10%	
+03_state.js	169		최대 체력 -30%	
+03_state.js	170		콤보 100 달성 ({}/100)	Math.min(100, SAVE.best.combo)
+03_state.js	172	name	묘지기	
+03_state.js	172		3타에 지면 강타, 주변 적 공중으로	
+03_state.js	172		넉백 거리 +100%	
+03_state.js	173		엘리트 100마리 처치 ({}/100)	Math.min(100, SAVE.totals.brutes)
+03_state.js	175	name	칼춤꾼	
+03_state.js	175		대시 2회 충전	
+03_state.js	175		치명타 확률 30%	
+03_state.js	176		웨이브 15 도달 ({}/15)	Math.min(15, SAVE.best.wave)
+03_state.js	178	name	흑기사	
+03_state.js	178		받는 피해 -25%	
+03_state.js	178		대시 경로의 적에게 피해 20	
+03_state.js	179		보스 10마리 처치 ({}/10)	Math.min(10, SAVE.totals.bosses)
 05_enemies.js	5	name	구울	
 05_enemies.js	6	name	박쥐	
 05_enemies.js	7	name	해골	
@@ -188,26 +188,26 @@
 06_levelup.js	192		최대 {}	c.val(c.cap)
 06_levelup.js	197	t	{} 진화 재료	ev.name
 06_levelup.js	197	t	이 카드 {}/3장	n0
-06_levelup.js	349		레벨 업!	
-06_levelup.js	352		레벨 업!	
-06_levelup.js	354		레벨 {}	P.lv - pendingLv + (u.picked >= 0 ? 0 : 1)
-06_levelup.js	363		R  다시 뽑기 {}회	P.rerolls
-06_levelup.js	364		Q  지우기 확인	
-06_levelup.js	364		Q  지우기 {}회	P.banishes
-06_levelup.js	365		E  건너뛰기 확인	
-06_levelup.js	365		E  건너뛰기 {}회	P.skips
-06_levelup.js	367		체력이 이미 가득	
-06_levelup.js	367		카드 대신 체력 +{}	Math.round(Math.min(20, P.maxHp - P.hp))
-06_levelup.js	370		바로 선택	
-06_levelup.js	370		이동	
-06_levelup.js	370		선택	
-06_levelup.js	371		다시 뽑기	
-06_levelup.js	371		지우기	
-06_levelup.js	371		건너뛰기	
-06_levelup.js	398		다시 누르면 제거	
-06_levelup.js	399		이번 판의 후보에서 제외	
-06_levelup.js	435	t	진화: 이 기술 Lv5와 카드 3장	
-06_levelup.js	435	t	{} 카드 {}/3장	w.evo.card.name ‖ w.evo.cnt
+06_levelup.js	359		레벨 업!	
+06_levelup.js	362		레벨 업!	
+06_levelup.js	364		레벨 {}	P.lv - pendingLv + (u.picked >= 0 ? 0 : 1)
+06_levelup.js	373		R  다시 뽑기 {}회	P.rerolls
+06_levelup.js	374		Q  지우기 확인	
+06_levelup.js	374		Q  지우기 {}회	P.banishes
+06_levelup.js	375		E  건너뛰기 확인	
+06_levelup.js	375		E  건너뛰기 {}회	P.skips
+06_levelup.js	377		체력이 이미 가득	
+06_levelup.js	377		카드 대신 체력 +{}	Math.round(Math.min(20, P.maxHp - P.hp))
+06_levelup.js	380		바로 선택	
+06_levelup.js	380		이동	
+06_levelup.js	380		선택	
+06_levelup.js	381		다시 뽑기	
+06_levelup.js	381		지우기	
+06_levelup.js	381		건너뛰기	
+06_levelup.js	408		다시 누르면 제거	
+06_levelup.js	409		이번 판의 후보에서 제외	
+06_levelup.js	445	t	진화: 이 기술 Lv5와 카드 3장	
+06_levelup.js	445	t	{} 카드 {}/3장	w.evo.card.name ‖ w.evo.cnt
 07_skills.js	22	name	초승달 검기	
 07_skills.js	22	evoName	폭풍 검기	
 07_skills.js	22	evoDesc	베기마다 검기가 나가 {}의 피해로 모든 적을 꿰뚫는다.	SKL.wave.evoDmg
@@ -266,14 +266,14 @@
 07_skills.js	364		바로 선택	
 07_skills.js	364		이동	
 07_skills.js	364		선택	
-09_player.js	188		점수	
-09_player.js	189		도달 웨이브	
-09_player.js	189		{}, 생략 {}웨이브 {}%	wave ‖ run.skipped ‖ run.free ? 0 : 50
-09_player.js	190		보스 처치	
-09_player.js	191		승리	
-09_player.js	192		최고 콤보	
-09_player.js	196		탐욕	
-09_player.js	197		저주 {}단계	curse
+09_player.js	213		점수	
+09_player.js	214		도달 웨이브	
+09_player.js	214		{}, 생략 {}웨이브 {}%	wave ‖ run.skipped ‖ run.free ? 0 : 50
+09_player.js	215		보스 처치	
+09_player.js	216		승리	
+09_player.js	217		최고 콤보	
+09_player.js	221		탐욕	
+09_player.js	222		저주 {}단계	curse
 10_menus.js	4		공격	
 10_menus.js	4		생존	
 10_menus.js	4		성장	
@@ -606,62 +606,62 @@
 11_render.js	516		필살기	
 11_render.js	516		P/Esc	
 11_render.js	516		일시정지	
-11_render.js	766		불러오는 중…	
-11_render.js	776		최고 기록: 웨이브 {}, {}점	SAVE.best.wave ‖ SAVE.best.score.toLocaleString()
-11_render.js	776		기록 없음	
-11_render.js	778		저주 {}단계	SAVE.curse
-11_render.js	781		시작 웨이브	
-11_render.js	789		기본 공격	
-11_render.js	789		필살기	
-11_render.js	789		내려찍기	
-11_render.js	789		무기 특성	
-11_render.js	789		대시	
-11_render.js	789		기타	
-11_render.js	798		1% 미만	
-11_render.js	805	title	피해	
-11_render.js	821		합계	
-11_render.js	834		승리	
-11_render.js	834		포기	
-11_render.js	834		사망	
-11_render.js	838		레벨 {} ⏎ 처치 {} ⏎ 시간 {}	P.lv ‖ kills.toLocaleString() ‖ fmtClock(runClock)
-11_render.js	845		신기록!	
-11_render.js	847		신기록!	
-11_render.js	849		웨이브 신기록, 이전 {}	b0.wave
-11_render.js	849		점수 신기록, 이전 {}	b0.score.toLocaleString()
-11_render.js	873	title	정산	
-11_render.js	884		포기	
-11_render.js	892		획득한 혈정	
-11_render.js	897		보유 혈정 {}	(SAVE.blood - tl.total + val).toLocaleString()
-11_render.js	907		구매 가능한 강화 {}개	tl.afford
-11_render.js	909		이동	
-11_render.js	909		Esc	
-11_render.js	909		타이틀	
-11_render.js	909		이동	
-11_render.js	909		선택	
-11_render.js	909		Esc	
-11_render.js	909		타이틀	
-11_render.js	910		건너뛰기	
-11_render.js	917		승리	
-11_render.js	918		웨이브 {}	wave
-11_render.js	918		레벨 {}	P.lv
-11_render.js	918		처치 {}	kills.toLocaleString()
-11_render.js	918		시간 {}	fmtClock(run.winT || runClock)
-11_render.js	927		이동	
-11_render.js	927		선택	
-11_render.js	935		포기 확인	
-11_render.js	935		일시정지	
-11_render.js	944		웨이브 {}	wave
-11_render.js	944		레벨 {}	P.lv
-11_render.js	944		처치 {}	kills
-11_render.js	944		시간 {}	fmtClock(runClock)
-11_render.js	946		이동	
-11_render.js	946		선택	
-11_render.js	946		Esc	
-11_render.js	946		뒤로	
-11_render.js	946		P/Esc	
-11_render.js	946		계속	
-11_render.js	946		이동	
-11_render.js	946		선택	
+11_render.js	772		불러오는 중…	
+11_render.js	782		최고 기록: 웨이브 {}, {}점	SAVE.best.wave ‖ SAVE.best.score.toLocaleString()
+11_render.js	782		기록 없음	
+11_render.js	784		저주 {}단계	SAVE.curse
+11_render.js	787		시작 웨이브	
+11_render.js	795		기본 공격	
+11_render.js	795		필살기	
+11_render.js	795		내려찍기	
+11_render.js	795		무기 특성	
+11_render.js	795		대시	
+11_render.js	795		기타	
+11_render.js	804		1% 미만	
+11_render.js	811	title	피해	
+11_render.js	827		합계	
+11_render.js	840		승리	
+11_render.js	840		포기	
+11_render.js	840		사망	
+11_render.js	844		레벨 {} ⏎ 처치 {} ⏎ 시간 {}	P.lv ‖ kills.toLocaleString() ‖ fmtClock(runClock)
+11_render.js	851		신기록!	
+11_render.js	853		신기록!	
+11_render.js	855		웨이브 신기록, 이전 {}	b0.wave
+11_render.js	855		점수 신기록, 이전 {}	b0.score.toLocaleString()
+11_render.js	879	title	정산	
+11_render.js	890		포기	
+11_render.js	898		획득한 혈정	
+11_render.js	903		보유 혈정 {}	(SAVE.blood - tl.total + val).toLocaleString()
+11_render.js	913		구매 가능한 강화 {}개	tl.afford
+11_render.js	915		이동	
+11_render.js	915		Esc	
+11_render.js	915		타이틀	
+11_render.js	915		이동	
+11_render.js	915		선택	
+11_render.js	915		Esc	
+11_render.js	915		타이틀	
+11_render.js	916		건너뛰기	
+11_render.js	923		승리	
+11_render.js	924		웨이브 {}	wave
+11_render.js	924		레벨 {}	P.lv
+11_render.js	924		처치 {}	kills.toLocaleString()
+11_render.js	924		시간 {}	fmtClock(run.winT || runClock)
+11_render.js	933		이동	
+11_render.js	933		선택	
+11_render.js	941		포기 확인	
+11_render.js	941		일시정지	
+11_render.js	950		웨이브 {}	wave
+11_render.js	950		레벨 {}	P.lv
+11_render.js	950		처치 {}	kills
+11_render.js	950		시간 {}	fmtClock(runClock)
+11_render.js	952		이동	
+11_render.js	952		선택	
+11_render.js	952		Esc	
+11_render.js	952		뒤로	
+11_render.js	952		P/Esc	
+11_render.js	952		계속	
+11_render.js	952		이동	
+11_render.js	952		선택	
 12_main.js	45	label	출격	
 12_main.js	45		시작 웨이브 {}	sw
 12_main.js	45		캐릭터: {}	curChar().name
@@ -703,3 +703,4 @@
 12_main.js	216		L  필살기, 게이지가 가득 차면	
 12_main.js	217		경험치 구슬은 다가가면 자동 획득	
 ../index.html	5	title	Crimson Reaper	
+../index.html	6	meta	A dark gothic hack-and-slash wave survival game in Korean with chunky pixel art. Pick one of five heroes, such as a silver-haired reaper or a horned knight, and cut through hordes of ghouls, bats, skulls, armored brutes and bosses with a three-hit combo, a dash and an ultimate. Level-up cards, a permanent upgrade shop, achievements, and weapon summoning and merging. Plays with keyboard and mouse or touch controls, in the spirit of horde brawlers and survivors-likes.	
