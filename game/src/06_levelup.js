@@ -21,7 +21,7 @@ const CARDS = [
   { id: 'critDmg', name: '충혈된 눈', ic: '✸', t: [0.20, 0.25, 0.35, 0.45, 0.60], lab: '치명타 피해', val: v => `+${pc(v)}`, tot: t => pc(1.8 + t), base: true },
   { id: 'hp', name: '소 심장 한 근', ic: '♥', t: [15, 20, 25, 30, 45], lab: '최대 체력', val: v => `+${Math.round(v)}`, tot: t => String(Math.round(P.maxHp - P.st.hp + t)), base: true, note: '늘어난 만큼 바로 회복한다.' },
   { id: 'spd', name: '깃털 장화', ic: '➤', t: [0.05, 0.10, 0.15, 0.25, 0.30], cap: 0.6, lab: '이동 속도', val: v => `+${pc(v)}` },
-  { id: 'area', name: '넓은 베기', ic: '◠', t: [0.05, 0.10, 0.20, 0.25, 0.35], cap: 0.8, lab: '공격 범위', val: v => `+${pc(v)}` },
+  { id: 'area', name: '공격 범위', ic: '◠', t: [0.05, 0.10, 0.20, 0.25, 0.35], cap: 0.8, lab: '모든 범위', val: v => `+${pc(v)}`, note: '기술과 무기 능력도 함께 넓어진다.' },
   { id: 'comboT', name: '모래 한 줌 더', ic: '♪', t: [0.36, 0.48, 0.6, 0.72, 1.08], cap: 3, lab: '콤보 유지 시간', val: v => `+${Math.round(v / 2.4 * 100)}%` },
   { id: 'heat', name: '불붙은 해골', ic: '♨', t: [0.010, 0.015, 0.020, 0.025, 0.035], lab: '콤보 피해', val: v => `+${pc(v * 10)}`, note: '콤보 100당 쌓여 +60%에서 멈춘다.' },
   { id: 'steal', name: '송곳니 빨대', ic: '✚', t: [0.02, 0.03, 0.04, 0.05, 0.10], cap: 0.15, lab: '흡혈 확률', val: v => `+${pc(v)}`, note: '벨 때마다 이 확률로 체력 1을 빤다.' },
@@ -361,7 +361,11 @@ function drawLevelUp() {
   const tx = Math.round(W / 2 - (tw + mw) / 2);
   setFont(36, 700); ptext('레벨 업!', tx, 118, PAL.flame, { out: PAL.ink, sh: PAL.candle0, k: 3 });
   if (more) { setFont(24, 700); ptext(more, tx + tw + 12, 118, PAL.candle, { out: PAL.ink }); }
-  setFont(15, 400); ptext(`레벨 ${P.lv - pendingLv + (u.picked >= 0 ? 0 : 1)}`, W / 2, 152, PAL.bone, { align: 'center', sh: PAL.ink });
+  // the level, and what it did to the weapon's ability (10c_gacha.js traitUp)
+  const lvT0 = `레벨 ${P.lv - pendingLv + (u.picked >= 0 ? 0 : 1)}`, upT = traitHurts(WPN.def) ? `무기 능력 피해 +${Math.round((traitUp() - 1) * 100)}%` : '';
+  setFont(15, 400);
+  const lw = ctx.measureText(lvT0).width, uw = upT ? ctx.measureText(upT).width + 18 : 0, lx = Math.round(W / 2 - (lw + uw) / 2);
+  ptext(lvT0, lx, 152, PAL.bone, { sh: PAL.ink }); if (upT) ptext(upT, lx + lw + 18, 152, PAL.candle, { sh: PAL.ink });
   // cards
   u.cards.forEach((k, i) => drawCard(u, k, i, n));
   // pick sparks: 4px squares

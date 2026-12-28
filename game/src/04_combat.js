@@ -140,7 +140,7 @@ function enterFrame(p, fi) {
   if (h.fx) {
     // a longer weapon draws a longer slash, centred further out
     const wr = p.state === 'attack' ? WPN.reach : 1, [fx, fy] = aimPos(h.fx[1] * wr, h.fx[2]);
-    spawnFx(wn(h.fx[0]), fx, fy, p.face, h.fx[4], h.fx[3] * (1 + p.st.area) * wr, { att: [h.fx[1] * wr, h.fx[2]], rot: aimRot() });
+    spawnFx(wn(h.fx[0]), fx, fy, p.face, h.fx[4], h.fx[3] * areaMul() * wr, { att: [h.fx[1] * wr, h.fx[2]], rot: aimRot() });
   }
   if (h.radius) {
     if (p.state !== 'special') parts.push({ t: 'glow', x: p.x, y: p.y - 40, r: h.radius * 0.8, life: 0.18, max: 0.18, c: '255,60,90', a: 0.6 });
@@ -159,7 +159,7 @@ function enterFrame(p, fi) {
   wpnOnSwing(h, landed);
   // gravekeeper: the heavy 3rd blow cracks the ground around the impact
   if (p.quake && h.heavy && p.state === 'attack') {
-    const qx = p.x + p.ax * 90, qy = p.y + p.ay * 60, R = 170 * (1 + p.st.area);
+    const qx = p.x + p.ax * 90, qy = p.y + p.ay * 60, R = 170 * areaMul();
     spawnFx('fx_ring', qx, qy, 1, 0.45, R / 60, { rt: true });
     spawnFx('fx_dust', qx + 40, qy, 1, 0.5, 1.1, { add: false }); spawnFx('fx_dust', qx - 40, qy, -1, 0.5, 1.1, { add: false });
     addShake(12); SFX.slam();
@@ -177,9 +177,11 @@ function enterFrame(p, fi) {
     for (let k = 0; k < n; k++) cloneQ.push({ t: 0.3 + k * 0.12, h, o: { x: p.x - p.ax * 26 * (k + 1), y: p.y - p.ay * 18 * (k + 1), ax: p.ax, ay: p.ay }, mul, anim: f[0], fi: f[1], face: p.face });
   }
 }
+// the '공격 범위' card widens everything that hits: swings, the ultimate, every skill and every weapon ability (user, 2026-12-28)
+const areaMul = () => 1 + P.st.area;
 // o = where the swing comes from (the player, or a shadow clone's snapshot of the player)
 function inHitbox(h, ex, ey, er, o = P) {
-  const A = 1 + P.st.area;
+  const A = areaMul();
   if (h.radius) {
     const dx = ex - o.x, dy = (ey - o.y) * 1.5;
     return dx * dx + dy * dy < (h.radius * A + er) ** 2;
@@ -230,16 +232,17 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   // damage, the ultimate and the skills the grade's (sk): a weapon that lives off its trait had an ultimate as weak as the first scythe's
   const S = P.st, wp = !h.skill, ult = wp && !!h.radius, cc = 0.15 + S.crit + (wp ? WPN.crit : 0), cm = 1.8 + S.critDmg + (wp ? WPN.cdm : 0);
   // crit 2 = overcrit: crit chance above 100% rolls a second, squared crit
-  let crit = h.forceCrit || Math.random() < cc ? 1 : 0;
+  let crit = h.forceCrit || !h.soft && Math.random() < cc ? 1 : 0;   // soft = bleeding: no crit, no push, no stagger
   if (crit && P.overcrit && cc > 1 && Math.random() < cc - 1) {
     crit = 2;
     if (cc > 2 && Math.random() < cc - 2) crit = 3;   // crit 3 = MEGA
   }
-  const mul = m0 * WPN.own * (wp && !ult ? WPN.mul : h.src === 'wpn' ? 1 : WPN.sk) * (e.boss && !ult && (wp || h.src === 'wpn') ? WPN.boss : 1) * (1 + S.dmg) * (1 + Math.min(0.6, Math.floor(combo / 10) * S.heat)) * cm ** crit
+  const mul = m0 * WPN.own * (wp && !ult ? WPN.mul : h.src === 'wpn' ? 1 : WPN.sk) * (e.boss && !ult && (wp || h.src === 'wpn') ? WPN.boss : 1) * (h.src === 'wpn' ? traitUp() : 1) * (1 + S.dmg) * (1 + Math.min(0.6, Math.floor(combo / 10) * S.heat)) * cm ** crit
     * (1 + P.lowHpDmg * (1 - P.hp / P.maxHp)) * (P.state === 'special' && !h.skill ? 1 + P.spc : 1) * (h.fin ? 1 + P.third : 1) * (e.boss || e.armor || e.elite ? (1 + P.bossDmg) * (1 + skVal('hunter')) : 1);
   const dmg = Math.max(1, Math.round(h.dmg * mul * rand(0.9, 1.1)));
   dmgTally(h, o, Math.min(dmg, Math.max(0, e.hp)));
-  e.hp -= dmg; e.flash = 0.12; e.sq = 1; DBG.acc += dmg;
+  e.hp -= dmg; DBG.acc += dmg;
+  if (!h.soft) { e.flash = 0.12; e.sq = 1; }
   if (e.boss) e.hp = Math.max(e.hp, bossFloor(e));   // one phase at a time (05b_bosses.js)
   // execute: low-HP non-boss enemies die on the spot
   if (e.hp > 0 && !e.boss && P.sk.exec && e.hp <= e.maxHp * skVal('exec')) {
@@ -247,7 +250,7 @@ function damageEnemy(e, h, o = P, m0 = 1) {
     for (let i = 0; i < 10; i++) parts.push({ t: 'blood', x: e.x, y: e.y, z: e.hgt * 0.6, vx: rand(-260, 260), vy: rand(-80, 80), vz: rand(300, 650), r: rand(2.5, 5), life: 2, max: 2, c: e.blood });
     if (nums.filter(n => n.word === 'w_execute').length < 3) nums.push({ x: e.x, y: hitY(e) - 70, word: 'w_execute', wh: 18, ev: true, life: 0.6, max: 0.6, vy: -110 });
     score += e.score;
-    if (P.sk.exec.evo) booms.push({ x: e.x, y: e.y, t: 0.04, depth: 9, r: 150, dmg: 40, src: 'exec' });
+    if (P.sk.exec.evo) booms.push({ x: e.x, y: e.y, t: 0.04, gen: 9, r: 150, dmg: 40, src: 'exec' });
   }
   if (S.steal > 0 && P.stealCd <= 0 && Math.random() < S.steal && P.hp < P.maxHp) {
     P.hp = Math.min(P.maxHp, P.hp + 1); P.stealCd = 0.1;
@@ -259,6 +262,8 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   const dir = h.radius || Math.abs(o.ax) < 0.3 ? (Math.sign(e.x - o.x) || P.face) : Math.sign(o.ax);
   const kb = h.kb * (1 + S.kb) * (wp ? WPN.kb : 1) / e.mass;
   if (wp) wpnOnHit(e, h);
+  onHitSkills(e, h);
+  if (h.soft) { if (e.hp <= 0) killEnemy(e, dir, h, o); else pushDmgNum(e, dmg, 0, hitY(e) - 30, true); return; }
   if (h.radius) { e.kx = dir * kb; e.ky = clamp((e.y - o.y) * 3, -200, 200) / Math.sqrt(e.mass) + rand(-60, 60); }
   else { e.kx = o.ax * kb; e.ky = o.ay * kb * 0.8 + rand(-40, 40); }
   if (h.lift && !e.fly && !e.armor) e.vz = Math.max(e.vz, h.lift / Math.sqrt(e.mass));
@@ -288,7 +293,7 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   if (dmg >= 1000) addShake(Math.min(14, 4 + dmg / 500));
   combo++; comboT = comboMax(); comboPop = 1; bestCombo = Math.max(bestCombo, combo); stoneCombo();
   addGauge((h.gauge || 0) * GAUGE_HIT);
-  if (e.hp <= 0) killEnemy(e, dir, h, o);
+  if (e.hp <= 0 && !e.dead) killEnemy(e, dir, h, o);
 }
 // damage numbers: hits on the same enemy within a short window add up into one number (no '2626' stacks),
 // crits are told apart by colour and size only, and the count on screen is capped

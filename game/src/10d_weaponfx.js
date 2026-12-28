@@ -10,6 +10,8 @@ function wpnFxReset() { wFx = []; wLate = []; wMails = []; wSoulN = 0; }
 // ---- pixel pictures: rows of letters, or a function (x, y) -> colour around the centre. Turned in 1/32 steps, cached
 const PIX_COL = { o: PAL.ink, w: '#ffffff', v: '#b8c8cc', r: '#ff3a5a', s: '#ffcf9f', d: '#c9885c', h: '#ffe9cf', g: '#d9a63a', G: '#8a5f1c', y: '#ffe98a', b: '#8a5a34', B: '#5c3a20',
   i: '#7fd0ff', I: '#dff6ff', f: '#ff7a1c', F: '#ffd84a', p: '#ff9fd0', P: '#ffd7ea', R: '#c8262e', m: '#4ff0d0', k: '#3a2c20', n: '#e8dcc0' };
+// a hot iron's ring with a cross in it, c = how hot
+const brandPix = (c, c2) => (x, y) => { const d = Math.hypot(x, y), a = Math.abs(x), b = Math.abs(y); return d > 8.2 ? null : d > 7 ? PAL.ink : d > 5.2 ? c : Math.abs(a - b) < 1 && a < 3.6 ? c2 : d > 4.2 ? PAL.ink : 'rgba(6,6,8,0.55)'; };
 const PIX = {
   letter: ['mmmmmmmmmmmmm', 'mwwwwwwwwwwwm', 'mvwwwwwwwwwvm', 'mwvwwwwwwwvwm', 'mwwvwwrwwvwwm', 'mwwwvrrrvwwwm', 'mwwwwvrvwwwwm', 'mwwwwwwwwwwwm', 'mmmmmmmmmmmmm'],
   scrap: ['wwww', 'wvvw', 'www.'], heart: ['.rr.rr.', 'rwrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'],
@@ -25,6 +27,9 @@ const PIX = {
   flame: ['...f', '..ff', '.fFf.f', '.fFFff', 'fFFFFf', 'fFwwFf', '.fwwf'], flame2: ['....f', 'f..ff', 'ff.fFf', '.ffFFf', 'fFFFFf', 'fFwwFf', '.fwwf'],
   ice: ['....o', '...oIo', '...oIo.o', '.o.oIiooIo', 'oIooIioIio', 'oIioIiiiio', '.oiiiiiio', '..oooooo'],
   soul: ['...m', '..mm', '.mmmm', 'mmwwmm', 'mwwwwm', '.mwwm'], drop: ['..r', '.rr', 'rwrr', 'rrrr', '.rr'],
+  // on-hit skills (07_skills.js drawOnHit): a falling drop, a splash, the brand in its three heats
+  gore: ['..R.', '..R.', '.RR.', 'RRRR', 'RrRR', '.RR.'], splat: ['R...R..', '..R...R', '.RrR...', 'RrrRR.R', '.RRr...', 'R..R..R'],
+  brand2: brandPix('#73172d', '#b4202a'), brand1: brandPix('#df3e23', '#f9a31b'), brand0: brandPix('#ffd541', '#ffffff'),
   // crescent of light, bulging the way it flies
   moon: (x, y) => { const a = Math.hypot(x, y), b = Math.hypot(x + 9, y); return a > 17 || b < 15 ? null : a > 15.4 ? PAL.ink : a > 13 ? '#ffffff' : b > 18 ? '#ffe98a' : '#f2b134'; },
   // ball of pressed air: bright rim, see-through middle
@@ -170,6 +175,10 @@ function drawWFx() {
       if (q.k === 'ring') pxRing(q.x, q.y, q.r * (0.25 + 0.75 * Math.sqrt(k)), q.w * (1 - k) + 1, q.col);
       else if (q.k === 'star') drawStar(q.x, q.y, q.r / ATLAS_PX * (k < 0.4 ? 1 : 1.3 - k * 0.75), q.col);
       else if (q.k === 'arc') drawArc(q);
+      else if (q.k === 'blood') {   // thrown blood: a short streak that flies over, then a splash on whoever it reached
+        const f = Math.min(1, q.t / 0.1), e = q.e, x1 = e.dead ? q.x1 : q.x1 = e.x, y1 = e.dead ? q.y1 : q.y1 = hitY(e), at = v => [q.x0 + (x1 - q.x0) * v, q.y0 + (y1 - q.y0) * v - Math.sin(v * Math.PI) * 22];
+        if (f < 1) { const [xa, ya] = at(Math.max(0, f - 0.45)), [xb, yb] = at(f); neonLine(xa, ya, xb, yb, 9, '#73172d', 'head'); neonLine(xa, ya, xb, yb, 5, '#df3e23', 'head'); } else drawPix('splat', x1, y1, q.x0, 3);
+      }
       else if (q.k === 'pix') { if (k < 0.75 || (q.t * 40 | 0) % 2) drawPix(q.n, q.x, q.y, q.ang + q.va * q.t, q.s, 1, q.flip); }
       else if (q.k === 'drop') { const f = Math.min(1, q.t / q.fall); drawPix(q.n, q.x, q.y - (1 - f * f) * 420 - q.up, f < 1 ? 0 : Math.sin((q.t - q.fall) * 38) * 0.22 * (1 - k), q.s); }
       else if (q.k === 'home') { const e = k * k, z = 1 - k; drawPix(q.n, q.x + q.sx * z * k * 4 + (P.x - q.x) * e, q.y + q.sy * z * k * 3 + (P.y - 45 - q.y) * e, 0, q.s); }
@@ -189,6 +198,13 @@ function drawWFx() {
 }
 
 // ---- damage helpers
+// the trait with its distances widened by the area card; distances written out in TRAITS take areaMul() themselves
+function wTrait() {
+  const t = WPN.def.trait, A = areaMul();
+  if (!t || A === 1) return t;
+  const q = { ...t }; for (const k of ['r', 'len', 'w', 'push']) if (q[k]) q[k] *= A;
+  return q;
+}
 const wh = (dmg, kb = 200) => ({ dmg: dmg * WPN.mul, kb, radius: 1, stop: 0, gauge: 0.3, skill: true, src: 'wpn' });
 const wpnNear = (n, o = P, r = 1e9) => enemies.filter(e => !e.dead && e.spawnT <= 0.2 && Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < r).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y)).slice(0, n);
 function wHitR(x, y, r, dmg, kb = 300, slow = 0, lift = 0) {
@@ -199,7 +215,7 @@ function wHitR(x, y, r, dmg, kb = 300, slow = 0, lift = 0) {
 }
 // bosses shrug a weapon's slow off, like its pull and its stun: a boss at half speed was worth more than two grades of damage
 const wSlow = (e, t) => { if (!e.boss) e.slowT = Math.max(e.slowT || 0, t); };
-const wShot = (a, v, o) => shots.push({ x: P.x + Math.cos(a) * 45, y: P.y + Math.sin(a) * 32, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.75, life: 0.6, max: 0.6, pierce: 1, hits: new Set(), src: 'wpn', ...o, dmg: o.dmg * WPN.mul });
+const wShot = (a, v, o) => shots.push({ x: P.x + Math.cos(a) * 45, y: P.y + Math.sin(a) * 32, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.75, life: 0.6, max: 0.6, pierce: 1, hits: new Set(), src: 'wpn', ...o, sc: (o.sc || 1) * areaMul(), ps: Math.round((o.ps || 2) * areaMul()), dmg: o.dmg * WPN.mul });
 const groundHit = (x, y, r) => { spawnFx(wn('fx_ring'), x, y, 1, 0.45, r / 60, { rt: true }); spawnFx('fx_dust', x + 50, y, 1, 0.5, 1.2, { add: false }); spawnFx('fx_dust', x - 50, y, -1, 0.5, 1.2, { add: false }); };
 
 // one entry per trait. swing(t, h, fin): after each blow (always: also when it hits nobody); hit(t, e): every enemy struck
@@ -210,15 +226,15 @@ const TRAITS = {
   twin: { swing(t, h) { const f = atkFrame(P, P.def.frames[P.fi]); cloneQ.push({ t: 0.07, h: { ...h, src: 'wpn' }, o: { x: P.x, y: P.y, ax: P.ax, ay: P.ay }, mul: t.mul, anim: f[0], fi: f[1], face: P.face }); const [x, y] = aimPos(45, -48); spawnFx(wn('fx_slashU'), x, y, -P.face, 0.18, 0.8, { rt: true }); } },
   tip: { hit(t, e) { if (Math.hypot(e.x - P.x, (e.y - P.y) * 1.4) < t.min) return; fxStar(e.x, hitY(e), 46, wCol()); damageEnemy(e, wh(t.dmg, 120), { x: P.x, y: P.y, ax: P.ax, ay: P.ay }); } },
   frost: {
-    swing(t, h, fin) { if (!fin) return; for (const e of wpnNear(5, P, 280)) { fxPix('ice', e.x, e.y - 22, { s: 4, d: 0.4 }); burstPix(['ice'], 2, e.x, hitY(e), { s: 1 }); wSlow(e, t.t); e.wIce = t.t; damageEnemy(e, wh(t.dmg, 60), { x: P.x, y: P.y, ax: P.ax, ay: P.ay }); } SFX.bolt(); },
+    swing(t, h, fin) { if (!fin) return; for (const e of wpnNear(5, P, 280 * areaMul())) { fxPix('ice', e.x, e.y - 22, { s: 4, d: 0.4 }); burstPix(['ice'], 2, e.x, hitY(e), { s: 1 }); wSlow(e, t.t); e.wIce = t.t; damageEnemy(e, wh(t.dmg, 60), { x: P.x, y: P.y, ax: P.ax, ay: P.ay }); } SFX.bolt(); },
   },
   leech: {
     hit(t, e) { if (Math.random() < t.p && P.hp < P.maxHp) { P.hp = Math.min(P.maxHp, P.hp + t.v); nums.push({ x: P.x + rand(-20, 20), y: P.y - 120, v: '+' + t.v, heal: true, life: 0.6, max: 0.6, vy: -90 }); } if (wFx.length < 40) fxHome('drop', e.x, hitY(e)); },
-    swing(t, h, fin) { if (!fin) return; for (const e of wpnNear(4, P, 260)) { fxArc(P.x, P.y - 45, e.x, hitY(e), wCol(), { d: 0.22 }); damageEnemy(e, wh(t.dmg, -160), { x: P.x, y: P.y, ax: 0, ay: 0 }); } },
+    swing(t, h, fin) { if (!fin) return; for (const e of wpnNear(4, P, 260 * areaMul())) { fxArc(P.x, P.y - 45, e.x, hitY(e), wCol(), { d: 0.22 }); damageEnemy(e, wh(t.dmg, -160), { x: P.x, y: P.y, ax: 0, ay: 0 }); } },
   },
   burn: {
     hit(t, e) { e.wBurn = t.t; e.wBurnD = t.dps * WPN.mul; },
-    swing(t, h, fin) { if (!fin) return; for (let i = 0; i < 4; i++) { const x = P.x + P.ax * (90 + i * 75), y = P.y + P.ay * (65 + i * 55); later(i * 0.06, () => { fxPix('flame', x, y - 34, { s: 6, d: 0.32 }); fxRing(x, y, 80, wCol()); spawnFx(wn('fx_burst'), x, y - 30, 1, 0.3, 0.7, { rt: true }); wHitR(x, y, 70, t.dmg, 200); }); } SFX.slam(); },
+    swing(t, h, fin) { if (!fin) return; for (let i = 0; i < 4; i++) { const x = P.x + P.ax * (90 + i * 75), y = P.y + P.ay * (65 + i * 55); later(i * 0.06, () => { fxPix('flame', x, y - 34, { s: 6, d: 0.32 }); fxRing(x, y, 80 * areaMul(), wCol()); spawnFx(wn('fx_burst'), x, y - 30, 1, 0.3, 0.7 * areaMul(), { rt: true }); wHitR(x, y, 70 * areaMul(), t.dmg, 200); }); } SFX.slam(); },
   },
   chain: { swing(t, h, fin) { if (!fin) return; wpnLink(t.n, t.dmg, false); } },
   wave: { always: true, swing(t, h, fin) { if (!fin) return; const a = Math.atan2(P.ay, P.ax); for (let i = 0; i < t.n; i++) wShot(a + (i - (t.n - 1) / 2) * 0.2, 950, { dmg: t.dmg, pierce: t.pierce, pix: 'moon', ps: 2 }); fxRing(P.x, P.y, 170, wCol()); SFX.swing(1.6); } },
@@ -236,7 +252,7 @@ const TRAITS = {
     if (!fin) return; const [x, y] = aimPos(110, 0);
     for (const e of enemies) { if (e.dead || e.boss) continue; const d = Math.hypot(e.x - x, (e.y - y) * 1.4); if (d < t.r && d > 1) { e.kx = (x - e.x) * 5; e.ky = (y - e.y) * 5; } }
     fxAdd({ k: 'swirl', n: 'whirl', x, y: y - 20, s: 3, d: 0.36 }); fxRing(x, y, 90, wCol(), { d: 0.34 }); fxPix('hammer', x, y - 120, { s: 5, d: 0.36, vy: 90, ang: -0.35, va: 2 }); SFX.whoosh();
-    later(0.36, () => { fxStar(x, y - 30, 170, wCol()); groundHit(x, y, 190); fxRing(x, y, 230, '#ffd84a', { w: 8 }); fxRing(x, y, 170, wCol(), { w: 6, delay: 0.05 }); burstSparks(x, y - 30, 1, 10, '#ffd84a'); burstSparks(x, y - 30, -1, 10, wCol()); wHitR(x, y, 200, t.dmg, 620, t.slow, 420); addShake(16); SFX.slam(); });
+    later(0.36, () => { const A = areaMul(); fxStar(x, y - 30, 170, wCol()); groundHit(x, y, 190 * A); fxRing(x, y, 230 * A, '#ffd84a', { w: 8 }); fxRing(x, y, 170 * A, wCol(), { w: 6, delay: 0.05 }); burstSparks(x, y - 30, 1, 10, '#ffd84a'); burstSparks(x, y - 30, -1, 10, wCol()); wHitR(x, y, 200 * A, t.dmg, 620, t.slow, 420); addShake(16); SFX.slam(); });
   } },
   // letters: thrown on every swing, hit or miss; each picks someone, flies after them and tears open
   mail: { always: true, swing(t, h, fin) {
@@ -252,7 +268,7 @@ const TRAITS = {
     fxStar(x, y - 40, 130, wCol()); spawnFx(wn('sk_boom'), x, y - 35, 1, 0.35, 3, { rt: true }); fxRing(P.x, P.y, t.r, '#ffffff', { w: 6 }); wHitR(P.x, P.y, t.r, t.dmg * 0.4, 700); addShake(13); SFX.slam();
   } },
   gatling: { always: true, swing(t, h, fin) {
-    const L = 165 * WPN.reach, f = atkFrame(P, P.def.frames[P.fi]);
+    const L = 165 * WPN.reach * areaMul(), f = atkFrame(P, P.def.frames[P.fi]);
     for (let k = 0; k < t.echo; k++) cloneQ.push({ t: 0.07 + k * 0.07, h: { ...h, src: 'wpn' }, o: { x: P.x, y: P.y, ax: P.ax, ay: P.ay }, mul: 0.6, anim: f[0], fi: f[1], face: P.face });
     for (let k = 0; k < (fin ? 6 : 4); k++) fxAdd({ k: 'arm', ax: P.ax, ay: P.ay, oy: rand(-46, 46), len: L * rand(0.75, 1.05), s: 2, d: 0.15, delay: k * 0.035 });
     if (!fin) return;
@@ -262,19 +278,19 @@ const TRAITS = {
   } },
   horn: { always: true, swing(t, h, fin) {
     if (!fin) return; wpnHorn(t);
-    for (const s of [-1, 1]) { const a = Math.atan2(P.ay, P.ax) + s * 0.42, x = P.x, y = P.y, ax = Math.cos(a), ay = Math.sin(a); later(0.07, () => { fxAdd({ k: 'horn', x: x + ax * 30, y: y - 40, ax, ay, len: t.len * 0.62, w: 40, d: 0.22 }); hornHit(x, y, ax, ay, t.len * 0.62, t.w * 0.7, t.side, t.slow); }); }
+    for (const s of [-1, 1]) { const a = Math.atan2(P.ay, P.ax) + s * 0.42, x = P.x, y = P.y, ax = Math.cos(a), ay = Math.sin(a); later(0.07, () => { fxAdd({ k: 'horn', x: x + ax * 30, y: y - 40, ax, ay, len: t.len * 0.62, w: 40 * areaMul(), d: 0.22 }); hornHit(x, y, ax, ay, t.len * 0.62, t.w * 0.7, t.side, t.slow); }); }
     for (let i = 1; i <= 4; i++) { const x = P.x + P.ax * i * 150, y = P.y + P.ay * i * 108; later(i * 0.025, () => { fxRing(x, y, 70 + i * 22, wCol(), { w: 6 }); fxStar(x, y - 40, 60 + i * 18, wCol()); burstSparks(x, y - 40, P.face, 5, wCol()); }); }
   } },
   spiral: { always: true, swing(t, h, fin) {
     const [x, y] = aimPos(80, 0); fxAdd({ k: 'swirl', x, y: y - 40, s: 2, d: 0.16 });
-    if (!fin) { fxRing(x, y, 90, wCol()); wHitR(x, y, 90, t.palm, 260, t.slow); return; }
+    if (!fin) { const R = 90 * areaMul(); fxRing(x, y, R, wCol()); wHitR(x, y, R, t.palm, 260, t.slow); return; }
     if (wOrbs.length > 3) wOrbs.shift();
     wOrbs.push({ x, y, vx: P.ax * 300, vy: P.ay * 220, t: 1.2, tick: 0 }); fxStar(x, y - 40, 120, wCol()); SFX.charge();
   } },
   cqc: {
     hit(t, e) { if (!e.boss) e.stun = Math.max(e.stun, t.stun); },
     swing(t, h, fin) {
-      const e = wpnNear(1, P, 260)[0];
+      const e = wpnNear(1, P, 260 * areaMul())[0];
       if (e) {
         damageEnemy(e, { ...wh(t.dmg, 240), lift: 420 }, { x: P.x, y: P.y, ax: P.ax, ay: P.ay });
         const f = atkFrame(P, P.def.frames[P.fi]); ghosts.push({ anim: f[0], fi: f[1], x: e.x - P.face * 34, y: e.y + 1, face: P.face, life: 0.3, max: 0.3 });
@@ -291,7 +307,7 @@ const TRAITS = {
 };
 // lightning from one enemy to the next; sky: also a bolt from above on each
 function wpnLink(n, dmg, sky) {
-  let x = P.x, y = P.y - 45; const list = wpnNear(n, P, 700);
+  let x = P.x, y = P.y - 45; const list = wpnNear(n, P, 700 * areaMul());
   list.forEach((e, i) => {
     const hy = hitY(e); fxArc(x, y, e.x, hy, wCol(), { delay: i * 0.012, w: sky ? 8 : 12, d: sky ? 0.16 : 0.24 }); if (!sky) fxStar(e.x, hy, 40, wCol()); if (sky) { fxArc(e.x + rand(-60, 60), hy - 460, e.x, hy, wCol(), { w: 11, delay: i * 0.012 }); fxStar(e.x, hy, 64, wCol()); }
     x = e.x; y = hy; damageEnemy(e, wh(dmg, 120), { x: e.x, y: e.y - 1, ax: 0, ay: 0 });
@@ -320,7 +336,7 @@ function wpnOnHit(e, h) {
 }
 // once per blow (04_combat.js enterFrame, after doHit); fin = the 3rd swing's heavy blow, landed = how many it hit
 function wpnOnSwing(h, landed) {
-  const g = WPN.def.g, t = WPN.def.trait, T = t && TRAITS[t.k], fin = !!h.fin;
+  const g = WPN.def.g, t = wTrait(), T = t && TRAITS[t.k], fin = !!h.fin;
   if (P.state !== 'attack' && P.state !== 'special') return;
   if (landed && wpnHot()) {      // S and up: the blow itself lights up, more with every grade
     const [x, y] = aimPos(100, -40);
@@ -341,7 +357,7 @@ function wpnFxTick(dt) {
   for (const q of wFx) { q.t += dt; if (q.k === 'pix' && q.t > 0) { q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; } }
   wFx = wFx.filter(q => q.t < q.d);
   for (const e of enemies) if (e.wIce > 0) e.wIce -= dt;
-  const t = WPN.def.trait;
+  const t = wMails.length ? wTrait() : null;
   for (const m of wMails) {
     m.t += dt;
     if (!m.e || m.e.dead) m.e = wpnNear(1, m, 700)[0] || null;

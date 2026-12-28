@@ -4,19 +4,24 @@
 // desc(lv) shows the numbers of that level, so two levels of one skill never read the same
 // level tables, Lv1-Lv5 (index 0-4). A level moves one or two numbers and leaves the rest, the way Vampire Survivors'
 // weapon levels do (the sword wave gets a 2nd shot at Lv3, the lightning strikes every second from Lv4), instead of every
-// number creeping up a little each level. n = count, dmg = damage, iv = seconds between strikes, ch = chance, r = radius
+// number creeping up a little each level. n = count, dmg = damage, iv = seconds between strikes, ch = chance, r = radius (the area card is multiplied in where it is used)
 const SKL = {
   wave:   { n: [1, 1, 2, 2, 3], dmg: [14, 18, 18, 20, 20], pierce: [2, 2, 3, 5, 99], evoDmg: 18 },
   scythe: { n: [1, 2, 2, 3, 4], dmg: [8, 8, 11, 11, 14], r: [95, 95, 130, 130, 140] },
-  bolt:   { iv: [2, 2, 2, 1, 1], n: [1, 1, 2, 2, 4], dmg: [30, 40, 40, 45, 55] },
+  bolt:   { iv: [2, 2, 2, 1, 1], n: [1, 1, 2, 2, 4], dmg: [30, 40, 40, 45, 55], r: 34 },
   exec:   { pct: [0.04, 0.05, 0.10, 0.15, 0.20] },
-  boom:   { ch: [0.10, 0.15, 0.20, 0.25, 0.35], dmg: [22, 22, 30, 32, 38] },
+  boom:   { ch: [0.10, 0.15, 0.20, 0.25, 0.35], dmg: [18, 18, 24, 26, 32] },
   clone:  { mul: [0.30, 0.40, 0.50, 0.65, 0.65] },   // Lv5: a 2nd clone
   dash:   { dmg: [15, 20, 25, 32, 42] },
   pool:   { ch: [0.25, 0.35, 0.35, 0.40, 0.45], dmg: [5, 5, 7, 8, 9], r: [55, 60, 70, 70, 90] },   // dmg every 0.4s
   ring:   { dmg: [30, 35, 50, 60, 70] },
   hunter: { pct: [0.15, 0.25, 0.30, 0.40, 0.50] },
+  // the three on-hit skills (user, 2026-12-28): each works alone, each feeds the next. See onHitSkills
+  wound:  { ch: [0.25, 0.30, 0.30, 0.35, 0.45], dps: [4, 5, 6, 7, 9], max: [3, 3, 5, 5, 6], evoMax: 10 },
+  spat:   { ch: [0.15, 0.20, 0.20, 0.25, 0.30], n: [2, 2, 3, 3, 4], dmg: [12, 14, 16, 20, 26], r: 190 },
+  brand:  { hits: [9, 8, 8, 7, 6], evoHits: 4, dmg: [22, 26, 26, 32, 38], r: 90, evoR: 125 },
 };
+const WOUND_UP = 0.2;   // a brand bursts this much harder for every wound on its bearer
 const pctS = v => Math.round(v * 100);
 const SKILLS = [
   { id: 'wave', name: '초승달 검기', ic: '≋', evoCard: 'aspd', evoName: '폭풍 검기', evoDesc: `베기마다 검기가 나가 ${SKL.wave.evoDmg}의 피해로 모든 적을 꿰뚫는다.`,
@@ -39,6 +44,12 @@ const SKILLS = [
     desc: lv => `맞으면 ${lv >= 5 ? '충격파를 3번' : '주변으로 충격파를'} 터뜨려 ${SKL.ring.dmg[lv - 1]}의 피해로 되갚는다.` },
   { id: 'hunter', name: '큰 놈 전문', ic: '♛', evoCard: 'rage', evoName: '왕도 큰 놈', evoDesc: '필살기 게이지가 가득 차는 순간 필살기가 저절로 나간다.',
     desc: lv => `엘리트와 보스를 상대로는 피해가 ${pctS(SKL.hunter.pct[lv - 1])}% 늘어난다.` },
+  { id: 'wound', name: '벌어진 상처', ic: '⚔', evoCard: 'dmg', evoName: '아물지 않는 상처', evoDesc: `상처가 저절로 아물지 않고 ${SKL.wound.evoMax}개까지 겹친다.`,
+    desc: lv => `때리면 ${pctS(SKL.wound.ch[lv - 1])}% 확률로 상처가 나 초당 ${SKL.wound.dps[lv - 1]}씩 피를 흘린다. ${SKL.wound.max[lv - 1]}개까지 겹친다.` },
+  { id: 'spat', name: '튀는 피', ic: '✴', evoCard: 'magnet', evoName: '피보라', evoDesc: '튄 피가 한 번 더 튄다. 상처 난 적을 때리면 반드시 튄다.',
+    desc: lv => `때리면 ${pctS(SKL.spat.ch[lv - 1])}% 확률로 피가 ${SKL.spat.n[lv - 1]}명에게 튀어 ${SKL.spat.dmg[lv - 1]} 피해. 상처도 옮긴다.` },
+  { id: 'brand', name: '사형수 낙인', ic: '⊗', evoCard: 'kb', evoName: '집행일', evoDesc: `낙인이 ${SKL.brand.evoHits}대 만에 터지고 두 배로 넓게 덮친다.`,
+    desc: lv => `${SKL.brand.hits[lv - 1]}대 맞은 적은 낙인이 터져 주변에 ${SKL.brand.dmg[lv - 1]} 피해. 상처 하나마다 ${pctS(WOUND_UP)}% 더 아프다.` },
 ];
 const SK_BY = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 const lvAt = (arr, id) => { const s = P.sk[id]; return s ? arr[s.lv - 1] : 0; };
@@ -59,32 +70,105 @@ function fireWave(wv) {
   const base = Math.atan2(P.ay, P.ax);
   for (let i = 0; i < n; i++) {
     const a = base + (i - (n - 1) / 2) * 0.22;
-    shots.push({ x: P.x + Math.cos(a) * 40, y: P.y + Math.sin(a) * 30, vx: Math.cos(a) * 950, vy: Math.sin(a) * 950 * 0.75, life: 0.6, max: 0.6,
+    shots.push({ x: P.x + Math.cos(a) * 40, y: P.y + Math.sin(a) * 30, vx: Math.cos(a) * 950, vy: Math.sin(a) * 950 * 0.75, life: 0.6, max: 0.6, sc: areaMul(),
       pierce: wv.evo ? 99 : SKL.wave.pierce[wv.lv - 1], hits: new Set(), dmg: wv.evo ? SKL.wave.evoDmg : SKL.wave.dmg[wv.lv - 1] });
   }
   SFX.swing(1.6);
 }
+// ---- on-hit skills: any blow counts, a swing, a skill or a weapon ability; damage over time (h.dot) does not.
+// wound -> spatter carries the wound to others -> spattered blood counts toward their brands -> a brand bursts harder on
+// the wounded and throws blood again. What keeps the ring from running away: a burst neither counts toward brands nor rolls
+// for blood, and there is a least time between two spatters and between two bursts (a ripe brand waits for the next blow).
+// Without the second one brands alone did half of all damage past wave 30, whatever weapon was in hand
+const SPAT_CD = 0.1, BRAND_CD = 0.2;
+const woundMax = s => s.evo ? SKL.wound.evoMax : SKL.wound.max[s.lv - 1];
+function addWound(e, n = 1) {
+  const s = P.sk.wound; if (!s || e.dead) return;
+  if (!(e.wnd > 0)) e.wndTick = 0.5;
+  e.wnd = Math.min(woundMax(s), (e.wnd || 0) + n); e.wndT = 4;
+}
+function onHitSkills(e, h) {
+  const p = P, w = p.sk.wound, s = p.sk.spat, b = p.sk.brand;
+  if (h.dot || !(w || s || b)) return;
+  if (w && Math.random() < SKL.wound.ch[w.lv - 1]) addWound(e);
+  if (h.src === 'brand') return;
+  if (s && p.spatCd <= 0 && (h.src !== 'spat' || s.evo && !h.gen) && Math.random() < (s.evo && (e.wnd > 0 || h.src === 'spat') ? 1 : SKL.spat.ch[s.lv - 1])) spatter(e, h.src === 'spat' ? 1 : 0);
+  if (b && !e.dead) {
+    e.brand = (e.brand || 0) + 1;
+    if (e.brand >= brandHits(b) && p.brandCd <= 0) burstBrand(e, b);
+  }
+}
+const brandHits = b => b.evo ? SKL.brand.evoHits : SKL.brand.hits[b.lv - 1];
+function burstBrand(e, b) {
+  e.brand = 0; P.brandCd = BRAND_CD;
+  const r = b.evo ? SKL.brand.evoR : SKL.brand.r;
+  booms.push({ x: e.x, y: e.y, t: 0.06, gen: 9, r, dmg: SKL.brand.dmg[b.lv - 1] * (1 + WOUND_UP * (e.wnd || 0)), src: 'brand', from: e });
+  fxStar(e.x, hitY(e), 60, '#ffb13a');
+  if (P.sk.spat) spatter(e, 1);
+}
+// blood flies from e to the nearest others in reach
+function spatter(e, gen) {
+  const lv = P.sk.spat.lv - 1, x = e.x, y = e.y, z = hitY(e), carry = e.wnd > 0;
+  P.spatCd = SPAT_CD;
+  const near = wpnNear(SKL.spat.n[lv] + 1, e, SKL.spat.r * areaMul()).filter(o => o !== e).slice(0, SKL.spat.n[lv]);
+  if (!near.length && !e.dead) near.push(e);   // nobody else about (a lone boss): it splashes back
+  for (const o of near) {
+    fxAdd({ k: 'blood', x0: x, y0: z, e: o, x1: o.x, y1: hitY(o), d: 0.2 });
+    later(0.1, () => {
+      if (o.dead) return;
+      if (carry) addWound(o);
+      damageEnemy(o, { dmg: SKL.spat.dmg[lv], kb: 90, radius: 1, stop: 0, gauge: 0.2, skill: true, src: 'spat', gen }, { x, y, ax: 0, ay: 0 });
+    });
+  }
+}
+function tickWounds(dt) {
+  const s = P.sk.wound; if (!s) return;
+  for (const e of enemies) {
+    if (e.dead || !(e.wnd > 0)) continue;
+    if (!s.evo && (e.wndT -= dt) <= 0) { e.wnd = 0; continue; }
+    if ((e.wndTick -= dt) > 0) continue;
+    e.wndTick += 0.5;
+    damageEnemy(e, { dmg: SKL.wound.dps[s.lv - 1] * e.wnd * 0.5, kb: 0, radius: 1, stop: 0, gauge: 0.1, skill: true, src: 'wound', dot: true, soft: true }, { x: e.x, y: e.y - 1, ax: 0, ay: 0 });
+  }
+}
+// on the enemies: a drop falling from the wounded, bigger from three wounds, two from six; a brand glowing over whoever is three hits from it
+function drawOnHit(x0, x1, y0, y1) {
+  const w = P.sk.wound, b = P.sk.brand; if (!w && !b) return;
+  const need = b ? brandHits(b) : 0; let n = 0;
+  for (const e of enemies) {
+    if (e.dead || e.x < x0 || e.x > x1 || e.y < y0 || e.y > y1 || n > 50) continue;
+    if (w && e.wnd > 0) {
+      n++; e.wob0 = e.wob0 || Math.random();
+      const L = e.fly ? 60 : e.hgt * 0.45, y = hitY(e) + 2;
+      for (let i = 0; i < (e.wnd >= 6 ? 2 : 1); i++) { const f = (time * 1.6 + e.wob0 + i * 0.5) % 1; drawPix('gore', e.x + (i ? 9 : -5), y + f * f * L, 0, e.wnd >= 3 && !i ? 2 : 1); }
+    }
+    const left = need - (e.brand || 0);
+    if (b && e.brand > 0 && left <= (b.evo ? 2 : 3)) { n++; drawPix(left <= 1 ? blink(8) ? 'brand0' : 'brand1' : left === 2 ? 'brand1' : 'brand2', e.x, e.y - e.z - e.hgt - 16, 0, left <= 1 && e.mass > 2 ? 2 : 1); }
+  }
+}
+// h.gen = how many blasts deep a chain is. It was called depth, the name a swing's hitbox uses for its width, so until
+// 2026-12-28 nothing killed by the blade itself ever exploded
 function onKillSkills(e, h) {
   const p = P;
   const bm = p.sk.boom;
-  if (bm && (h.depth || 0) < (bm.lv >= 5 ? 4 : 1) && booms.length < 30) {
+  if (bm && (h.gen || 0) < (bm.lv >= 5 ? 4 : 1) && booms.length < 30) {
     const ch = bm.evo && combo >= 50 ? 1 : SKL.boom.ch[bm.lv - 1];
-    if (Math.random() < ch) booms.push({ x: e.x, y: e.y, t: 0.08, depth: (h.depth || 0) + 1, r: 110, dmg: SKL.boom.dmg[bm.lv - 1] });
+    if (Math.random() < ch) booms.push({ x: e.x, y: e.y, t: 0.08, gen: (h.gen || 0) + 1, r: 110, dmg: SKL.boom.dmg[bm.lv - 1] });
   }
   const pl = p.sk.pool;
   if (pl && pools.length < 24 && Math.random() < SKL.pool.ch[pl.lv - 1]) {
-    pools.push({ x: e.x, y: e.y, r: SKL.pool.r[pl.lv - 1] * (pl.evo ? 2 : 1) * (1 + p.st.area), t: 3, max: 3, tick: 0, dmg: SKL.pool.dmg[pl.lv - 1] });
+    pools.push({ x: e.x, y: e.y, r: SKL.pool.r[pl.lv - 1] * (pl.evo ? 2 : 1) * areaMul(), t: 3, max: 3, tick: 0, dmg: SKL.pool.dmg[pl.lv - 1] });
   }
 }
 const scytheCount = () => { const s = P.sk.scythe; return s ? s.evo ? 8 : SKL.scythe.n[s.lv - 1] : 0; };
-const scytheR = () => { const s = P.sk.scythe; return (s.evo ? 150 : SKL.scythe.r[s.lv - 1]) * (1 + P.st.area); };
+const scytheR = () => { const s = P.sk.scythe; return (s.evo ? 150 : SKL.scythe.r[s.lv - 1]) * areaMul(); };
 function scythePos(i, n) {
   const a = time * 3.6 + i * Math.PI * 2 / n, R = scytheR();
   return [P.x + Math.cos(a) * R, P.y + Math.sin(a) * R * 0.6, a];
 }
 function strikeRing(r, dmg) {
   const h = { dmg, kb: 650, radius: 1, stop: 0, gauge: 0, skill: true, src: 'ring' };
-  const R = r * (1 + P.st.area);
+  const R = r * areaMul();
   spawnFx('fx_ring', P.x, P.y, 1, 0.4, R * 2 / 150, { rt: true });
   parts.push({ t: 'glow', x: P.x, y: P.y - 40, r: R, life: 0.25, max: 0.25, c: '255,60,90' });
   for (const e of enemies) if (!e.dead && Math.hypot(e.x - P.x, (e.y - P.y) * 1.4) < R + e.r) damageEnemy(e, h);
@@ -113,6 +197,8 @@ function updateSkills(dt) {
     }
   }
   shots = shots.filter(s => s.life > 0);
+  p.spatCd -= dt; p.brandCd -= dt;
+  tickWounds(dt);
   // orbiting scythes
   const n = scytheCount();
   if (n) {
@@ -120,7 +206,7 @@ function updateSkills(dt) {
     for (let i = 0; i < n; i++) {
       const [sx, sy] = scythePos(i, n);
       for (const e of enemies) {
-        if (e.dead || (e.scyT || 0) > time || Math.hypot(e.x - sx, (e.y - sy) * 1.4) > e.r + 30) continue;
+        if (e.dead || (e.scyT || 0) > time || Math.hypot(e.x - sx, (e.y - sy) * 1.4) > e.r + 30 * areaMul()) continue;
         e.scyT = time + 0.35;
         damageEnemy(e, h, { x: sx, y: sy, ax: 0, ay: 0 });
         if (p.sk.scythe.evo && Math.random() < 0.15 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 1);
@@ -132,12 +218,15 @@ function updateSkills(dt) {
   if (bl && (p.boltT -= dt) <= 0) {
     p.boltT = bl.evo ? 0.7 : SKL.bolt.iv[bl.lv - 1];
     const cnt = bl.evo ? 5 : SKL.bolt.n[bl.lv - 1];
-    const near = enemies.filter(e => !e.dead && e.spawnT <= 0 && Math.abs(e.x - p.x) < 620 && Math.abs(e.y - p.y) < 380);
+    const near = enemies.filter(e => !e.dead && e.spawnT <= 0 && Math.abs(e.x - p.x) < 620 && Math.abs(e.y - p.y) < 380), R = SKL.bolt.r * areaMul();
     for (let i = 0; i < cnt && near.length; i++) {
       const e = near.splice((Math.random() * near.length) | 0, 1)[0];
       parts.push({ t: 'bolt', x: e.x, y: hitY(e), life: 0.22, max: 0.22, seed: Math.random() * 1000 });
-      spawnFx('fx_burst', e.x, hitY(e), 1, 0.3, 0.55, { rt: true });
-      damageEnemy(e, { dmg: SKL.bolt.dmg[bl.lv - 1], kb: 120, radius: 1, stop: 0, gauge: 0.5, skill: true, forceCrit: bl.evo, src: 'bolt' }, { x: e.x, y: e.y - 1, ax: 0, ay: 0 });
+      spawnFx('fx_burst', e.x, hitY(e), 1, 0.3, 0.55 * areaMul(), { rt: true });
+      const h = { dmg: SKL.bolt.dmg[bl.lv - 1], kb: 120, radius: 1, stop: 0, gauge: 0.5, skill: true, forceCrit: bl.evo, src: 'bolt' }, at = { x: e.x, y: e.y - 1, ax: 0, ay: 0 };
+      damageEnemy(e, h, at);
+      // whoever stands right beside the struck one takes half: this is the part the area card widens
+      for (const o of enemies) if (o !== e && !o.dead && Math.hypot(o.x - at.x, (o.y - at.y) * 1.4) < R + o.r) damageEnemy(o, { ...h, dmg: h.dmg / 2, gauge: 0.1 }, at);
     }
     if (cnt) SFX.bolt();
   }
@@ -146,12 +235,18 @@ function updateSkills(dt) {
   const go = booms.filter(b => b.t <= 0);
   booms = booms.filter(b => b.t > 0);
   for (const b of go) {
-    const R = b.r * (1 + p.st.area);
-    if (ATLAS.sk_boom) spawnFx('sk_boom', b.x, b.y - 30, 1, 0.45, R * 2.2 / ATLAS.sk_boom[0][2], { rt: true });
-    else spawnFx('fx_burst', b.x, b.y - 30, 1, 0.45, R / 70, { rt: true });
-    parts.push({ t: 'glow', x: b.x, y: b.y - 30, r: R * 1.2, life: 0.25, max: 0.25, c: '255,120,60' });
-    addShake(5); SFX.slam();
-    const h = { dmg: b.dmg, kb: 450, radius: 1, stop: 0, gauge: 0.5, skill: true, depth: b.depth, src: b.src || 'boom' };
+    const R = b.r * areaMul();
+    const brand = b.src === 'brand';
+    if (brand) {   // bursts come up to five a second: a ring and thrown blood, no light, or the crowd drowns in white
+      fxRing(b.x, b.y, R, '#ffb13a', { w: 5 }); burstPix(['splat', 'gore'], 5, b.x, b.y - 40, { g: 900 });
+      spawnFx('fx_burst', b.x, b.y - 30, 1, 0.3, R / 130, { rt: true, alpha: 0.6 });
+    } else {
+      if (ATLAS.sk_boom) spawnFx('sk_boom', b.x, b.y - 30, 1, 0.45, R * 2.2 / ATLAS.sk_boom[0][2], { rt: true });
+      else spawnFx('fx_burst', b.x, b.y - 30, 1, 0.45, R / 70, { rt: true });
+      parts.push({ t: 'glow', x: b.x, y: b.y - 30, r: R * 1.2, life: 0.25, max: 0.25, c: '255,120,60' });
+    }
+    addShake(brand ? 3 : 5); SFX.slam();
+    const h = { dmg: b.dmg, kb: brand ? 140 : 450, radius: 1, stop: 0, gauge: 0.5, skill: true, gen: b.gen, src: b.src || 'boom' };
     for (const e of enemies) if (!e.dead && Math.hypot(e.x - b.x, (e.y - b.y) * 1.4) < R + e.r) damageEnemy(e, h, { x: b.x, y: b.y, ax: 0, ay: 0 });
   }
   // blood pools
@@ -161,7 +256,7 @@ function updateSkills(dt) {
     if (pl.tick <= 0) {
       pl.tick = 0.4;
       for (const e of enemies) if (!e.dead && Math.hypot(e.x - pl.x, (e.y - pl.y) * 1.6) < pl.r + e.r * 0.5) {
-        damageEnemy(e, { dmg: pl.dmg, kb: 0, radius: 1, stop: 0, gauge: 0.2, skill: true, src: 'pool' }, { x: pl.x, y: pl.y, ax: 0, ay: 0 });
+        damageEnemy(e, { dmg: pl.dmg, kb: 0, radius: 1, stop: 0, gauge: 0.2, skill: true, src: 'pool', dot: true }, { x: pl.x, y: pl.y, ax: 0, ay: 0 });
         if (slow) e.slowT = 0.5;
       }
       if (p.sk.pool && p.sk.pool.evo && Math.hypot(p.x - pl.x, (p.y - pl.y) * 1.6) < pl.r) p.hp = Math.min(p.maxHp, p.hp + 1);
@@ -199,7 +294,7 @@ function drawScythes() {
     const [sx, sy] = scythePos(i, n), y = sy - 40, spin = time * 14 + i;
     if (ATLAS.sk_scythe) {
       const f = ATLAS.sk_scythe;
-      drawA(atlasImg, 'sk_scythe', ((time * 16 + i * 2) | 0) % f.length, sx, y, 1, { s: 64 / Math.max(f[0][2], f[0][3]), alpha: optVal('fx') });
+      drawA(atlasImg, 'sk_scythe', ((time * 16 + i * 2) | 0) % f.length, sx, y, 1, { s: 64 * areaMul() / Math.max(f[0][2], f[0][3]), alpha: optVal('fx') });
       continue;
     }
     ctx.save(); ctx.translate(sx, y); ctx.rotate(spin);

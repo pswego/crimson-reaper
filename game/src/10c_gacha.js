@@ -152,9 +152,9 @@ const WEAPONS = [
   { id: 'pocketHammer', name: '공기포', g: 9, mul: 5.67, boss: 0.772, ic: 'u_overcrit', c: '#6fd0ff', spd: 1.1, reach: 1.35, kb: 1.3, cdm: 0.5, trait: { k: 'cannon', n: 3, dmg: 70, r: 230 }, desc: '3타마다 압축한 공기 덩어리 3발을 쏜다. 줄지은 적을 모두 꿰뚫고 멀리 날려 보낸다. 쏠 때는 반경 230 안의 적도 밀려난다. 한 발에 {dmg} 피해, 치명타 피해 +50%.' },
   { id: 'rubberScythe', name: '고무고무', g: 10, mul: 7.84, boss: 0.845, ic: 'dash', c: 'rainbow', spd: 1.3, reach: 1.9, kb: 1.5, crit: 0.12, cdm: 0.6, trait: { k: 'gatling', echo: 2, r: 320, dmg: 110 }, desc: '팔이 늘어나 사거리가 1.9배가 된다. 휘두를 때마다 주먹이 쏟아져 두 번 더 때린다. 3타는 커다란 주먹으로 반경 320을 쳐서 {dmg} 피해를 준다.' },
   { id: 'miranHorn', name: '미란이의 뿔', g: 11, mul: 10, boss: 0.696, ic: 'u_crit', c: '#7dff5a', spd: 1.25, reach: 1.8, kb: 1.4, crit: 0.15, cdm: 0.6, trait: { k: 'horn', len: 640, w: 74, dmg: 100, side: 50, slow: 1.2 }, desc: '3타마다 거대한 뿔이 앞으로 솟아 한 줄에 선 적을 들이받는다. 반드시 치명타, 피해 {dmg}. 양옆으로 작은 뿔이 하나씩 더 솟아 {side} 피해를 준다. 받힌 적은 1.2초 동안 느려진다.' },
-  { id: 'rasengan', name: '나선환', g: 12, mul: 12.9, boss: 1.47, ic: 'xp', c: '#4fb4ff', spd: 1.3, reach: 1.6, kb: 1.2, crit: 0.15, cdm: 0.8, trait: { k: 'spiral', r: 120, tick: 12, dmg: 110, palm: 25, slow: 1 }, desc: '1타와 2타는 손바닥의 회오리로 {palm} 피해를 더 준다. 3타는 소용돌이치는 구슬을 밀어 보낸다. 닿는 동안 {tick}씩 갈아 버리다가 터지면서 {dmg} 피해. 맞은 적은 1초 동안 느려진다.' },
+  { id: 'rasengan', name: '나선환', g: 12, mul: 12.9, boss: 1.2, ic: 'xp', c: '#4fb4ff', spd: 1.3, reach: 1.6, kb: 1.2, crit: 0.15, cdm: 0.8, trait: { k: 'spiral', r: 120, tick: 14, dmg: 130, palm: 30, slow: 1 }, desc: '1타와 2타는 손바닥의 회오리로 {palm} 피해를 더 준다. 3타는 소용돌이치는 구슬을 밀어 보낸다. 닿는 동안 {tick}씩 갈아 버리다가 터지면서 {dmg} 피해. 맞은 적은 1초 동안 느려진다.' },
   { id: 'cqc', name: 'CQC', g: 13, mul: 19, boss: 0.635, ic: 'rage', c: '#c4d0ff', spd: 1.6, reach: 1.45, kb: 0.8, crit: 0.2, cdm: 0.9, trait: { k: 'cqc', stun: 0.3, dmg: 65, r: 260, slam: 95 }, desc: '맞은 적은 0.3초 동안 굳는다. 때릴 때마다 가장 가까운 적을 메쳐 {dmg} 피해, 3타는 반경 260을 내려찍어 {slam} 피해.' },
-  { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, mul: 31.7, boss: 0.382, ic: 'u_aspd', c: 'neon', spd: 1.7, reach: 1.8, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, dmg: 270, again: 130, slow: 2 }, desc: '잔상이 두 번 더 벤다. 3타마다 적이 2초 동안 느려지고 14명 사이를 내달린다. 멈추는 순간 지나온 적이 한꺼번에 베여 {dmg} 피해.' },
+  { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, mul: 31.7, boss: 0.3, ic: 'u_aspd', c: 'neon', spd: 1.7, reach: 1.8, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, dmg: 290, again: 140, slow: 2 }, desc: '잔상이 두 번 더 벤다. 3타마다 적이 2초 동안 느려지고 14명 사이를 내달린다. 멈추는 순간 지나온 적이 한꺼번에 베여 {dmg} 피해.' },
 ];
 // trait numbers in a description ({dmg}) are filled with what the weapon deals now, refinement included
 const wMul = w => w.mul * (1 + REFINE_PER * refineOf(w.id)) * (1 + ownAll() / 100);
@@ -167,6 +167,12 @@ let powerSeen = 0;
 const bestWpn = () => WEAPONS.filter(w => gachaSave().owned[w.id]).sort((a, b) => b.g - a.g || refineOf(b.id) - refineOf(a.id))[0];
 const wDesc = w => w.desc.replace(/\{(\w+)\}/g, (_, k) => Math.round(w.trait[k] * wMul(w)).toLocaleString());
 const WPN_BY = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
+// a weapon ability grows with the hero's level in the run (user, 2026-12-28): its damage was the same at level 40 as at 1, so
+// it fell from 24-57% of all damage in the first waves to 8-13% by wave 20, while cards and skills piled up around it
+const TRAIT_LV = 0.05;
+const traitUp = () => 1 + TRAIT_LV * (P.lv - 1);
+// abilities that deal damage: every one but the first scythe's, which only heals
+const traitHurts = w => w.trait.k !== 'soul';
 // current run's weapon numbers, read by 04_combat.js (damage, crit, reach, knockback) and 09_player.js (swing speed)
 let WPN = { def: WPN_BY.reaper, ref: 0, mul: 1, spd: 1, reach: 1, kb: 1, crit: 0, cdm: 0, sk: 1, boss: 1, hurt: 1, own: 1 };
 let simWpn = false;   // the campaign simulator with summoning (08_debug.js simGacha) plays with what it drew
@@ -241,7 +247,7 @@ function wpnSande(t, h, fin) {
 }
 const SANDE_SEG = 0.06, SANDE_MIN = 5;   // seconds per dash; dashes at least, so a lone boss is crossed again and again
 function sandeNext(o, seen) {
-  let best = null, bd = 460;
+  let best = null, bd = 460 * areaMul();
   for (const e of enemies) {
     if (e.dead || e.spawnT > 0.2 || seen.has(e)) continue;
     const d = Math.hypot(e.x - o.x, (e.y - o.y) * 1.4);
@@ -383,19 +389,19 @@ function wpnTick(dt) {
   sandeTick(dt); wpnFxTick(dt);
   for (const h of wHorns) h.t += dt;
   wHorns = wHorns.filter(h => h.t < 0.32);
-  const t = WPN.def.trait;
+  const t = wOrbs.length ? wTrait() : null, A = areaMul();
   for (const o of wOrbs) {
     o.x += o.vx * dt; o.y += o.vy * dt; o.t -= dt; o.tick -= dt;
-    if ((o.tr = (o.tr || 0) - dt) <= 0) { o.tr = 0.07; fxRing(o.x, o.y, 105, wCol(), { w: 4 }); burstSparks(o.x, o.y - 40, -Math.sign(o.vx) || 1, 2, '#bfe6ff'); }
+    if ((o.tr = (o.tr || 0) - dt) <= 0) { o.tr = 0.07; fxRing(o.x, o.y, 105 * A, wCol(), { w: 4 }); burstSparks(o.x, o.y - 40, -Math.sign(o.vx) || 1, 2, '#bfe6ff'); }
     if (o.t <= 0) {
-      const { x, y } = o; wHitR(x, y, 210, t.dmg, 560, 0, 420); fxStar(x, y - 40, 220, wCol(), { d: 0.22 }); fxAdd({ k: 'swirl', x, y: y - 40, s: 7, d: 0.3 }); groundHit(x, y, 210); addShake(14); SFX.slam();
-      for (let i = 0; i < 3; i++) fxRing(x, y, 160 + i * 70, i & 1 ? '#ffffff' : wCol(), { delay: i * 0.05, w: 8 });
+      const { x, y } = o; wHitR(x, y, 210 * A, t.dmg, 560, 0, 420); fxStar(x, y - 40, 220, wCol(), { d: 0.22 }); fxAdd({ k: 'swirl', x, y: y - 40, s: Math.round(7 * A), d: 0.3 }); groundHit(x, y, 210 * A); addShake(14); SFX.slam();
+      for (let i = 0; i < 3; i++) fxRing(x, y, (160 + i * 70) * A, i & 1 ? '#ffffff' : wCol(), { delay: i * 0.05, w: 8 });
       continue;
     }
     if (o.tick > 0) continue;
     o.tick = 0.12;
     for (const e of enemies) if (!e.dead && Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < t.r + e.r) {
-      damageEnemy(e, wh(t.tick, 0), { x: o.x, y: o.y, ax: 0, ay: 0 }); wSlow(e, t.slow);
+      damageEnemy(e, { ...wh(t.tick, 0), dot: true }, { x: o.x, y: o.y, ax: 0, ay: 0 }); wSlow(e, t.slow);
       if (!e.boss) { e.kx = (o.x - e.x) * 3 + o.vx; e.ky = (o.y - e.y) * 3 + o.vy; }
     }
   }
@@ -403,21 +409,22 @@ function wpnTick(dt) {
 }
 // drawn with the shots (07_skills.js drawShots)
 function wpnDraw() {
+  const A = areaMul();
   drawSande();
   drawWFx();
   for (const h of wHorns) {
     const k = Math.min(1, h.t / 0.08), fade = h.t > 0.2 ? 1 - (h.t - 0.2) / 0.12 : 1, L = h.len * k;
     for (const rim of [true, false]) for (let d = 30; d < L; d += 8) {   // the dark rim first, whole, then the horn over it
-      const w = px2(44 * (1 - d / h.len) * fade) + 2, x = px2(h.x + h.ax * d), y = px2(h.y - 40 + h.ay * d * 0.72 - Math.sin(d / h.len * Math.PI) * 26);
+      const w = px2(44 * A * (1 - d / h.len) * fade) + 2, x = px2(h.x + h.ax * d), y = px2(h.y - 40 + h.ay * d * 0.72 - Math.sin(d / h.len * Math.PI) * 26);
       if (rim) { ctx.fillStyle = PAL.ink; ctx.fillRect(x - 8, y - w / 2 - 4, 18, w + 8); continue; }
       ctx.fillStyle = d % 48 < 8 ? '#5a4a3a' : '#e8dcc0'; ctx.fillRect(x - 4, y - w / 2, 10, w);
       ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 4, y - w / 2, 10, Math.max(2, px2(w / 5)));
     }
   }
   for (const o of wOrbs) {
-    const y = o.y - 40, r = 52 + 6 * Math.sin(time * 30);
+    const y = o.y - 40, r = (52 + 6 * Math.sin(time * 30)) * A;
     pxEllipse(o.x, y, r + 8, r + 8, '#1c5fd0'); pxEllipse(o.x, y, r, r, '#58b8ff'); pxEllipse(o.x, y, r * 0.45, r * 0.45, '#ffffff');
-    drawPix('swirl', o.x, y, -time * 16, 2);
+    drawPix('swirl', o.x, y, -time * 16, Math.round(2 * A));
   }
 }
 // per frame while fighting (07_skills.js updateSkills): burns tick, the umbrella's rain falls
@@ -428,7 +435,7 @@ function wpnUpdate(dt) {
     e.wBurn -= dt; e.wBurnTick = (e.wBurnTick || 0) - dt;
     if (e.wBurnTick <= 0) {
       e.wBurnTick = 0.5;
-      damageEnemy(e, { dmg: e.wBurnD * 0.5, kb: 0, radius: 1, stop: 0, gauge: 0.1, skill: true, src: 'wpn' }, { x: e.x, y: e.y - 1, ax: 0, ay: 0 });
+      damageEnemy(e, { dmg: e.wBurnD * 0.5, kb: 0, radius: 1, stop: 0, gauge: 0.1, skill: true, src: 'wpn', dot: true }, { x: e.x, y: e.y - 1, ax: 0, ay: 0 });
       parts.push({ t: 'spark', x: e.x + rand(-10, 10), y: hitY(e), vx: rand(-30, 30), vy: -rand(80, 160), life: 0.3, max: 0.3, c: '#ff8a3a', w: 2 });
     }
   }
@@ -1161,6 +1168,7 @@ function drawArmory() {
   // what it does comes first, in the bigger letters; the numbers under it
   divider(px + pw / 2, py + 80, pw - 40);
   setFont(15, 400); const dl = wrapText(wDesc(w), pw - 40); plines(dl, px + 20, py + 106, PAL.bone2, 24);
+  if (traitHurts(w)) { setFont(12, 400); ptext(`판 안에서 레벨이 오를 때마다 능력 피해 +${Math.round(TRAIT_LV * 100)}%`, px + 20, py + 106 + dl.length * 24, PAL.candle); }
   const ref = refineOf(w.id), pwr = power(w), ol = ownLv(w.id);
   const rows = [
     ['전투력', pwr.toLocaleString()], ['공격 속도', `×${w.spd.toFixed(2)}`], ['사거리', `×${w.reach.toFixed(2)}`], ['받는 피해', GRADES[w.g].guard ? `-${GRADES[w.g].guard}%` : '-'],

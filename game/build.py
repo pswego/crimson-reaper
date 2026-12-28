@@ -1261,6 +1261,52 @@ _HAND = {'choices': _hand_choices, 'reroll': _hand_reroll, 'banish': _hand_banis
          'gauge': _hand_gauge, 'dashCd': _hand_dashcd, 'third': _hand_third}
 
 
+def _hand_wound(c, n):                         # 벌어진 상처: 비스듬히 길게 째진 상처, 그 아래로 흐르는 피
+    big = n > 16
+    L = n * 0.62
+    cx, cy = n * 0.5, n * 0.4
+    for x0, y0, h in (((7, 10, 7), (11, 8, 12), (15, 6, 8)) if big else ((5, 6, 4), (8, 5, 7))):     # 흐르는 줄기(상처보다 먼저 깔린다)
+        c.line(x0, y0, x0, y0 + h, 'b4202a', 2 if big else 1)
+        c.rect(x0, y0 + h, x0 + (1 if big else 0), y0 + h + 1, 'df3e23')
+    for y in range(n):
+        for x in range(n):
+            dx, dy = x + 0.5 - cx, y + 0.5 - cy
+            a, b = dx * 0.86 - dy * 0.51, dx * 0.51 + dy * 0.86          # a 는 상처를 따라, b 는 가로질러
+            h = n * 0.15 * (1 - abs(a / L) ** 1.6) + (0.5 if (x + y) % 3 == 0 else 0)      # 가장자리는 들쭉날쭉
+            if abs(a) < L and abs(b) < h:
+                k = b / h
+                c.px(x, y, 'fad6b8' if k < -0.7 else 'df3e23' if k < -0.35 or k > 0.65 else '3b1725' if abs(k) < 0.25 else '73172d')
+
+
+def _hand_spat(c, n):                          # 튀는 피: 사방으로 튄 핏자국과 떨어져 나간 방울
+    m = n / 2
+    for y in range(n):
+        for x in range(n):
+            dx, dy = x + 0.5 - m, y + 0.5 - m
+            d, a = np.hypot(dx, dy), np.arctan2(dy, dx)
+            spike = max(0, np.cos(a * 5 + 0.7)) ** 3 * (0.75 + 0.25 * np.cos(a * 2 + 1.1))
+            r = n * (0.2 + 0.25 * spike)
+            if d < r:
+                c.px(x, y, 'fad6b8' if np.hypot(dx + n * 0.08, dy + n * 0.09) < n * 0.05 else 'df3e23' if d < r * 0.55 and dx + dy < n * 0.08 else 'b4202a' if d < r * 0.85 else '73172d')
+    for a, d, w in ((-0.75, 0.46, 2), (0.45, 0.47, 3), (2.0, 0.44, 2), (3.55, 0.46, 3), (4.4, 0.45, 2)):
+        x, y = round(m + np.cos(a) * d * n - w / 2), round(m + np.sin(a) * d * n - w / 2)
+        w = w if n > 16 else max(1, w - 1)
+        c.rect(x, y, x + w - 1, y + w - 1, 'b4202a'); c.px(x, y, 'e86a73')
+
+
+def _hand_brand(c, n):                         # 사형수 낙인: 달군 쇠고리와 그 안의 가위표
+    m, big = n / 2, n > 16
+    c.ring(m, m, m - (3.2 if big else 2.2), m, 'b4202a')
+    c.ring(m, m, m - (2.4 if big else 1.6), m - 0.9, 'ffd541')
+    k = n * 0.24
+    for y in range(n):
+        for x in range(n):
+            dx, dy = x + 0.5 - m, y + 0.5 - m
+            o = min(abs(dx - dy), abs(dx + dy))
+            if max(abs(dx), abs(dy)) < k and o < (2.6 if big else 1.6):
+                c.px(x, y, 'fef3c0' if o < (0.9 if big else 0.6) else 'ffd541' if o < 1.7 else 'df3e23')
+
+
 def hand_icon(nm, paint, size=96):
     for pre, T in (('ic_', 24), ('ics_', 16)):
         c = _Can(T - 2)
@@ -1291,6 +1337,9 @@ for nm, (sub, lut) in SHOP_ICONS.items():
                   shift=WINE if nm == 'curse' else None)
 for nm, paint in _HAND.items():
     hand_icon('u_' + nm, paint)
+# 적중 기술 셋(벌어진 상처, 튀는 피, 사형수 낙인): 시트에 없는 그림이라 손으로 찍는다
+for nm, paint in {'wound': _hand_wound, 'spat': _hand_spat, 'brand': _hand_brand}.items():
+    hand_icon(nm, paint)
 
 # ---------------- 기술 이펙트 시트 (검은 배경 → 밝기를 알파로, 가산 합성용). 줄마다 6프레임
 def fx_sheet(fname, names):

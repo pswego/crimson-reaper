@@ -21,13 +21,13 @@ const hpCurve = w => w > FINAL_WAVE ? hpCurve(FINAL_WAVE) * END.jump * END.hp **
 // 2026-12-15 (3rd pass): dmgBase back to 1.4 with a steeper dmgEarly, so waves 1-5 hit softer and wave 12+ about the same
 // 2026-12-28: hpEarly 1.18 -> 1.195 and dmgEarly 1.1 -> 1.115: the boss chest gives 1, 3 or 5 rewards again and everyone fights with
 // summoned weapons; with the first scythe the bot is back at 8 / 12 / 14-15 waves
-const BAL = { bossHp: 0.75, poise: 0.6, dmgBase: 1.4, dmgEarly: 1.115, dmgExp: 1.18, hpEarly: 1.195, hpExp: 1.3, windup: 0.85 };
+const BAL = { bossHp: 0.75, poise: 0.6, dmgBase: 1.4, dmgEarly: 1.115, dmgExp: 1.18, hpEarly: 1.213, hpExp: 1.32, windup: 0.85 };
 const dmgCurve = w => w > FINAL_WAVE ? dmgCurve(FINAL_WAVE) * END.dmg ** (w - FINAL_WAVE) : BAL.dmgBase * (w <= 15 ? BAL.dmgEarly ** (w - 1) : BAL.dmgEarly ** 14 * BAL.dmgExp ** (w - 15));
 // the endless waves (21+). hp, dmg: growth a wave, jump: one step up right after the win, n + nW a wave: enemies (boss: with a boss),
 // rest: seconds between waves. After 'rage' seconds what is left of the wave stops flinching, moves 'spd' faster and hits harder by
 // 'dmgS' more every second. Without it a weapon that holds a crowd still fought one wave for 5 minutes and a run took 50
 // 2026-12-28: only wave 20 and later (and the short rest, QUICK) changed, so the first scythe's 8 / 12 / 14-15 waves stay
-const END = { hp: 1.28, dmg: 1.05, jump: 1.85, n: 120, nW: 1, boss: 50, rest: 3, rage: 25, spd: 0.5, dmgS: 0.2 };
+const END = { hp: 1.283, dmg: 1.05, jump: 1.95, n: 120, nW: 1, boss: 50, rest: 3, rage: 25, spd: 0.5, dmgS: 0.2 };
 let waveT = 0;
 const rageT = () => wave > FINAL_WAVE && waveState === 'fight' ? Math.max(0, waveT - END.rage) : 0;
 

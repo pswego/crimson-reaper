@@ -69,6 +69,8 @@ function render() {
     else drawGhost(o);
   }
 
+  drawOnHit(vx0, vx1, vy0, vy1);
+
   // effects
   for (const f of fxs) drawFx(f, false);
   for (const q of parts) if (!inView(q.x, q.y)) continue; else if (q.t === 'chunk' || q.t === 'blood' || q.t === 'dust') drawPartNormal(q);
@@ -847,7 +849,7 @@ function drawTitle() {
   hintRow(titleHints(), W - 250, H - 30, 11);
 }
 // damage by source (Vampire Survivors / Halls of Torment results): the top rows with icon, name, total and share
-const DMG_SRC = { atk: ['dmg', '기본 공격'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], wpn: ['scythe', '무기 특성'], dash: ['dash', '대시'], etc: ['dmg', '기타'] };
+const DMG_SRC = { atk: ['dmg', '기본 공격'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], wpn: ['scythe', '무기 능력'], dash: ['dash', '대시'], etc: ['dmg', '기타'] };
 function dmgRows(n) {
   const d = run.dmg || {}, list = Object.entries(d).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
   const tot = list.reduce((s, e) => s + e[1], 0);
@@ -999,7 +1001,12 @@ function drawPaused() {
     onHover: i => { if (pauseUI.sel !== i) { pauseUI.sel = i; SFX.hover(); } } });
   if (act) pauseUI.click = act;
   // what has been doing the damage so far, small, beside the window
-  drawDmgTable(W - 40 - 300, Math.max(py, 236), 300, 4, true);   // under the combo counter
+  const ty = Math.max(py, 236), th = drawDmgTable(W - 40 - 300, ty, 300, 4, true);   // under the combo counter
+  // the two numbers that grow without being seen anywhere else
+  setFont(12, 400);
+  [traitHurts(WPN.def) && ['무기 능력 피해', traitUp() - 1], ['공격 범위', P.st.area]].filter(Boolean).forEach(([t, v], i) => {
+    ptext(t, W - 320, ty + th + 26 + i * 22, PAL.bone, { sh: PAL.ink }); ptext(`+${Math.round(v * 100)}%`, W - 60, ty + th + 26 + i * 22, PAL.bone2, { align: 'right', sh: PAL.ink });
+  });
   // run summary
   divider(px + pw / 2, py + ph - 62, pw - 60);
   const sumCells = [`웨이브 ${wave}`, `레벨 ${P.lv}`, `처치 ${kills}`, `시간 ${fmtClock(runClock)}`];

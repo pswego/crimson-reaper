@@ -108,9 +108,9 @@ function updatePlayer(dt) {
       if ((p.sk.dash || p.dashSlash) && p.dashHit) {
         const dh = { dmg: Math.max(skVal('dash'), p.dashSlash), kb: 300, radius: 1, stop: 0, gauge: 1, skill: true, src: 'dash' };
         for (const e of enemies) {
-          if (e.dead || p.dashHit.has(e) || Math.hypot(e.x - p.x, (e.y - p.y) * 1.4) > 60 + e.r) continue;
+          if (e.dead || p.dashHit.has(e) || Math.hypot(e.x - p.x, (e.y - p.y) * 1.4) > 60 * areaMul() + e.r) continue;
           p.dashHit.add(e); damageEnemy(e, dh);
-          spawnFx('fx_slashH', e.x, e.y - 40, p.face, 0.16, 0.6, { rt: true, rot: rand(-0.4, 0.4) });
+          spawnFx('fx_slashH', e.x, e.y - 40, p.face, 0.16, 0.6 * areaMul(), { rt: true, rot: rand(-0.4, 0.4) });
         }
       }
       p.ghostT -= dt;
