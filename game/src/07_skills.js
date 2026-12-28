@@ -17,7 +17,7 @@ const SKL = {
   ring:   { dmg: [30, 35, 50, 60, 70] },
   hunter: { pct: [0.15, 0.25, 0.30, 0.40, 0.50] },
   // the three on-hit skills (user, 2026-12-28): each works alone, each feeds the next. See onHitSkills
-  wound:  { ch: [0.25, 0.30, 0.30, 0.35, 0.45], dps: [4, 5, 6, 7, 9], max: [3, 3, 5, 5, 6], evoMax: 10 },
+  wound:  { ch: [0.25, 0.30, 0.30, 0.35, 0.45], dps: [4, 5, 6, 7, 9], max: [3, 3, 5, 5, 6], evoMax: 8 },
   spat:   { ch: [0.15, 0.20, 0.20, 0.25, 0.30], n: [2, 2, 3, 3, 4], dmg: [12, 14, 16, 20, 26], r: 190 },
   brand:  { hits: [9, 8, 8, 7, 6], evoHits: 4, dmg: [22, 26, 26, 32, 38], r: 90, evoR: 125 },
 };
@@ -44,7 +44,7 @@ const SKILLS = [
     desc: lv => `맞으면 ${lv >= 5 ? '충격파를 3번' : '주변으로 충격파를'} 터뜨려 ${SKL.ring.dmg[lv - 1]}의 피해로 되갚는다.` },
   { id: 'hunter', name: '큰 놈 전문', ic: '♛', evoCard: 'rage', evoName: '왕도 큰 놈', evoDesc: '필살기 게이지가 가득 차는 순간 필살기가 저절로 나간다.',
     desc: lv => `엘리트와 보스를 상대로는 피해가 ${pctS(SKL.hunter.pct[lv - 1])}% 늘어난다.` },
-  { id: 'wound', name: '벌어진 상처', ic: '⚔', evoCard: 'dmg', evoName: '아물지 않는 상처', evoDesc: `상처가 저절로 아물지 않고 ${SKL.wound.evoMax}개까지 겹친다.`,
+  { id: 'wound', name: '벌어진 상처', ic: '⚔', evoCard: 'dmg', evoName: '아물지 않는 상처', evoDesc: `때리면 반드시 상처가 나고 저절로 아물지 않는다. ${SKL.wound.evoMax}개까지 겹친다.`,
     desc: lv => `때리면 ${pctS(SKL.wound.ch[lv - 1])}% 확률로 상처가 나 초당 ${SKL.wound.dps[lv - 1]}씩 피를 흘린다. ${SKL.wound.max[lv - 1]}개까지 겹친다.` },
   { id: 'spat', name: '튀는 피', ic: '✴', evoCard: 'magnet', evoName: '피보라', evoDesc: '튄 피가 한 번 더 튄다. 상처 난 적을 때리면 반드시 튄다.',
     desc: lv => `때리면 ${pctS(SKL.spat.ch[lv - 1])}% 확률로 피가 ${SKL.spat.n[lv - 1]}명에게 튀어 ${SKL.spat.dmg[lv - 1]} 피해. 상처도 옮긴다.` },
@@ -90,9 +90,9 @@ function addWound(e, n = 1) {
 function onHitSkills(e, h) {
   const p = P, w = p.sk.wound, s = p.sk.spat, b = p.sk.brand;
   if (h.dot || !(w || s || b)) return;
-  if (w && Math.random() < SKL.wound.ch[w.lv - 1]) addWound(e);
+  if (w && (w.evo || Math.random() < SKL.wound.ch[w.lv - 1])) addWound(e);
   if (h.src === 'brand') return;
-  if (s && p.spatCd <= 0 && (h.src !== 'spat' || s.evo && !h.gen) && Math.random() < (s.evo && (e.wnd > 0 || h.src === 'spat') ? 1 : SKL.spat.ch[s.lv - 1])) spatter(e, h.src === 'spat' ? 1 : 0);
+  if (s && p.spatCd <= 0 && h.src !== 'spat' && Math.random() < (s.evo && e.wnd > 0 ? 1 : SKL.spat.ch[s.lv - 1])) spatter(e, 0);
   if (b && !e.dead) {
     e.brand = (e.brand || 0) + 1;
     if (e.brand >= brandHits(b) && p.brandCd <= 0) burstBrand(e, b);
@@ -106,20 +106,21 @@ function burstBrand(e, b) {
   fxStar(e.x, hitY(e), 60, '#ffb13a');
   if (P.sk.spat) spatter(e, 1);
 }
-// blood flies from e to the nearest others in reach
+// blood flies from e to the nearest others in reach; evolved, the first one it lands on throws it once more (gen 1)
 function spatter(e, gen) {
   const lv = P.sk.spat.lv - 1, x = e.x, y = e.y, z = hitY(e), carry = e.wnd > 0;
   P.spatCd = SPAT_CD;
   const near = wpnNear(SKL.spat.n[lv] + 1, e, SKL.spat.r * areaMul()).filter(o => o !== e).slice(0, SKL.spat.n[lv]);
   if (!near.length && !e.dead) near.push(e);   // nobody else about (a lone boss): it splashes back
-  for (const o of near) {
+  near.forEach((o, i) => {
     fxAdd({ k: 'blood', x0: x, y0: z, e: o, x1: o.x, y1: hitY(o), d: 0.2 });
     later(0.1, () => {
-      if (o.dead) return;
+      if (o.dead || !P.sk.spat) return;
       if (carry) addWound(o);
       damageEnemy(o, { dmg: SKL.spat.dmg[lv], kb: 90, radius: 1, stop: 0, gauge: 0.2, skill: true, src: 'spat', gen }, { x, y, ax: 0, ay: 0 });
+      if (!i && !gen && P.sk.spat.evo && o !== e) spatter(o, 1);
     });
-  }
+  });
 }
 function tickWounds(dt) {
   const s = P.sk.wound; if (!s) return;
