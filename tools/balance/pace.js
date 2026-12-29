@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), fs = require('fs');
 const cfg = process.argv[2] ? fs.readFileSync(process.argv[2], 'utf8') : '';
 const M = {
   // wave reached = WAVE[best grade] + 0.3 a run for the shop (30 runs), sd 2.3
-  WAVE: [6, 6.9, 10, 15, 18.7, 18.6, 19.5, 20.9, 25.3, 28.8, 32.3, 34.9, 37.2, 38.7, 43.9],
+  WAVE: [6, 6.9, 10, 15, 18.7, 18.6, 19.5, 20.9, 25.3, 28.8, 32.3, 34.9, 37.2, 38.7, 49.8],
   // stones of a run by wave, everything paid for the fight, new-record waves aside
   PAY: [[1, 500], [5, 2100], [10, 7800], [15, 14800], [20, 25900], [25, 43600], [30, 55800], [35, 72300], [40, 91400], [45, 112700], [50, 142800], [60, 210000]],
   ACH: [800, 1700, 1400, 1100, 1100, 1300, 900, 900, 700, 700, 500, 500, 400, 400, 400, 300, 300, 300, 200, 200],   // achievements, by run

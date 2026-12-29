@@ -95,7 +95,7 @@ function render() {
   ctx.globalCompositeOperation = 'source-over';
   // telegraph outlines and the player marker sit above every effect so they are never buried
   drawTelegraphs(true);
-  if (!MENU_STATES.has(state) && P.state !== 'dead') drawPlayerMarker();
+  if (!MENU_STATES.has(state) && P.state !== 'dead') { drawPlayerMarker(); drawCharge(); }
   // ---------- screen space
   ctx.setTransform(SC, 0, 0, SC, 0, 0);
   // world labels and damage numbers are drawn in screen space at whole pixels (pixel font, no scaling)
@@ -451,6 +451,13 @@ function drawHUD() {
     bar(bx + i * (segW + 4), row2 - 3, segW, 6, k, null, k >= 1 ? PAL.steel2 : PAL.steel);
   });
   setFont(12, 700); ptext('대시', bx + 128, row2 + 5, dReady ? PAL.steel2 : PAL.bone0, { out: PAL.ink });
+  // the letter weapon's 3rd swing, on or off (T; touch has its own button, 01b_touch.js)
+  if (isMail() && !TOUCH.on) {
+    const on = fin3On(), r3 = 98;
+    box(16, r3 - 9, 18, 18, PAL.ink); box(18, r3 - 7, 14, 12, on ? PAL.steel : PAL.stone3); box(18, r3 + 5, 14, 2, on ? PAL.teal : PAL.iron);
+    setFont(10, 400); ptext('T', 25, r3 + 3, on ? PAL.bone2 : PAL.bone0, { align: 'center' });
+    setFont(12, 700); ptext(on ? '3타 켬' : '3타 끔', bx, r3 + 5, on ? PAL.steel2 : PAL.bone0, { out: PAL.ink });
+  }
   // ---- wave (top centre): the number, and what is left of it under
   const alive = enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0);
   setFont(12, 700); const ww = ctx.measureText('웨이브 ').width; setFont(15, 400); const nw = ctx.measureText(String(wave)).width;
@@ -527,7 +534,7 @@ function drawHUD() {
 }
 // screen rectangles covered by the HUD; world markers (damage numbers, arrows) keep out of them
 function hudRects() {
-  const r = [[10, 10, 340, 82], [W / 2 - 110, 12, 220, 46], [W - 160, 12, 150, 46]];
+  const r = [[10, 10, 340, isMail() ? 102 : 82], [W / 2 - 110, 12, 220, 46], [W - 160, 12, 150, 46]];
   const nSk = P.skOrder.filter(id => id && P.sk[id]).length;
   if (nSk) r.push([12, H - 62, nSk * 48 + 4, 50]);
   if (combo >= 3 && comboT > 0) r.push([W - 150, 104, 140, 118]);

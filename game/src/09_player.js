@@ -52,8 +52,9 @@ function updatePlayer(dt) {
       // not ready: the HUD gauge shakes and a short dull click plays
       if ((p.gauge < 100 || p.spcCd > 0) && p.state !== 'special' && !p.spcDeny) { p.spcDeny = 0.35; SFX.deny(); }
     }
-    if (hit('KeyK', 'KeyX', 'ShiftLeft', 'ShiftRight') && (p.dashCd <= 0 || twoDash(p) && p.dashCd2 <= 0) && p.state !== 'special') startDash(ix, iy);
+    if (hit('KeyK', 'KeyX', 'ShiftLeft', 'ShiftRight') && (p.dashCd <= 0 || twoDash(p) && p.dashCd2 <= 0) && p.state !== 'special') { if (p.state === 'sande' && wRun && !wRun.end) sandeMore(); else startDash(ix, iy); }
     if (p.sbuf > 0 && p.gauge >= 100 && p.state !== 'special') startSpecial(ix, iy);
+    if (isMail() && hit('KeyT')) toggleFin3();
   }
   switch (p.state) {
     case 'idle': case 'move': {

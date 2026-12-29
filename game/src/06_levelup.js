@@ -424,6 +424,7 @@ function drawCardFace(u, k, i, R, hv) {
   // art window: a sunken well with the icon (no glow, no rays)
   const ay = y0 + ART_Y, ah = ART_H;
   well(x0 + 16, ay, CW - 32, ah, PAL.ink2);
+  if (k.kind === 'skill' && isSande() && CASTS[k.c.id]) { setFont(12, 700); ptext('질주 연계', 0, ay + 18, NEON[1], { align: 'center', sh: PAL.ink }); }
   drawIcon(k.c.id, k.c.ic, 0, ay + ah / 2, 96, '#fff');   // 24 texels at 4px (twice the 2px grid; 86 gave 3px: final audit, item 16)
   pill(w.tag, 0, ART_Y + ART_H - CH / 2 + 2, w.tagCol, 12);
   // name + effect

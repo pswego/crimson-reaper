@@ -73,12 +73,13 @@ function addSkill(id, n) {
   p.sk[id].lv = Math.min(5, p.sk[id].lv + n);
 }
 const canEvolve = s => { const o = P.sk[s.id]; return o && o.lv >= 5 && !o.evo && (P.cnt[s.evoCard] || 0) >= 3; };
-function fireWave(wv) {
+// o = where from and which way (the hero, or a spot david's run cuts through: 10g_sande.js)
+function fireWave(wv, o = P) {
   const n = wv.evo ? 1 : SKL.wave.n[wv.lv - 1];
-  const base = Math.atan2(P.ay, P.ax);
+  const base = Math.atan2(o.ay, o.ax);
   for (let i = 0; i < n; i++) {
     const a = base + (i - (n - 1) / 2) * 0.22;
-    shots.push({ x: P.x + Math.cos(a) * 40, y: P.y + Math.sin(a) * 30, vx: Math.cos(a) * 950, vy: Math.sin(a) * 950 * 0.75, life: 0.6, max: 0.6, sc: areaMul(),
+    shots.push({ x: o.x + Math.cos(a) * 40, y: o.y + Math.sin(a) * 30, vx: Math.cos(a) * 950, vy: Math.sin(a) * 950 * 0.75, life: 0.6, max: 0.6, sc: areaMul(),
       pierce: wv.evo ? 99 : SKL.wave.pierce[wv.lv - 1], hits: new Set(), dmg: wv.evo ? SKL.wave.evoDmg : SKL.wave.dmg[wv.lv - 1] });
   }
   SFX.swing(1.6);
@@ -237,12 +238,21 @@ function scythePos(i, n) {
   const a = time * 3.6 + i * Math.PI * 2 / n, R = scytheR();
   return [P.x + Math.cos(a) * R, P.y + Math.sin(a) * R * 0.6, a];
 }
-function strikeRing(r, dmg) {
+function strikeBolt(e, bl) {
+  const R = SKL.bolt.r * areaMul();
+  parts.push({ t: 'bolt', x: e.x, y: hitY(e), life: 0.22, max: 0.22, seed: Math.random() * 1000 });
+  if (fxRoom('fx_burst', 5)) spawnFx('fx_burst', e.x, hitY(e), 1, 0.3, 0.55 * areaMul(), { rt: true });
+  const h = { dmg: SKL.bolt.dmg[bl.lv - 1], kb: 120, radius: 1, stop: 0, gauge: 0.5, skill: true, forceCrit: bl.evo, src: 'bolt' }, at = { x: e.x, y: e.y - 1, ax: 0, ay: 0 };
+  damageEnemy(e, h, at);
+  // whoever stands right beside the struck one takes half: this is the part the area card widens
+  for (const o of enemies) if (o !== e && !o.dead && Math.hypot(o.x - at.x, (o.y - at.y) * 1.4) < R + o.r) damageEnemy(o, { ...h, dmg: h.dmg / 2, gauge: 0.1 }, at);
+}
+function strikeRing(r, dmg, o = P) {
   const h = { dmg, kb: 650, radius: 1, stop: 0, gauge: 0, skill: true, src: 'ring' };
   const R = r * areaMul();
-  spawnFx('fx_ring', P.x, P.y, 1, 0.4, R * 2 / 150, { rt: true });
-  parts.push({ t: 'glow', x: P.x, y: P.y - 40, r: R, life: 0.25, max: 0.25, c: '255,60,90' });
-  for (const e of enemies) if (!e.dead && Math.hypot(e.x - P.x, (e.y - P.y) * 1.4) < R + e.r) damageEnemy(e, h);
+  if (o === P || fxRoom('fx_ring', 3)) spawnFx('fx_ring', o.x, o.y, 1, 0.4, R * 2 / 150, { rt: true }); else fxRing(o.x, o.y, R, '#ff4466', { w: 6 });
+  if (o === P) parts.push({ t: 'glow', x: P.x, y: P.y - 40, r: R, life: 0.25, max: 0.25, c: '255,60,90' });
+  for (const e of enemies) if (!e.dead && Math.hypot(e.x - o.x, (e.y - o.y) * 1.4) < R + e.r) damageEnemy(e, h, o === P ? P : { x: o.x, y: o.y, ax: 0, ay: 0 });
   SFX.slam();
 }
 function updateSkills(dt) {
@@ -289,16 +299,8 @@ function updateSkills(dt) {
   if (bl && (p.boltT -= dt) <= 0) {
     p.boltT = bl.evo ? 0.7 : SKL.bolt.iv[bl.lv - 1];
     const cnt = bl.evo ? 5 : SKL.bolt.n[bl.lv - 1];
-    const near = enemies.filter(e => !e.dead && e.spawnT <= 0 && Math.abs(e.x - p.x) < 620 && Math.abs(e.y - p.y) < 380), R = SKL.bolt.r * areaMul();
-    for (let i = 0; i < cnt && near.length; i++) {
-      const e = near.splice((Math.random() * near.length) | 0, 1)[0];
-      parts.push({ t: 'bolt', x: e.x, y: hitY(e), life: 0.22, max: 0.22, seed: Math.random() * 1000 });
-      spawnFx('fx_burst', e.x, hitY(e), 1, 0.3, 0.55 * areaMul(), { rt: true });
-      const h = { dmg: SKL.bolt.dmg[bl.lv - 1], kb: 120, radius: 1, stop: 0, gauge: 0.5, skill: true, forceCrit: bl.evo, src: 'bolt' }, at = { x: e.x, y: e.y - 1, ax: 0, ay: 0 };
-      damageEnemy(e, h, at);
-      // whoever stands right beside the struck one takes half: this is the part the area card widens
-      for (const o of enemies) if (o !== e && !o.dead && Math.hypot(o.x - at.x, (o.y - at.y) * 1.4) < R + o.r) damageEnemy(o, { ...h, dmg: h.dmg / 2, gauge: 0.1 }, at);
-    }
+    const near = enemies.filter(e => !e.dead && e.spawnT <= 0 && Math.abs(e.x - p.x) < 620 && Math.abs(e.y - p.y) < 380);
+    for (let i = 0; i < cnt && near.length; i++) strikeBolt(near.splice((Math.random() * near.length) | 0, 1)[0], bl);
     if (cnt) SFX.bolt();
   }
   // explosions (queued so chains ripple outward)
@@ -310,7 +312,9 @@ function updateSkills(dt) {
     const brand = b.src === 'brand';
     if (brand) {   // bursts come up to five a second: a ring and thrown blood, no light, or the crowd drowns in white
       fxRing(b.x, b.y, R, '#ffb13a', { w: 5 }); burstPix(['splat', 'gore'], 5, b.x, b.y - 40, { g: 900 });
-      spawnFx('fx_burst', b.x, b.y - 30, 1, 0.3, R / 130, { rt: true, alpha: 0.6 });
+      if (fxRoom('fx_burst', 5)) spawnFx('fx_burst', b.x, b.y - 30, 1, 0.3, R / 130, { rt: true, alpha: 0.6 });
+    } else if (!fxRoom('sk_boom', 3)) {
+      fxRing(b.x, b.y, R, '#ff9a4a', { w: 6 }); burstPix(['splat', 'gore'], 4, b.x, b.y - 40, { g: 900 });
     } else {
       if (ATLAS.sk_boom) spawnFx('sk_boom', b.x, b.y - 30, 1, 0.45, R * 2.2 / ATLAS.sk_boom[0][2], { rt: true });
       else spawnFx('fx_burst', b.x, b.y - 30, 1, 0.45, R / 70, { rt: true });

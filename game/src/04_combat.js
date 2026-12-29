@@ -4,6 +4,8 @@
 function spawnFx(n, x, y, face, d, s, o = {}) {
   fxs.push({ n, x, y, face, d, s, t: 0, rot: o.rot || 0, add: o.add !== false, att: o.att || null, rt: !!o.rt, alpha: o.alpha == null ? 1 : o.alpha });
 }
+// the big light sprites cost the most to draw, and past a few they only add up to white: is there room for one more?
+const fxRoom = (n, max) => { let k = 0; for (const f of fxs) if (f.n === n && ++k >= max) return false; return true; };
 function updateFx(dt, gdt) {
   // the game runs fx with no game time while the level-up cards or the boss chest are open:
   // remember it, so the player gets a moment of safety when play resumes (updatePlayer)
@@ -241,7 +243,7 @@ function damageEnemy(e, h, o = P, m0 = 1) {
     * (1 + P.lowHpDmg * (1 - P.hp / P.maxHp)) * (P.state === 'special' && !h.skill ? 1 + P.spc : 1) * (h.fin ? 1 + P.third : 1) * (e.boss || e.armor || e.elite ? (1 + P.bossDmg) * (1 + skVal('hunter')) : 1);
   const dmg = Math.max(1, Math.round(h.dmg * mul * rand(0.9, 1.1)));
   dmgTally(h, o, Math.min(dmg, Math.max(0, e.hp)));
-  e.hp -= dmg; DBG.acc += dmg;
+  e.hp -= dmg; DBG.acc += dmg; run.dealt = (run.dealt || 0) + dmg;
   if (!h.soft) { e.flash = 0.12; e.sq = 1; }
   if (e.boss) e.hp = Math.max(e.hp, bossFloor(e));   // one phase at a time (05b_bosses.js)
   // execute: low-HP non-boss enemies die on the spot
@@ -263,6 +265,7 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   const kb = h.kb * (1 + S.kb) * (wp ? WPN.kb : 1) / e.mass;
   if (wp) wpnOnHit(e, h);
   onHitSkills(e, h);
+  if ((h.skill || o !== P) && h.src !== 'wpn') overFeed(h);   // david's weapon charges on skill hits, a clone's too (10g_sande.js)
   if (h.soft) { if (e.hp <= 0) killEnemy(e, dir, h, o); else pushDmgNum(e, dmg, 0, hitY(e) - 30, true); return; }
   if (h.radius) { e.kx = dir * kb; e.ky = clamp((e.y - o.y) * 3, -200, 200) / Math.sqrt(e.mass) + rand(-60, 60); }
   else { e.kx = o.ax * kb; e.ky = o.ay * kb * 0.8 + rand(-40, 40); }

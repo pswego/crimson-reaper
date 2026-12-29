@@ -11,8 +11,10 @@ const TBTN = [
   { id: 'atk', key: 'KeyJ', x: W - 140, y: H - 128, r: 64, label: '공격' },
   { id: 'dash', key: 'KeyK', x: W - 290, y: H - 84, r: 46, label: '대시' },
   { id: 'spc', key: 'KeyL', x: W - 112, y: H - 284, r: 46, label: '필살기' },
+  { id: 'fin3', key: 'KeyT', x: W - 246, y: H - 200, r: 36, label: '3타', show: () => isMail() },   // the letter weapon only
   { id: 'pause', key: 'Escape', x: W - 44, y: 92, r: 28, label: '' },
 ];
+const tbtns = () => TBTN.filter(b => !b.show || b.show());
 const touchFight = () => typeof state !== 'undefined' && state === 'play';
 function tpos(t) { const r = cv.getBoundingClientRect(); return [(t.clientX - r.left) / r.width * W, (t.clientY - r.top) / r.height * H]; }
 function stickKeys(on) {
@@ -40,7 +42,7 @@ addEventListener('touchstart', e => {
   for (const t of e.changedTouches) {
     const [x, y] = tpos(t);
     if (touchFight()) {
-      const b = TBTN.find(b => Math.hypot(x - b.x, y - b.y) < b.r * 1.25);
+      const b = tbtns().find(b => Math.hypot(x - b.x, y - b.y) < b.r * 1.25);
       if (b) { TOUCH.btn[t.identifier] = b; keys[b.key] = true; pressed[b.key] = true; if (b.id === 'atk') TOUCH.atkHeld = 0; continue; }
       if (x < W * 0.5 && !TOUCH.stick) { TOUCH.stick = { id: t.identifier, x0: x, y0: y, x, y }; continue; }
       // the empty right half is a second attack button
@@ -99,11 +101,12 @@ function drawTouch() {
   const kx = sx + TOUCH.ax * STICK_R, ky = sy + TOUCH.ay * STICK_R;
   pxEllipse(kx, ky, 30, 30, PAL.ink);
   pxEllipse(kx, ky, 26, 26, s ? PAL.bone : PAL.stone3);
-  for (const b of TBTN) {
+  for (const b of tbtns()) {
     const on = held(b.id);
     let rim = PAL.iron, fill = on ? PAL.stone3 : PAL.stone2, txt = PAL.bone2;
     if (b.id === 'spc' && P) { const ready = P.gauge >= 100 && !(P.spcCd > 0); rim = ready ? PAL.blood : PAL.iron; if (!ready) txt = PAL.iron2; }
     if (b.id === 'dash' && P && P.dashCd > 0 && !(P.dashCd2 <= 0 && typeof twoDash === 'function' && twoDash(P))) txt = PAL.iron2;
+    if (b.id === 'fin3') { if (fin3On()) rim = PAL.teal; else txt = PAL.iron2; }
     pxEllipse(b.x, b.y, b.r + 4, b.r + 4, PAL.ink);
     pxEllipse(b.x, b.y, b.r, b.r, rim);
     pxEllipse(b.x, b.y, b.r - 4, b.r - 4, fill);
@@ -114,7 +117,8 @@ function drawTouch() {
       pxEllipse(b.x, b.y, b.r - 4, b.r - 4, PAL.blood0); ctx.restore();
     }
     setFont(b.r > 50 ? 20 : b.id === 'pause' ? 15 : 15, 700);
-    if (b.label) ptext(b.label, b.x, b.y + (b.r > 50 ? 7 : 5), txt, { align: 'center', sh: PAL.ink });
+    if (b.id === 'fin3') { ptext(b.label, b.x, b.y - 2, txt, { align: 'center', sh: PAL.ink }); setFont(12, 700); ptext(fin3On() ? '켬' : '끔', b.x, b.y + 16, txt, { align: 'center', sh: PAL.ink }); }
+    else if (b.label) ptext(b.label, b.x, b.y + (b.r > 50 ? 7 : 5), txt, { align: 'center', sh: PAL.ink });
     else { ctx.fillStyle = txt; ctx.fillRect(px2(b.x - 8), px2(b.y - 10), 6, 20); ctx.fillRect(px2(b.x + 4), px2(b.y - 10), 6, 20); }   // pause: two bars
   }
   ctx.restore();

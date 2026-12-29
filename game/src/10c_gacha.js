@@ -148,13 +148,13 @@ const WEAPONS = [
   { id: 'millionVolt', name: '백만 볼트 낫', g: 5, mul: 1.82, boss: 1.02, ic: 'bolt', c: '#ffe03a', spd: 1.15, reach: 1.05, kb: 0.9, crit: 0.1, trait: { k: 'volt', n: 4, dmg: 18, finN: 10 }, desc: '때릴 때마다 벼락이 4명에게 떨어지고 서로 이어진다. 3타는 10명까지, 피해 {dmg}.' },
   { id: 'moonPestle', name: '우나야하', g: 6, mul: 2.55, boss: 1.19, ic: 'u_curse', c: '#ff9fd0', spd: 1.15, reach: 1, kb: 1.4, trait: { k: 'quake', r: 240, dmg: 45, slow: 0.8 }, desc: '3타마다 떡메가 떨어져 두 번 찧는다. 처음은 반경 240에 {dmg} 피해, 다음은 더 넓게 절반. 맞으면 0.8초 동안 느려진다.' },
   { id: 'wiggleHammer', name: '씰룩씰룩 엉덩이 망치', g: 7, mul: 3.23, boss: 1.98, ic: 'hunter', c: '#ff5a3a', spd: 1.05, reach: 1.15, kb: 1.2, trait: { k: 'vortex', r: 420, dmg: 35, slow: 1.5 }, desc: '망치가 씰룩거리며 반경 420 안의 적을 한데 끌어모은다. 다 모이면 내려찍어 {dmg} 피해를 주고 1.5초 동안 느려지게 한다. 3타마다 나간다.' },
-  { id: 'dawnUmbrella', name: '현우', g: 8, mul: 4.2, boss: 0.688, ic: 'letter', c: '#4ff0d0', spd: 1.2, reach: 1.2, kb: 1, crit: 0.08, trait: { k: 'mail', n: 2, finN: 9, r: 75, dmg: 14, push: 210 }, desc: '휘두를 때마다 편지 2통을 날린다. 3타는 9통을 한꺼번에 부치며 둘레의 적을 밀쳐 낸다. 편지는 적을 끝까지 쫓아가 뜯기면서 반경 75에 {dmg} 피해를 준다.' },
+  { id: 'dawnUmbrella', name: '현우', g: 8, mul: 4.2, boss: 0.688, ic: 'letter', c: '#4ff0d0', spd: 1.2, reach: 1.2, kb: 1, crit: 0.08, trait: { k: 'mail', n: 2, finN: 9, r: 75, dmg: 14, push: 210 }, desc: '휘두를 때마다 편지 2통을 날린다. 3타는 9통을 한꺼번에 부치며 둘레의 적을 밀쳐 낸다. 편지는 적을 끝까지 쫓아가 뜯기면서 반경 75에 {dmg} 피해를 준다. 3타는 전투 중에 켜고 끈다.' },
   { id: 'pocketHammer', name: '공기포', g: 9, mul: 5.67, boss: 0.772, ic: 'u_overcrit', c: '#6fd0ff', spd: 1.1, reach: 1.35, kb: 1.3, cdm: 0.5, trait: { k: 'cannon', n: 3, dmg: 70, r: 230 }, desc: '3타마다 압축한 공기 덩어리 3발을 쏜다. 줄지은 적을 모두 꿰뚫고 멀리 날려 보낸다. 쏠 때는 반경 230 안의 적도 밀려난다. 한 발에 {dmg} 피해, 치명타 피해 +50%.' },
   { id: 'rubberScythe', name: '고무고무', g: 10, mul: 7.84, boss: 0.845, ic: 'dash', c: 'rainbow', spd: 1.3, reach: 1.9, kb: 1.5, crit: 0.12, cdm: 0.6, trait: { k: 'gatling', echo: 2, r: 320, dmg: 110 }, desc: '팔이 늘어나 사거리가 1.9배가 된다. 휘두를 때마다 주먹이 쏟아져 두 번 더 때린다. 3타는 커다란 주먹으로 반경 320을 쳐서 {dmg} 피해를 준다.' },
   { id: 'miranHorn', name: '미란이의 뿔', g: 11, mul: 10, boss: 0.696, ic: 'u_crit', c: '#7dff5a', spd: 1.25, reach: 1.8, kb: 1.4, crit: 0.15, cdm: 0.6, trait: { k: 'horn', len: 640, w: 74, dmg: 100, side: 50, slow: 1.2 }, desc: '3타마다 거대한 뿔이 앞으로 솟아 한 줄에 선 적을 들이받는다. 반드시 치명타, 피해 {dmg}. 양옆으로 작은 뿔이 하나씩 더 솟아 {side} 피해를 준다. 받힌 적은 1.2초 동안 느려진다.' },
   { id: 'rasengan', name: '나선환', g: 12, mul: 12.9, boss: 1.2, ic: 'xp', c: '#4fb4ff', spd: 1.3, reach: 1.6, kb: 1.2, crit: 0.15, cdm: 0.8, trait: { k: 'spiral', r: 120, tick: 14, dmg: 130, palm: 30, slow: 1 }, desc: '1타와 2타는 손바닥의 회오리로 {palm} 피해를 더 준다. 3타는 소용돌이치는 구슬을 밀어 보낸다. 닿는 동안 {tick}씩 갈아 버리다가 터지면서 {dmg} 피해. 맞은 적은 1초 동안 느려진다.' },
   { id: 'cqc', name: 'CQC', g: 13, mul: 19, boss: 0.635, ic: 'rage', c: '#c4d0ff', spd: 1.6, reach: 1.45, kb: 0.8, crit: 0.2, cdm: 0.9, trait: { k: 'cqc', stun: 0.3, dmg: 65, r: 260, slam: 95 }, desc: '맞은 적은 0.3초 동안 굳는다. 때릴 때마다 가장 가까운 적을 메쳐 {dmg} 피해, 3타는 반경 260을 내려찍어 {slam} 피해.' },
-  { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, mul: 31.7, boss: 0.3, ic: 'u_aspd', c: 'neon', spd: 1.7, reach: 1.8, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, dmg: 290, again: 140, slow: 2 }, desc: '잔상이 두 번 더 벤다. 3타마다 적이 2초 동안 느려지고 14명 사이를 내달린다. 멈추는 순간 지나온 적이 한꺼번에 베여 {dmg} 피해.' },
+  { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, mul: 31.7, boss: 0.3, ic: 'u_aspd', c: 'neon', spd: 1.7, reach: 1.8, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, over: 24, dmg: 200, again: 140, slow: 2 }, desc: '잔상이 두 번 더 벤다. 3타마다 14명 사이를 내달려 한꺼번에 {dmg} 피해. 한 명 벨 때마다 가진 기술이 차례로 터진다. 기술로 적을 때리면 과부하가 차고 가득 차면 다음 공격에 24명을 벤다.' },
 ];
 // trait numbers in a description ({dmg}) are filled with what the weapon deals now, refinement included
 const wMul = w => w.mul * (1 + REFINE_PER * refineOf(w.id)) * (1 + ownAll() / 100);
@@ -193,11 +193,11 @@ const refineOf = id => Math.min(REFINE_MAX, Math.max(0, ((SAVE.gacha && SAVE.gac
 function wpnApply() {
   const s = (!SIM || simWpn) && SAVE && SAVE.gacha ? gachaSave() : null;
   const def = WPN_BY[s ? s.eq : 'reaper'] || WPN_BY.reaper, ref = s ? refineOf(def.id) : 0;
-  wOrbs = []; wHorns = []; wRun = null; wCuts = []; wTrail = []; wTint = 0; wRing = null; if (typeof wpnFxReset === 'function') wpnFxReset();
+  wOrbs = []; wHorns = []; wRun = null; wCuts = []; wTrail = []; wTint = 0; wRing = null; wOver = 0; wSum = null; if (typeof wpnFxReset === 'function') wpnFxReset();
   WPN = { def, ref, own: s ? 1 + ownAll() / 100 : 1, mul: def.mul * (1 + REFINE_PER * ref), sk: GRADES[def.g].sk, boss: def.boss, hurt: 1 - GRADES[def.g].guard / 100, spd: def.spd, reach: def.reach, kb: def.kb, crit: def.crit || 0, cdm: def.cdm || 0 };
   if (!SIM && typeof wpnSheet === 'function') wpnSheet(def);
 }
-let wRun = null, wCuts = [], wTrail = [], wTint = 0, wGhostN = 0, wRing = null;   // david's run
+let wRun = null, wCuts = [], wTrail = [], wTint = 0, wGhostN = 0, wRing = null, wOver = 0, wSum = null;   // david's run (and 10g_sande.js)
 let wOrbs = [], wHorns = [];         // naruto's spirals and conan's horns on the field
 // ---- where stones come from. Reference for the pace: idle summon games keep a ten-pull at hand almost all the time and hold
 // the player back with the summon level, not with the purse (MapleStory Idle, Legend of Mushroom). So: every run pays
@@ -243,9 +243,10 @@ function gachaPayout() {
 function wpnSande(t, h, fin) {
   const [anim, fi] = atkFrame(P, P.def.frames[P.fi]);
   for (let k = 0; k < t.echo; k++) cloneQ.push({ t: 0.05 + k * 0.05, h: { ...h, src: 'wpn' }, o: { x: P.x + P.ax * 30 * (k + 1), y: P.y + P.ay * 22 * (k + 1), ax: P.ax, ay: P.ay }, mul: 0.6, anim, fi, face: P.face });
-  if (fin && !wRun && sandeNext(P, new Set())) wRun = { t, i: 0, seen: new Set(), seg: null, wait: 0.07, end: 0, last: null };
+  const over = wOver >= OVER.need;
+  if ((fin || over) && !wRun && sandeNext(P, new Set())) sandeStart(t, h, over);
 }
-const SANDE_SEG = 0.06, SANDE_MIN = 5;   // seconds per dash; dashes at least, so a lone boss is crossed again and again
+const SANDE_SEG = 0.06;   // seconds per dash
 function sandeNext(o, seen) {
   let best = null, bd = 460 * areaMul();
   for (const e of enemies) {
@@ -255,15 +256,16 @@ function sandeNext(o, seen) {
   }
   return best;
 }
-// player state 'sande' (09_player.js updatePlayer). No damage taken; dash or the ultimate can still break it off
+// player state 'sande' (09_player.js updatePlayer). No damage taken; only the ultimate breaks it off. The dash key used to as well,
+// and whoever dashed out of habit lost ten of the fourteen cuts: now it lengthens the run (10g_sande.js sandeMore)
 function sandeMove(p, dt) {
   const r = wRun; if (!r) return toIdle(p);
   p.inv = Math.max(p.inv, 0.45);
   while (dt > 0) {
     if (r.end > 0) { r.end -= dt; if (r.end <= 0) { sandeBurst(); comboRecover(p); toIdle(p); } return; }
     if (!r.seg) {
-      let e = r.i < r.t.n ? sandeNext(p, r.seen) : null;
-      if (!e && r.i < SANDE_MIN && r.last && !r.last.dead) e = r.last;
+      let e = r.i < r.n ? sandeNext(p, r.seen) : null;
+      if (!e && r.i < r.min && r.last && !r.last.dead) e = r.last;
       if (!e) { r.end = 0.16; r.pose = true; return; }
       const again = r.seen.has(e); r.seen.add(e); r.last = e; r.i++;
       let dx = e.x - p.x, dy = e.y - p.y; const l = Math.hypot(dx, dy);
@@ -288,6 +290,7 @@ function sandeMove(p, dt) {
       wCuts.push({ e, x: e.x, y: hitY(e), a: a + rand(-0.35, 0.35), t: 0, hot: -1, dmg: s.again ? r.t.again : r.t.dmg, side: p.face });
       if (!e.boss) e.stun = Math.max(e.stun || 0, 0.25);
       burstSparks(e.x, hitY(e), p.face, 5, NEON[r.i % 3]);
+      sandeCast(r, s);
     }
     if (k >= 0.999) { wTrail.push({ x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1, t: 0 }); r.seg = null; }
   }
@@ -295,9 +298,10 @@ function sandeMove(p, dt) {
 // sword down: every marked cut opens, one after another within a fraction of a second
 function sandeBurst() {
   if (!wRun) return;
-  let n = 0; for (const c of wCuts) if (c.hot < 0 && !c.done) c.wait = 0.014 * n++;
+  let n = 0; for (const c of wCuts) if (c.hot < 0 && !c.done) c.wait = 0.02 * n++;
   wRun = null;
   if (!n) return;
+  if (wSum) wSum.open = 0.02 * n + 0.2;
   addShake(10 + Math.min(8, n)); freeze = Math.max(freeze, 0.05); SFX.special(); if (n > 5) SFX.slam();
   wRing = { x: P.x, y: P.y, t: 0 };
   parts.push({ t: 'glow', x: P.x, y: P.y - 40, r: 240, life: 0.2, max: 0.2, c: '0,240,255', a: 0.45 });
@@ -386,7 +390,7 @@ function drawNeonGhost(g) {
   ctx.drawImage(tinted(anim, fi, g.c, 0.6), -f[4] * s, -f[5] * s, f[2] * s, f[3] * s); ctx.restore();
 }
 function wpnTick(dt) {
-  sandeTick(dt); wpnFxTick(dt);
+  sandeTick(dt); overTick(dt); wpnFxTick(dt);
   for (const h of wHorns) h.t += dt;
   wHorns = wHorns.filter(h => h.t < 0.32);
   const t = wOrbs.length ? wTrait() : null, A = areaMul();
@@ -1040,7 +1044,7 @@ function drawSplash(sp) {
   gBig(GRADES[g].name, W / 2, 168, 84 + (1 - k) * 160 + Math.min(g, 12) * 2, col, g === G_TOP ? 8 + 4 * Math.sin(sp.t * 6) + Math.max(0, 1 - sp.t / 0.5) * 30 : Math.max(0, 1 - sp.t / 0.5) * 18);
   if (sp.stars > 0) { setFont(24, 700); ptext('★'.repeat(sp.stars), W / 2, 214, PAL.candle, { align: 'center', sh: PAL.ink }); }
   gBig(r.w.name, W / 2, H / 2 + 196, 36, PAL.bone2);
-  setFont(15, 400); ptext(wDesc(r.w), W / 2, H / 2 + 226, PAL.bone, { align: 'center', sh: PAL.ink });
+  setFont(15, 400); wrapText(wDesc(r.w), 860).forEach((l, i) => ptext(l, W / 2, H / 2 + 226 + i * 22, PAL.bone, { align: 'center', sh: PAL.ink }));
   if (sp.t > 0.5 && (r.sure || r.p)) gBig(r.sure ? '확정' : `확률 ${pct(r.p)}`, W / 2 - 300, H / 2 + 20, 30 * pulse, col);
   if (r.isNew) gBig('NEW!', W / 2 + 300, H / 2 + 20, 44 * pulse, '#ff4a2a');
   else gBig(r.back ? `혼석 +${r.back}` : `강화 +${r.ref}`, W / 2 + 300, H / 2 + 20, 30, PAL.candle);
