@@ -17,6 +17,8 @@ const canFuse = f => !P.fus[f.id] && evolved(f.a) && evolved(f.b);
 function fuse(f) { P.fus[f.id] = 1; P.skOrder = P.skOrder.filter(id => id !== f.b); SAVE.totals.fus = (SAVE.totals.fus || 0) + 1; return { kind: 'evo', fus: f, id: f.a, ic: SK_BY[f.a].ic, title: f.name, sub: f.desc }; }
 // the partner of a skill, when it is in hand and the two are still apart
 const fusMate = id => { const f = fusOf(id); if (!f || P.fus[f.id]) return null; const o = f.a === id ? f.b : f.a; return P.sk[o] ? SK_BY[o] : null; };
+// the name a skill goes by once it is fused
+const fusName = id => { const f = P.fus && fusOf(id); return f && P.fus[f.id] ? f.name : ''; };
 // how many wounds blood takes along: all of them, but never more than would make the next one worse off than this one
 const woundCarry = (n, o) => P.fus.donor ? clamp(n - (o.wnd || 0), 1, FUS.donor) : 1;
 // the clone's own wave, in the way he strikes
@@ -24,7 +26,8 @@ function cloneWave(o) { if (P.fus.shift && P.sk.wave && shots.length < FUS.shots
 // a pool that has dried up
 function poolEnd(pl) { if (P.fus.spill && booms.length < 30) booms.push({ x: pl.x, y: pl.y, t: 0, gen: 9, r: pl.r / areaMul(), dmg: FUS.spillDmg, src: 'pool' }); }
 // a passed-on blow takes a third of the poison of the one it came from; the deeper of the two stays
-function kinVenom(a, o) { if (!P.fus.spread || a === o || !(a.ven > 0) || o.gold || o.dead) return; const n = a.ven * FUS.venom; if (n <= (o.ven || 0)) return; if (!(o.ven > 0)) o.venTick = 0.4; o.ven = n; o.venT = SKL.venom.t; }
+function kinVenom(a, o) { if (!P.fus.spread || a === o || !(a.ven > 0) || o.gold || o.dead) return; const n = a.ven * FUS.venom; if (n <= (o.ven || 0)) return; if (!(o.ven > 0)) o.venTick = 0.4; o.ven = n; o.venT = SKL.venom.t;
+  if (!SIM && wFx.length < 40) fxAdd({ k: 'blood', x0: a.x, y0: hitY(a), e: o, x1: o.x, y1: hitY(o), d: 0.24, c0: '#1f4a1a', c1: '#8fdc3c', sp: 'slime' }); }
 // the icon of an owned skill: a fused one shows its partner small in the corner
 function skIcon(id, x, y, size, col) {
   drawIcon(id, SK_BY[id].ic, x, y, size, col); const f = P.fus && FUSIONS.find(q => q.a === id && P.fus[q.id]); if (!f) return;

@@ -16,11 +16,15 @@ function updateFx(dt, gdt) {
   }
   fxs = fxs.filter(f => f.t < f.d);
 }
+// while a boss has a warning or blades on the floor, the player's own lights step back so that both the warning and the hero
+// can be made out (blind test on a tablet, 2026-12-29: wave 25 was white slashes and thick rings over the coffins). Set in render()
+let fxLow = 1;
+const FX_LOW = 0.45, fxVal = () => optVal('fx') * fxLow;
 function drawFx(f, additive) {
   if (f.add !== additive) return;
   const i = Math.min(NF(f.n) - 1, (f.t / f.d * NF(f.n)) | 0);
   // no fade-out: the frames themselves thin out (a per-frame alpha ramp blended the art into hundreds of tints)
-  drawA(atlasImg, f.n, i, f.x, f.y, f.face, { s: f.s, rot: f.rot, alpha: f.alpha * optVal('fx') });
+  drawA(atlasImg, f.n, i, f.x, f.y, f.face, { s: f.s, rot: f.rot, alpha: f.alpha * (additive ? fxVal() : optVal('fx')) });
 }
 
 // ================================================================ attacks

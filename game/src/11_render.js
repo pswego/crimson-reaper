@@ -38,6 +38,7 @@ function render() {
   // the last tiles reach past the walls; seen since the view goes on there on touch screens (12_main.js pad)
   if (!tbg && TOUCH.on) { ctx.fillStyle = PAL.ink; ctx.fillRect(ARENA.w, -200, 700, ARENA.h + 700); ctx.fillRect(-200, ARENA.h, ARENA.w + 200, 500); }
 
+  fxLow = anim('fxlow', state === 'play' && boss && !boss.dead && haz.some(h => h.on && h.k !== 'cover') ? FX_LOW : 1, 12);
   // telegraphs, ground half: the area fills up as the attack charges (drawn under everything)
   wpnUnder(vx0, vy0, vx1, vy1);
   drawAltarFloor(); drawTelegraphs(false);
@@ -157,7 +158,7 @@ function render() {
     if (nm && !n.ev && (n.word || n.v != null && !n.heal && !n.hurt && (nm === 2 || !n.crit))) continue;
     ctx.globalAlpha = a;
     if (n.word) { drawWord(n.word, sx, sy, n.wh || 18, 'center'); ctx.globalAlpha = 1; continue; }
-    if (n.txt) { koWord(n.txt, sx, sy, Math.min(48, (n.size || 30) * 0.8), 'center', 1, n.col === '#ffcc33' || !n.col, n.c && n.col); ctx.globalAlpha = 1; continue; }
+    if (n.txt) { const fs = Math.min(48, (n.size || 30) * 0.8); setFont(fs, 700); const ty = place(sx, sy, ctx.measureText(n.txt).width, fs); if (ty != null) koWord(n.txt, sx, ty, fs, 'center', 1, n.col === '#ffcc33' || !n.col, n.c && n.col); ctx.globalAlpha = 1; continue; }
     const col = n.heal ? PAL.moss : n.hurt || n.crit === 3 ? PAL.blood2 : n.crit === 2 ? PAL.ember : n.crit ? PAL.flame : PAL.bone2;
     // a merged hit (popT) steps up 2px for two frames instead of scaling
     const bump = n.popT != null && time - n.popT < 0.05 ? 2 : 0;
@@ -235,6 +236,7 @@ function skinAnim(an, e) {
   return v !== an && ATLAS[v] ? v : an;
 }
 let flashT0 = -1, flashBudget = 4, flashBig = 2;
+const bossFlash = e => { if (time - (e.flAt || 0) > 0.25 || time < (e.flAt || 0)) e.flAt = time; return time - e.flAt < 0.035; };
 function drawEnemy(e) {
   const [an0, fi] = enemyFrame(e), an = skinAnim(an0, e), gilt = e.gold && an === an0;   // gilt: no golden sheet, so a plain ghoul painted gold
   // sprites keep whole pixels per texel (02_sprites.js drawA): no squash on hits, no scale-in on spawn (fade only),
@@ -267,9 +269,10 @@ function drawEnemy(e) {
   // hit flash: a solid white silhouette for the first two frames only (a long half-strength white tint made the boss look
   // see-through: final AI-tell audit, item 13)
   // Small enemies share a budget of 4 white silhouettes per frame, elites and brutes one of 2, so a crowd that is hit many times
-  // a second does not turn into a white cloud (from wave 100 a third of the screen was: tester, 2026-12-29); the boss always flashes
+  // a second does not turn into a white cloud (from wave 100 a third of the screen was: tester, 2026-12-29). The boss flashes at most four
+  // times a second: hit without a break he was a white shape, and what he was about to do could not be seen
   if (flashT0 !== time) { flashT0 = time; flashBudget = 4; flashBig = 2; }
-  if ((e.flash > 0.12 - 0.035 || (e.dead && e.deathT < 0.035)) && (e.boss || (e.elite || e.type === 'brute' ? flashBig-- : flashBudget--) > 0)) drawA(atlasWhite, an, fi, x, y, e.face, { sx, sy, alpha });
+  if ((e.flash > 0.12 - 0.035 || (e.dead && e.deathT < 0.035)) && (e.boss ? bossFlash(e) : (e.elite || e.type === 'brute' ? flashBig-- : flashBudget--) > 0)) drawA(atlasWhite, an, fi, x, y, e.face, { sx, sy, alpha });
   else if (e.atk > 0 && (time * 14 | 0) % 2 === 0) {
     ctx.globalCompositeOperation = 'lighter';
     drawA(atlasRed, an, fi, x, y, e.face, { sx, sy, alpha: e.boss ? 0.22 : 0.4 });
@@ -372,7 +375,7 @@ function drawPart(q) {
     case 'bolt': {
       if (ATLAS.sk_bolt) {
         const f = ATLAS.sk_bolt, i = Math.min(f.length - 1, ((1 - k) * f.length) | 0);
-        drawA(atlasImg, 'sk_bolt', i, q.x, q.y + 20, 1, { s: 320 / f[0][3], alpha: optVal('fx') });
+        drawA(atlasImg, 'sk_bolt', i, q.x, q.y + 20, 1, { s: 320 / f[0][3], alpha: fxVal() });
         break;
       }
       // jagged lightning from above the screen down to the target
@@ -389,7 +392,7 @@ function drawPart(q) {
     }
     case 'glow': {
       // a burst of light as dithered bands on the texel grid, dimming in quarter steps
-      const al = Math.ceil(k * 4) / 4 * (q.a == null ? 1 : q.a);
+      const al = Math.ceil(k * 4) / 4 * (q.a == null ? 1 : q.a) * fxLow;
       const ga = ctx.globalAlpha; ctx.globalAlpha = ga * al;   // dimmed by alpha: one kept picture per light, whatever its age
       pxLight(q.x, q.y, q.r, q.c.split(',').map(v => v * 0.25), ATLAS_PX); ctx.globalAlpha = ga;
       break;
@@ -499,9 +502,12 @@ function drawHUD() {
   if (boss && !boss.dead) {
     const bw2 = 560, bx2 = W / 2 - bw2 / 2, by = H - 62;   // clear of the key hints at the bottom
     const held = bossHeld(boss);
-    setFont(15, 400); ptext(held ? `${bossName(boss)}, 결재 중이라 무적` : bossName(boss), W / 2, by - 10, held && blink(3) ? PAL.candle : PAL.bone2, { align: 'center', out: PAL.ink });
+    // the name on the left, how much has piled up on him on the right (07b_stacks.js drawPiles)
+    setFont(15, 400); ptext(held ? `${bossName(boss)}, 결재 중이라 ${Math.ceil(holdLeft(boss))}초간 무적` : bossName(boss), bx2, by - 10, held && blink(3) ? PAL.candle : PAL.bone2, { out: PAL.ink });
     boss.lag = boss.lag == null ? boss.hp : boss.lag > boss.hp ? Math.max(boss.hp, boss.lag - boss.maxHp * 0.25 * (1 / 60)) : boss.hp;
-    bar(bx2, by, bw2, 12, boss.hp / boss.maxHp, boss.lag / boss.maxHp, PAL.blood2, PAL.blood0);
+    // the last stand (05c_elders.js): the bar shows how long he still keeps on his feet
+    if (boss.standT != null) bar(bx2, by, bw2, 12, Math.max(boss.standT, boss.standMin, 0.05) / STAND.t, 0, blink(6) ? PAL.flame : PAL.candle, PAL.candle0);
+    else bar(bx2, by, bw2, 12, boss.hp / boss.maxHp, boss.lag / boss.maxHp, PAL.blood2, PAL.blood0);
     // phase marks: the boss roars and changes pace when the bar crosses them
     for (const k of (boss.bt && boss.bt.ph) || KNIGHT.ph) box(px2(bx2 + bw2 * k) - 2, by - 4, 2, 20, boss.hp / boss.maxHp > k ? PAL.bone2 : PAL.iron);
   }
@@ -548,13 +554,13 @@ function drawHUD() {
     ctx.restore();
   }
   // ---- skill slots (bottom left): only the skills you have, level in the corner
-  let si = 0;
+  let si = 0; skSlots = [];
   for (let i = 0; i < p.skOrder.length; i++) {      // six a row; more than six only from the test setup
     const id = p.skOrder[i], sk = id && p.sk[id];
     if (!sk) continue;
     // with the touch stick in the bottom-left corner the slots move up under the gauges
     const x = 16 + si % 6 * 48, sy = (si++ / 6 | 0) * 48, y = TOUCH.on ? 112 + sy : H - 58 - sy, ev = canEvolve(SK_BY[id]);
-    box(x, y, 44, 44, sk.evo ? PAL.candle : ev && blink(3) ? PAL.candle : PAL.ink);
+    skSlots.push([id, x, y]); box(x, y, 44, 44, sk.evo ? PAL.candle : ev && blink(3) ? PAL.candle : PAL.ink);
     box(x + 2, y + 2, 40, 40, PAL.ink2);
     const fu = FUSIONS.some(f => f.a === id && p.fus[f.id]); skIcon(id, x + 22, y + 21, 32, sk.evo ? GOLD : '#fff');
     setFont(10, 400); ptext(fu ? '합체' : sk.evo ? '진화' : `Lv${sk.lv}`, x + 41, y + 41, sk.evo ? PAL.flame : PAL.bone2, { align: 'right', out: PAL.ink });
@@ -569,6 +575,15 @@ function drawHUD() {
   }
   ctx.restore();
   if (state === 'play') drawEdgeArrows();
+}
+// paused: the skill under the pointer says what it does, in a small window over its slot
+let skSlots = [];
+function drawSlotTip() {
+  const s = skSlots.find(([, x, y]) => inRect([x, y, 44, 44], mx, my)); if (!s) return;
+  const id = s[0], k = SK_BY[id], sk = P.sk[id], fu = fusName(id) && fusOf(id), w = 380;
+  setFont(12, 400); const lines = wrapLines((fu ? fu.desc : sk.evo ? k.evoDesc : k.desc(sk.lv)).replace(/\n/g, ' '), w - 32), h = 44 + lines.length * 17, x = 16, y = s[2] > H / 2 ? s[2] - h - 10 : s[2] + 54;
+  panel(x, y, w, h); setFont(15, 700); ptext(fu ? fu.name : sk.evo ? k.evoName : `${k.name} Lv${sk.lv}`, x + 16, y + 24, fu || sk.evo ? PAL.candle : PAL.bone2, { sh: PAL.ink });
+  setFont(12, 400); plines(lines, x + 16, y + 44, PAL.bone, 17, { sh: PAL.ink });
 }
 // screen rectangles covered by the HUD; world markers (damage numbers, arrows) keep out of them
 function hudRects() {
@@ -590,6 +605,7 @@ const toScreen = (x, y) => [(x - cam.x) * cam.zoom + W / 2, (y - cam.y) * cam.zo
 function thinBox() { setFont(15, 700); let w = ctx.measureText(banner.text).width + 60; setFont(12, 400); w = px2(Math.max(340, w + ctx.measureText(banner.sub || '').width)); return [px2(W / 2 - w / 2), 78, w]; }
 const BANNER_Y = 104;   // was 196: a boss walking in from above, his line and the hero stood behind it (blind test 2026-12-29)
 function bannerY() {
+  if (banner && banner.boss) return H - 176;   // he comes in from the side or from above and starts at once: the band stood over him (blind test 2026-12-29)
   for (const c of chests) {
     const [sx, sy] = toScreen(c.x, c.y);
     const top = sy - (c.z + 110) * cam.zoom;
@@ -602,9 +618,10 @@ function bannerY() {
 function drawEdgeArrows() {
   const targets = [];
   if (waveState === 'fight') for (const e of enemies) if (e.nick && !e.dead) targets.push([e.x, e.y - e.z - 30, '#ffd541']);   // the one with a name can always be found
+  if (boss && !boss.dead) targets.push([boss.x, boss.y - boss.z - 30, '#ff5a6e']);   // some of them strike from out of sight
   if (waveState === 'fight' && toSpawn <= 0) {
     const live = enemies.filter(e => !e.dead);
-    if (live.length && live.length <= 5) for (const e of live) if (!e.nick) targets.push([e.x, e.y - e.z - 30, e.boss ? '#ff5a6e' : '#ffb347']);
+    if (live.length && live.length <= 5) for (const e of live) if (!e.nick && e !== boss) targets.push([e.x, e.y - e.z - 30, '#ffb347']);
   }
   // a chest counts as hidden when its body or its name tag is under a HUD box
   for (const c of chests) targets.push([c.x, c.y - 20, GOLD, c.y - c.z - 86]);
@@ -787,9 +804,11 @@ function bladePic(kind, big) {
   const [w, m, d] = BLADE_C[kind], col = { o: PAL.ink, w, m, d }, r = BLADE[big], c = bladePics[key] = document.createElement('canvas'); c.width = r[0].length; c.height = r.length;
   const g = c.getContext('2d'); r.forEach((l, j) => [...l].forEach((q, i) => { if (col[q]) { g.fillStyle = col[q]; g.fillRect(i, j, 1, 1); } })); return c;
 }
-// one blade standing on the floor, h (0..1) of it out. The ones behind the player are drawn under everything, the rest on top
+// one blade standing on the floor, h (0..1) of it out. The ones right behind the player or the boss are drawn under everything, the
+// rest on top of the player's own effects
+const bladeUnder = (o, x, y, w, t) => y <= o.y && y > o.y - t && Math.abs(x - o.x) < w;
 function blade(kind, big, x, y, h, top) {
-  if ((y > P.y) !== top) return;
+  if ((bladeUnder(P, x, y, 44, 130) || boss && bladeUnder(boss, x, y, 100, 230)) === top) return;
   const c = bladePic(kind, big), u = ATLAS_PX, n = Math.max(2, Math.round(c.height * h));
   ctx.drawImage(c, 0, 0, c.width, n, (Math.round(x / u) - (c.width >> 1)) * u, (Math.round(y / u) - n) * u, c.width * u, n * u);
 }
@@ -868,7 +887,7 @@ function drawPlayerMarker() {
   // effects piled on the hero (bolts, blasts, pools) hide it as much as enemies do
   let busy = 0;
   for (const f of fxs) if (!f.att && Math.abs(f.x - p.x) < 110 && f.y > p.y - 170 && f.y < p.y + 60) busy++;
-  const k = anim('pl:cover', p.state !== 'special' && (cover || busy >= 3 || p.state === 'dash' || p.state === 'sande') ? 1 : 0, 10);   // not during the ultimate (audit item 14)
+  const k = anim('pl:cover', p.state !== 'special' && (cover || busy >= 3 || fxLow < 0.9 || p.state === 'dash' || p.state === 'sande') ? 1 : 0, 10);   // not during the ultimate (audit item 14)
   {
     if (k > 0.02 && atlasGold) for (const [ox, oy] of OUTLINE) charA(atlasGold, anim2, fi, p.x + ox, p.y + oy, p.face, { alpha: 0.8 * k });
     charA(atlasImg, anim2, fi, p.x, p.y, p.face, { alpha: 0.4 + 0.6 * k });
@@ -930,12 +949,14 @@ function drawTitle() {
 // damage by source (Vampire Survivors / Halls of Torment results): the top rows with icon, name, total and share
 const DMG_SRC = { atk: ['dmg', '기본 공격'], relic: ['w_frostHook', '유품과 버릇'], mob: ['skull', '적끼리'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], wpn: ['scythe', '무기 능력'], hero: ['rage', '캐릭터 능력'], dash: ['dash', '대시'], etc: ['dmg', '기타'] };
 function dmgRows(n) {
-  const d = run.dmg || {}, list = Object.entries(d).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
+  // a fused pair (07d_fusions.js) is one row under its new name
+  const d = {}; for (const [k, v] of Object.entries(run.dmg || {})) { const f = k.endsWith('_evo') && fusName(k.slice(0, -4)) && fusOf(k.slice(0, -4)), q = f ? f.a + '_evo' : k; d[q] = (d[q] || 0) + v; }
+  const list = Object.entries(d).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
   const tot = list.reduce((s, e) => s + e[1], 0);
   if (list.length > n && n > 1) { const rest = list.splice(n - 1); list.push(['etc', rest.reduce((s, e) => s + e[1], 0), '그 밖에']); }   // the rows add up to the total
   return { tot, rows: list.slice(0, n).map(([k, v, nm]) => {
     const evo = k.endsWith('_evo'), id = evo ? k.slice(0, -4) : k, sk = SK_BY[id], src = DMG_SRC[k] || DMG_SRC.etc;
-    return { id: sk ? id : src[0], glyph: sk ? sk.ic : '', name: nm || (sk ? (evo ? sk.evoName : sk.name) : src[1]), v, pct: v / tot, evo };
+    return { id: sk ? id : src[0], glyph: sk ? sk.ic : '', name: nm || (sk ? (evo ? fusName(id) || sk.evoName : sk.name) : src[1]), v, pct: v / tot, evo };
   }) };
 }
 const pctTxt = p => p >= 0.01 ? Math.round(p * 100) + '%' : '1% 미만';
@@ -1123,4 +1144,5 @@ function drawPaused() {
   const sumCells = [`웨이브 ${wave}`, `레벨 ${P.lv}`, `처치 ${kills}`, `시간 ${fmtClock(runClock)}`];
   setFont(12, 400); sumCells.forEach((t, i) => ptext(t, px + pw / 2 + (i - (sumCells.length - 1) / 2) * 92, py + ph - 32, PAL.bone, { align: 'center' }));
   hintRow(cf ? [['W/S', '이동'], ['Enter', '선택'], ['Esc', '뒤로']] : [['P/Esc', '계속'], ['W/S', '이동'], ['Enter', '선택']], W / 2, H - 30, 11);
+  if (!cf) drawSlotTip();
 }

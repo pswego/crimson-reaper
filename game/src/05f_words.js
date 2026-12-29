@@ -60,7 +60,7 @@ function writeCause(how) {
 }
 // above the word on the result screen (11_render.js drawOver)
 function drawCause(y) {
-  const c = run.cause; if (!c) return; setFont(15, 700); const a = c.name ? `${run.win ? `${wave}웨이브까지 야근. ` : ''}사인 ${c.name}` : '', aw = a ? ctx.measureText(a).width + 14 : 0;
+  const c = run.cause; if (!c) return; setFont(15, 700); const a = c.name ? `${run.win ? `${wave}웨이브까지 야근. ` : ''}사인: ${c.name}` : '', aw = a ? ctx.measureText(a).width + 14 : 0;
   setFont(15, 400); const x = W / 2 - (aw + ctx.measureText(c.txt).width) / 2;
   if (a) { setFont(15, 700); ptext(a, x, y, PAL.bone2, { sh: PAL.ink }); setFont(15, 400); } ptext(c.txt, x + aw, y, PAL.bone0, { sh: PAL.ink });
 }

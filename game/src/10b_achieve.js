@@ -69,7 +69,7 @@ function achTick(dt) {
 // bars and hints use the bottom edge, it drops in at the top centre between the screen title and the blood count.
 const ACH_NOTE_T = 3.4;
 function drawAchNote() {
-  const n = achNote[0];
+  const n = state === 'test' ? null : achNote[0];   // the setup screen (10j_test.js) is full to its edges: the note waits
   if (!n || n.t <= 0 && banner && state === 'play' && banner.t < banner.dur) return;   // one thing at a time
   n.t += uiDt;
   if (n.a.unlock) return drawUnlockNote(n);

@@ -429,7 +429,7 @@ function drawShop() {
   const s = shop;
   if (!s) return;
   menuBackdrop(0.8);
-  screenHeader('혈정 상점', '영구 강화');
+  screenHeader('혈정 상점', '판마다 정산받은 혈정으로 사는 영구 강화');
   bloodReadout(W - 48, 76, 32);
   setFont(12, 400); ptext(SAVE.best.wave ? `최고 기록: 웨이브 ${SAVE.best.wave}, ${SAVE.best.score.toLocaleString()}점` : '기록 없음', W - 48, 106, PAL.bone0, { align: 'right' });
   const cols = shopCols(), hv = shopRowAt(mx, my), d = shopDetailRect();

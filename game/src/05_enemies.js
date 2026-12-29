@@ -436,10 +436,11 @@ function winRun(e) {
 // the wave-start subtitle is information: enemies that show up for the first time, the count, distance to the boss
 const FIRST_SEEN = { 2: ['bat'], 3: ['skull', 'brute'], [CHARGER.share[0][0]]: ['ghoulC'], [BOMBER.share[0][0]]: ['batX'] };
 let waveKills0 = 0, clearHold = 0, huntT = 0;
-// the last few enemies (n or fewer, none left to spawn): after 'after' seconds they come at the player, brutes walk
+// the last few enemies (n or fewer, none left to spawn): after 'after' seconds ('soon' before wave 'until': the first waves are
+// thin, and running after two skulls was the dull part of them, blind test 2026-12-29) they come at the player, brutes walk
 // 'brute' times faster, and any farther than 'far' is moved in to that distance (still off screen), so the end of a
 // wave is never a search of the whole arena (first-player test, 2026-12-22: a minute spent looking for the last two)
-const HUNT = { n: 4, after: 3, brute: 1.6, far: 640 };
+const HUNT = { n: 3, after: 4, soon: 2.5, until: 5, brute: 1.6, far: 640 };
 // the first meetings with a brute (waves 3-4): a lighter slam with a longer wind-up, and it always drops a heal orb.
 // Before, the first brute came at the end of wave 2 and hit for 28 of 110 HP; 5 of 7 first-player runs broke there
 // full help up to wave 'to', none from wave 'end' on, evenly less between. It used to stop at once: in a first run brutes took
@@ -457,7 +458,7 @@ function waveInfo(w, bossWave, horde) {
   if (w === 8) fresh.push('엘리트');
   if (fresh.length) return `${fresh.join(', ')} 등장`;
   if (horde) return '대규모 습격';
-  return 5 - w % 5 === 1 ? w > FINAL_WAVE ? `다음 웨이브에 ${bossTier(w + 1).name}` : '다음 웨이브에 보스 등장' : `${5 - w % 5}웨이브 뒤 보스 등장`;
+  return 5 - w % 5 === 1 ? w > FINAL_WAVE ? `다음 웨이브 보스: ${bossTier(w + 1).name}` : '다음 웨이브에 보스 등장' : `${5 - w % 5}웨이브 뒤 보스 등장`;
 }
 function spawnCluster(room = Infinity) {
   const ew = EARLY[wave], n = Math.min(toSpawn, room, (ew ? rand(ew.size[0], ew.size[1] + 1) : (rand(4, 9) + wave * 0.6) * (isHorde(wave) ? HORDE.size : 1)) | 0);
@@ -497,7 +498,7 @@ function updateWaves(dt) {
     }
     // the last few enemies: after 10s they stop keeping their distance, come at the player and get outlined
     huntT = toSpawn <= 0 && alive <= HUNT.n ? huntT + dt : 0;
-    if (huntT >= HUNT.after) for (const e of enemies) {
+    if (huntT >= (wave < HUNT.until ? HUNT.soon : HUNT.after)) for (const e of enemies) {
       if (e.dead || e.gold) continue;
       e.hunt = true;
       const dx = e.x - P.x, dy = (e.y - P.y) * 1.4, d = Math.hypot(dx, dy);

@@ -223,7 +223,7 @@ function buildTally() {
   const items = [
     // square root: combo multipliers make late scores explode, so score blood grows slower than score
     ['점수', score.toLocaleString(), Math.floor(BLOOD.score * Math.sqrt(score))],
-    ['도달 웨이브', run.skipped ? `${wave}, 생략 ${run.skipped}웨이브 ${run.free ? 0 : 50}%` : `${wave}`, Math.round(BLOOD.wave * (wave - run.skipped * (run.free ? 1 : 0.5)))],
+    ['도달 웨이브', run.skipped ? `${wave} (건너뛴 ${run.skipped}웨이브는 ${run.free ? '없음' : '절반'})` : `${wave}`, Math.round(BLOOD.wave * (wave - run.skipped * (run.free ? 1 : 0.5)))],
     ['보스 처치', `${run.bossKills}`, BLOOD.boss * run.bossKills],
     ...(run.win ? [['승리', fmtClock(run.winT), WIN.bonus]] : []),
     ...(run.extra || []),

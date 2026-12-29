@@ -126,7 +126,7 @@ function drawAreaCard(o, i, n) {
   });
   // what the named elite of its fourth wave carries (05d_nicks.js, 07c_relics.js)
   const who = NICKS.find(k => k.area === a.id), ry = y + 408; divider(cx, ry - 6, PLW - 48);
-  setFont(12, 700); ptext(`${who.name}의 소지품, 넷째 웨이브`, x + 76, ry + 20, PAL.candle, { sh: PAL.ink });
+  setFont(12, 700); ptext(`넷째 웨이브, ${who.name}의 소지품`, x + 76, ry + 20, PAL.candle, { sh: PAL.ink });
   well(x + 24, ry + 8, 44, 44);
   if (o.k) { keepIcon(o.k, x + 46, ry + 30, 32); setFont(15, 700); ptext(o.k.name, x + 76, ry + 38, PAL.bone2, { sh: PAL.ink }); setFont(12, 400); ptext(o.k.txt, x + 76, ry + 55, PAL.bone); }
   else { drawIcon('xp', '', x + 46, ry + 30, 32, '#fff'); setFont(15, 700); ptext('전설 재료 카드', x + 76, ry + 38, RAR[4].col, { sh: PAL.ink }); }

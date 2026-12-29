@@ -322,7 +322,7 @@ function drawScythes() {
     const [sx, sy] = scythePos(i, n), y = sy - 40, spin = time * 14 + i;
     if (ATLAS.sk_scythe) {
       const f = ATLAS.sk_scythe;
-      drawA(atlasImg, 'sk_scythe', ((time * 16 + i * 2) | 0) % f.length, sx, y, 1, { s: 64 * areaMul() / Math.max(f[0][2], f[0][3]), alpha: optVal('fx') });
+      drawA(atlasImg, 'sk_scythe', ((time * 16 + i * 2) | 0) % f.length, sx, y, 1, { s: 64 * areaMul() / Math.max(f[0][2], f[0][3]), alpha: fxVal() });
       continue;
     }
     ctx.save(); ctx.translate(sx, y); ctx.rotate(spin);
@@ -335,11 +335,13 @@ function drawScythes() {
   ctx.globalCompositeOperation = 'source-over';
 }
 function drawSkillGround() {
+  // many pools at once painted the whole floor red, warnings and all: the more there are, the thinner the coat
+  const thin = (pools.length > 5 ? 0.6 : 0.9) * fxLow;
   for (const pl of pools) {
     const a = Math.min(1, pl.t / 0.5) * Math.min(1, (pl.max - pl.t) / 0.15);
     if (ATLAS.sk_pool) {
       const f = ATLAS.sk_pool;
-      drawA(atlasImg, 'sk_pool', ((time * 8 + pl.x) | 0) % f.length, pl.x, pl.y, 1, { s: pl.r * 2.2 / f[0][2], alpha: a * 0.9 });
+      drawA(atlasImg, 'sk_pool', ((time * 8 + pl.x) | 0) % f.length, pl.x, pl.y, 1, { s: pl.r * 2.2 / f[0][2], alpha: a * thin });
       continue;
     }
     // no sprite: two flat blood discs on the floor grid
@@ -355,7 +357,7 @@ function drawShots() {
     const a = Math.min(1, s.life / 0.15);
     if (ATLAS.sk_wave) {
       const f = ATLAS.sk_wave, i = Math.min(f.length - 1, ((1 - s.life / s.max) * f.length) | 0);
-      drawA(atlasImg, 'sk_wave', i, s.x, s.y - 40, 1, { s: 120 * (s.sc || 1) / f[0][2], rot: Math.atan2(s.vy, s.vx), alpha: a * optVal('fx') });
+      drawA(atlasImg, 'sk_wave', i, s.x, s.y - 40, 1, { s: 120 * (s.sc || 1) / f[0][2], rot: Math.atan2(s.vy, s.vx), alpha: a * fxVal() });
     } else drawA(atlasImg, 'fx_slashH', 2, s.x, s.y - 40, 1, { s: 0.75, rot: Math.atan2(s.vy, s.vx), alpha: a });
   }
   ctx.globalCompositeOperation = 'source-over';

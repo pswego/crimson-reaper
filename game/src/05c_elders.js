@@ -64,6 +64,7 @@ const AUDIT_SIG = ['cross', 'blink', 'inout'];
 const auditTier = () => relay('합동 감사', END_BOSSES.map((t, i) => ({ ...t, sig: AUDIT_SIG[i], say: [auditSay(i)] })), evenPh(3), { hp: 1.5, dmg: 0.9, say: ['셋이 같이 왔네.', '감사는 다음 달에 또 있네.'], team: 'audit' });
 const partyTier = n => relay('환송회', run.deck.slice(0, n).map(id => ELDER_BY[id]), evenPh(n), { hp: n > 5 ? 3 : 2.2, dmg: 0.8, say: ['환송회 하러 왔다.', '다음 주에 또 봐.'], team: 'party' });
 // who stands at which wave. Those never beaten come first, in the order of the job; the hero in hand is left out, he is the successor
+const REHIRED = ['경력직으로 다시 왔다.', '나가 보니 밖은 더 춥더라.', '연봉은 그대로래.', '자리가 그대로 있네.', '이번에는 계약직이래.'];
 const beaten = id => SAVE.totals['v_' + id] | 0;
 function elderDeck() {
   const all = ELDERS.map(t => t.hero).filter(id => id !== P.char), fresh = all.filter(id => !beaten(id)), old = all.filter(beaten);
@@ -81,7 +82,7 @@ function endBoss(w) {
   else if (w % 50 === 0) t = partyTier(w >= 150 ? 9 : 5);
   else {
     let n = 0; for (let k = 25; k < w; k += 5) if (k % 50 && !(k % 50 === 25 && k > 50)) n++;
-    t = ELDER_BY[run.deck[n % run.deck.length]]; if (n >= run.deck.length) t = { ...t, again: true };   // hired again: every phase as the last one
+    t = ELDER_BY[run.deck[n % run.deck.length]]; if (n >= run.deck.length) t = { ...t, again: true, name: `${n >= run.deck.length * 2 ? '또 재입사한' : '재입사한'} ${CHAR_BY[t.hero].name}`, say: [REHIRED[n % REHIRED.length], t.say[1]] };   // hired again: every phase as the last one
   }
   return w === HEIR_WAVE ? t : run.ends[w] = t;   // the successor is made up when he comes: the skills are not settled before
 }
@@ -102,8 +103,11 @@ function dollWind(e) { e.still = 1.6; if (!SIM) nums.push({ x: e.x, y: e.y - e.h
 // 1. hold (결재 대기): the HP waits at the next mark until the first move of the phase is over. A strong weapon ended a phase in two or
 //    three seconds, and nobody would ever have seen what the new bosses do. OPEN_MAX: never longer than this
 const OPEN_MAX = 5;
-const bossHeld = e => e.open > 0 && e.hp <= e.maxHp * (((e.bt.ph || KNIGHT.ph)[e.phase || 0]) || 0) * (1 + 1e-6) + 2;
-const holdFloor = e => { const k = (e.bt.ph || KNIGHT.ph)[e.phase || 0]; return k ? e.maxHp * k * (1 + 1e-9) + 1 : 1; };
+const bossHeld = e => e.open > 0 && e.hp <= e.maxHp * (((e.bt.ph || KNIGHT.ph)[e.phase || 0]) || LAST) * (1 + 1e-6) + 2;
+// in the last phase he waits at LAST of his HP: at 1 the bar looked empty and the fight looked broken (blind test 2026-12-29)
+const LAST = 0.05, holdFloor = e => { const k = (e.bt.ph || KNIGHT.ph)[e.phase || 0]; return k ? e.maxHp * k * (1 + 1e-9) + 1 : e.open > 0 ? Math.max(1, e.maxHp * LAST) : 1; };
+// how long the hold can still last, for the bar
+const holdLeft = e => Math.max(0.1, Math.min(OPEN_MAX - (e.openT || 0), e.open === 2 ? e.busy : OPEN_MAX));
 // which shapes a move uses: the phase, but someone hired again starts with the last ones, and in a relay everybody shows the middle ones
 const bossPh = e => e.bt.again ? 2 : e.bt.relay ? 1 : e.phase || 0;
 // 2. behind the shield (guard): from the front a blow does 15%, from behind 140%
@@ -205,7 +209,7 @@ Object.assign(MOVES, {
     const w = 1.05, gap = 0.95, n = ph >= 1 ? 2 : 1, soft = e.fresh ? 0.45 : 0.9; pose(e, 1); wind(e, w); look(e, aimP(e)); at(e, w * 0.6, () => pose(e, 2));
     for (let i = 0; i < n; i++) {
       zone(e, { ...sDisc(e.x, e.y, 460), pal: 'cold' }, w + i * gap, i ? gap * 0.85 : w, soft, { still: true, shake: 12, pins: 0, then: () => { pose(e, 4); for (const o of enemies) if (!o.boss && !o.dead) o.stun = Math.max(o.stun, 1); } });
-      at(e, w + i * gap - 0.5, () => { if (!SIM) heroSay('멈춤', '#a6fcdb', 36); if (i) pose(e, 2); });
+      at(e, w + i * gap - 0.5, () => { if (!SIM) heroSay('움직이지 말 것', '#a6fcdb', 36); if (i) pose(e, 2); });
     }
     return w + (n - 1) * gap + 1.1;
   },

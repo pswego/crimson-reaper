@@ -892,7 +892,7 @@ function drawAltar(cx, y, w, col) {
 function drawGachaBody(u, s) {
   if (u.ph === 'menu') {
     const top = myLv(), lv = useLv(), best = bestOwned(), R = liveRates(lv, best), PG = pityG(R), cx = W / 2 - 10;
-    screenHeader('소환', `무기 소환. ${GRADES[PG].name} 이상 확정까지 ${Math.max(1, PITY - s.pity)}회, 지금까지 ${s.pulls.toLocaleString()}회. 전투력 ${power().toLocaleString()}`);
+    screenHeader('소환', `혼석으로 뽑는 무기. ${GRADES[PG].name} 이상 확정까지 ${Math.max(1, PITY - s.pity)}회, 지금까지 ${s.pulls.toLocaleString()}회. 전투력 ${power().toLocaleString()}`);
     gemReadout(W - 48, 76);
     // the altar: the boss chest on its stone, blood in the groove
     drawAltar(cx, 378, 228, Math.sin(u.t * 3) > 0 ? PAL.blood : PAL.blood0);

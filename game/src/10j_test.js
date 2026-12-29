@@ -50,19 +50,26 @@ function testLook() {
     })) };
   });
 }
-// as many cards as the level would have dealt: owned skills first, then the rarest card
+// what a run has in hand by that wave: a card for every level (owned skills first, then the rarest, damage before the rest), then what the
+// boss chests make of them (evolutions, fusions) and what the named elites and the predecessors leave behind
+const FILL_HIT = { dmg: 0.8, crit: 0.8, critDmg: 0.8, aspd: 0.8, area: 0.4 };
 function testFill() {
-  const b = testB(); b.sk = {}; b.st = {};
+  const b = testB(), bosses = Math.floor((startWaveOf() - 1) / 5); b.sk = {}; b.st = {}; b.fus = {};
   withTestHero(() => {
     P.lv = testLv();
     for (let n = P.lv - 1; n > 0; n--) {
-      const cs = rollCards(), v = k => k.r + (k.kind === 'skill' ? (P.sk[k.c.id] ? 3 : 1.5) : 0); if (!cs.length) break;
+      const cs = rollCards(), v = k => k.r + (k.kind === 'skill' ? (P.sk[k.c.id] ? 3 : 1.5) : FILL_HIT[k.c.id] || 0); if (!cs.length) break;
       const k = cs.reduce((a, c) => v(c) > v(a) ? c : a); applyCard(k);
       if (k.kind === 'stat') (b.st[k.c.id] = b.st[k.c.id] || [0, 0, 0, 0, 0])[k.r]++;
     }
-    for (const id in P.sk) b.sk[id] = P.sk[id].lv;
+    let chest = bosses * 3;   // three rewards a chest on average, an evolution first
+    for (const s of SKILLS) if (chest > 0 && canEvolve(s)) { P.sk[s.id].evo = true; chest--; }
+    for (const f of FUSIONS) if (chest > 0 && canFuse(f)) { b.fus[f.id] = 1; chest--; }
+    for (const id in P.sk) b.sk[id] = P.sk[id].evo ? EVO : P.sk[id].lv;
   });
+  b.rel = Object.fromEntries([...drawLots(RELICS, Math.floor(startWaveOf() / 5) - 1), ...drawLots(HABITS.filter(k => k.h !== P.char), bosses - 4)]);
 }
+const drawLots = (l, n) => l.map(k => [Math.random(), k.id]).sort((p, q) => p[0] - q[0]).slice(0, Math.max(0, n)).map(p => [p[1], 1]);
 function openTest(from) { TEST.from = from; TEST.page = 0; TEST.foc = 'start'; state = 'test'; testLook(); }
 function testStat(id, d) {
   const t = testSave(), a = testB().st[id] = testB().st[id] || [0, 0, 0, 0, 0];
@@ -76,7 +83,7 @@ function testGo(id) {
   const t = testSave(), b = testB(), [k, x] = id.split(':'), n = +x;
   if (k === 'back') { persist(); state = TEST.from; return; }
   if (k === 'start') { persist(); startRun(); return; }
-  if (k === 'wave') { const s = Math.max(2, startWaveOf()); SAVE.startWave = clamp(Math.abs(n) > 1 ? (n > 0 ? s - s % 10 : Math.ceil(s / 10) * 10) + n : s + n, 2, START_MAX); }
+  if (k === 'wave') { const s = Math.max(2, startWaveOf()); SAVE.startWave = clamp(s + n, 2, START_MAX); }
   if (k === 'lv') b.lv = clamp(testLv() + n, 1, TEST_LV);
   if (k === 'fit') b.lv = 0;
   if (k === 'nm') b.nm = clamp(testNames() + n, 0, NAMES_MAX);
@@ -206,6 +213,6 @@ function drawTestKeep(line, btn, chip, lab, reg, kb) {
   const rel = b.rel || {}, fus = b.fus || {};
   line(); lab(`유품과 버릇 ${testOn('rel').length}개`, 44, 184); btn('relAll', 1018, 164, 110, 28, '전부 챙기기'); btn('relNone', 1136, 164, 100, 28, '전부 빼기', !!testOn('rel').length);
   [...RELICS, ...HABITS].forEach((k, i) => { if (i % 5 === 0) line(); cell('rel:' + k.id, 44 + i % 5 * 240, 200 + (i / 5 | 0) * 70, 232, 62, !!rel[k.id], k.name, k.txt, (x, y) => drawIcon(k.ic, '', x, y, 32, '#fff')); });
-  line(); lab(`합체 ${testOn('fus').length}개`, 44, 508); setFont(12, 400); ptext('진화한 두 기술도 같이', 130, 507, PAL.bone0); btn('fusAll', 1018, 488, 110, 28, '전부 합체'); btn('fusNone', 1136, 488, 100, 28, '전부 빼기', !!testOn('fus').length);
+  line(); lab(`합체 ${testOn('fus').length}개`, 44, 508); setFont(12, 400); ptext('재료 기술 둘도 진화 상태로 포함', 130, 507, PAL.bone0); btn('fusAll', 1018, 488, 110, 28, '전부 합체'); btn('fusNone', 1136, 488, 100, 28, '전부 빼기', !!testOn('fus').length);
   FUSIONS.forEach((q, i) => { if (i % 3 === 0) line(); cell('fus:' + q.id, 44 + i % 3 * 400, 524 + (i / 3 | 0) * 60, 392, 54, !!fus[q.id], `${q.name} (${SK_BY[q.a].name} + ${SK_BY[q.b].name})`, q.desc, (x, y) => { drawIcon(q.a, SK_BY[q.a].ic, x - 6, y, 26, '#fff'); drawIcon(q.b, SK_BY[q.b].ic, x + 9, y + 6, 20, '#fff'); }); });
 }
