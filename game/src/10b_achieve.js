@@ -75,7 +75,7 @@ function drawAchNote() {
   if (n.t > ACH_NOTE_T) { achNote.shift(); return; }
   if (n.t - uiDt <= 0) SFX.card(1);
   const k = clamp01(Math.min(n.t, ACH_NOTE_T - n.t) / 0.16), off = Math.ceil((1 - k) * 4) / 4;
-  const w = 312, h = 58, menu = MENU_STATES.has(state) || state === 'ach' || state === 'options' && optUI && optUI.from !== 'paused';
+  const w = 312, h = 58, menu = onMenu();
   const x = menu ? px2(W / 2 - w / 2) : px2(W - 16 - w + off * (w + 24)), y = menu ? px2(14 - off * (h + 20)) : H - 16 - h;
   pframe(x, y, w, h, { edge: PAL.candle0, hi: PAL.candle, fill: PAL.stone });
   well(x + 12, y + 11, 36, 36);
@@ -93,13 +93,15 @@ function drawUnlockNote(n) {
   if (n.t > T || !c) { achNote.shift(); return; }
   if (n.t - uiDt <= 0) SFX.card(4);
   const k = clamp01(Math.min(n.t, T - n.t) / 0.2), off = Math.ceil((1 - k) * 4) / 4;
-  // over a window (level-up, chest, pause) it sits at the bottom so the window's title stays readable
-  const w = 460, h = 96, x = px2(W / 2 - w / 2), low = state === 'levelup' || state === 'chest' || state === 'paused';
-  const y = low ? px2(H - 108 + off * (h + 40)) : px2(70 - off * (h + 90));
+  // over a window (level-up, chest, pause) it sits at the bottom so the window's title stays readable; on the menus it
+  // slides in at the bottom right, above the button bar, off the shop rows and the hero slots
+  const w = 460, h = 96, menu = onMenu();
+  const low = state === 'levelup' || state === 'chest' || state === 'paused';
+  const x = menu ? px2(W - 16 - w + off * (w + 24)) : px2(W / 2 - w / 2), y = menu ? H - 68 - h : low ? px2(H - 108 + off * (h + 40)) : px2(70 - off * (h + 90));
   pframe(x, y, w, h, { edge: PAL.candle0, hi: PAL.candle, fill: PAL.stone });
   well(x + 14, y + 12, 72, 72);
   ctx.save(); ctx.beginPath(); ctx.rect(x + 16, y + 14, 68, 68); ctx.clip();
-  if (c.portrait && ready) drawA(atlasImg, c.portrait[0], 0, x + 50, y + 150, 1, { s: PORTRAIT_S });   // 2px texels like the world
+  if (c.portrait) drawFace(c.portrait[0], x + 50, y + 48);
   ctx.restore();
   setFont(12, 700); ptext('해금 조건 달성!', x + 102, y + 30, PAL.candle, { sh: PAL.ink });
   setFont(24, 700); ptext(c.name, x + 102, y + 60, PAL.bone2, { sh: PAL.ink });
@@ -166,12 +168,11 @@ function updateAch(dt) {
 // character conditions show the character instead
 const ACH_IC = { kill1: 'dmg', kill2: 'exec', combo1: 'comboT', combo2: 'u_comboKeep', ghoulC: 'hunter', batX: 'boom', evo1: 'heat',
   clean: 'armor', boss1: 'u_boss', boss25: 'kb', wave20: 'u_march', wave30: 'u_startLv', win: 'rage', curse3: 'u_curse', curse5: 'u_overcrit', chars3: 'u_choices' };
-function achIcon(a, ok) {
+function achIcon(a) {
   ctx.save(); ctx.beginPath(); ctx.rect(8, 7, 32, 32); ctx.clip();
   const c = a.unlock && CHAR_BY[a.unlock];
-  if (c && c.portrait && ready) drawA(atlasImg, c.portrait[0], 0, 24, 82, 1, { s: PORTRAIT_S });
+  if (c) drawIcon('face_' + c.pre.slice(0, -1), '', 24, 23, 32, '#fff');
   else if (ACH_IC[a.id]) drawIcon(ACH_IC[a.id], '', 24, 23, 32, '#fff');
-  if (!ok) dither(8, 7, 32, 32, PAL.ink2);   // still open: half the texels darkened (a dither, not a see-through icon)
   ctx.restore();
 }
 function drawAch() {
@@ -188,14 +189,15 @@ function drawAch() {
     for (let r = 0; r < n; r++) {
       const i = c * ACH_ROWS + r, a = ACH[i], x = x0 + 10, y = ACH_TOP + 12 + r * ACH_RH, w = ACH_W - 20, h = ACH_RH - 4;
       const sel = u.bar < 0 && u.sel === i, got = !!SAVE.ach[a.id], num = achNum(a, L), ok = num >= a.goal;
-      // a ledger page: ruled lines between rows and a red margin line after the icon (final audit, items 17-18)
+      // a ledger page: ruled lines between rows (final audit, items 17-18)
       if (r) box(x, y - 4, w, 2, PAL.stone3);
       if (sel) pframe(x - 4, y - 2, w + 8, h + 4, { edge: PAL.candle0, hi: PAL.candle, fill: PAL.stone2 });
       else if (ok && !got) box(x, y, w, h, PAL.stone2);
       ctx.save(); ctx.translate(x, y);
-      // the row's icon in the well, faded while the goal is open; once done a small check sits on its corner
+      // the row's icon in the well, the same open or done (a mesh over the open ones hid what they were); done, a small
+      // check sits on its corner and the name is brighter
       well(6, 5, 36, 36);
-      achIcon(a, ok);
+      achIcon(a);
       const dim = got || a.unlock && ok;
       if (ok) pixmap('check', 36, 35, 2, dim ? { o: PAL.ink, C: PAL.iron2 } : undefined);
       setFont(12, 700); ptext(a.name, 52, 19, ok ? PAL.bone2 : PAL.bone, { sh: PAL.ink });
@@ -216,7 +218,6 @@ function drawAch() {
       }
       ctx.restore();
     }
-    box(x0 + 56, ACH_TOP + 6, 2, 4 + n * ACH_RH, PAL.blood0);   // the ledger's margin line
   }
   // the claimed amount rises into the blood counter at the top right, one line per claim (rising off the row put it on
   // the row above: final player test, item 12)

@@ -739,22 +739,28 @@ def grid_cuts(prof, lo, hi, n):
 
 
 def components(m):
-    """4방향 연결 성분: 라벨 배열과 성분별 픽셀 수"""
-    from collections import deque
-    lab = np.zeros(m.shape, np.int32)
-    sizes = [0]
+    """4방향 연결 성분: 라벨 배열과 성분별 픽셀 수. 줄마다 이어진 토막을 찾고, 윗줄 토막과 겹치면 한 덩어리로 묶는다"""
     H, W = m.shape
-    ys, xs = np.nonzero(m)
-    for y, x in zip(ys, xs):
-        if lab[y, x]:
-            continue
-        k = len(sizes); sizes.append(0)
-        lab[y, x] = k; q = deque([(y, x)])
-        while q:
-            cy, cx = q.popleft(); sizes[k] += 1
-            for ny, nx in ((cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)):
-                if 0 <= ny < H and 0 <= nx < W and m[ny, nx] and not lab[ny, nx]:
-                    lab[ny, nx] = k; q.append((ny, nx))
+    d = np.diff(np.pad(m.astype(np.int8), ((0, 0), (1, 1))), axis=1)
+    segs, par, prev = [], [], []
+    def root(a):
+        while par[a] != a:
+            par[a] = par[par[a]]; a = par[a]
+        return a
+    for y in range(H):
+        cur = []
+        for x0, x1 in zip(np.nonzero(d[y] == 1)[0].tolist(), np.nonzero(d[y] == -1)[0].tolist()):
+            k = len(par); par.append(k); segs.append((y, x0, x1)); cur.append((x0, x1, k))
+            for p0, p1, pk in prev:
+                if p0 < x1 and x0 < p1:
+                    a, b = root(k), root(pk); par[max(a, b)] = min(a, b)
+        prev = cur
+    lab, sizes, num = np.zeros((H, W), np.int32), [0], {}
+    for k, (y, x0, x1) in enumerate(segs):
+        r = root(k)
+        if r not in num:
+            num[r] = len(sizes); sizes.append(0)
+        lab[y, x0:x1] = num[r]; sizes[num[r]] += x1 - x0
     return lab, sizes
 
 
@@ -980,6 +986,19 @@ def make_icon(nm, sub, size=96, lut=None, **pix):
         k = size / T
         add(pre + nm, [(recolor(img, lut) if lut else img, tx * k, ty * k, k)])
 
+
+# 얼굴 아이콘 ic_face_<캐릭터>: 대기 첫 칸의 머리만. 32px 칸(도전 과제)에 월드 그림을 그대로 넣으면 눈 하나만 보인다
+def face_icon(pre):
+    a = np.asarray(A[pre + '_idle'][0][0])
+    top, mid = -1, []
+    for y in range(a.shape[0]):                       # 머리: 끊기지 않은 가로줄이 14텍셀을 넘는 첫 줄부터 34줄(02_sprites.js headAt 과 같은 규칙)
+        r = max(runs((a[y, :, 3] > 0).astype(int), 1, 1) or [(0, 0)], key=lambda s: s[1] - s[0])
+        if top < 0 and r[1] - r[0] >= 14: top = y
+        if top >= 0 and len(mid) < 30: mid.append((r[0] + r[1]) / 2)
+    cx, y0 = int(round(np.mean(mid))), max(0, top - 6)
+    make_icon('face_' + pre, trim(a[y0:top + 34, max(0, cx - 21):cx + 21]), lift=0.8)
+for pre in [c['prefix'] for c in MANIFEST['characters']] + [h for h in HART.HEROES if h + '_idle' in OWN_PAGE]:
+    face_icon(pre)
 
 ICON_SRC, ITEM_SRC = {}, {}
 for c in MANIFEST['icons']:

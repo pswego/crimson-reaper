@@ -253,7 +253,10 @@ function chooseChar(i) {
 }
 // a row of portrait slots, and the selected character's details in one window under it (list + details, like VS / Brotato)
 // two rows of five since 2026-12-29
-const CHW = 168, CHG = 16, CHX = (W - (CHW * 5 + CHG * 4)) / 2, CHY = 112, CHH = 146, CHR = 22;
+const CHW = 208, CHG = 16, CHX = (W - (CHW * 5 + CHG * 4)) / 2, CHY = 108, CHH = 168, CHR = 22;
+// how far a hero is moved sideways in his slot so that everything he holds is inside it: half of what he sticks out more
+// to one side, over the whole idle, in whole texels (2 px)
+const slotC = {}, slotDx = an => slotC[an] != null ? slotC[an] : slotC[an] = Math.round((Math.max(...ATLAS[an].map(f => f[4] / f[7])) - Math.max(...ATLAS[an].map(f => (f[2] - f[4]) / f[7]))) / 2) * 2;
 const charAt = i => [CHX + (i % 5) * (CHW + CHG), CHY + (i / 5 | 0) * (CHH + CHR)];
 function updateChars(dt) {
   const u = charUI, prev = [u.sel, u.bar];
@@ -298,22 +301,22 @@ function drawChars() {
     pframe(x, y, CHW, CHH, { edge: on ? PAL.candle0 : PAL.iron, hi: on ? PAL.candle : PAL.iron2, fill: st === 'picked' ? PAL.stone2 : PAL.stone });
     const [pa, pf, ps] = c.portrait || ['idle', ((titleT * 8) | 0) % NF('idle'), PORTRAIT_S];
     const fi = on && c.portrait ? ((titleT * 6) | 0) % NF(pa) : c.portrait ? 0 : pf;
-    const fy = y + CHH - 28;
-    box(px2(cx - 44), fy - 2, 88, 4, PAL.ink2);
-    ctx.save(); ctx.beginPath(); ctx.rect(x + 6, y + 6, CHW - 12, CHH - 12); ctx.clip();
+    const fy = y + CHH - 24, hx = cx + slotDx(pa);
+    box(px2(hx - 44), fy - 2, 88, 4, PAL.ink2);
+    ctx.save(); ctx.beginPath(); ctx.rect(x + 4, y + 4, CHW - 8, CHH - 8); ctx.clip();
     ctx.imageSmoothingEnabled = false;
     if (closed) {
-      if (st !== 'soon' && atlasDark) drawA(atlasDark, pa, 0, cx, fy, 1, { s: ps });
-      drawPadlock(cx, y + 62, 1.3);
-    } else drawA(atlasImg, pa, fi, cx, fy, 1, { s: ps });
+      if (st !== 'soon' && atlasDark) drawA(atlasDark, pa, 0, hx, fy, 1, { s: ps });
+      drawPadlock(cx, y + 72, 1.3);
+    } else drawA(atlasImg, pa, fi, hx, fy, 1, { s: ps });
     ctx.restore();
-    setFont(12, 700); ptext(c.name, cx, y + CHH - 9, closed ? PAL.bone0 : on ? PAL.bone2 : PAL.bone, { align: 'center', sh: PAL.ink });
-    // the picked one is named in words above its slot; the gold frame is only the cursor (a ▼ here looked like a second cursor)
-    if (!closed) { setFont(12, 400); ptext(`숙련 ${heroLv(c.id)}`, x + 10, y + 18, on ? PAL.bone : PAL.bone0, { sh: PAL.ink }); }
-    if (st === 'picked') { setFont(12, 700); ptext('선택됨', cx, y - 6, PAL.candle, { align: 'center', sh: PAL.ink }); }
+    setFont(12, 700); const nw = ptext(c.name, x + 12, y + CHH - 9, closed ? PAL.bone0 : on ? PAL.bone2 : PAL.bone, { sh: PAL.ink });
+    // the picked one is marked in words beside its name; the gold frame is only the cursor (a ▼ here looked like a second cursor)
+    if (!closed) { setFont(12, 400); ptext(`숙련 ${heroLv(c.id)}`, x + CHW - 12, y + CHH - 9, on ? PAL.bone : PAL.bone0, { align: 'right', sh: PAL.ink }); }
+    if (st === 'picked') { setFont(12, 700); ptext('선택됨', x + 22 + nw, y + CHH - 9, PAL.candle, { sh: PAL.ink }); }
   });
   // details of the selected character
-  const c = CHARS[u.sel], st = charStatus(c), dx = CHX, dy = CHY + CHH * 2 + CHR + 14, dw = CHW * 5 + CHG * 4, dh = 190, lv = heroLv(c.id);
+  const c = CHARS[u.sel], st = charStatus(c), dx = CHX, dy = CHY + CHH * 2 + CHR + 10, dw = CHW * 5 + CHG * 4, dh = 174, lv = heroLv(c.id);
   pframe(dx, dy, dw, dh);
   setFont(24, 700); const nw = ptext(c.name, dx + 32, dy + 42, PAL.bone2, { sh: PAL.ink });
   const stt = statusTxt(c, st);

@@ -27,7 +27,7 @@ function goldenTick(dt) {   // updateWaves, while a wave is on
   const a = rand(0, Math.PI * 2), e = spawnEnemy('ghoul', clamp(P.x + Math.cos(a) * 260, 80, ARENA.w - 80), clamp(P.y + Math.sin(a) * 180, 100, ARENA.h - 60));
   e.gold = { hits: GOLDEN.hits, life: GOLDEN.life, at: 0, sum: 0 }; e.dmg = 0; e.mass = 2; e.r *= 1.3; e.hgt *= 1.5;
   if (SIM) return;
-  banner = { text: '황금 구울 등장', sub: '때릴 때마다 혼석 획득', t: 0, dur: 2 }; play('cardEpic', { rate: 1.1 });
+  banner = { text: '황금 구울 등장', sub: '때릴 때마다 혼석 획득', t: 0, dur: 2, thin: true }; play('cardEpic', { rate: 1.1 });
 }
 function goldenMove(e, dt) {   // updateEnemy
   const g = e.gold; g.life -= dt;

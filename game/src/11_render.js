@@ -42,11 +42,11 @@ function render() {
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   const shadow = (x, y, r) => pxEllipse(x, y, r, r * 0.35, 'rgba(0,0,0,0.45)', ATLAS_PX);
   for (const e of enemies) if (inView(e.x, e.y) && !(e.dead && e.deathT > e.deathDur)) shadow(e.x, e.y, e.r * (e.fly ? 0.8 : 1.1));
-  if (P.state !== 'dead') { shadow(P.x, P.y, 26); if (!MENU_STATES.has(state)) drawPlayerRing(); }
+  if (P.state !== 'dead' && !onMenu()) { shadow(P.x, P.y, 26); drawPlayerRing(); }
 
   // depth-sorted drawables
   const list = [];
-  for (const pr of propList) if (inView(pr.x, pr.y)) list.push({ y: pr.y, k: 0, o: pr });
+  for (const pr of propList) if (inView(pr.x, pr.y) && propA(pr)) list.push({ y: pr.y, k: 0, o: pr });
   for (const e of enemies) if (inView(e.x, e.y)) list.push({ y: e.y + (e.dead ? -40 : 0), k: 1, o: e });
   for (const o of orbs) list.push({ y: o.y, k: 2, o });
   for (const g of gems) if (inView(g.x, g.y)) list.push({ y: g.y - 1, k: 6, o: g });
@@ -58,7 +58,7 @@ function render() {
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
     const o = it.o;
-    if (it.k === 0) drawA(atlasImg, 'prop', o.k, o.x, o.y, o.f);
+    if (it.k === 0) { const al = propA(o); drawA(atlasImg, 'prop', o.k, o.x, o.y, o.f, al < 1 ? { alpha: al } : undefined); }
     else if (it.k === 1) drawEnemy(o);
     else if (it.k === 2) drawOrb(o);
     else if (it.k === 3) drawProj(o);
@@ -81,7 +81,7 @@ function render() {
   drawScythes(); drawShots();
   // candle light: a small warm pool centred on the flames of the candelabra
   ctx.globalCompositeOperation = 'lighter';
-  for (const c of propList) if (c.ph != null && inView(c.x, c.y)) {
+  for (const c of propList) if (c.ph != null && inView(c.x, c.y) && propA(c) === 1) {
     // dithered bands on the texel grid (no translucent disc). Each candelabrum has its own size, squash, warmth, flicker
     // speed and an off-centre core that leans with the flicker, so they are not one stamped pattern (final audit, item 37)
     const u = ATLAS_PX, ph = c.ph, gy = c.y - 84;
@@ -95,7 +95,7 @@ function render() {
   ctx.globalCompositeOperation = 'source-over';
   // telegraph outlines and the player marker sit above every effect so they are never buried
   drawTelegraphs(true);
-  if (!MENU_STATES.has(state) && P.state !== 'dead') { drawPlayerMarker(); drawCharge(); }
+  if (!onMenu() && P.state !== 'dead') { drawPlayerMarker(); drawCharge(); }
   // ---------- screen space
   ctx.setTransform(SC, 0, 0, SC, 0, 0);
   // world labels and damage numbers are drawn in screen space at whole pixels (pixel font, no scaling)
@@ -272,10 +272,12 @@ function drawEnemy(e) {
     ctx.fillStyle = e.elite ? PAL.flame : PAL.blood2; ctx.fillRect(bx + T, by + T, Math.round((bw - 2 * T) * Math.max(0, e.hp / e.maxHp) / T) * T, 2 * T);
   }
 }
-const MENU_STATES = new Set(['title', 'shop', 'chars']);
+// full-screen menus: the graveyard drifts behind them without the hero, his shadow and his marker
+const MENU_STATES = new Set(['title', 'shop', 'chars', 'ach', 'gacha', 'armory', 'arcade', 'acct', 'test']);
+const onMenu = () => MENU_STATES.has(state) || state === 'options' && optUI && optUI.from === 'title';
 function drawPlayer() {
   const p = P;
-  if (MENU_STATES.has(state) || state === 'options' && optUI && optUI.from === 'title') return;
+  if (onMenu()) return;
   const [anim, fi] = playerFrame();
   if (p.state === 'dead') {
     charA(atlasImg, 'death', fi, p.x, p.y, p.face, { alpha: 1 - Math.max(0, overT - 2) * 0.5 });
@@ -502,7 +504,14 @@ function drawHUD() {
     box(W - 20 - lw, cy + (rk ? 60 : 32), lw, 2, PAL.bone0);
   }
   // ---- wave banner: above the player (not across the screen centre), hidden behind level-up / chest screens
-  if (banner && state === 'play') {
+  if (banner && banner.thin && state === 'play') {
+    // something that walks in during the fight: one line at the top, so the fight under it stays in view
+    const k = Math.min(banner.t, banner.dur - banner.t), hh = k < 0.04 ? 6 : k < 0.08 ? 10 : 16, [bx, by, bw] = THIN;
+    ctx.save(); ctx.globalAlpha = hudA;
+    box(bx, by - hh, bw, hh * 2, PAL.candle0); box(bx + 2, by - hh + 2, bw - 4, hh * 2 - 4, PAL.ink);
+    if (hh === 16) { setFont(15, 700); ptext(banner.text, bx + 20, by + 6, PAL.candle, { sh: PAL.ink }); setFont(12, 400); ptext(banner.sub, bx + bw - 20, by + 5, PAL.bone, { align: 'right', sh: PAL.ink }); }
+    ctx.restore();
+  } else if (banner && state === 'play') {
     const t = banner.t, d = banner.dur, cy = bannerY();
     // a solid band with a one-pixel rule top and bottom (it was see-through: final AI-tell audit, item 38); it opens and
     // closes by growing from its middle line in three steps instead of fading
@@ -547,13 +556,14 @@ function hudRects() {
   if (combo >= 3 && comboT > 0) r.push([W - 150, 104, 140, 118]);
   if (boss && !boss.dead) r.push([W / 2 - 290, H - 86, 580, 44]);
   // the wave banner while it shows: numbers and floating words used to sit on its lines
-  if (banner && state === 'play' && banner.t < banner.dur) r.push([W * 0.2, bannerY() - 52, W * 0.6, 90]);
+  if (banner && state === 'play' && banner.t < banner.dur) r.push(banner.thin ? [THIN[0], THIN[1] - 16, THIN[2], 32] : [W * 0.2, bannerY() - 52, W * 0.6, 90]);
   return r;
 }
 const inRect = (r, x, y, pad = 0) => x > r[0] - pad && x < r[0] + r[2] + pad && y > r[1] - pad && y < r[1] + r[3] + pad;
 const inRects = (rs, x, y, pad = 0) => rs.some(r => inRect(r, x, y, pad));
 const toScreen = (x, y) => [(x - cam.x) * cam.zoom + W / 2, (y - cam.y) * cam.zoom + H / 2];
 // the wave banner sits above the player; if a boss chest (and its name tag) is under that band, it moves below the player
+const THIN = [W / 2 - 170, 78, 340];   // the one-line band: x, middle y, width
 function bannerY() {
   for (const c of chests) {
     const [sx, sy] = toScreen(c.x, c.y);
@@ -829,7 +839,7 @@ function drawTitle() {
   // hero showcase
   if (ready) {
     // 2.5x of a world sprite = 4 screen pixels per texel: twice the world and UI grid (2px), so it still matches
-    const hx = Math.round(W * 0.74), hy = Math.round(H * 0.86), s = 2.5;
+    const hx = TITLE_HX, hy = Math.round(H * 0.86), s = 2.5;
     pxEllipse(hx, hy, 110, 20, 'rgba(0,0,0,0.5)');
     ctx.save(); ctx.imageSmoothingEnabled = false;
     charA(atlasImg, 'idle', ((titleT * 8) | 0) % NF('idle'), hx, hy, -1, { s }, c);
@@ -876,11 +886,16 @@ function dmgRows(n) {
 const pctTxt = p => p >= 0.01 ? Math.round(p * 100) + '%' : '1% 미만';
 // small = the pause-screen copy: 4 rows, 12px, 16px icons
 const dmgTableH = n => { const k = dmgRows(n).rows.length; return k ? 62 + k * 42 + 40 : 0; };
-function drawDmgTable(x, y, w, n, small) {
+// more = [name, share] lines under the rows, inside the same window
+function drawDmgTable(x, y, w, n, small, more = []) {
   const { rows, tot } = dmgRows(n);
-  if (!rows.length) return 0;
-  const RH = small ? 34 : 42, top = small ? 48 : 62, h = top + rows.length * RH + (small ? 8 : 40);
-  panel(x, y, w, h, { title: '피해', titleSize: small ? 12 : 15 });
+  if (!rows.length && !more.length) return 0;
+  const RH = small ? 34 : 42, top = !rows.length ? 12 : small ? 48 : 62, mh = more.length ? more.length * 22 + 8 : 0, h = top + rows.length * RH + (small ? 8 : 40) + mh;
+  panel(x, y, w, h, rows.length ? { title: '피해', titleSize: small ? 12 : 15 } : {});
+  if (more.length && rows.length) divider(x + w / 2, y + h - mh - 4, w - 40);
+  setFont(12, 400);
+  more.forEach(([t, v], i) => { const ly = y + h - mh + 16 + i * 22; ptext(t, x + 20, ly, PAL.bone, { sh: PAL.ink }); ptext(`+${Math.round(v * 100)}%`, x + w - 20, ly, PAL.bone2, { align: 'right', sh: PAL.ink }); });
+  if (!rows.length) return h;
   const max = rows[0].v, nx = x + (small ? 52 : 70), R = x + w - 20;
   rows.forEach((r, i) => {
     const ry = y + top + i * RH, ws = small ? 28 : 36;
@@ -987,6 +1002,14 @@ function drawOver() {
     hintRow(overUI.sel < 0 ? [['A/D', '이동'], ['Esc', '타이틀']] : [['A/D', '이동'], ['Enter', '선택'], ['Esc', '타이틀']], W / 2, H - 22, 11);
   } else if (tl.t > 0) hintRow([['Enter', '건너뛰기']], W / 2, H - 22, 11);
 }
+// the title's big hero stands on the drifting graveyard: scenery fades out before it comes behind him (a pillar grew out of
+// his head). 1 = drawn as usual, 0 = not at all
+const TITLE_HX = Math.round(W * 0.74);
+function propA(pr) {
+  if (state !== 'title') return 1;
+  const [sx, sy] = toScreen(pr.x, pr.y);
+  return sy < H * 0.3 ? 1 : clamp01((Math.abs(sx - TITLE_HX) - 190) / 80);
+}
 // after the last boss: the same window as the pause menu, two choices (12_main.js winItems)
 // victory (wave 20's last boss): the word in gold, the run in four cells, the two choices in a window and, beside it,
 // the damage table, so the build can be looked over before deciding (Brotato's end screen offers the same two ways on)
@@ -1016,12 +1039,8 @@ function drawPaused() {
     onHover: i => { if (pauseUI.sel !== i) { pauseUI.sel = i; SFX.hover(); } } });
   if (act) pauseUI.click = act;
   // what has been doing the damage so far, small, beside the window
-  const ty = Math.max(py, 236), th = drawDmgTable(W - 40 - 300, ty, 300, 4, true);   // under the combo counter
-  // the two numbers that grow without being seen anywhere else
-  setFont(12, 400);
-  [traitHurts(WPN.def) && ['무기 능력 피해', traitUp() - 1], ['공격 범위', P.st.area]].filter(Boolean).forEach(([t, v], i) => {
-    ptext(t, W - 320, ty + th + 26 + i * 22, PAL.bone, { sh: PAL.ink }); ptext(`+${Math.round(v * 100)}%`, W - 60, ty + th + 26 + i * 22, PAL.bone2, { align: 'right', sh: PAL.ink });
-  });
+  // under the combo counter; its last lines are the two numbers that grow without being seen anywhere else
+  drawDmgTable(W - 40 - 300, Math.max(py, 236), 300, 4, true, [traitHurts(WPN.def) && ['무기 능력 피해', traitUp() - 1], ['공격 범위', P.st.area]].filter(Boolean));
   // run summary
   divider(px + pw / 2, py + ph - 62, pw - 60);
   const sumCells = [`웨이브 ${wave}`, `레벨 ${P.lv}`, `처치 ${kills}`, `시간 ${fmtClock(runClock)}`];

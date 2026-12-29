@@ -1082,12 +1082,13 @@ function drawDavidPre(sp) {
   gRunner('run', Math.floor(k * 26) % 8, pos(k), H / 2 + 170, 6, null, 1);
   for (let i = 0; i < 24 * k; i++) { const a = i * 2.4 + t, d = 700 * (1 - k) + 160; ctx.fillStyle = NEON[i % 3]; ctx.fillRect(px2(W / 2 + Math.cos(a) * d), px2(H / 2 + Math.sin(a) * d), 8, 8); }
 }
-// behind the weapon after the impact: runners streaming past both ways, neon bars, a second fan of rays
+// behind the weapon after the impact: two lanes of runners, neon bars, a second fan of rays. The lower lane passes behind
+// the ring and ends above the weapon's name: it used to run over the name and the text under it
 function drawDavidBack(sp) {
   gRays(W / 2, H / 2 + 10, sp.t * 2.1, 9, 34, '#00f0ff', 0.2); gRays(W / 2, H / 2 + 10, -sp.t * 1.3, 11, 26, '#ff2a6d', 0.18);
   for (let r = 0; r < 2; r++) for (let i = 7; i >= 0; i--) {
     const x = ((sp.t * 520 + r * 700 - i * 44) % (W + 700)) - 250;
-    gRunner('run', (((sp.t * 14) | 0) + 8 - i % 8) % 8, r ? x : x, r ? H - 24 : 250, 4, i ? NEON[(i + r) % 3] : '#ffffff', i ? 0.6 * (1 - i / 9) : 0.95);
+    gRunner('run', (((sp.t * 14) | 0) + 8 - i % 8) % 8, x, r ? H / 2 + 152 : 250, 4, i ? NEON[(i + r) % 3] : '#ffffff', i ? 0.6 * (1 - i / 9) : 0.95);
   }
   for (const [y, c] of [[28, '#fcee0a'], [H - 14, '#00f0ff']]) { ctx.fillStyle = c; for (let x = -((sp.t * 240) % 48) - 48; x < W + 48; x += 48) ctx.fillRect(px2(x), y - 8, 28, 8); }
 }

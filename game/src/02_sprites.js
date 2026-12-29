@@ -121,6 +121,30 @@ function rotFrame(src, name, i, f, q, fc, k) {
   return c;
 }
 
+// where the head of a hero sheet is: [x, y] in texels from the anchor to the middle of the face. Read from the art itself
+// (the first rows whose longest unbroken run is head-wide, so ribbons, ears and weapons do not pull it), so a new sheet needs no table
+const headC = {};
+function headAt(name) {
+  if (headC[name]) return headC[name];
+  const f = ATLAS[name][0], k = texOf(f), w = Math.round(f[2] / k), h = Math.round(f[3] / k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(atlasImg[pageOf(f)], f[0], f[1], w, h, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data, mid = [];
+  let top = -1;
+  for (let y = 0; y < h && mid.length < 30; y++) {
+    let best = 0, at = 0;
+    for (let x = 0, n = 0; x <= w; x++) if (x < w && d[(y * w + x) * 4 + 3]) n++; else { if (n > best) { best = n; at = x - n / 2; } n = 0; }
+    if (top < 0 && best >= 14) top = y;
+    if (top >= 0) mid.push(at);
+  }
+  return headC[name] = [Math.round(mid.reduce((a, b) => a + b, 0) / mid.length - f[4] / k), Math.round(top + 18 - f[5] / k)];
+}
+// a hero's face centred at (x, y), 2 screen pixels per texel; the caller clips
+function drawFace(name, x, y) {
+  if (!ready || !ATLAS[name]) return;
+  const [hx, hy] = headAt(name);
+  drawA(atlasImg, name, 0, x - hx * 2, y - hy * 2, 1, { s: PORTRAIT_S });
+}
 // card / skill icon: the pixel icon sheet when present, else a text glyph. Two sizes of the same icon:
 // ics_<id> 16 texels for small slots (HUD), ic_<id> 24 texels; drawn at a whole number of pixels per texel
 // (16 -> 32, 24 -> 48 / 72), never more than a few pixels over the requested size.
