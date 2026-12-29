@@ -64,6 +64,8 @@ const { chromium } = require('playwright');
     await p.evaluate(() => { P.inv = 99; openPause(); }); await frames(5); await key('ArrowDown', 'Enter'); is('from the pause', await p.evaluate(() => [state, TEST.from]), ['test', 'paused']);
     await key('ArrowUp', 'Enter', 'Escape'); is('back to the same run', await p.evaluate(() => [state, P.cnt]), ['paused', { dmg: 6 }]);
     await p.evaluate(() => { state = 'play'; P.revives = 0; P.hp = 0; gameOver(); tally.t = tally.end; overGo('retry'); }); is('again', (await run()).slice(0, 4), first.slice(0, 4)); await p.evaluate(() => { openTest('title'); testGo('evoAll'); testGo('fill'); testGo('none'); testGo('start'); }); is('empty', (await run()).slice(3, 6), [0, {}, {}]);
+    // the last wave that can be picked, a boss wave: with HP past 2^53 the boss has to go through his phases all the same (he could not be killed from wave 115 on)
+    is('wave 150', await p.evaluate(() => { openTest('title'); for (let i = 0; i < 4; i++) testGo('wave:50'); testGo('start'); const e = boss, n = (e.bt.ph || KNIGHT.ph).length; for (let i = 0; i <= n; i++) { e.roar = 0; damageEnemy(e, { dmg: 1e25, kb: 0, radius: 1, skill: true, raw: true }); if (!e.dead) bossTick(e, 0, 1, 0); } return [state, wave, e.dead]; }), ['play', 150, true]);
     is('wave 1 as ever', await p.evaluate(() => { SAVE.startWave = 1; toTitle(); titleGo('start'); return [state, run.test, pendingLv > 0]; }), ['play', false, true]); await alive(p);
   };
   // an old page at the real address (this folder in its place) finds the new one and loads it, once

@@ -114,7 +114,7 @@ function drawTest() {
   screenHeader('테스트 준비', `고른 카드 ${skN + stN}장, 이 레벨의 보통 판은 ${lv - 1}장`);
   // ---- wave, level, hero, weapon, setup
   line(); lab('웨이브', 312, 50);
-  btn('wave:-10', 384, 28, 42, 34, '-10', sw > 2); btn('wave:-1', 430, 28, 34, 34, '-1', sw > 2); val(sw, 494, 51); btn('wave:1', 524, 28, 34, 34, '+1', sw < START_MAX); btn('wave:10', 562, 28, 42, 34, '+10', sw < START_MAX);
+  [-50, -10, -1, 1, 10, 50].forEach((n, i) => btn('wave:' + n, [360, 402, 444, 514, 552, 594][i], 28, Math.abs(n) > 1 ? 38 : 34, 34, (n > 0 ? '+' : '') + n, n > 0 ? sw < START_MAX : sw > 2)); val(sw, 496, 51);
   lab('레벨', 652, 50);
   btn('lv:-10', 704, 28, 42, 34, '-10', lv > 1); btn('lv:-1', 750, 28, 34, 34, '-1', lv > 1); val(lv, 814, 51); btn('lv:1', 844, 28, 34, 34, '+1', lv < TEST_LV); btn('lv:10', 882, 28, 42, 34, '+10', lv < TEST_LV);
   btn('fit', 932, 28, 128, 34, '웨이브에 맞추기', !!b.lv);

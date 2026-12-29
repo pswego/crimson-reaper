@@ -289,8 +289,9 @@ function bossOpen(e, ph) {
   const kit = e.bt.kit, sp = Object.keys(kit).filter(m => kit[m][3] && kit[m][0] <= ph && kit[m][1] < 100), nu = sp.filter(m => ph && kit[m][0] === ph);
   const m = pick(nu.length ? nu : sp.filter(m => m !== e.move)); if (m) { e.cds[m] = 0; e.next = m; } e.atkCd = Math.min(e.atkCd, 0.3);
 }
-// the least HP a blow can leave: one phase at a time, however hard it hits
-const bossFloor = e => { const k = ((e.bt && e.bt.ph) || KNIGHT.ph)[e.phase || 0]; return k ? e.maxHp * k - 1 : -Infinity; };
+// the least HP a blow can leave: one phase at a time, however hard it hits. A share under the line as well as the 1: past 2^53 HP
+// (wave 115) taking 1 away changes nothing, the next phase never came and the boss could not be killed
+const bossFloor = e => { const k = ((e.bt && e.bt.ph) || KNIGHT.ph)[e.phase || 0]; return k ? e.maxHp * k * (1 - 1e-9) - 1 : -Infinity; };
 function bossTick(e, dt, nx, ny) {
   // each step down in HP starts with a short roar: no damage taken, the player is pushed back, the floor is cleared
   const bt = e.bt || (e.bt = BOSS_TIERS[0]), ph = (bt.ph || KNIGHT.ph).filter(k => e.hp < e.maxHp * k).length;

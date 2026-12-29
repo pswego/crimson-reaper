@@ -122,7 +122,7 @@ const upPrice = (u, r) => u.cost[Math.min(r, u.cost.length - 1)];
 const upLocked = u => u.req && rk(u.id) < u.max && SAVE.best.wave < u.req[Math.min(rk(u.id), u.req.length - 1)];
 // with the owner's account (OPEN_ALL, 10i_cloud.js) any wave can be picked on the title; otherwise only those the shop item opened. Up to the wave the shop item allows, a run counts as before;
 // past it the skipped waves pay nothing and the wave and score records stay as they were (09_player.js buildTally)
-const START_MAX = 50;
+const START_MAX = 150;   // the user's number (2026-12-29)
 const startWaveOf = () => { const s = clamp(SAVE.startWave | 0 || 1, 1, START_MAX); return OPEN_ALL ? s : marchWaves().filter(w => w <= s).at(-1); };
 const marchWaves = () => [1, 4, 7, 11].slice(0, rk('march') + 1);
 function affordCount() {
