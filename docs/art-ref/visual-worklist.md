@@ -196,7 +196,7 @@ Generate one image: a 2D game sprite sheet, portrait 1024x1536, genuine transpar
 | dancer | `ref_atk_dancer.png` | `char_dancer_atk1.png`, `char_dancer_atk2.png` | a girl with long black hair, a crimson bow at the back of the head, white face mask below red eyes, dark clothes with a crimson sash, holding TWO short curved knives, one in each hand, in every frame |
 | knight | `ref_atk_knight.png` | `char_knight_atk1.png`, `char_knight_atk2.png` | a small stocky knight in blue-grey plate armour, round helmet with two black horns and one red eye, crimson cape, holding ONE broad sword with a gold crossguard |
 
-- [x] 주인공 - [x] 광전사 - [ ] 묘지기 - [ ] 칼춤꾼 - [ ] 흑기사
+- [x] 주인공 - [x] 광전사 - [x] 묘지기 - [ ] 칼춤꾼 - [ ] 흑기사
 
 주인공 두 장은 지금보다 확실히 나아서(2026-12-29) 나머지 넷도 받는다. 주인공 그림에서 앞·뒤 줄의 칼이 옆으로 누워, 아래 두 프롬프트에 무기 방향 문장을 더했다.
 

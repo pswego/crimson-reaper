@@ -12,7 +12,8 @@
                 "atk2_se": [0, 4, 3, 2, 1, 0], "atk2_ne": [0, 4, 3, 2, 1, 0],
                 "atk3_s": [8, 7, 9, 10, 10, 6], "atk3_se": [8, 7, 9, 10, 10, 6], "atk3_ne": [6, 10, 9, 11, 11, 6], "atk3_n": [6, 10, 9, 11, 11, 6] } },
     "bz_": { "file": "char_berserker_dir.png",   "stand": [0, 2, 3, 5], "atk": ["char_berserker_atk1.png", "char_berserker_atk2.png"] },
-    "gk_": { "file": "char_gravekeeper_dir.png", "stand": [0, 2, 4, 5], "atk": ["char_gravekeeper_atk1.png", "char_gravekeeper_atk2.png"] },
+    "gk_": { "file": "char_gravekeeper_dir.png", "stand": [0, 2, 4, 5], "atk": ["char_gravekeeper_atk1.png", "char_gravekeeper_atk2.png"],
+      "take": { "atk3_s": [7, 8, 10, 10, 10, 11], "atk3_ne": [10, 9, 3, 3, 4, 6], "atk3_n": [10, 9, 3, 3, 4, 6] } },
     "dn_": { "file": "char_dancer_dir.png",      "stand": [0, 2, 3, 5], "atk": ["char_dancer_atk1.png", "char_dancer_atk2.png"] },
     "kn_": { "file": "char_knight_dir.png",      "stand": [0, 2, 4, 5], "atk": ["char_knight_atk1.png", "char_knight_atk2.png"] }
   },
