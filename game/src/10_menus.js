@@ -152,7 +152,7 @@ function setOpt(id, i) {
   if (id === 'reset') {
     if (optUI.resetT <= 0) { optUI.resetT = 3; SFX.deny(); return; }
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-    location.reload(); return;
+    cloudWipe().finally(() => location.reload()); return;
   }
   // volume steps stop at the ends; the other rows go round
   SAVE.opt[id] = o.level ? clamp(i, 0, o.labels.length - 1) : (i + o.labels.length) % o.labels.length; persist();
@@ -210,7 +210,7 @@ function drawOptions() {
       const arm = u.resetT > 0, bw = px2(segW / 3) - 4, bx = segX + segW - bw - 4;
       box(bx, sy, bw, 32, PAL.ink); box(bx + 2, sy + 2, bw - 4, 28, arm ? PAL.blood : on ? PAL.stone3 : PAL.stone2);
       setFont(12, 700); ptext(arm ? '확인' : o.labels[0], bx + bw / 2, sy + 21, arm ? PAL.bone2 : PAL.bone0, { align: 'center' });
-      if (arm) { setFont(12, 400); ptext('기록과 혈정 전부 삭제', bx - 14, sy + 21, PAL.blood3, { align: 'right' }); }
+      if (arm) { setFont(12, 400); ptext(CLOUD.user ? '클라우드 기록까지 전부 삭제' : '기록과 혈정 전부 삭제', bx - 14, sy + 21, PAL.blood3, { align: 'right' }); }
       uiBtns.push({ id: `opt:reset:0`, x: bx, y: sy, w: bw, h: 32, on: true });
       return;
     }

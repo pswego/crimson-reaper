@@ -51,6 +51,7 @@ sprites/game/
 | `10d_weaponfx.js` | 무기 특성 `TRAITS`(전투 처리와 연출), 도트 그림 `PIX`, 무기 색으로 다시 칠한 베기 시트 `wpnSheet` |
 | `10e_quest.js` | 소환 화면의 보상 목록: 의뢰 `QUEST`, 출석 `DAY_GEMS`, 쌓인 혼석 `AFK`, 기록 보상 `MILE`, 혈정 교환 `SWAP` |
 | `10f_arcade.js` | 무료 소환 `FREE`, 황금 구울 `GOLDEN`, 메달과 오락실(state 'arcade'): 가위바위보 `RPS`, 종이뽑기 `PAPER` |
+| `10i_cloud.js` | 구글 로그인과 클라우드 저장(파이어베이스), '계정' 화면. 프로젝트 값은 `game/firebase-config.js` |
 | `10h_heroes.js` | 캐릭터 열 명의 고유 능력(`HERO` 수치, `HACT` 동작, `HTXT` 설명), 궁합, 숙련, HUD 의 능력 줄 |
 | `10g_sande.js` | 싼데비슷한의 질주와 기술 연계: 벨 때 터지는 기술 `CASTS`, 과부하 `OVER`, 연참 수와 합계 피해 표시 |
 | `11_render.js` | 월드·HUD 그리기, 정산·승리 화면(피해 출처 표 `run.dmg`) |
@@ -214,9 +215,30 @@ ChatGPT 시트는 가짜 픽셀(격자가 없는 그림, 수만 색, 반투명 �
 - `upV`: 상점 가격표 판. 없으면(2026-12-22 전 저장) `refundOldShop` 이 옛 가격표로 쓴 혈정을 모두 돌려주고 강화를 비운다. 상점을 처음 열 때 한 번 알린다(`refund`)
 - `totals`: 누적 기록(도전 과제와 캐릭터 해금 조건이 읽는다. `ghoulC`·`batX`·`evos`·`cleanBoss`·`wins` 는 판 중에 바로 오른다), `ach`: 받은 도전 과제 보상, `best.winCurse`·`best.winChars`: 이긴 저주 단계와 캐릭터
 - `gacha`: 무기 소환. `gems` 혼석, `owned` 무기별 보유 수(1 = 기본, 2 이상은 강화), `got` 받은 사본 수(강화 단계), `eq` 장착 무기, `lvSel` 고른 소환 레벨(0 = 최신), `xp` 소환 레벨 경험치, `quest` 의뢰 3개, `day`·`dayN` 마지막 출석 날짜와 일수, `afk` 쌓인 혼석을 받은 시각, `mile` 받은 기록 보상 수, `medal` 메달, `paper` 종이뽑기 판(`h` 시각, `b` 장마다 등수, 뜯으면 음수), `freeAt`·`freeN` 무료 소환 시각과 횟수, `pity` 천장 카운트, `pulls` 누적 소환 수, `fused` 누적 합성 수, `gift` 첫 선물 받음. `defSave()` 에는 없고 `gachaSave()` 가 처음 쓸 때 만든다
+- 클라우드(2026-12-29, 사용자 지정): 게임은 늘 localStorage 의 저장으로 돌고, 로그인하면 그것을 파이어스토어 문서 하나(`saves/<uid>`)와 맞춘다. 아래 '구글 로그인' 참고
 - `heroXp`: 캐릭터마다 함께 싸운 웨이브 수(숙련)
 - `opt`: 설정. 효과음·음악은 0~10 단계, `flash` 는 화면 번쩍임(보통/약하게/끄기)
 - 구조를 크게 바꿀 때만 키 버전을 올리고 옛 데이터를 옮기는 코드를 넣는다
+
+## 구글 로그인
+
+`game/firebase-config.js` 가 `null` 이면 타이틀에 '계정' 메뉴가 나오지 않는다. 켜는 순서(구글 계정 주인만 할 수 있다):
+
+1. https://console.firebase.google.com 에서 프로젝트를 만든다(무료 요금제, 애널리틱스는 꺼도 된다)
+2. 프로젝트 개요의 웹 아이콘(`</>`)으로 앱을 등록하고, 나오는 `firebaseConfig` 를 `game/firebase-config.js` 의 `FIREBASE` 에 붙여 넣는다. 비밀 값이 아니라서 커밋해도 된다
+3. Authentication > 시작하기 > 로그인 방법 > Google 을 켠다
+4. Authentication > 설정 > 승인된 도메인에 `pswego.github.io` 를 넣는다
+5. Firestore Database 를 프로덕션 모드로 만들고(위치는 서울 `asia-northeast3`), 규칙 탭에 `firebase/firestore.rules` 를 붙여 넣고 게시한다
+
+동작:
+
+- 판이 끝나거나 사고 뽑은 뒤 3초, 늦어도 15초 안에 저장한다. 판 중에는 맞추지 않는다. 끊기면 기기에 남기고 다시 연결되면 맞춘다
+- 덮어쓰지 않는다: 문서의 `rev` 가 한 번에 1씩만 오르고(규칙이 막는다), 그 사이 다른 기기가 저장했으면 `cloudMerge` 로 합친다. 마지막으로 같았던 저장을 기준으로 혈정·혼석·뽑기 수·무기 사본은 양쪽에서 늘고 준 만큼 더하고, 기록과 강화는 높은 쪽을 쓴다. 처음 만나는 두 저장은 전부 높은 쪽을 쓴다(복사본이 두 번 세어지지 않게)
+- 저장에 새 필드를 넣을 때 두 기기에서 늘어난 만큼 더해야 하는 수라면 `M_SUM` 에 넣는다. 안 넣으면 높은 쪽을 쓴다
+- 설정(`opt`)은 기기마다 따로다. 같은 기기에서 다른 계정으로 로그인하면 계정마다 저장이 따로 있다. 설정의 기록 초기화는 로그인한 상태면 클라우드까지 지우고(`era`), 다른 기기도 따라 지워진다
+- `?money` 주소에서는 클라우드가 꺼진다
+- 로그인은 팝업이다. 깃허브 페이지에서는 이동 방식(redirect)이 사파리와 크롬에서 막힌다. 팝업은 브라우저 이벤트 안에서 바로 열어야 사파리가 막지 않아서 화면 버튼과 따로 `press` 가 연다
+- 시험: `firebase/` 에서 에뮬레이터를 켜고(`npx firebase-tools@14 emulators:start --project demo-reaper`) `node tools/cloud-test.js`. 기기 세 대를 흉내 내 스무 가지를 본다. 손으로 볼 때는 `http://localhost:8765/?emu`
 
 ## 소리
 

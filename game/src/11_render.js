@@ -186,6 +186,7 @@ function drawScreens() {
   else if (state === 'shop') drawShop();
   else if (state === 'chars') drawChars();
   else if (state === 'ach') drawAch();
+  else if (state === 'acct') drawAcct();
   else if (state === 'gacha') drawGacha();
   else if (state === 'armory') drawArmory();
   else if (state === 'arcade') drawArcade();
@@ -841,7 +842,7 @@ function drawTitle() {
   if (!ready) { setFont(15, 400); ptext('불러오는 중…', 104, 380, PAL.bone0); return; }
   // menu
   const items = titleItems();
-  const act = vMenu('title', items, 104, 300 - (items.length - 5) * 20, 330, items.length > 5 ? 52 : 56, titleUI.sel, { size: 28,
+  const act = vMenu('title', items, 104, 300 - Math.min(items.length - 5, 1.5) * 20, 330, items.length > 6 ? 48 : items.length > 5 ? 52 : 56, titleUI.sel, { size: 28,
     onHover: i => { if (titleUI.sel !== i) { titleUI.sel = i; SFX.hover(); } } });
   if (act) titleUI.click = act;
   // footer: currency, records, start-wave picker

@@ -20,7 +20,7 @@ function frameBody(now) {
     tick(dt);
     if (i < DBG.fast - 1) for (const k2 in pressed) delete pressed[k2];
   }
-  noteState();
+  noteState(); cloudTick();
   updateEmbers(dt);
   render();
   drawTouch();
@@ -50,6 +50,7 @@ function titleItems() {
     { id: 'shop', label: '혈정 상점', sub: '영구 강화', badge: af ? `구매 가능한 강화 ${af}개` : null },
     { id: 'gacha', label: '무기 소환', sub: `장착: ${WPN_BY[gachaSave().eq].name}`, badge: !gachaSave().gift ? '첫 소환 선물' : dayReady() ? '출석 보상' : rewardReady() ? `받을 보상 ${rewardReady()}개` : !freeLeft() ? `무료 소환 ${freeN()}회` : gachaSave().gems >= PULL10_COST ? '10+1회 소환 가능' : null },
     { id: 'ach', label: '도전 과제', sub: `달성 ${ACH.filter(a => achDone(a)).length}/${ACH.length}`, badge: achClaimable().length ? `미수령 보상 ${achClaimable().length}개` : null },
+    ...(CLOUD.on ? [{ id: 'acct', label: '계정', sub: cloudSub() }] : []),
     { id: 'options', label: '설정' },
   ];
 }
@@ -68,6 +69,7 @@ function titleGo(id) {
   else if (id === 'gacha') openGacha();
   else if (id === 'armory') openArmory('title');
   else if (id === 'options') openOptions('title');
+  else if (id === 'acct') openAcct();
 }
 function stepStartWave(d) {
   const s = startWaveOf();
@@ -263,6 +265,9 @@ function tick(dt) {
   } else if (state === 'armory') {
     titleT += dt;
     updateArmory(dt);
+  } else if (state === 'acct') {
+    titleT += dt;
+    updateAcct();
   } else if (state === 'paused') {
     pauseUI.t += dt;
     updatePause();
@@ -311,7 +316,7 @@ function tick(dt) {
   P.hpLag = P.hpLag > P.hp ? Math.max(P.hp, P.hpLag - 40 * dt) : P.hp;
   const hw = W / 2 / cam.zoom, hh = H / 2 / cam.zoom;
   // menu screens: the camera drifts slowly over the graveyard behind the UI
-  const menu = state === 'title' || state === 'shop' || state === 'chars' || state === 'ach' || state === 'gacha' || state === 'armory' || state === 'arcade' || state === 'options' && optUI && optUI.from === 'title';
+  const menu = state === 'title' || state === 'shop' || state === 'chars' || state === 'ach' || state === 'acct' || state === 'gacha' || state === 'armory' || state === 'arcade' || state === 'options' && optUI && optUI.from === 'title';
   const tx = clamp(menu ? ARENA.w / 2 + Math.sin(titleT * 0.05) * 700 : P.x, hw, ARENA.w - hw);
   const ty = clamp(menu ? ARENA.h / 2 + Math.cos(titleT * 0.037) * 380 : P.y - 50, hh, ARENA.h - hh);
   const k = 1 - Math.exp(-(menu ? 0.8 : 7) * dt);

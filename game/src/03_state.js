@@ -10,19 +10,18 @@ let booms = [], pools = [], shots = [], cloneQ = [], ringQ = [], chests = [], ch
 const SAVE_KEY = 'crimsonReaper.save.v1';
 const defSave = () => ({ heroXp: {}, blood: 0, up: {}, upV: 2, best: { wave: 0, score: 0, combo: 0, winCurse: -1, winChars: {} }, curse: 0, startWave: 1, totals: { runs: 0, bosses: 0, brutes: 0, kills: 0, wins: 0, evos: 0, ghoulC: 0, batX: 0, cleanBoss: 0 }, chars: { reaper: true }, char: 'reaper', ach: {}, opt: { nums: 0, fx: 0, vol: 0, music: 0, shake: 0, flash: 0 } });
 function loadSave() {
-  try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (s) {
-      const d = defSave(), o = { ...d, ...s, best: { ...d.best, ...s.best }, totals: { ...d.totals, ...s.totals }, up: s.up || {}, chars: { reaper: true, ...s.chars }, opt: { ...d.opt, ...s.opt } };
-      // saves from before the win rule (no best.winCurse): the curse step chosen then stays open
-      if (!s.best || s.best.winCurse == null) o.curseKeep = s.curse || 0;
-      o.curse = Math.min(o.curse || 0, curseMaxOf(o));
-      // magnet and luck left the shop on 2026-12-22 (audit G-10) before any save with upV had shipped
-      for (const id of ['magnet', 'luck']) delete o.up[id];
-      return s.upV ? o : refundOldShop(o);
-    }
-  } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) return fixSave(s); } catch (e) {}
   return defSave();
+}
+// any save from outside (localStorage, the cloud) with what it lacks filled in and what is old brought up to date
+function fixSave(s) {
+  const d = defSave(), o = { ...d, ...s, best: { ...d.best, ...s.best }, totals: { ...d.totals, ...s.totals }, up: s.up || {}, chars: { reaper: true, ...s.chars }, opt: { ...d.opt, ...s.opt } };
+  // saves from before the win rule (no best.winCurse): the curse step chosen then stays open
+  if (!s.best || s.best.winCurse == null) o.curseKeep = s.curse || 0;
+  o.curse = Math.min(o.curse || 0, curseMaxOf(o));
+  // magnet and luck left the shop on 2026-12-22 (audit G-10) before any save with upV had shipped
+  for (const id of ['magnet', 'luck']) delete o.up[id];
+  return s.upV ? o : refundOldShop(o);
 }
 // shop prices before 2026-12-22 (upV missing): base price per item × one shared table. Steps and prices changed for
 // every item, so such a save gets back all the blood it spent in the shop and starts the shop empty; refund = that
@@ -46,7 +45,7 @@ function refundOldShop(s) {
 function curseMaxOf(s) { return Math.min(5, Math.max(s.best.winCurse + 1, s.curseKeep || 0)); }
 let SAVE = loadSave();
 const curseMax = () => curseMaxOf(SAVE);
-function persist() { if (SIM) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} }
+function persist() { if (SIM) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} if (typeof cloudDirty === 'function') cloudDirty(); }
 const fmtPct = v => Math.round(v * 100) + '%';
 // Korean particle after a name or a number: josa('광전사', '을', '를') -> '광전사를'. A number reads by its last digit
 // (0 영/십/백, 1 일, 3 삼, 6 육, 7 칠, 8 팔 end in a consonant).

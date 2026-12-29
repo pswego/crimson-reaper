@@ -241,10 +241,11 @@ function play(name, o = {}) {
 }
 // ---------------------------------------------------------------- music and ambience, driven by the game state
 const MUS_TRIM = { title: 1, battle: 0.8, boss: 0.85 }, MUS_XF = 1.4;
+const FRONT = new Set(['title', 'shop', 'chars', 'ach', 'acct', 'gacha', 'armory', 'arcade']);   // screens outside a run
 function musicWant() {
   if (typeof state === 'undefined') return null;
   if (state === 'over') return overT > 3 ? 'title' : null;
-  if (state === 'title' || state === 'shop' || state === 'chars' || state === 'options' && (!optUI || optUI.from !== 'paused')) return 'title';
+  if (FRONT.has(state) || state === 'options' && (!optUI || optUI.from !== 'paused')) return 'title';
   return boss && !boss.dead ? 'boss' : 'battle';
 }
 function musicSwitch(name) {
@@ -270,7 +271,7 @@ function audioTick() {
   // menus over the fight muffle the world; the breather between waves drops the music back; the wind fills the quiet parts
   const menu = state === 'paused' || state === 'levelup' || state === 'chest' || state === 'options' && optUI && optUI.from === 'paused';
   const rest = (state === 'play' || menu) && waveState === 'clear';
-  const front = state === 'title' || state === 'shop' || state === 'chars' || state === 'options' && !menu || state === 'over';
+  const front = FRONT.has(state) || state === 'options' && !menu || state === 'over';
   const t = AC.currentTime, k = menu ? 0.05 : 0.15, B = AUD.bus;
   B.sfxLP.frequency.setTargetAtTime(menu ? 650 : 20000, t, k);
   B.musLP.frequency.setTargetAtTime(menu ? 1400 : rest ? 2600 : 20000, t, k);
