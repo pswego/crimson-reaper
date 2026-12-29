@@ -1,0 +1,45 @@
+# The Windows app (desktop/): built, installed and played on a real Windows machine. The finished files stay for a day as artifacts
+name: windows-app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['desktop/**', 'tools/desktop-smoke.js', '.github/workflows/windows-app.yml']
+permissions:
+  contents: read
+concurrency:
+  group: windows-app
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+        working-directory: desktop
+      - run: npm run build
+        working-directory: desktop
+        env: { ELECTRON_BUILDER_COMPRESSION_LEVEL: 5 }
+      - run: npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright-core
+        shell: bash
+      - name: the installer, then the installed game
+        shell: pwsh
+        run: |
+          $env:NODE_PATH = "$env:RUNNER_TEMP/pw/node_modules"
+          Start-Process -Wait desktop/dist/CrimsonReaper-Setup.exe /S
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter "Crimson Reaper.exe" | Select-Object -First 1
+          Write-Host "installed: $($exe.FullName)"; Get-ChildItem ([Environment]::GetFolderPath('Desktop')) -Filter "Crimson*" | ForEach-Object { Write-Host "shortcut: $($_.Name)" }
+          node tools/desktop-smoke.js $exe.FullName shots/installed.png
+      - name: the single file
+        shell: pwsh
+        run: |
+          $env:NODE_PATH = "$env:RUNNER_TEMP/pw/node_modules"
+          node tools/desktop-smoke.js desktop/dist/CrimsonReaper.exe shots/portable.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots, retention-days: 1, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v4
+        with: { name: exe, path: desktop/dist/CrimsonReaper*.exe, retention-days: 1, compression-level: 0 }

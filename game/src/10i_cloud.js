@@ -7,7 +7,7 @@
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 const CLOUD_KEY = 'crimsonReaper.cloud.v1', CLOUD_V = 1, SLOT = uid => 'crimsonReaper.slot.' + uid;
 // localhost/?emu talks to the Firebase emulators (tools/cloud-test.js)
-const EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]emu\b/.test(location.search);
+const EMU = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || !!PC) && /[?&]emu\b/.test(location.search);
 const FB = EMU ? { apiKey: 'demo', projectId: 'demo-reaper', authDomain: 'demo-reaper.firebaseapp.com' } : typeof FIREBASE === 'object' && FIREBASE && FIREBASE.apiKey ? FIREBASE : null;
 const CLOUD = { on: !!FB && !CHEAT && !/claude/.test(location.hostname), lib: null, load: null, user: null, busy: false, st: 'out', note: '', due: 0, since: 0, fails: 0, at: 0 };
 const newMeta = uid => ({ uid, rev: 0, era: 0, base: null });   // base = the save as it was when this device and the cloud last agreed
@@ -139,10 +139,17 @@ const LOGIN_ERR = {
 async function cloudLogin() {
   const C = CLOUD, L = C.lib; if (!L || C.user) return;
   const n = C.ask = (C.ask || 0) + 1;      // pressed again while a window is still open somewhere: the new one counts
-  C.note = '열린 창에서 구글 계정을 고르면 됩니다.';
-  try { const g = new L.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' }); await L.signInWithPopup(L.auth, g); }
+  C.note = PC ? '인터넷 창에서 구글 계정을 고르면 됩니다.' : '열린 창에서 구글 계정을 고르면 됩니다.';
+  try {
+    if (PC) {      // Google does not sign in inside an app: the player's browser does it and the app brings back the answer (desktop/main.js)
+      const r = await PC.login(); if (r.error) throw { code: r.error };
+      await L.signInWithCredential(L.auth, L.GoogleAuthProvider.credential(r.id, r.access)); return;
+    }
+    const g = new L.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' }); await L.signInWithPopup(L.auth, g); }
   catch (e) { if (n !== C.ask) return; C.note = LOGIN_ERR[e.code] || `오류 ${e.code || e.name} 때문에 로그인하지 못했습니다.`; SFX.deny(); }
 }
+// the Windows app is closing: what the account does not have yet goes up now
+const cloudBye = () => CLOUD.user && cloudSnap() !== cMeta.base ? cloudSync() : 0;
 async function cloudLogout() {
   const C = CLOUD; if (cloudSnap() !== cMeta.base) await Promise.race([cloudSync(), new Promise(f => setTimeout(f, 4000))]);
   await C.lib.signOut(C.lib.auth); C.note = '로그아웃했습니다. 이 기기의 기록은 그대로 남습니다.';

@@ -37,17 +37,19 @@ function toGame(cx, cy) {
 }
 // full screen, by either name (Safari before 16.4 only has the webkit one). iPhone Safari has none: there the page opened from
 // the home screen is what fills the screen (manifest.webmanifest and the apple- tags in index.html)
+const PC = window.desktop || null;   // the Windows app (desktop/): its window goes full screen, so Esc stays the pause key
 const FS = {
-  get on() { return !!(document.fullscreenElement || document.webkitFullscreenElement) || FS.app; },
-  app: navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches,
-  get can() { const d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled) !== false; },
+  get on() { return PC ? PC.isFull() : !!(document.fullscreenElement || document.webkitFullscreenElement) || FS.app; },
+  app: !!PC || navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches,
+  get can() { const d = document.documentElement; return !PC && !!(d.requestFullscreen || d.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled) !== false; },
   fails: 0,
   enter() {
+    if (PC) { PC.setFull(true); return; }
     const d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen; if (!rq) return;
     const lock = () => { const o = screen.orientation; if (HAND && o && o.lock) o.lock('landscape').catch(() => {}); };
     try { const p = rq.call(d, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { FS.fails = 0; lock(); }, () => { FS.fails++; }); else setTimeout(() => FS.on ? lock() : FS.fails++, 600); } catch (e) { FS.fails++; }
   },
-  leave() { const x = document.exitFullscreen || document.webkitExitFullscreen; try { const p = x && x.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) { /* already out */ } },
+  leave() { if (PC) { PC.setFull(false); return; } const x = document.exitFullscreen || document.webkitExitFullscreen; try { const p = x && x.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) { /* already out */ } },
 };
 cv.focus();
 

@@ -52,6 +52,7 @@ function titleItems() {
     { id: 'ach', label: '도전 과제', sub: `달성 ${ACH.filter(a => achDone(a)).length}/${ACH.length}`, badge: achClaimable().length ? `미수령 보상 ${achClaimable().length}개` : null },
     ...(CLOUD.on ? [{ id: 'acct', label: '계정', sub: cloudSub() }] : []),
     { id: 'options', label: '설정' },
+    ...(PC ? [{ id: 'quit', label: '게임 종료' }] : []),
   ];
 }
 // key hints for the title footer (drawn by drawTitle)
@@ -70,6 +71,7 @@ function titleGo(id) {
   else if (id === 'armory') openArmory('title');
   else if (id === 'options') openOptions('title');
   else if (id === 'acct') openAcct();
+  else if (id === 'quit') PC.quit();
 }
 function stepStartWave(d) {
   const s = startWaveOf();

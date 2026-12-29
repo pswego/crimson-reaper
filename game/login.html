@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Crimson Reaper 로그인</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/icon.png">
+<style>
+  @font-face{font-family:Galmuri11;font-weight:400;src:url(assets/fonts/Galmuri11.woff2) format("woff2")}
+  @font-face{font-family:Jacquard24;font-weight:400;src:url(assets/fonts/Jacquard24.woff2) format("woff2")}
+  body{margin:0;height:100vh;display:grid;place-content:center;justify-items:center;text-align:center;background:#0b0a0e;color:#d8cfc0;font:16px/1.7 Galmuri11,sans-serif}
+  h1{margin:0 0 20px;font:400 72px/1 Jacquard24,serif;color:#b3202c}
+  p{margin:0 0 24px;min-height:3.4em;max-width:30em;word-break:keep-all}
+  button{font:inherit;padding:12px 32px;color:#efe6d4;background:#5c1620;border:2px solid #b3202c;cursor:pointer}
+  button:hover,button:focus-visible{background:#7a1d29;outline:none}
+  button:disabled{opacity:.4;cursor:default}
+</style>
+</head>
+<body>
+<!-- the Windows app (desktop/main.js) opens this page in the player's browser: Google does not sign people in inside an app.
+     It hands Google's answer to the app on this same computer (127.0.0.1) and keeps nothing itself -->
+<h1>Crimson Reaper</h1>
+<p id="say">윈도우용 게임에 연결할 구글 계정을 고릅니다.</p>
+<button id="go" disabled>구글로 로그인</button>
+<script src="firebase-config.js"></script>
+<script type="module">
+  const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-', q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
+  const port = Number(q.get('port')), state = q.get('state') || '', emu = q.has('emu') && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const say = t => { $('say').textContent = t; };
+  if (!Number.isInteger(port) || port < 1024 || port > 65535 || !/^[0-9a-f]{48}$/.test(state)) say('게임의 계정 화면에서 로그인 버튼을 누르면 이 창이 열립니다.');
+  else try {
+    const [{ initializeApp }, A] = await Promise.all(['app', 'auth'].map(n => import(SDK + n + '.js')));
+    // its own sign-in, forgotten when the window closes: the web game's sign-in in this browser is not touched
+    const auth = A.initializeAuth(initializeApp(emu ? { apiKey: 'demo', projectId: 'demo-reaper', authDomain: 'demo-reaper.firebaseapp.com' } : FIREBASE, 'login'), { persistence: A.inMemoryPersistence, popupRedirectResolver: A.browserPopupRedirectResolver });
+    if (emu) A.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    auth.languageCode = 'ko'; $('go').disabled = false; $('go').focus();
+    $('go').onclick = async () => {
+      say('열린 창에서 구글 계정을 고르면 됩니다.');
+      try {
+        const g = new A.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' });
+        const c = A.GoogleAuthProvider.credentialFromResult(await A.signInWithPopup(auth, g));
+        const f = document.createElement('form'); f.method = 'post'; f.action = `http://127.0.0.1:${port}/done`;
+        for (const [k, v] of [['state', state], ['id', c.idToken], ['access', c.accessToken]]) if (v) { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; f.append(i); }
+        document.body.append(f); f.submit();
+      } catch (e) { say(e.code === 'auth/popup-blocked' ? '브라우저가 구글 창을 막았습니다. 이 사이트의 팝업을 허용하면 열립니다.' : /popup-closed|cancelled/.test(e.code) ? '로그인을 취소했습니다.' : `오류 ${e.code || e.name} 때문에 로그인하지 못했습니다.`); }
+    };
+  } catch (e) { say('파이어베이스에 연결하지 못했습니다.'); }
+</script>
+</body>
+</html>

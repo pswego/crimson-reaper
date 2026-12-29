@@ -240,6 +240,19 @@ ChatGPT 시트는 가짜 픽셀(격자가 없는 그림, 수만 색, 반투명 �
 - 로그인은 팝업이다. 깃허브 페이지에서는 이동 방식(redirect)이 사파리와 크롬에서 막힌다. 팝업은 브라우저 이벤트 안에서 바로 열어야 사파리가 막지 않아서 화면 버튼과 따로 `press` 가 연다
 - 시험: `firebase/` 에서 에뮬레이터를 켜고(`npx firebase-tools@14 emulators:start --project demo-reaper`) `node tools/cloud-test.js`. 기기 세 대를 흉내 내 스무 가지를 본다. 손으로 볼 때는 `http://localhost:8765/?emu`
 
+## 윈도우 exe (`desktop/`)
+
+일렉트론으로 `game/` 을 그대로 감싼다(2026-12-29, 사용자 지정). 게임 코드는 따로 두지 않는다.
+
+- 만들기: `desktop/` 에서 `npm install`, `npm run build`. `desktop/dist/` 에 설치 파일 `CrimsonReaper-Setup.exe` 와 설치 없이 켜는 `CrimsonReaper.exe` 가 나온다. 저장소에는 올리지 않는다. 버전은 `desktop/package.json` 의 `version`
+- 리눅스에서도 된다. 설치 파일은 마지막에 wine(64·32비트)이 있어야 하고, 우분투의 wine 9 는 `TMPDIR` 이 있으면 죽으므로 `env -u TMPDIR` 로 돌린다. 압축이 느리면 `ELECTRON_BUILDER_COMPRESSION_LEVEL=5`
+- `desktop/` 을 고쳐 푸시하면 깃허브의 윈도우 서버가 만들고 설치하고 켜서 플레이해 본다(`.github/workflows/windows-app.yml`, `tools/desktop-smoke.js`). `game/` 만 고친 뒤 새 exe 가 필요하면 Actions 의 windows-app 에서 Run workflow 를 누르고, 끝나면 Artifacts 에서 받는다(하루 뒤 지워진다)
+- 저장은 exe 만의 것이다(주소가 `app://game`). 브라우저 기록과는 구글 로그인으로 이어진다
+- 로그인: 구글이 앱 안의 창을 막아서, 쓰던 브라우저로 `game/login.html` 을 열고 결과를 내 컴퓨터의 임시 포트로 돌려받는다(`desktop/main.js`). 그래서 `login.html` 은 깃허브 페이지에 올라가 있어야 한다
+- 처음에는 전체 화면이고 F11, Alt+Enter, 설정으로 바꾼다. Esc 는 일시정지만 한다. 페이지에서는 `PC`(`01_core.js`)로 exe 인지 안다
+- 서명이 없어서 처음 켤 때 윈도우가 경고를 띄운다
+- 시험: 에뮬레이터와 게임 서버를 켜고 `node tools/desktop-test.js`(화면이 없는 서버는 앞에 `xvfb-run -a`)
+
 ## 소리
 
 - 효과음은 전부 녹음 샘플이다(오실레이터 합성 없음). `build_sfx.py` 의 `SOUNDS` 표가 소리마다 변주(2~6개)와 층(파일·자를 길이·음량·지연·피치)을 정하고, 겹친 결과를 분류별 목표 음량(EBU R128 순간 최대, LUFS)에 맞춘 뒤 트루피크 -1.5 dBTP 아래로 눌러 44.1kHz 모노 mp3 로 굽는다.

@@ -842,7 +842,7 @@ function drawTitle() {
   if (!ready) { setFont(15, 400); ptext('불러오는 중…', 104, 380, PAL.bone0); return; }
   // menu
   const items = titleItems();
-  const act = vMenu('title', items, 104, 300 - Math.min(items.length - 5, 1.5) * 20, 330, items.length > 6 ? 48 : items.length > 5 ? 52 : 56, titleUI.sel, { size: 28,
+  const act = vMenu('title', items, 104, 300 - Math.min(items.length - 5, 1.5) * 20, 330, items.length > 7 ? 46 : items.length > 6 ? 48 : items.length > 5 ? 52 : 56, titleUI.sel, { size: 28, bare: items.length > 7 ? 32 : 0,
     onHover: i => { if (titleUI.sel !== i) { titleUI.sel = i; SFX.hover(); } } });
   if (act) titleUI.click = act;
   // footer: currency, records, start-wave picker

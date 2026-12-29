@@ -237,10 +237,11 @@ function hexA(col, a) {
 // mouse hover moves the selection; a pixel pointer stands left of the selected row (it nudges 2px, in steps).
 // The rows are there at once: no slide-in.
 function vMenu(key, items, x, y, w, rowH, sel, opts = {}) {
-  let act = null;
-  const big = (opts.size || 26) >= 22;
+  let act = null, iy = y;
+  const big = (opts.size || 26) >= 22, full = rowH;
   items.forEach((it, i) => {
-    const iy = y + i * rowH, on = it.on !== false, cur = i === sel;
+    rowH = it.sub ? full : opts.bare || full;      // bare: the height of a row with no second line
+    const on = it.on !== false, cur = i === sel;
     const hov = mx >= x - 30 && mx <= x + w && my >= iy && my <= iy + rowH;
     if (hov && mouseMoved && on) opts.onHover && opts.onHover(i);
     const ly = iy + Math.round(rowH / 2) + (it.sub ? 0 : big ? 9 : 6);
@@ -250,6 +251,7 @@ function vMenu(key, items, x, y, w, rowH, sel, opts = {}) {
     if (it.sub) { setFont(12, 400); ptext(it.sub, x, ly + 18, cur ? PAL.bone : PAL.iron2); }
     if (it.badge) tag(it.badge, x + lw + 14, ly - (big ? 9 : 6), PAL.candle);
     if (on && hov && okHit('Mouse0')) act = it.id;
+    iy += rowH;
   });
   return act;
 }

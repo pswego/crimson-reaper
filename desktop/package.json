@@ -1,0 +1,32 @@
+{
+  "name": "crimson-reaper",
+  "productName": "Crimson Reaper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Crimson Reaper for Windows",
+  "author": "pswego",
+  "repository": "github:pswego/crimson-reaper",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.pswego.crimsonreaper",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js"],
+    "extraResources": [
+      { "from": "../game", "to": "game", "filter": ["index.html", "firebase-config.js", "src/*.js", "assets/**/*"] }
+    ],
+    "electronLanguages": ["ko", "en-US"],
+    "compression": "normal",
+    "win": { "icon": "../game/assets/icon.png", "target": ["nsis", "portable"] },
+    "nsis": { "artifactName": "CrimsonReaper-Setup.${ext}", "oneClick": true, "perMachine": false, "createDesktopShortcut": "always", "differentialPackage": false },
+    "portable": { "artifactName": "CrimsonReaper.${ext}" },
+    "electronFuses": { "runAsNode": false, "enableNodeOptionsEnvironmentVariable": false, "enableNodeCliInspectArguments": false, "onlyLoadAppFromAsar": true }
+  }
+}
