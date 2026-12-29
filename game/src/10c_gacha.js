@@ -866,16 +866,23 @@ function drawRise(x, y, w = 300) {
   const k = up ? 1 - up.left / up.n : xp < at ? clamp01((xp - from) / (at - from)) : 0;
   box(px2(x - w / 2), y + 6, w, 6, PAL.stone3); box(px2(x - w / 2), y + 6, px2(w * k), 6, up ? col : PAL.iron2);
 }
+// a stone step in 3 px blocks; the chest stands at y in the middle of its top. col fills the groove round its front
+function drawAltar(cx, y, w, col) {
+  const b = (ww, dy, h, c) => box(cx - ww / 2, y + dy, ww, h, c);
+  b(w - 30, -15, 6, PAL.ink); b(w - 18, -9, 6, PAL.ink); b(w + 6, -3, 30, PAL.ink); b(w - 24, 27, 39, PAL.ink); b(w + 18, 57, 24, PAL.ink);
+  b(w - 36, -12, 6, PAL.stone3); b(w - 24, -6, 6, PAL.stone3); b(w - 12, 0, 6, PAL.stone3); b(w, 6, 3, PAL.iron2); b(w, 9, 9, PAL.iron); b(w, 18, 6, PAL.stone2);
+  b(w - 30, 27, 30, PAL.stone2); b(w - 30, 27, 6, PAL.stone); b(w - 54, 36, 6, col);
+  for (let i = -2; i <= 2; i++) box(cx + i * Math.round((w - 60) / 15) * 3 - 3, y + 42, 6, i % 2 ? 6 : 12, col);
+  b(w + 12, 60, 3, PAL.iron2); b(w + 12, 63, 6, PAL.iron); b(w + 12, 69, 6, PAL.stone2);
+}
 function drawGachaBody(u, s) {
   if (u.ph === 'menu') {
     const top = myLv(), lv = useLv(), best = bestOwned(), R = liveRates(lv, best), PG = pityG(R), cx = W / 2 - 10;
     screenHeader('소환', `무기 소환. ${GRADES[PG].name} 이상 확정까지 ${Math.max(1, PITY - s.pity)}회, 지금까지 ${s.pulls.toLocaleString()}회. 전투력 ${power().toLocaleString()}`);
     gemReadout(W - 48, 76);
-    // the altar: the boss chest on a pulsing ring
-    const pulse = 1 + 0.04 * Math.sin(u.t * 3);
-    pxEllipse(cx, 420, 150 * pulse, 46 * pulse, PAL.blood0);
-    pxEllipse(cx, 420, 130 * pulse, 38 * pulse, PAL.ink);
-    if (ATLAS.it_chest) drawA(atlasImg, 'it_chest', 0, cx, 364 + Math.sin(u.t * 2) * 4, 1, { s: 1.8 });
+    // the altar: the boss chest on its stone, blood in the groove
+    drawAltar(cx, 378, 228, Math.sin(u.t * 3) > 0 ? PAL.blood : PAL.blood0);
+    if (ATLAS.it_chest) drawA(atlasImg, 'it_chest', 0, cx, 380, 1, { s: 1.8 });
     setFont(15, 400); ptext(`10+1회 소환은 ${GRADES[floorG(R)].name} 이상 1장 확정`, cx, 520, PAL.bone, { align: 'center' });
     drawRise(cx, 484);
     // summon level: the bar to the next one, and the level in use
@@ -929,8 +936,7 @@ function drawGachaBody(u, s) {
     const sh = (g >= G_S ? 5 : 2) + g * 0.7;
     const jx = rand(-sh, sh) * (u.stepT < 0.35 ? 1 : 0.4), jy = rand(-sh, sh) * (u.stepT < 0.35 ? 1 : 0.4);
     const sc = 2 + 0.6 * (1 - k) + Math.min(g, 10) * 0.08;
-    pxEllipse(W / 2, H / 2 + 60, 160 + g * 8, 40, col);
-    pxEllipse(W / 2, H / 2 + 60, 140 + g * 8, 32, PAL.ink);
+    drawAltar(W / 2, H / 2 + 28, 246 + Math.min(g, 10) * 12, col);
     if (ATLAS.it_chest) drawA(atlasImg, 'it_chest', 0, W / 2 + jx, H / 2 + 30 + jy, 1, { s: sc });
     const stalled = u.stall && u.best >= G_NEW && u.step === u.steps.length - 2 && u.stepT > 0.35;
     const pop = Math.max(0, 1 - (u.up || 0) / 0.18);

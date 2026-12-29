@@ -104,7 +104,7 @@ function render() {
   ctx.setTransform(SC, 0, 0, SC, 0, 0);
   // world labels and damage numbers are drawn in screen space at whole pixels (pixel font, no scaling)
   for (const c of chests) if (c.t > 0.8 && state === 'play') {
-    const [lx, ly] = toScreen(c.x, c.y - c.z - 62);
+    const [lx, ly] = toScreen(c.x, c.y - c.z - 86);
     if (inRects(hudRects(), lx, ly, 8)) continue;   // under the HUD: the edge arrow points at it instead
     setFont(15, 400); ptext('보스 상자', lx, ly, PAL.candle, { align: 'center', out: PAL.ink });
     // the next wave waits for this chest: an arrow right above it, bobbing 4px in steps
@@ -585,7 +585,7 @@ function drawEdgeArrows() {
     if (live.length && live.length <= 5) for (const e of live) targets.push([e.x, e.y - e.z - 30, e.boss ? '#ff5a6e' : '#ffb347']);
   }
   // a chest counts as hidden when its body or its name tag is under a HUD box
-  for (const c of chests) targets.push([c.x, c.y - 20, GOLD, c.y - c.z - 62]);
+  for (const c of chests) targets.push([c.x, c.y - 20, GOLD, c.y - c.z - 86]);
   if (!targets.length) return;
   const HR = hudRects(), pad = 24, L = 30, R = W - 30, T = 30, B = H - 30, cx = W / 2, cy = H / 2;
   for (const [x, y, col, y2] of targets) {

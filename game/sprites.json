@@ -23,7 +23,7 @@
       "ids": ["w_moonPestle", "w_wiggleHammer", "w_dawnUmbrella", "w_pocketHammer", "w_rubberScythe", "w_miranHorn", "w_rasengan", "w_cqc", "w_sandevistan"] },
     { "file": "weapon_hoe.png", "flat": true, "rows": 1, "cols": 1, "ids": ["w_rustyHoe"] }
   ],
-  "items": [ { "file": "items.png" } ],
+  "items": [ { "file": "items.png" }, { "file": "items_v2.png", "flat": true } ],
   "fx": [
     { "file": "fx_skills.png", "rows": [["sk_wave", "mid"], ["sk_bolt", "bottom"], ["sk_boom", "mid"], ["sk_pool", "mid"], ["sk_scythe", "mid"]] }
   ],
