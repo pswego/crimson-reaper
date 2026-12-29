@@ -904,7 +904,7 @@ def char_sheet(prefix, fname, layout, cols=6, fix=(), like=None, teal=True):
     if like:
         sc = PX / body_fit(slots[0], like)
         thick = max(1, round(2 * PX / sc))
-    def frames(subs, reg=False, lying=False, swing=False):
+    def frames(subs, reg=False, lying=False, swing=False, fall=False):
         base = max(bbox(s)[0].max() + 1 for s in subs)
         if swing:                                      # 땅을 찍은 무기가 발보다 낮은 칸에 끌려 몸이 뜨지 않게
             base = int(np.median([bbox(s)[0].max() + 1 for s in subs]))
@@ -915,7 +915,7 @@ def char_sheet(prefix, fname, layout, cols=6, fix=(), like=None, teal=True):
             feet = yy > bt - (bt - yy.min()) * 0.22
             # lying(대시): 발 평균은 뒤로 뻗은 다리에 끌려 그림자가 몸 뒤에 남는다. 몸 한가운데 밑, 그 프레임의 가장 낮은 픽셀에 둔다
             axs.append(xx.mean() if lying else xx[feet].mean())
-            ays.append(bt if lying else base)
+            ays.append(bt if lying or fall else base)          # fall(사망): 쓰러진 몸은 칸마다 제 바닥에 눕힌다
         if reg:
             axs = register_x(subs, axs, ays)
         out = []
@@ -931,7 +931,7 @@ def char_sheet(prefix, fname, layout, cols=6, fix=(), like=None, teal=True):
         else:
             if len(row) > 6 and nm not in ('idle', 'run'):
                 row = row[:5] + [row[-1] if nm == 'death' else row[5]]
-            add(f'{prefix}_{nm}', frames(row, nm in ('idle', 'run'), swing=bool(like) and nm in ('atk1', 'atk2', 'atk3', 'spc')))
+            add(f'{prefix}_{nm}', frames(row, nm in ('idle', 'run'), swing=bool(like) and nm in ('atk1', 'atk2', 'atk3', 'spc'), fall=bool(like) and nm == 'death'))
     print(' ', fname, '->', prefix, len(layout), 'rows', f'scale {sc:.3f}')
     return True
 
@@ -1070,11 +1070,11 @@ def atk_sheets(prefix, files, take={}):
         f0 = min(body_fit(row[:1], [i[0]]) for row, i in zip(slots, idle))      # 무기는 몸을 커 보이게만 하니 가장 작은 값에서 찾는다
         fits = [_lay_over(row[0], i[0], f0) for row, i in zip(slots, idle)]
         mid = float(np.median([f for f, _, _ in fits]))
-        for d, row, i, (f, x0, y0) in zip(dirs, slots, idle, fits):
+        for d, row, i, (f, x0, _) in zip(dirs, slots, idle, fits):
             if abs(f / mid - 1) > 0.06:                            # 한 줄만 크게 다르면 잘못 잰 것이다
-                f, x0, y0 = _lay_over(row[0], i[0], mid, (0,))
-            bots, base, fr = [body_rows(s, max(1, round(2 * f)))[1] for s in row], y0 + i[2] / PX * f, []
-            base = float(np.median([base] + [b for b in bots if abs(b - base) <= 2 * f]))      # 발끝 줄. 무기가 발보다 낮은 칸은 뺀다
+                f, x0, _ = _lay_over(row[0], i[0], mid, (0,))
+            bots, fr = [body_rows(s, max(1, round(2 * f)))[1] for s in row], []
+            base = float(np.sort(bots)[1])                         # 발끝 줄. 무기가 발보다 낮은 칸은 아래로만 벗어나니 위에서 둘째 값을 쓴다(첫째는 뛰어오른 칸일 수 있다)
             lag = x0 + i[1] / PX * f - _trunk(row[0], f)[0]        # 몸통에서 기준점까지
             for s, b in zip(row, bots):
                 img, tx, ty = pixelate(s, _trunk(s, f)[0] + lag, b if abs(b - base) <= 1.5 * f else base, f)
