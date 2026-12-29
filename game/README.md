@@ -87,6 +87,7 @@ sprites/game/
 
 - 아이콘·아이템: `sprites.json` 의 `icons`, `items` 뒤쪽에 `"flat": true` 로 한 줄 더한다. 같은 id 는 뒤에 온 줄이 이긴다. 무기 `w_<id>` 는 등급 연출용 48텍셀판 `icb_` 도 생긴다.
 - 적과 보스의 전용 시트: `sprites.json` 의 `mobs`. `files`(순서대로), `rows`, `tall`(걷는 키, 텍셀), `layout`([동작, 칸 수] 또는 [동작, [칸 번호]], 0부터)이 기본이고, 색이 틀리면 `shift`, 두 장의 크기가 어긋나면 `size` 로 고친다. 파일이 다 있어야 새 그림을 쓴다.
+- 물건 시트(`sprites.json` 의 `pix`: 무기 효과 `fx_weapons.png`, 오락실 `arcade.png`): 칸마다 물건 하나를 `size` 의 크기마다 따로 찍어 `px_<이름>` 으로 넣는다. `drawPix` 에 새 배율을 쓰면 `size` 에도 더한다.
 - 바닥·소품·타이틀: `floor_tiles.png`, `props_v2.png`, `title_bg_src.png`. 바닥 밝기 기준은 `build.py` 의 `FLOOR_REF`.
 
 ### 픽셀아트 규칙 (2026-12-22)

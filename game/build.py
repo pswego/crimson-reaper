@@ -1926,6 +1926,63 @@ def title_bg(fname):
     print(' ', fname, '-> title_bg.png', os.path.getsize(png) // 1024, 'KB')
 title_bg('title_bg_src.png')
 
+# ---------------- 물건 시트 (떨어지고 날아가는 무기 효과, 오락실). 칸마다 물건 하나를 px_<이름> 으로 넣는다(10d_weaponfx.js drawPix)
+# 게임이 그리는 크기마다 따로 찍는다: 하나를 늘리고 줄이면 텍셀이 화면 2px 가 아니게 된다(P-04)
+def fit_pix(sub, tw, th, fit, f=0):
+    """tw × th 텍셀에 맞춰 찍는다. 외곽선을 걷고 새로 두르면 한두 텍셀이 달라지니 맞을 때까지 고쳐 찍는다.
+    fit: w 폭을 맞춤, h 높이를 맞춤, in 안에 들어가게, box 폭과 높이를 모두(카드·표처럼 틀에 꼭 맞아야 하는 것). f: 텍셀 하나의 원본 px 를 정해 줄 때"""
+    h, w = sub.shape[:2]
+    if fit == 'box':
+        F = max(2, round(h / th)); cw, ch = tw, th
+        for _ in range(6):
+            img = pixelate(np.asarray(Image.fromarray(sub).resize((cw * F, ch * F), Image.NEAREST)), 0, 0, F)[0]
+            if img.size == (tw, th): break
+            cw += tw - img.size[0]; ch += th - img.size[1]
+        return img
+    if f:
+        return pixelate(sub, w / 2, h / 2, f)[0]
+    ax = 1 if fit == 'h' or fit == 'in' and h / th > w / tw else 0
+    want = (tw, th)[ax]; f = (w, h)[ax] / want
+    for _ in range(6):
+        img = pixelate(sub, w / 2, h / 2, f)[0]
+        if img.size[ax] == want: break
+        f *= img.size[ax] / want
+    return img
+
+
+def pix_sheet(fname, n_rows, n_cols, cells, k=PX):
+    """cells: 칸 순서대로 {id, size: [[폭, 높이], …] 텍셀, fit(기본 w), foot: 크기마다 기준점에서 아래 끝까지 텍셀(없으면 가운데를 맞춤),
+    off: 가운데가 기준점에서 오른쪽으로 벗어난 만큼(폭의 몇 배), same: 같은 값끼리 한 배율로(가위바위보의 한 손)}. k: 텍셀 하나의 크기(월드 PX, 메뉴 화면 2)"""
+    path = os.path.join(SRC, fname)
+    if not os.path.exists(path):
+        return
+    G = strip_bg(np.array(Image.open(path).convert('RGBA')))
+    m = G[..., 3] > 100
+    H, W = m.shape
+    ry = grid_cuts(m.sum(1).astype(float), 0, H, n_rows)
+    subs, same = {}, {}
+    for i, c in enumerate(cells):
+        r, q = divmod(i, n_cols)
+        cx = grid_cuts(m[ry[r]:ry[r + 1]].sum(0).astype(float), 0, W, n_cols)
+        sub = clean_slot(G[ry[r]:ry[r + 1], cx[q]:cx[q + 1]])
+        if (sub[..., 3] > 100).sum() < 400:
+            print('  !', fname, c['id'], '빈 칸 - 옛 그림을 쓴다'); continue
+        sub = subs[c['id']] = trim(sub, 100)
+        if 'same' in c:
+            same[c['same']] = max(same.get(c['same'], 0), sub.shape[1] / c['size'][0][0], sub.shape[0] / c['size'][0][1])
+    for c in cells:
+        if c['id'] not in subs:
+            continue
+        fr = []
+        for j, (tw, th) in enumerate(c['size']):
+            img = fit_pix(subs[c['id']], tw, th, c.get('fit', 'w'), same.get(c.get('same'), 0))
+            w, h = img.size
+            fr.append((img, round(w * (0.5 - c.get('off', 0))) * k, (h - c['foot'][j] if 'foot' in c else round(h / 2)) * k, k))
+        add('px_' + c['id'], fr)
+        print('  px_' + c['id'], [f'{t[0].size[0]}x{t[0].size[1]} (지금 {a}x{b})' for t, (a, b) in zip(fr, c['size'])])
+for c in MANIFEST.get('pix', []):
+    pix_sheet(c['file'], c['rows'], c['cols'], c['cells'], c.get('k', PX))
+
 for c in MANIFEST['words']:
     p = os.path.join(SRC, c['file'])
     if os.path.exists(p):

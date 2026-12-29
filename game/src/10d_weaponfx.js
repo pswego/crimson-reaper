@@ -5,7 +5,7 @@
 const RAIN = ['#ff4b5a', '#ffa23a', '#ffe94a', '#5fe07a', '#4fb4ff', '#ff6cd8'];
 const wCol = (i = 0) => { const c = WPN.def.c; return c === 'rainbow' ? RAIN[i % 6] : c === 'neon' ? NEON[i % 3] : c || '#ff4466'; };
 let wFx = [], wLate = [], wMails = [], wSoulN = 0;
-function wpnFxReset() { wFx = []; wLate = []; wMails = []; wSoulN = 0; }
+function wpnFxReset() { wFx = []; wLate = []; wMails = []; wSoulN = 0; if (!SIM && ready) artRead(); }
 
 // ---- pixel pictures: rows of letters, or a function (x, y) -> colour around the centre. Turned in 1/32 steps, cached
 const PIX_COL = { o: PAL.ink, w: '#ffffff', v: '#b8c8cc', r: '#ff3a5a', s: '#ffcf9f', d: '#c9885c', h: '#ffe9cf', g: '#d9a63a', G: '#8a5f1c', y: '#ffe98a', b: '#8a5a34', B: '#5c3a20',
@@ -55,8 +55,83 @@ function bakePix(key, D, at) {
   if (pixPics.size > 400) { const k = pixPics.keys().next().value; pixPics.get(k).width = 0; pixPics.delete(k); }
   pixPics.set(key, c); return c;
 }
+// ---- the same things from the art sheet (build.py pix_sheet): ATLAS.px_<name> holds a frame for every size the game asks for,
+// so a texel stays 2 screen pixels. Without the sheet the letters above are drawn
+const PIX_FN = { air: 24, moon: 34 }, artSrc = new Map();   // across: what the frames of the two function pictures are measured by
+// the texels of every frame, read in one go as a run begins (wpnFxReset): the first look into the atlas takes 20 ms, too long for a fight
+function artRead() {
+  if (artSrc.size) return;
+  const L = Object.keys(ATLAS).filter(n => n.startsWith('px_') && PIX[n.slice(3)] || n === 'px_horn').flatMap(nm => ATLAS[nm].map((f, i) => ({ nm, i, f, w: Math.round(f[2] / texOf(f)), h: Math.round(f[3] / texOf(f)) })));
+  if (!L.length) return;
+  const c = document.createElement('canvas'); c.width = Math.max(...L.map(q => q.w)); c.height = L.reduce((a, q) => a + q.h, 0);
+  const g = c.getContext('2d', { willReadFrequently: true }); let y = 0;
+  for (const q of L) { g.drawImage(atlasImg[pageOf(q.f)], q.f[0], q.f[1], q.w, q.h, 0, y, q.w, q.h); q.y = y; y += q.h; }
+  for (const { nm, i, f, w, h, y } of L) {
+    const px = new Uint32Array(g.getImageData(0, y, w, h).data.buffer);
+    // the ball of air is as wide as three men: its teal stays see-through like the drawn one, rim and highlight solid
+    if (nm === 'px_air') for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) { const o = v * w + u, p = px[o]; if (Math.hypot(u + 0.5 - w / 2, v + 0.5 - h / 2) < w * 0.44 && (p & 255) < 225) px[o] = (p & 0xffffff | 0x59000000) >>> 0; }
+    artSrc.set(nm + '|' + i, { w, h, ax: Math.round(f[4] / texOf(f)), ay: Math.round(f[5] / texOf(f)), px });
+  }
+  c.width = 0;
+}
+const artData = (nm, i) => { artRead(); return artSrc.get(nm + '|' + i); };
+function drawArt(name, x, y, q, s, flip) {
+  const nm = 'px_' + name, fr = ATLAS[nm], fn = PIX_FN[name], ui = Math.abs(ctx.getTransform().d) / SC < 1.12, u = ui ? 2 : ATLAS_PX;
+  const want = (fn || Math.max(...PIX[name].map(r => r.length))) * s * (ui ? ATLAS_PX / 2 : 1);
+  let i = 0, n = 1, bd = 1e9;   // the frame nearest in size; menus may also show it at whole multiples, as drawIcon does
+  fr.forEach((f, j) => { const w = (name === 'moon' ? f[3] : f[2]) / texOf(f); for (let m = 1; m <= (ui ? 8 : 1); m++) { const d = Math.abs(Math.log(w * m / want)) + m * 0.1; if (d < bd) { bd = d; i = j; n = m; } } });
+  const key = nm + i + '|' + q + (flip ? 'f' : ''); let c = pixPics.get(key);
+  if (!c) {
+    const a = artData(nm, i), ca = Math.cos(q * Math.PI / 16), sa = Math.sin(q * Math.PI / 16), D = 2 * Math.ceil(Math.hypot(Math.max(a.ax, a.w - a.ax), Math.max(a.ay, a.h - a.ay))) + 2;
+    const id = new ImageData(D, D), o = new Uint32Array(id.data.buffer);
+    for (let j = 0; j < D; j++) for (let k = 0; k < D; k++) {
+      const p = k + 0.5 - D / 2, r = j + 0.5 - D / 2, U = Math.floor((p * ca + r * sa) * (flip ? -1 : 1) + a.ax), V = Math.floor(r * ca - p * sa + a.ay);
+      if (U >= 0 && V >= 0 && U < a.w && V < a.h) o[j * D + k] = a.px[V * a.w + U];
+    }
+    c = keepPix(key, D); c.getContext('2d').putImageData(id, 0, 0);
+  }
+  const D = c.width * n; ctx.drawImage(c, (Math.round(x / u) - (D >> 1)) * u, (Math.round(y / u) - (D >> 1)) * u, D * u, D * u);
+}
+function keepPix(key, D) {
+  if (pixPics.size > 400) { const k = pixPics.keys().next().value; pixPics.get(k).width = 0; pixPics.delete(k); }
+  const c = document.createElement('canvas'); c.width = c.height = D; pixPics.set(key, c); return c;
+}
+// a horn from the sheet, laid along the exact line of the blow: a picture turned in 1/32 steps would miss by 60 units at the tip.
+// h: the horn on the field (keeps its picture), base at (x, y), (dx, dy) to the tip, w = thickness at the base, out = how much of it
+// is out already, thin = 1 .. 0 while it goes, bow = how far its middle bends up. Painted once for each quarter of thin
+const hornCv = []; let hornN = 0;
+function drawHorn(h, x, y, dx, dy, w, out, thin, bow = 0) {
+  if (!ATLAS.px_horn) return false;
+  const u = ATLAS_PX, lv = Math.ceil(thin * 4); if (lv <= 0) return true;
+  if (h.lv !== lv) {
+    const cv = h.cv || (h.cv = hornCv[hornN % 6] || (hornCv[hornN % 6] = document.createElement('canvas'))); if (h.lv == null) hornN++;
+    h.lv = lv;
+    const T = w / u * lv / 4, i = ATLAS.px_horn.reduce((b, f, j, a) => Math.abs(f[3] / u - w / u) < Math.abs(a[b][3] / u - w / u) ? j : b, 0), a = artData('px_horn', i);
+    if (!a.top) { a.top = []; a.bot = []; for (let c = 0; c < a.w; c++) { let t = -1, b = 0; for (let r = 0; r < a.h; r++) if (a.px[r * a.w + c]) { if (t < 0) t = r; b = r; } a.top.push(t < 0 ? a.h >> 1 : t); a.bot.push(t < 0 ? a.h >> 1 : b); } }
+    const X = dx / u, Y = dy / u, L = Math.hypot(X, Y), ex = X / L, ey = Y / L, up = X < 0 ? -1 : 1, B = bow / u, m = Math.ceil(T / 2) + 2, ring = Math.min(L / 4, a.w * 0.16);
+    const x0 = Math.floor(Math.min(0, X)) - m, y0 = Math.floor(Math.min(0, Y) - B) - m, cw = Math.ceil(Math.max(0, X)) + m - x0, ch = Math.ceil(Math.max(0, Y)) + m - y0;
+    const id = new ImageData(cw, ch), o = new Uint32Array(id.data.buffer), ink = 0xff080606;
+    for (let j = 0; j < ch; j++) {
+      const mid = ey ? (j + 0.5 + y0) * ex / ey - x0 : 0, R = ey ? (m + B) / Math.abs(ey) + 1 : 1e9;   // the stretch of this row near the line
+      for (let k = Math.max(0, Math.floor(mid - R)), k1 = Math.min(cw, mid + R); k < k1; k++) {
+        const px = k + 0.5 + x0; let py = j + 0.5 + y0, d = px * ex + py * ey;
+        if (B) { py += B * Math.sin(Math.max(0, Math.min(1, d / L)) * Math.PI); d = px * ex + py * ey; }
+        if (d < 0 || d >= L) continue;
+        const c = Math.min(a.w - 1, Math.floor(d < ring ? d : ring + (d - ring) * (a.w - ring) / (L - ring))), H1 = a.bot[c] - a.top[c] + 1, t = Math.max(1, H1 / a.h * T), v = ((py * ex - px * ey) * up / t + 0.5) * t;
+        if (v < 0 || v >= t) continue;
+        o[j * cw + k] = v < 1 || v >= t - 1 || d < 1 ? ink : a.px[(a.top[c] + Math.min(H1 - 1, Math.floor(v / t * H1))) * a.w + c] || ink;
+      }
+    }
+    cv.width = cw; cv.height = ch; cv.getContext('2d').putImageData(id, 0, 0); h.at = [x0, y0, Math.abs(X) > Math.abs(Y), m];
+  }
+  // coming out: cut across its longer side
+  const c = h.cv, [x0, y0, wide, m] = h.at, full = wide ? c.width : c.height, n = out >= 1 ? full : Math.max(1, Math.round((full - 2 * m) * out) + m), back = wide ? dx < 0 : dy < 0, sx = wide && back ? full - n : 0, sy = !wide && back ? full - n : 0, cw = wide ? n : c.width, ch = wide ? c.height : n;
+  ctx.drawImage(c, sx, sy, cw, ch, (Math.round(x / u) + x0 + sx) * u, (Math.round(y / u) + y0 + sy) * u, cw * u, ch * u);
+  return true;
+}
 function drawPix(name, x, y, ang = 0, s = 1, alpha = 1, flip = false) {
   const q = ((Math.round(ang / 6.28319 * 32) % 32) + 32) % 32, key = name + q + (flip ? 'f' : '');
+  if (ATLAS['px_' + name] && ready) { const ga = ctx.globalAlpha; if (alpha !== 1) ctx.globalAlpha = ga * alpha; drawArt(name, x, y, q, s, flip); if (alpha !== 1) ctx.globalAlpha = ga; return; }
   let c = pixPics.get(key);
   if (!c) {
     const p = PIX[name], ca = Math.cos(q * Math.PI / 16), sa = Math.sin(q * Math.PI / 16);
@@ -198,7 +273,9 @@ function drawWFx() {
         neonLine(x0, y0, x1, y1, w + 5, PAL.ink); neonLine(x0, y0, x1, y1, w, '#ffcf9f'); if (q.s > 3) neonLine(x0, y0 - w * 0.25, x1, y1 - w * 0.25, w * 0.3, '#ffe9cf');
         drawPix('fist', x1, y1, Math.atan2(y1 - y0, x1 - x0) + (q.ax < 0 ? Math.PI : 0), q.s, 1, q.ax < 0);
       } else if (q.k === 'horn') {
-        const e = Math.min(1, q.t / 0.08), w = q.w * (k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1), x1 = q.x + q.ax * q.len * e, y1 = q.y + q.ay * q.len * 0.72 * e;
+        const e = Math.min(1, q.t / 0.08), thin = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1, w = q.w * thin;
+        if (drawHorn(q, q.x, q.y, q.ax * q.len, q.ay * q.len * 0.72, q.w + 9, e, thin)) continue;
+        const x1 = q.x + q.ax * q.len * e, y1 = q.y + q.ay * q.len * 0.72 * e;
         neonLine(x1, y1, q.x, q.y, w + 9, PAL.ink, 'head'); neonLine(x1, y1, q.x, q.y, w, '#e8dcc0', 'head'); neonLine(x1, y1 - w * 0.12, q.x, q.y - w * 0.22, w * 0.3, '#ffffff', 'head');
       } else if (q.k === 'swirl') drawPix(q.n || 'swirl', q.x, q.y, -q.t * 15, q.s);
     }

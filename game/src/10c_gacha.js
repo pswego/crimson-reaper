@@ -420,6 +420,7 @@ function wpnDraw() {
   drawWFx();
   for (const h of wHorns) {
     const k = Math.min(1, h.t / 0.08), fade = h.t > 0.2 ? 1 - (h.t - 0.2) / 0.12 : 1, L = h.len * k;
+    if (drawHorn(h, h.x + h.ax * 30, h.y - 40 + h.ay * 22, h.ax * (h.len - 30), h.ay * (h.len - 30) * 0.72, 44 * A + 10, k, fade, 26)) continue;   // 10d_weaponfx.js
     for (const rim of [true, false]) for (let d = 30; d < L; d += 8) {   // the dark rim first, whole, then the horn over it
       const w = px2(44 * A * (1 - d / h.len) * fade) + 2, x = px2(h.x + h.ax * d), y = px2(h.y - 40 + h.ay * d * 0.72 - Math.sin(d / h.len * Math.PI) * 26);
       if (rim) { ctx.fillStyle = PAL.ink; ctx.fillRect(x - 8, y - w / 2 - 4, 18, w + 8); continue; }
@@ -775,7 +776,7 @@ function drawRapid(u) {
   const n = u.res.length;
   for (let i = 0; i < n; i++) {
     const [x, y] = gCell(i, n);
-    if (i > u.open) { ctx.fillStyle = PAL.stone; ctx.fillRect(x, y, RC_W, RC_H); ctx.fillStyle = PAL.ink2; ctx.fillRect(x + 2, y + 2, RC_W - 4, RC_H - 4); continue; }
+    if (i > u.open) { ctx.globalAlpha = 0.3; const bk = cardBack(x, y, RC_W, RC_H); ctx.globalAlpha = 1; if (bk) continue; ctx.fillStyle = PAL.stone; ctx.fillRect(x, y, RC_W, RC_H); ctx.fillStyle = PAL.ink2; ctx.fillRect(x + 2, y + 2, RC_W - 4, RC_H - 4); continue; }
     const r = u.res[i], col = gradeCol(r.g), age = u.ct - (u.ot[i] || 0), hop = age < 0.12 ? px2((1 - age / 0.12) * 10) : 0;
     ctx.fillStyle = col; ctx.fillRect(x, y - hop, RC_W, RC_H); ctx.fillStyle = PAL.ink2; ctx.fillRect(x + 2, y - hop + 2, RC_W - 4, RC_H - 4);
     if (r.g >= 2) { ctx.save(); ctx.globalAlpha = r.g >= G_S ? 0.38 : 0.16; ctx.fillStyle = col; ctx.fillRect(x + 2, y - hop + 2, RC_W - 4, RC_H - 4); ctx.restore(); }
@@ -791,10 +792,17 @@ function drawRapid(u) {
   let x = 48; setFont(12, 700);
   for (let g = G_TOP; g >= 0; g--) if (cnt[g]) x += ptext(`${GRADES[g].name} ${cnt[g]}`, x, 118, gradeCol(g), { sh: PAL.ink }) + 16;
 }
+// the drawn back (build.py pix_sheet), straight from the atlas: drawA would not narrow it while the card turns
+function cardBack(x, y, w, h) {
+  const fr = ATLAS.px_cardBack; if (!fr || !ready) return false;
+  const f = fr.reduce((a, b) => Math.abs(b[2] - w) < Math.abs(a[2] - w) ? b : a);
+  ctx.drawImage(atlasImg[pageOf(f)], f[0], f[1], Math.round(f[2] / texOf(f)), Math.round(f[3] / texOf(f)), x, y, w, h); return true;
+}
 // a weapon card: frame in the grade colour, icon, name; face-down shows the card back
 function wCard(r, x, y, w, h, up, k = 1) {
   const col = gradeCol(r.g);
   if (!up) {
+    if (cardBack(px2(x), px2(y), w, h)) return;
     pframe(x, y, w, h, { edge: PAL.iron, hi: PAL.iron2, fill: PAL.stone });
     setFont(24, 700); ptext('?', x + w / 2, y + h / 2 + 8, PAL.iron2, { align: 'center' });
     return;

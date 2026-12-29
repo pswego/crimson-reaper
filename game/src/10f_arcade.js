@@ -140,7 +140,8 @@ function drawArcade() {
   const u = kUI, s = gachaSave(), board = paperBoard(), C = PAPER_COL();
   menuBackdrop(0.82); screenHeader('오락실', '출격과 출석으로 메달 획득');
   gemReadout(W - 48, 76);
-  setFont(15, 700); ptext(`메달 ${(s.medal || 0).toLocaleString()}개`, W - 48, 106, PAL.flame, { align: 'right', sh: PAL.ink });
+  setFont(15, 700); const mw = ptext(`메달 ${(s.medal || 0).toLocaleString()}개`, W - 48, 106, PAL.flame, { align: 'right', sh: PAL.ink });
+  if (ATLAS.px_medal) drawA(atlasImg, 'px_medal', 0, px2(W - 48 - mw - 22), 100, 1);
   // the machine
   const x = 44, y = 140, w = 500, cx = x + w / 2;
   pframe(x, y, w, 420, { fill: PAL.ink2 });
@@ -151,6 +152,7 @@ function drawArcade() {
     setFont(15, 700); ptext(n, lx, ly + 6, on ? PAL.ink : n > 6 ? PAL.flame : PAL.bone, { align: 'center' });
   });
   well(x + 92, y + 112, w - 184, 118, PAL.ink);
+  if (ATLAS.px_coinSlot) drawA(atlasImg, 'px_coinSlot', 0, x + 450, y + 172, 1);
   const roll = u.ph === 'roll', cpu = roll ? ((u.t * 14) | 0) % 3 : u.cpu;
   if (u.me >= 0) {
     drawPix(RPS.pic[u.me], cx - 90, y + 164, 0, 2); drawPix(RPS.pic[cpu], cx + 90, y + 164, 0, 2, 1, true);
@@ -163,15 +165,22 @@ function drawArcade() {
   const left = PAPER.prize.map((_, g) => board.filter(v => v === g).length), over = slipAt(mx, my);
   setFont(24, 700); ptext('종이뽑기', KX, 160, PAL.bone2, { sh: PAL.ink });
   setFont(12, 400); ptext(`새 판까지 ${mmss(3600 - Math.floor(Date.now() / 1000) % 3600)}`, KX + 644, 160, PAL.bone0, { align: 'right' });
+  const art = ATLAS.px_ticket, artO = ATLAS.px_ticketOpen;   // the drawn slips (build.py pix_sheet); a missing one keeps its boxes
   board.forEach((v, i) => {
     const sx = KX + (i % 12) * (KW + KG), sy = KY + ((i / 12) | 0) * (KH + KG), age = u.t - (u.ot[i] == null ? -9 : u.ot[i]), open = v < 0 && age >= 0;
     if (!open) {
-      const hv = v >= 0 && i === over; box(sx, sy, KW, KH, hv ? PAL.candle : PAL.blood0); box(sx + 2, sy + 2, KW - 4, KH - 4, hv ? PAL.blood2 : PAL.blood);
+      const hv = v >= 0 && i === over;
+      if (art) {   // the one under the pointer gets a bright edge along its scallops
+        const x1 = sx + KW / 2 - 1, y1 = sy + KH / 2 - 1;
+        if (hv) for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) drawA(atlasGold, 'px_ticket', 0, x1 + dx, y1 + dy, 1);
+        drawA(atlasImg, 'px_ticket', 0, x1, y1, 1); setFont(12, 700); ptext(i + 1, sx + KW / 2, sy + 34, hv ? PAL.candle : PAL.bone2, { align: 'center', sh: PAL.ink }); return;
+      }
+      box(sx, sy, KW, KH, hv ? PAL.candle : PAL.blood0); box(sx + 2, sy + 2, KW - 4, KH - 4, hv ? PAL.blood2 : PAL.blood);
       box(sx + 8, sy + 8, KW - 16, 2, PAL.blood0); box(sx + 8, sy + KH - 10, KW - 16, 2, PAL.blood0);
       setFont(12, 700); ptext(i + 1, sx + KW / 2, sy + 34, PAL.bone2, { align: 'center' }); return;
     }
-    const g = -1 - v; box(sx, sy, KW, KH, g < 3 ? C[g] : PAL.stone); box(sx + 2, sy + 2, KW - 4, KH - 4, PAL.ink2);
-    setFont(g < 3 ? 15 : 12, 700); ptext(`${g + 1}등`, sx + KW / 2, sy + 34, C[g], { align: 'center' });
+    const g = -1 - v; if (artO) { if (g < 3) box(sx - 2, sy - 2, KW + 4, KH + 4, C[g]); box(sx, sy, KW, KH, PAL.ink); drawA(atlasImg, 'px_ticketOpen', 0, sx + KW / 2 - 1, sy + KH / 2 - 1, 1); } else { box(sx, sy, KW, KH, g < 3 ? C[g] : PAL.stone); box(sx + 2, sy + 2, KW - 4, KH - 4, PAL.ink2); }
+    setFont(g < 3 && !artO ? 15 : 12, 700); ptext(`${g + 1}등`, sx + KW / 2, sy + 34, artO ? PAL.ink : C[g], { align: 'center' });   // ink on the cream paper, the prize's colour goes round the slip
     if (age < 0.12) { ctx.fillStyle = `rgba(255,255,255,${0.8 * (1 - age / 0.12)})`; ctx.fillRect(sx, sy, KW, KH); }
   });
   PAPER.prize.forEach(([, n], g) => {
