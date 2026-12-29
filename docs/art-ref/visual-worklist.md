@@ -1,5 +1,7 @@
 # 비주얼 작업 지시서 (2026-12-29)
 
+**A 와 B 를 모두 끝냈다(2026-12-29).** 더 받으면 좋은 그림은 집행인과 역병의의 내려찍기 두 장뿐이다(B6). 다른 이미지 AI 에 줄 글은 `atk2-prompts.md`.
+
 그림을 새로 받아 넣는 세션(이 PC의 클로드, 브라우저에서 ChatGPT 를 쓸 수 있는 쪽)이 이 문서만 보고 끝까지 갈 수 있게 적었다. 게임 그림을 전부 펼쳐 보고, 모든 화면과 보스 넷, 무기 효과를 찍어서 고른 목록이다. 문제 장면은 `shots/` 의 그림 세 장에 번호로 모았다.
 
 - `shots/code_side.png`: A1~A8, 코드만 고치면 되는 곳
@@ -20,6 +22,7 @@
 - 그림마다 새 채팅을 연다. 적힌 참고 그림을 첨부하고 프롬프트를 통째로 보낸다.
 - 받은 그림은 넣기 전에 눈으로 본다: 줄 수와 칸 수, 무기 개수와 모양이 칸마다 같은지, 배경이 체커보드가 아닌지, 글자가 끼지 않았는지. 틀리면 같은 채팅에서 틀린 곳만 짚어 한두 번 다시 부탁한다. 그래도 안 되면 다음 항목으로 가고 이 문서에 적어 둔다.
 - 내려받기는 ChatGPT 의 다운로드 버튼으로만 된다. 저장 창의 "저장" 은 사용자가 누른다.
+- 해 보고 알게 된 것(2026-12-29): 배경은 처음부터 `flat pure green #00FF00` 으로 부탁한다(투명으로 부탁하면 체커보드가 그려져 온다). 참고 그림의 틀린 칸은 새 그림에도 그대로 따라오니, 몇째 줄 몇째 칸인지 짚어 고쳐 달라고 한다. 여러 탭을 쓰면 쓰다 만 글이 다른 탭 입력창에 남으니 비우고 적는다.
 - 받은 원본은 저장소 루트에 적힌 이름으로 두고 바로 커밋한다. 예전 시트는 지우거나 이름을 바꾸지 않는다.
 
 ### 화질을 지키는 법
@@ -195,10 +198,16 @@ Generate one image: a 2D game sprite sheet, portrait 1024x1536, genuine transpar
 | gravekeeper | `ref_atk_gravekeeper.png` | `char_gravekeeper_atk1.png`, `char_gravekeeper_atk2.png` | a gravekeeper in a blue-grey hooded robe with two round white eyes in a black face, small lantern on the belt, holding ONE long grave shovel with a steel head at one end only |
 | dancer | `ref_atk_dancer.png` | `char_dancer_atk1.png`, `char_dancer_atk2.png` | a girl with long black hair, a crimson bow at the back of the head, white face mask below red eyes, dark clothes with a crimson sash, holding TWO short curved knives, one in each hand, in every frame |
 | knight | `ref_atk_knight.png` | `char_knight_atk1.png`, `char_knight_atk2.png` | a small stocky knight in blue-grey plate armour, round helmet with two black horns and one red eye, crimson cape, holding ONE broad sword with a gold crossguard |
+| headsman | `ref_atk_headsman.png` | `char_headsman_atk1.png`, `char_headsman_atk2.png` | an executioner in a tall pointed dark blood-red hood covering the whole head, black face opening with two round yellow eyes, short blood-red robe with a brown leather belt, small dark red cape, dark boots, holding ONE short-handled axe with a big broad silver steel blade |
+| plague | `ref_atk_plague.png` | `char_plague_atk1.png`, `char_plague_atk2.png` | a plague doctor with a wide-brimmed flat black hat, dark brown leather hood, long curved ivory beak mask with round teal eye lenses, long very dark brown coat with teal lining at the hem, holding ONE short silver bone saw; the other hand is an empty dark glove |
+| doll | `ref_atk_doll.png` | `char_doll_atk1.png`, `char_doll_atk2.png` | a clockwork porcelain doll with a big round head, short ivory bob hair, pale face, slate-grey cape, ivory jointed arms, a big golden wind-up key in the middle of the back, holding ONE straight ivory sword with a wide flat blade |
+| gambler | `ref_atk_gambler.png` | `char_gambler_atk1.png`, `char_gambler_atk2.png` | a fox gambler with wild orange hair and two big fox ears, a white fox mask with red markings tilted on the forehead, pale face, dark grey jacket over a cream shirt, one big fluffy orange tail with a cream tip, holding ONE short curved cream-white sabre with a brown grip |
+| witch | `ref_atk_witch.png` | `char_witch_atk1.png`, `char_witch_atk2.png` | a young witch with a big navy blue pointed hat with a bent tip and a teal band, very long reddish-brown hair, pale face, short navy blue dress, dark boots, holding ONE short dark wood wand with a round red gem on top |
 
-- [x] 주인공 - [x] 광전사 - [x] 묘지기 - [x] 칼춤꾼 - [ ] 흑기사
+- [x] 주인공 - [x] 광전사 - [x] 묘지기 - [x] 칼춤꾼 - [x] 흑기사
+- [x] 태엽 인형 - [x] 여우 도박꾼 - [x] 마녀 - [ ] 집행인(첫째 장만) - [ ] 역병의(첫째 장만)
 
-흑기사는 첫째 장만 왔다(2026-12-29). 3타도 첫째 장의 칸으로 만들어 두었다. 둘째 장 `char_knight_atk2.png` 가 오면 `sprites.json` 의 흑기사 `atk` 에 더하고 `take` 를 지운다.
+새 다섯은 2026-12-29 에 더했다. 집행인과 역병의는 첫째 장만 받고 한도가 찼다(2027-01-05 에 풀린다). 3타도 첫째 장의 칸으로 만들어 두었다. 둘째 장 `char_headsman_atk2.png`, `char_plague_atk2.png` 가 오면 `sprites.json` 의 `atk` 에 더하고 `take` 에서 `atk3_` 로 시작하는 줄을 지운다. 집행인은 뒤를 치는 줄의 도끼가 아래를 향해 와서 뒤대각 줄을 대신 쓴다(`take` 의 `row`).
 
 주인공 두 장은 지금보다 확실히 나아서(2026-12-29) 나머지 넷도 받는다. 주인공 그림에서 앞·뒤 줄의 칼이 옆으로 누워, 아래 두 프롬프트에 무기 방향 문장을 더했다.
 
@@ -221,15 +230,15 @@ Generate one image: a 2D game sprite sheet, landscape 1536x1024, background one 
 
 집행인, 역병의, 태엽 인형, 여우 도박꾼, 마녀. 프롬프트와 첨부 그림은 `hero-prompts.md` 에 다 있다. 받은 파일 이름도 거기 적힌 대로 한다.
 
-- [x] 집행인 - [x] 역병의 - [ ] 태엽 인형 - [ ] 여우 도박꾼 - [ ] 마녀
+- [x] 집행인 - [x] 역병의 - [x] 태엽 인형 - [x] 여우 도박꾼 - [x] 마녀
 
 ### B8 새 캐릭터 다섯의 방향
 
 옆모습이 정해지면 그 시트의 선 자세 1칸과 달리기 2칸으로 `ref_dir_<이름>.png` 를 만들고(지금 있는 `ref_dir_*.png` 와 같은 모양) `dir-prompt.md` 로 받는다. 옆모습과 방향이 둘 다 온 캐릭터부터 게임에 넣는다. `game/sprites.json` 의 `heroes` 에 다섯이 이미 적혀 있어서, 두 파일을 루트에 두고 전체 빌드만 하면 캐릭터마다 제 장(`hero_*.png`)에 담긴다. 앞·뒤 공격은 `dir_attack.py` 의 `SPECS` 에 그 캐릭터의 무기를 적어 우선 만들고, B6 이 좋았으면 나중에 같은 방식으로 받는다.
 
-- [x] 집행인 - [x] 역병의 - [ ] 태엽 인형 - [ ] 여우 도박꾼 - [ ] 마녀
+- [x] 집행인 - [x] 역병의 - [x] 태엽 인형 - [x] 여우 도박꾼 - [x] 마녀
 
-태엽 인형, 여우 도박꾼, 마녀는 옆모습(`char_doll.png`, `char_gambler.png`, `char_witch.png`)이 루트에 와 있고 방향 시트만 받으면 된다. 역병의 방향 시트는 톱을 양손에 하나씩 들고 와서, 왼손 톱을 빌드할 때 지운다(`dir_attack.py` 의 `drop_left`).
+역병의 방향 시트는 톱을 양손에 하나씩 들고 와서, 왼손 톱을 빌드할 때 지운다(`dir_attack.py` 의 `drop_left`).
 
 `dir-prompt.md` 의 `HERO:` 자리에 넣을 말이다. 참고 그림은 `ref_dir_<이름>.png`, 받은 파일 이름은 `char_<이름>_dir.png`.
 
@@ -257,13 +266,13 @@ Generate one image: a 2D game sprite sheet, landscape 1536x1024, background one 
 Generate one image: a 2D game sprite sheet, landscape 1536x1024, genuine transparent background (if impossible, one flat pure green #00FF00). REFERENCE: the attached image is my current sprite sheet of this hero. Keep THE SAME HERO, the same style, proportions and colours, and the same order of rows. It has mistakes: the weapons change number, size and shape between frames. Redraw the whole sheet without those mistakes. STYLE RULES: true chunky low-resolution pixel art, chibi with a big round head (one third of total height), short simple body, 1-pixel near-black outline, large flat areas of colour with only 3 tones per material, one clear light from the upper right, no texture, no scratches, no dithering, no scattered bright pixels, no painterly shading, no glow, no purple, no green. About 16 colours. DESIGN, identical in every frame: a berserker under a plain brown bear-head hood with red eyes, short crimson cape, simple brown leather body without fur texture, ALWAYS TWO short axes with round steel blades, one in each hand, both visible in every single frame. LAYOUT: exactly 8 rows and exactly 6 frames in every row on an invisible grid of 6 equal columns and 8 equal rows, clear empty gaps, nothing touching. Row 1: idle breathing. Row 2: running, 6 distinct leg poses. Row 3: attack 1, right axe swings forward, full extension in frame 4. Row 4: attack 2, left axe swings upward. Row 5: attack 3, both axes raised overhead, then chopped down together. Row 6: special attack, spinning with both arms stretched out. Row 7: frames 1-4 low forward dash, frames 5-6 being hit, leaning back. Row 8: death: stagger, kneel, fall forward, last two frames lying flat. Side view facing RIGHT in every frame, same character size in every frame, feet on the same baseline within each row, the weapon keeps the same length and shape in all frames and stays inside its cell. Do NOT draw slash trails, magic, motion effects, blood, shadows, ground, text, numbers, frame lines or a checkerboard.
 ```
 
-- [ ] 첨부: 루트의 `char_gravekeeper_v2.png`. 받은 파일 이름: `char_gravekeeper_v3.png`
+- [x] 첨부: 루트의 `char_gravekeeper_v2.png`. 받은 파일 이름: `char_gravekeeper_v3.png`
 
 ```text
 Generate one image: a 2D game sprite sheet, landscape 1536x1024, genuine transparent background (if impossible, one flat pure green #00FF00). REFERENCE: the attached image is my current sprite sheet of this hero. Keep THE SAME HERO, the same style, proportions and colours, and the same order of rows. It has mistakes: the weapons change number, size and shape between frames. Redraw the whole sheet without those mistakes. STYLE RULES: true chunky low-resolution pixel art, chibi with a big round head (one third of total height), short simple body, 1-pixel near-black outline, large flat areas of colour with only 3 tones per material, one clear light from the upper right, no texture, no scratches, no dithering, no scattered bright pixels, no painterly shading, no glow, no purple, no green. About 16 colours. DESIGN, identical in every frame: a gravekeeper in a flat blue-grey hooded robe, black face with two round white eyes, small lantern on the belt, short dark red scarf, ONE grave shovel with a wood shaft and a steel head at ONE end only, never two heads, the shaft always the same length. LAYOUT: exactly 8 rows and exactly 6 frames in every row on an invisible grid of 6 equal columns and 8 equal rows, clear empty gaps, nothing touching. Row 1: idle breathing. Row 2: running, 6 distinct leg poses. Row 3: attack 1, shovel thrust forward, full extension in frame 4. Row 4: attack 2, shovel swept upward. Row 5: attack 3, shovel raised overhead, then slammed down in front. Row 6: special attack, shovel stabbed straight down into the ground with both hands and pulled out again. Row 7: frames 1-4 low forward dash, frames 5-6 being hit, leaning back. Row 8: death: stagger, kneel, fall forward, last two frames lying flat. Side view facing RIGHT in every frame, same character size in every frame, feet on the same baseline within each row, the weapon keeps the same length and shape in all frames and stays inside its cell. Do NOT draw slash trails, magic, motion effects, blood, shadows, ground, text, numbers, frame lines or a checkerboard.
 ```
 
-- [ ] 첨부: 루트의 `char_dancer_v2.png`. 받은 파일 이름: `char_dancer_v3.png`
+- [x] 첨부: 루트의 `char_dancer_v2.png`. 받은 파일 이름: `char_dancer_v3.png`
 
 ```text
 Generate one image: a 2D game sprite sheet, landscape 1536x1024, genuine transparent background (if impossible, one flat pure green #00FF00). REFERENCE: the attached image is my current sprite sheet of this hero. Keep THE SAME HERO, the same style, proportions and colours, and the same order of rows. It has mistakes: the weapons change number, size and shape between frames. Redraw the whole sheet without those mistakes. STYLE RULES: true chunky low-resolution pixel art, chibi with a big round head (one third of total height), short simple body, 1-pixel near-black outline, large flat areas of colour with only 3 tones per material, one clear light from the upper right, no texture, no scratches, no dithering, no scattered bright pixels, no painterly shading, no glow, no purple, no green. About 16 colours. DESIGN, identical in every frame: a dancer: girl with long straight black hair with 3 flat tones of blue-black, a crimson bow at the back of the head with two trailing ribbons, white mask under red eyes, dark grey clothes clearly lighter than the hair, crimson sash, ALWAYS TWO short curved steel knives, one in each hand, both visible in every single frame. LAYOUT: exactly 7 rows and exactly 6 frames in every row on an invisible grid of 6 equal columns and 7 equal rows, clear empty gaps, nothing touching. Row 1: idle breathing. Row 2: running, 6 distinct leg poses. Row 3: attack 1, quick forward cut, full extension in frame 4. Row 4: attack 2, rising cut with a turn. Row 5: attack 3, both knives crossed and slashed apart. Row 6: frames 1-4 low forward dash with both knives, frames 5-6 being hit, leaning back. Row 7: death: stagger, kneel, fall forward, last two frames lying flat. Side view facing RIGHT in every frame, same character size in every frame, feet on the same baseline within each row, the weapon keeps the same length and shape in all frames and stays inside its cell. Do NOT draw slash trails, magic, motion effects, blood, shadows, ground, text, numbers, frame lines or a checkerboard.
@@ -275,7 +284,7 @@ Generate one image: a 2D game sprite sheet, landscape 1536x1024, genuine transpa
 
 넣는 법: `build.py` 에서 물건마다 폭을 정해 `px_<이름>` 으로 찍는다. 폭은 지금 화면에 나오는 크기(글자 수 × 배율 `s`)와 같게 한다. 예: 종과 떡메는 75텍셀. `drawPix` 는 `ATLAS['px_' + name]` 이 있으면 그 그림을 배율 1로 돌려 그린다(회전은 지금처럼 32단계로 구워 둔다). 그리는 크기가 바뀌면 안 된다. 시트의 칸 순서와 이름: `bell`, `hammer`, `pestle`, `fist` / `letter`, `coffin`, `shield`, `bone` / `ice`, `horn`, `air`, `moon`. `horn` 은 `PIX` 가 아니라 `10d_weaponfx.js` 의 `k: 'horn'` 에서 도형으로 그린다. 작은 불꽃, 피, 동전, 주사위는 그대로 둔다.
 
-- [ ] 첨부: `ref_style_items.png`. 받은 파일 이름: `fx_weapons.png`
+- [x] 첨부: `ref_style_items.png`. 받은 파일 이름: `fx_weapons.png`
 
 ```text
 Generate one image: a 2D game sprite sheet, landscape 1536x1024, genuine transparent background (if impossible, one flat pure green #00FF00). REFERENCE: the attached image shows three heroes and four icons of my game. Match exactly that style: the chunky pixels, the near-black outline, the flat colours. SUBJECT: 12 big objects that fall or fly during attacks in a dark gothic action game. STYLE RULES: true chunky low-resolution pixel art that still reads at 24x24 pixels, 1-pixel near-black outline all around, large flat areas of colour with only 3 tones per material, one clear light from the upper right, no texture, no scratches, no dithering, no scattered bright pixels, no painterly shading, no glow, no smoke. Use only these colour families: near-black, grey steel, cream bone, brown wood, crimson red, gold and orange, pale teal. No purple, no pink, no blue, no green on the objects. LAYOUT: exactly 3 rows and exactly 4 objects in every row, evenly spaced on an invisible grid of 4 equal columns and 3 equal rows, every one centred in its own cell and filling about 75% of it, wide empty gaps, nothing touching or crossing into a neighbour. ROW 1: (1) a heavy golden church bell, front view, dark clapper visible under the rim; (2) an oversized red toy mallet with golden end caps, standing upright, head at the bottom, wood handle up; (3) a big wooden rice-cake mallet standing upright, head at the bottom with a flat lump of white dough under it; (4) a clenched bare fist punching to the RIGHT, side view, short wrist. ROW 2: (5) a cream envelope with a crimson wax seal, front view; (6) a closed dark wood coffin with a gold cross, standing upright, front view; (7) a steel kite shield with a red cross, front view; (8) a sharp splinter of cream bone pointing to the RIGHT.  ROW 3: (9) a cluster of three pale teal ice spikes growing up from a flat base; (10) a huge cream spiral horn pointing to the RIGHT with a golden ring at its base; (11) a round ball of pressed air: white rim, pale teal inside, one bright highlight; (12) a crescent blade of golden light bulging to the RIGHT. Do NOT draw text, letters, numbers, frame lines, a checkerboard, shadows, ground or a background scene.
@@ -287,7 +296,7 @@ Generate one image: a 2D game sprite sheet, landscape 1536x1024, genuine transpa
 
 넣는 법: 시트를 4×4 로 똑같이 잘라 칸마다 60×60 텍셀로 찍는다(외곽선 없음, 불투명). `buildWorld` 의 `floorSets` 를 `floor_<구역>_<번호>` 로 채우고, 그림이 없으면 지금 코드로 돌아가게 둔다. 평범한 칸이 대부분이고 무늬 있는 칸은 드물게 나와야 한다(`floorTiles` 에 평범한 칸을 여러 번 넣는다). 가장 중요한 확인: 네 구역에서 어두운 캐릭터(칼춤꾼, 주인공)와 적의 공격 예고가 지금만큼 또렷한지 본다. 덜 보이면 바닥을 더 어둡게 한다.
 
-- [ ] 첨부: 없음. 받은 파일 이름: `floor_tiles.png`
+- [x] 첨부: 없음. 받은 파일 이름: `floor_tiles.png`
 
 ```text
 Generate one image: a texture sheet of 16 stone floor tiles for a top-down 2D pixel art game, square 1024x1024. LAYOUT: exactly 4 columns and 4 rows of square tiles of 256x256 pixels that fill the whole image edge to edge, no gaps between the tiles and no border around the image. Every tile is seen STRAIGHT FROM ABOVE, flat, no perspective. STYLE: true chunky low-resolution pixel art, each tile designed on a 60x60 pixel grid, flat colours, 3 tones per stone, very low contrast, very dark, no bright pixels, no outlines around the tile, because bright characters stand on top of it. Every tile has a dark mortar line of the same width along all four edges, so any tile fits next to any other. ROW 1, grey crypt floor (near-black grey): (1) four square slabs, (2) one big slab with a worn corner, (3) six small bricks, (4) four slabs, one of them cracked. ROW 2, cold blue-black slate: (1) long staggered planks of slate, (2) one big slab with a thin crack, (3) small cobbles, (4) slabs with a faint engraved circle. ROW 3, dark brown sandstone catacomb: (1) uneven sandstone blocks, (2) blocks half covered with dust, (3) blocks with two small bones set in the mortar, (4) one slab with a worn engraved cross. ROW 4, dark wine-red vault: (1) small square red bricks, (2) one big slab with a faint gold line around it, (3) bricks with a dark dried stain, (4) slab with a worn engraved sword. Do NOT draw text, numbers, characters, objects, light, shadows of objects or purple.
@@ -297,7 +306,7 @@ Generate one image: a texture sheet of 16 stone floor tiles for a top-down 2D pi
 
 넣는 법: 4칸 4줄을 `prop2` 0~15 로 찍는다(키 60~78텍셀, 발 기준). `propList` 에 넣을 때는 구역과 상관없는 번호 0~3 만 정하고, 그릴 때 `floorSeg(wave) * 4 + 번호` 를 쓴다. 넷째 칸은 불이 있는 소품이니 지금 촛대(4, 5번)가 받는 불빛을 이쪽에 준다. 그 불빛 코드는 `11_render.js` 에서 `k` 가 4, 5 인 소품을 찾는 곳이다.
 
-- [ ] 첨부: `ref_scenery.png`. 받은 파일 이름: `props_v2.png`
+- [x] 첨부: `ref_scenery.png`. 받은 파일 이름: `props_v2.png`
 
 ```text
 Generate one image: a 2D game sprite sheet, landscape 1536x1024, genuine transparent background (if impossible, one flat pure green #00FF00). REFERENCE: the TOP row of the attached image shows two heroes of my game: this is the STYLE and the size to match. The BOTTOM row shows the current scenery: grey, noisy and the same everywhere. Replace it. SUBJECT: 16 standing scenery objects for four areas of a dark gothic game. STYLE RULES: true chunky low-resolution pixel art that still reads at 24x24 pixels, 1-pixel near-black outline all around, large flat areas of colour with only 3 tones per material, one clear light from the upper right, no texture, no scratches, no dithering, no scattered bright pixels, no painterly shading, no glow, no smoke. Use only these colour families: near-black, grey steel, cream bone, brown wood, crimson red, gold and orange, pale teal. No purple, no pink, no blue, no green on the objects. Muted and darker than the heroes, but clearly readable. LAYOUT: exactly 4 rows and exactly 4 objects in every row, evenly spaced on an invisible grid of 4 equal columns and 4 equal rows, every one centred in its own cell and filling about 75% of it, wide empty gaps, nothing touching or crossing into a neighbour. Slightly seen from above, front view, flat bottom edge. ROW 1, crypt: a plain rounded gravestone; a stone cross on a base; an open stone coffin; an iron candle stand with three lit candles. ROW 2, cold cloister: a broken pillar; a headless stone angel; a frozen stone fountain; a tall iron lantern with a pale teal flame. ROW 3, catacomb: a pile of skulls; a clay urn, cracked; a wooden support beam with a rope; a bone candle holder with lit candles. ROW 4, blood vault: a torn crimson banner on an iron pole; a stone altar with a red cloth; an iron cage; a brazier with orange fire. Do NOT draw text, letters, numbers, frame lines, a checkerboard, shadows, ground or a background scene.
@@ -307,7 +316,7 @@ Generate one image: a 2D game sprite sheet, landscape 1536x1024, genuine transpa
 
 넣는 법: B10 의 함수로 찍는다. 순서는 `hRock`, `hPaper`, `hScis`, `medal` / `ticket`, `ticketOpen`, `cardBack`, `coinSlot`. 손 셋은 `RPS.pic`(`10f_arcade.js`)이 부르는 이름과 맞춘다. 종이뽑기 칸 60개는 `ticket` 과 `ticketOpen` 으로 바꾸되 번호 글자가 읽혀야 한다. `cardBack` 은 소환 결과에서 아직 안 뒤집은 카드(`?`)의 뒷면으로 쓴다.
 
-- [ ] 첨부: `ref_style_items.png`. 받은 파일 이름: `arcade.png`
+- [x] 첨부: `ref_style_items.png`. 받은 파일 이름: `arcade.png`
 
 ```text
 Generate one image: a 2D game sprite sheet, landscape 1536x1024, genuine transparent background (if impossible, one flat pure green #00FF00). REFERENCE: the attached image shows three heroes and four icons of my game. Match exactly that style: the chunky pixels, the near-black outline, the flat colours. SUBJECT: 8 pieces for a small carnival arcade inside a dark gothic game. STYLE RULES: true chunky low-resolution pixel art that still reads at 24x24 pixels, 1-pixel near-black outline all around, large flat areas of colour with only 3 tones per material, one clear light from the upper right, no texture, no scratches, no dithering, no scattered bright pixels, no painterly shading, no glow, no smoke. Use only these colour families: near-black, grey steel, cream bone, brown wood, crimson red, gold and orange, pale teal. No purple, no pink, no blue, no green on the objects. LAYOUT: exactly 2 rows and exactly 4 objects in every row, evenly spaced on an invisible grid of 4 equal columns and 2 equal rows, every one centred in its own cell and filling about 75% of it, wide empty gaps, nothing touching or crossing into a neighbour. ROW 1: a hand making a FIST seen from the side, pointing RIGHT; the same hand OPEN and flat, five fingers, pointing RIGHT; the same hand with TWO fingers stretched out like scissors, pointing RIGHT; a round bronze medal with a skull.  ROW 2: a square crimson paper ticket with a scalloped edge and a plain empty centre; the same ticket torn open, cream paper inside, empty; the back of a tall playing card: crimson with a gold frame and a gold crescent scythe in the middle; an old coin slot plate of brass with a red button. Do NOT draw text, letters, numbers, frame lines, a checkerboard, shadows, ground or a background scene.
@@ -317,7 +326,7 @@ Generate one image: a 2D game sprite sheet, landscape 1536x1024, genuine transpa
 
 넣는 법: 가운데 16:9 를 640×360 텍셀로 찍어 `game/assets/title_bg.png` 로 따로 둔다(공용 장에 넣지 않는다). 타이틀에서만 화면 전체에 2배로 그리고, 서 있는 주인공은 지금 그림 그대로 오른쪽 바닥에 세운다. 왼쪽 메뉴 글이 또렷해야 하고, 그림이 아직 안 읽혔으면 지금 배경을 보여 준다.
 
-- [ ] 첨부: 없음. 받은 파일 이름: `title_bg_src.png`
+- [x] 첨부: 없음. 받은 파일 이름: `title_bg_src.png`
 
 ```text
 Generate one image: a pixel art title screen background for a dark gothic action game, landscape 1536x1024, the important part inside the middle 1536x864. STYLE: true chunky low-resolution pixel art as if made at 640x360, flat colour areas, 3 to 4 tones per material, hard pixel edges, no painterly shading, no glow, no gradients. SCENE: a ruined cathedral hall at night, seen from the front at eye level. The LEFT 40% of the picture is almost black and empty (a menu goes there). On the right a big broken round window with a pale moon behind it, tall pillars, hanging torn crimson banners, rows of gravestones and candles, a wide flat stone floor in the lower quarter where my hero will stand at 70% of the width. COLOURS: near-black, blue-grey stone, dark brown, crimson red, small spots of warm candle orange. No purple, no green. Do NOT draw any person, creature, text, logo, frame or user interface.

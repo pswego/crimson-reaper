@@ -179,8 +179,8 @@ function drawArcade() {
       box(sx + 8, sy + 8, KW - 16, 2, PAL.blood0); box(sx + 8, sy + KH - 10, KW - 16, 2, PAL.blood0);
       setFont(12, 700); ptext(i + 1, sx + KW / 2, sy + 34, PAL.bone2, { align: 'center' }); return;
     }
-    const g = -1 - v; if (artO) { if (g < 3) box(sx - 2, sy - 2, KW + 4, KH + 4, C[g]); box(sx, sy, KW, KH, PAL.ink); drawA(atlasImg, 'px_ticketOpen', 0, sx + KW / 2 - 1, sy + KH / 2 - 1, 1); } else { box(sx, sy, KW, KH, g < 3 ? C[g] : PAL.stone); box(sx + 2, sy + 2, KW - 4, KH - 4, PAL.ink2); }
-    setFont(g < 3 && !artO ? 15 : 12, 700); ptext(`${g + 1}등`, sx + KW / 2, sy + 34, artO ? PAL.ink : C[g], { align: 'center' });   // ink on the cream paper, the prize's colour goes round the slip
+    const g = -1 - v; if (artO) { if (g < 3) box(sx - 2, sy - 2, KW + 4, KH + 4, C[g]); box(sx, sy, KW, KH, PAL.ink); drawA(atlasImg, 'px_ticketOpen', 0, sx + KW / 2 - 1, sy + KH / 2 - 1, 1); box(sx + 4, sy + 16, KW - 8, 26, PAL.ink); box(sx + 6, sy + 18, KW - 12, 22, PAL.bone2); box(sx + 6, sy + 38, KW - 12, 2, PAL.bone); } else { box(sx, sy, KW, KH, g < 3 ? C[g] : PAL.stone); box(sx + 2, sy + 2, KW - 4, KH - 4, PAL.ink2); }
+    setFont(g < 3 && !artO ? 15 : 12, 700); ptext(`${g + 1}등`, sx + KW / 2, sy + 34, artO ? PAL.ink : C[g], { align: 'center' });   // ink on the note pulled out of the slip, the prize's colour goes round it
     if (age < 0.12) { ctx.fillStyle = `rgba(255,255,255,${0.8 * (1 - age / 0.12)})`; ctx.fillRect(sx, sy, KW, KH); }
   });
   PAPER.prize.forEach(([, n], g) => {
