@@ -87,7 +87,7 @@ sprites/game/
 
 - 아이콘·아이템: `sprites.json` 의 `icons`, `items` 뒤쪽에 `"flat": true` 로 한 줄 더한다. 같은 id 는 뒤에 온 줄이 이긴다. 무기 `w_<id>` 는 등급 연출용 48텍셀판 `icb_` 도 생긴다.
 - 적과 보스의 전용 시트: `sprites.json` 의 `mobs`. `files`(순서대로), `rows`, `tall`(걷는 키, 텍셀), `layout`([동작, 칸 수] 또는 [동작, [칸 번호]], 0부터)이 기본이고, 색이 틀리면 `shift`, 두 장의 크기가 어긋나면 `size` 로 고친다. 파일이 다 있어야 새 그림을 쓴다.
-- 방향별 공격: `sprites.json` 의 `dirs` 에 `atk` 두 장(가로 베기, 내려찍기. 4줄 6칸). 두 장이 다 있으면 `dir_attack.py` 의 그려 붙인 무기 대신 쓴다. 판정은 1·2타가 셋째 칸, 3타가 셋째와 넷째 칸이다. 그 순간에 뻗은 그림이 오도록 `take` 로 칸을 고른다.
+- 방향별 공격: `sprites.json` 의 `dirs` 에 `atk` 두 장(가로 베기, 내려찍기. 4줄 6칸). 적힌 장이 다 있으면 `dir_attack.py` 의 그려 붙인 무기 대신 쓴다(한 장만 적으면 3타도 그 장에서 고르게 `take` 를 적는다). 판정은 1·2타가 셋째 칸, 3타가 셋째와 넷째 칸이다. 그 순간에 뻗은 그림이 오도록 `take` 로 칸을 고른다.
 - 새 캐릭터의 전용 시트: `sprites.json` 의 `heroes`. 옆모습(`file`)과 방향(`dir`)이 둘 다 있어야 쓴다. 방향 시트의 참고 그림은 `py -I tools/make_ref_dir.py <옆모습.png> <이름>` 으로 만든다. 왼손에 잘못 든 무기는 `dir_attack.py` 의 `drop_left` 가 지운다.
 - 옆모습을 다시 그린 `*_v3.png`: `characters` 의 `v3`, `v3cols`, `v3fix`. 새 다섯의 임시본은 늘 v2 로 만든다.
 - 물건 시트(`sprites.json` 의 `pix`: 무기 효과 `fx_weapons.png`, 오락실 `arcade.png`): 칸마다 물건 하나를 `size` 의 크기마다 따로 찍어 `px_<이름>` 으로 넣는다. `drawPix` 에 새 배율을 쓰면 `size` 에도 더한다.

@@ -1047,13 +1047,15 @@ def _lay_over(sub, ref, f0, zoom=range(-10, 11, 2)):
     return best[1:4]
 
 def atk_sheets(prefix, files, take={}):
-    """두 장이 다 있어야 atk1~3_<방향> 을 바꾸고 True. 하나라도 없거나 칸이 비면 그대로 두고 False.
+    """적힌 장이 다 있어야 atk1~3_<방향> 을 바꾸고 True. 하나라도 없거나 칸이 비면 그대로 두고 False.
     크기와 기준점은 첫 칸(선 자세)을 그 방향의 idle_* 에 겹쳐 맞추고, 다른 칸은 굵은 몸통과 발끝 줄로 첫 칸을 따라간다
     take: 칸을 다르게 고를 동작 {'atk3_n': [여섯 칸]}. 첫째 장이 0~5, 둘째 장이 6~11"""
     paths = [os.path.join(SRC, f) for f in files]
-    if len(paths) != 2 or not all(map(os.path.exists, paths)) or f'{prefix}idle_n' not in A:
+    if not paths or not all(map(os.path.exists, paths)) or f'{prefix}idle_n' not in A:
         return False
     dirs, cells = ('s', 'se', 'ne', 'n'), {}
+    if max(k for nm, d3 in ATK_TAKE.items() for d in dirs for k in take.get(f'{nm}_{d}', d3)) >= 6 * len(paths):
+        return False                                               # 한 장뿐이면 3타도 첫째 장에서 고르게 take 에 적어 둔 캐릭터만
     for nm, path in zip(('atk1', 'atk3'), paths):
         G = open_sheet(path, prefix[:-1] in HERO_SHEET)
         m = G[..., 3] > 100

@@ -14,8 +14,10 @@
     "bz_": { "file": "char_berserker_dir.png",   "stand": [0, 2, 3, 5], "atk": ["char_berserker_atk1.png", "char_berserker_atk2.png"] },
     "gk_": { "file": "char_gravekeeper_dir.png", "stand": [0, 2, 4, 5], "atk": ["char_gravekeeper_atk1.png", "char_gravekeeper_atk2.png"],
       "take": { "atk3_s": [7, 8, 10, 10, 10, 11], "atk3_ne": [10, 9, 3, 3, 4, 6], "atk3_n": [10, 9, 3, 3, 4, 6] } },
-    "dn_": { "file": "char_dancer_dir.png",      "stand": [0, 2, 3, 5], "atk": ["char_dancer_atk1.png", "char_dancer_atk2.png"] },
-    "kn_": { "file": "char_knight_dir.png",      "stand": [0, 2, 4, 5], "atk": ["char_knight_atk1.png", "char_knight_atk2.png"] }
+    "dn_": { "file": "char_dancer_dir.png",      "stand": [0, 2, 3, 5], "atk": ["char_dancer_atk1.png", "char_dancer_atk2.png"],
+      "take": { "atk3_ne": [10, 9, 3, 3, 4, 6], "atk3_n": [10, 9, 3, 3, 4, 6] } },
+    "kn_": { "file": "char_knight_dir.png",      "stand": [0, 2, 4, 5], "atk": ["char_knight_atk1.png"],
+      "take": { "atk3_s": [0, 1, 3, 3, 3, 5], "atk3_se": [0, 1, 3, 3, 3, 5], "atk3_ne": [5, 4, 3, 3, 2, 0], "atk3_n": [5, 4, 3, 3, 2, 0] } }
   },
   "heroes": [
     { "prefix": "ex", "file": "char_headsman.png", "dir": "char_headsman_dir.png", "stand": [0, 2, 3, 5], "atk": ["char_headsman_atk1.png", "char_headsman_atk2.png"],
