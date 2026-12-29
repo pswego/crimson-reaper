@@ -60,7 +60,7 @@ const MERCY = { at: 0.4, inv: 1.35 };
 function hurtPlayer(dmg, sx) {
   const p = P;
   if (state !== 'play' || p.inv > 0 || p.state === 'dash' || p.state === 'sande' || p.state === 'special') return false;
-  if (heroBlock(sx)) return true;   // the knight's shield (10h_heroes.js)
+  if (heroBlock(sx) || relBlock(sx)) return true;   // the knight's shield (10h_heroes.js), his habit (07c_relics.js)
   dmg *= (1 - p.st.armor / (p.st.armor + 50)) * p.hurtMul * WPN.hurt * AR.hurt * (1 + rageT() * END.dmgS);
   // burst guard: once 40% of max HP has gone within ~2s, the next hits wait a little longer,
   // so a pile-up drains HP over several seconds instead of 50 -> 9 -> 0 in a blink
@@ -180,14 +180,17 @@ function updateEnemy(e, dt) {
   e.x = clamp(e.x, 30, ARENA.w - 30); e.y = clamp(e.y, 40, ARENA.h - 20);
   const mad = rageT() > 0 && !e.gold;
   if (mad) { dt *= 1 + END.spd; e.stun = Math.min(e.stun, 0); }
-  else if (e.slowT > 0) { e.slowT -= dt; if (!e.boss) dt *= 0.5; }   // a boss only walks slower (bossTick)
+  if (nickHaste && nickHaste !== e && !e.boss && gDist(e.x, e.y, nickHaste.x, nickHaste.y) < NICK.hasteR) dt *= NICK.haste;   // beside the bat who is always early
+  if (mad) ; else if (e.slowT > 0) { e.slowT -= dt; if (!e.boss) dt *= 0.5; }   // a boss only walks slower (bossTick)
   if (e.gold) { e.stun -= dt; if (state === 'play') goldenMove(e, dt); return; }
   e.stun -= dt; e.atkCd -= dt; e.dashCd -= dt;
+  if (e.lieT > 0) e.lieT -= dt;
   if (e.stun > 0 || state !== 'play') return;
   const dx = P.x - e.x, dy = P.y - e.y, dist = Math.hypot(dx, dy) || 1;
   const nx = dx / dist, ny = dy / dist;
   const busy = e.atk > 0 || e.rec > 0 || e.dash > 0 || e.busy > 0;
   if (!busy && Math.abs(dx) > 4) e.face = Math.sign(dx);
+  if (e.nick && nickTick(e, dt)) return;
   if (e.rec > 0) { e.rec -= dt; return; }
   switch (e.type) {
     case 'ghoul':
@@ -300,6 +303,7 @@ function enemyFrame(e) {
   if (e.bt && e.bt.hero) return elderFrame(e);   // 05c_elders.js
   const T = MT[e.type].base || e.type;   // a variant names the base sheet; skinAnim draws its own copy
   const rush = ATLAS[e.type + '_rush'], n = a => NF(skinAnim(T + a, e)), walkN = () => n('_walk');   // rush, swell: only a variant's own sheet has them
+  if (e.lieT > 0) return [T + '_death', Math.min(n('_death') - 1, nickLie(e) * n('_death') | 0)];   // down and up again
   if (e.dead) return [T + '_death', Math.min(n('_death') - 1, (e.deathT / e.deathDur * n('_death')) | 0)];
   if (e.roar > 0) return [T + '_atk', e.roar > 0.8 ? 0 : 1];
   if (e.pose && e.busy > 0) return e.pose;   // the boss, held by its move (05b_bosses.js)
@@ -392,7 +396,7 @@ function nextWave() {
   DBG.waves.push({ w: wave, t: time, lv: P.lv, hp: Math.round(P.hp), dps: dpsNow() });
   maxAlive = ew ? ew.alive : Math.round(Math.min(34 + wave * 12, 220) * (horde ? HORDE.alive : 1));
   spawnTimer = ew ? ew.first : bossWave ? 2.5 : 0.5; waveState = 'fight';
-  waveKills0 = kills; clearHold = 0; huntT = 0; waveT = 0; goldenRoll();
+  waveKills0 = kills; clearHold = 0; huntT = 0; waveT = 0; goldenRoll(); nickRoll();
   banner = { text: `웨이브 ${wave}`, sub: waveInfo(wave, bossWave, horde), t: 0, dur: bossWave ? 2.8 : 2.4, boss: bossWave, thin: wave > 20 && !bossWave };   // one line at the top once the player knows the waves: the wide band hid the thick of it
   if (bossWave) {
     const [sx, sy] = edgeSpot();
@@ -471,10 +475,11 @@ function spawnCluster(room = Infinity) {
 }
 const bruteCount = () => enemies.reduce((n, e) => n + (e.type === 'brute' && !e.dead ? 1 : 0), 0);
 function updateWaves(dt) {
+  giftTick(dt); relTick(dt);
   const alive = enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0);
   if (waveState === 'fight') {
     if (wave === 1 && !SAVE.totals.runs && !run.go && !(run.go = P.state !== 'idle' || FIRST_KEYS.some(k => keys[k]))) return;
-    spawnTimer -= dt; goldenTick(dt); guestTick(dt);
+    spawnTimer -= dt; goldenTick(dt); guestTick(dt); nickCome(alive);
     const calm = !rageT(); waveT += dt;
     if (calm && rageT()) { banner = { text: '광란', sub: '남은 적의 속도와 피해 증가', t: 0, dur: 2.4 }; SFX.roar(P.x); }
     const cap = boss ? Math.min(maxAlive, KNIGHT.alive + wave) : maxAlive, ew = EARLY[wave];
@@ -490,7 +495,7 @@ function updateWaves(dt) {
       const dx = e.x - P.x, dy = (e.y - P.y) * 1.4, d = Math.hypot(dx, dy);
       if (d > HUNT.far) { e.x = P.x + dx / d * HUNT.far; e.y = P.y + dy / d * HUNT.far / 1.4; }
     }
-    if (toSpawn <= 0 && alive === 0) {
+    if (toSpawn <= 0 && alive === 0 && !run.nickDue && !enemies.some(e => e.nick && !e.dead)) {
       // breather: 5s with nothing on the field and some HP back (shown over the hero and on the HP bar);
       // leftover crystals fly to the player
       waveState = 'clear'; waveTimer = wave > FINAL_WAVE || wave > 5 && waveT < QUICK ? END.rest : wave < 4 ? WAVE_REST - 1.5 : WAVE_REST; stoneAdd('wave', Math.round(stoneWave(wave) * AR.stW), P.x, P.y - 165);

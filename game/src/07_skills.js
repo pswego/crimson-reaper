@@ -242,7 +242,7 @@ function updateSkills(dt) {
         if (e.dead || (e.scyT || 0) > time || Math.hypot(e.x - sx, (e.y - sy) * 1.4) > e.r + 30 * areaMul()) continue;
         e.scyT = time + 0.35;
         damageEnemy(e, h, { x: sx, y: sy, ax: 0, ay: 0 });
-        if (p.sk.scythe.evo && Math.random() < 0.15 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 1);
+        if (p.sk.scythe.evo && Math.random() < 0.15 && canHeal()) healP(1);
       }
     }
   }
@@ -286,7 +286,7 @@ function updateSkills(dt) {
         damageEnemy(e, { dmg: pl.dmg, kb: 0, radius: 1, stop: 0, gauge: 0.2, skill: true, src: 'pool', dot: true }, { x: pl.x, y: pl.y, ax: 0, ay: 0 });
         if (slow) e.slowT = 0.5;
       }
-      if (p.sk.pool && p.sk.pool.evo && Math.hypot(p.x - pl.x, (p.y - pl.y) * 1.6) < pl.r) p.hp = Math.min(p.maxHp, p.hp + 1);
+      if (p.sk.pool && p.sk.pool.evo && Math.hypot(p.x - pl.x, (p.y - pl.y) * 1.6) < pl.r) healP(1);
     }
   }
   pools = pools.filter(pl => pl.t > 0);

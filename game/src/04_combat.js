@@ -62,7 +62,7 @@ function addGauge(v) {
 }
 // attack speed bonus actually applied (cards + shop), capped so combos never become a blur
 // weapon swing speed multiplies on top of the attack-speed stat (capped at +60%)
-const aspdEff = p => (1 + Math.min(0.6, p.st.aspd)) * WPN.spd * heroSpd() - 1;
+const aspdEff = p => (1 + Math.min(0.6, p.st.aspd)) * WPN.spd * heroSpd() * relSpd() - 1;
 function nearestEnemy(maxD) {
   let best = null, bd = maxD * maxD;
   for (const e of enemies) {
@@ -95,7 +95,7 @@ const aimRot = () => Math.atan2(P.ay * 0.72, P.ax) - (P.face > 0 ? 0 : Math.PI);
 function startAttack(step, ix, iy) {
   const p = P;
   aimAt(p, ix, iy, 300);
-  p.state = 'attack'; p.step = step; heroBegin(step);
+  p.state = 'attack'; p.step = step; heroBegin(step); relBegin(step);
   beginMove(p, COMBO[step]);
   SFX.swing(p.def.swing);
   enterFrame(p, 0);
@@ -128,7 +128,7 @@ function startDash(ix, iy) {
   p.dashMax = cd;
   // flash (evolved dash slash): two charges, each with its own cooldown
   if (p.dashCd <= 0) p.dashCd = cd; else p.dashCd2 = cd;
-  p.state = 'dash'; p.dashT = 0.2; p.dashHit = new Set(); heroDash(); p.dx = dx; p.dy = dy; p.inv = Math.max(p.inv, 0.24);
+  p.state = 'dash'; p.dashT = 0.2; p.dashHit = new Set(); heroDash(); relDash(); p.dx = dx; p.dy = dy; p.inv = Math.max(p.inv, 0.24);
   SFX.dash();
   spawnFx('fx_dust', p.x - p.face * 10, p.y + 2, -p.face, 0.35, 0.6, { add: false, rt: true, alpha: 0.8 });
 }
@@ -158,7 +158,7 @@ function enterFrame(p, fi) {
     spawnFx('fx_dust', p.x - 40, p.y, -1, 0.5, 1.1, { add: false, rt: true });
   }
   const landed = doHit(h);
-  wpnOnSwing(h, landed); heroSwing(h);
+  wpnOnSwing(h, landed); heroSwing(h); relSwing(h);
   // gravekeeper: the heavy 3rd blow cracks the ground around the impact
   if (p.quake && h.heavy && p.state === 'attack') {
     const qx = p.x + p.ax * 90, qy = p.y + p.ay * 60, R = 170 * areaMul() * (0.8 + 0.2 * WPN.kb);
@@ -228,18 +228,18 @@ function dmgTally(h, o, v) {
 function hitY(e) { return e.y - e.z - (e.fly ? 0 : e.hgt * 0.5); }
 function damageEnemy(e, h, o = P, m0 = 1) {
   if (e.gold) return goldenHit(e, h, o);   // 10f_arcade.js
-  // boss roaring between phases: blows glance off
-  if (e.roar > 0) { if (Math.random() < 0.3) spawnFx('fx_spark', e.x + rand(-20, 20), hitY(e) + rand(-20, 20), 1, 0.13, 0.4, { rt: true }); return; }
+  // boss roaring between phases, the one who lies down for a moment (05d_nicks.js): blows glance off
+  if (e.roar > 0 || e.lieT > 0) { if (Math.random() < 0.3) spawnFx('fx_spark', e.x + rand(-20, 20), hitY(e) + rand(-20, 20), 1, 0.13, 0.4, { rt: true }); return; }
   // weapon (10c_gacha.js): basic swings and the ultimate take its crit and knockback, skills do not. The swing takes the weapon's own
   // damage, the ultimate and the skills the grade's (sk): a weapon that lives off its trait had an ultimate as weak as the first scythe's
-  const S = P.st, wp = !h.skill, ult = wp && !!h.radius, cc = 0.15 + S.crit + (wp ? WPN.crit : 0), cm = 1.8 + S.critDmg + (wp ? WPN.cdm : 0) + heroCdm();
+  const S = P.st, wp = !h.skill, ult = wp && !!h.radius, cc = 0.15 + S.crit + (wp ? WPN.crit : 0) + relCc(), cm = 1.8 + S.critDmg + (wp ? WPN.cdm : 0) + heroCdm();
   // crit 2 = overcrit: crit chance above 100% rolls a second, squared crit
-  let crit = h.forceCrit || heroCrit(h) || !h.soft && Math.random() < cc ? 1 : 0;   // soft = bleeding: no crit, no push, no stagger
+  let crit = h.forceCrit || relCrit(e, h) || heroCrit(h) || !h.soft && Math.random() < cc ? 1 : 0;   // soft = bleeding: no crit, no push, no stagger
   if (crit && P.overcrit && cc > 1 && Math.random() < cc - 1) {
     crit = 2;
     if (cc > 2 && Math.random() < cc - 2) crit = 3;   // crit 3 = MEGA
   }
-  const mul = grudgeMul(e) * (e.guard == null ? 1 : guardMul(e)) * (h.raw ? m0 : ledgerMul() * heroMul(e, h, crit, wp) * m0 * WPN.own * (wp && !ult ? WPN.mul : h.src === 'wpn' ? 1 : WPN.sk) * (e.boss && !ult && (wp || h.src === 'wpn') ? WPN.boss : 1) * (h.src === 'wpn' ? traitUp() : 1) * (1 + S.dmg) * (1 + Math.min(AR.heat, Math.floor(combo / 10) * S.heat)) * cm ** crit
+  const mul = grudgeMul(e) * (e.guard == null ? 1 : guardMul(e)) * (h.raw ? m0 : ledgerMul() * heroMul(e, h, crit, wp) * relMul(e, h) * m0 * WPN.own * (wp && !ult ? WPN.mul : h.src === 'wpn' ? 1 : WPN.sk) * (e.boss && !ult && (wp || h.src === 'wpn') ? WPN.boss : 1) * (h.src === 'wpn' ? traitUp() : 1) * (1 + S.dmg) * (1 + Math.min(AR.heat, Math.floor(combo / 10) * S.heat)) * cm ** crit
     * (1 + P.lowHpDmg * (1 - P.hp / P.maxHp)) * (P.state === 'special' && !h.skill ? 1 + P.spc : 1) * (h.fin ? (1 + P.third) * AR.fin : 1) * (e.boss || e.armor || e.elite ? (1 + P.bossDmg) * (1 + skVal('hunter')) : 1));
   const dmg = Math.max(1, Math.min(1e30, Math.round(h.dmg * mul * rand(0.9, 1.1))));
   dmgTally(h, o, Math.min(dmg, Math.max(0, e.hp)));
@@ -247,7 +247,7 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   if (!h.soft) { e.flash = 0.12; e.sq = 1; }
   if (e.boss) { e.hp = Math.max(e.hp, bossFloor(e)); if (e.standT != null) e.standT -= STAND.hit; }   // one phase at a time (05b_bosses.js); the last stand (05c_elders.js)
   // execute: low-HP non-boss enemies die on the spot
-  if (e.hp > 0 && !e.boss && e.hp <= e.maxHp * ((P.sk.exec ? skVal('exec') : 0) + heroCull(e, h))) {
+  if (e.hp > 0 && !e.boss && e.hp <= e.maxHp * ((P.sk.exec ? skVal('exec') : 0) + heroCull(e, h) + relCull(e, h))) {
     heroHead(e);
     dmgTally({ src: 'exec' }, o, e.hp); e.hp = 0; freeze = Math.max(freeze, 0.05);
     for (let i = 0; i < 10; i++) parts.push({ t: 'blood', x: e.x, y: e.y, z: e.hgt * 0.6, vx: rand(-260, 260), vy: rand(-80, 80), vz: rand(300, 650), r: rand(2.5, 5), life: 2, max: 2, c: e.blood });
@@ -255,8 +255,8 @@ function damageEnemy(e, h, o = P, m0 = 1) {
     score += e.score;
     if (P.sk.exec && P.sk.exec.evo) booms.push({ x: e.x, y: e.y, t: 0.04, gen: 9, r: 150, dmg: 28, src: 'exec' });
   }
-  if (S.steal > 0 && P.stealCd <= 0 && Math.random() < S.steal && P.hp < P.maxHp) {
-    P.hp = Math.min(P.maxHp, P.hp + 1); P.stealCd = 0.1;
+  if (S.steal > 0 && P.stealCd <= 0 && Math.random() < S.steal && canHeal()) {
+    healP(1); P.stealCd = 0.1;
     // life steal ticks add up into one '+N' instead of a stream of '+1'
     const hn = nums.find(n => n.steal && n.life > 0.25);
     if (hn) { hn.hv++; hn.v = '+' + hn.hv; hn.life = hn.max; }
@@ -266,8 +266,8 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   const kb = h.kb * (1 + S.kb) * (wp ? WPN.kb : 1) / e.mass;
   if (wp) wpnOnHit(e, h);
   onHitSkills(e, h, dmg);
-  if ((h.skill || o !== P) && h.src !== 'wpn') overFeed(h);   // david's weapon charges on skill hits, a clone's too (10g_sande.js)
-  heroHit(e, h, crit, wp);
+  if ((h.skill || o !== P) && h.src !== 'wpn' && h.src !== 'relic') overFeed(h);   // david's weapon charges on skill hits, a clone's too (10g_sande.js)
+  heroHit(e, h, crit, wp); relOnHit(e, h, crit);
   if (h.stun && !e.boss) e.stun = Math.max(e.stun, h.stun);
   if (h.soft) { if (e.hp <= 0) killEnemy(e, dir, h, o, crit); else pushDmgNum(e, dmg, 0, hitY(e) - 30, !h.col && dmg < Math.max(1e5, e.maxHp * 0.04), h.col); return; }
   if (h.radius) { e.kx = dir * kb; e.ky = clamp((e.y - o.y) * 3, -200, 200) / Math.sqrt(e.mass) + rand(-60, 60); }
@@ -276,6 +276,7 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   const big = h.heavy || h.radius && !h.skill;
   // armoured: heavy blows stagger and cancel the wind-up. The boss has its own rule (05b_bosses.js bossHolds), light hits do not slow it
   if (e.boss) { if (big) bossStagger(e); }
+  else if (e.nick) nickStagger(e, big);   // 05d_nicks.js
   else if (e.armor) {
     if (!(rageT() > 0)) { e.stun = Math.max(e.stun, big ? 0.3 : 0.04); if (big) { e.atk = 0; e.rec = 0; e.dash = 0; } }
   }
@@ -297,7 +298,7 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   pushDmgNum(e, dmg, crit, hy - 30, lite);
   if (crit === 3) nums.push({ x: e.x, y: hy - 80, word: 'w_mega', wh: 22, ev: true, life: 0.7, max: 0.7, vy: -120 });
   if (dmg >= 1000 && !h.raw) addShake(Math.min(14, 4 + dmg / 500));
-  combo++; comboT = comboMax(); comboPop = 1; bestCombo = Math.max(bestCombo, combo); stoneCombo();
+  combo++; comboT = comboMax(); comboPop = 1; bestCombo = Math.max(bestCombo, combo); stoneCombo(); relCombo();
   addGauge((h.gauge || 0) * GAUGE_HIT);
   if (e.hp <= 0 && !e.dead) killEnemy(e, dir, h, o, crit);
 }
@@ -327,10 +328,12 @@ function pushDmgNum(e, dmg, crit, y, minor, dcol) {
   nums.push({ e, x: nx, y: ny, v: dmg, dcol, crit, t0: time, popT: time, life: 0.5, max: 0.5, vy: -150 });
 }
 function killEnemy(e, dir, h, o = P, crit = 0) {
+  if (nickRises(e)) return;
+  const over = Math.max(0, -e.hp);   // what went through him
   e.dead = true; e.deathT = 0; e.baseZ = 0;
   const kd = (380 + h.kb * 0.4) / Math.sqrt(e.mass);
   if (h.radius) { e.kx = dir * kd; e.ky *= 0.5; } else { e.kx = o.ax * kd; e.ky = o.ay * kd * 0.8; }
-  heroKill(e, h, crit); onKillSkills(e, h);
+  heroKill(e, h, crit); relOnKill(e, h, over); onKillSkills(e, h);
   if (!e.fly) e.vz = rand(180, 280) / Math.sqrt(e.mass);
   kills++; wpnOnKill(e); if (P.state === 'special') P.spK = (P.spK || 0) + 1;
   if (e.elite) run.elites = (run.elites || 0) + 1;
@@ -346,6 +349,7 @@ function killEnemy(e, dir, h, o = P, crit = 0) {
     parts.push({ t: 'chunk', x: e.x, y: e.y, z: Math.max(4, e.z + e.hgt * 0.4), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.5, vz: rand(150, 450), r: rand(2, 5), life: rand(0.6, 1.1), max: 1.1, c: pick(e.gib) });
   }
   if (e.type === 'brute') run.brutes++;
+  if (e.nick) nickFell(e);
   if (e.type === 'ghoulC' || e.type === 'batX') SAVE.totals[e.type]++;
   if (e.boss) {
     haz = []; boss = null; run.bossKills++; run.bossDown = { w: wave, name: bossName(e) }; bossFell(e);

@@ -106,7 +106,7 @@ function updateGems(dt) {
         continue;
       }
       gemChain = time - gemLastT < 0.6 ? gemChain + 1 : 0; gemLastT = time;
-      SFX.gem(gemChain);
+      SFX.gem(gemChain); relPin();
       gainXp(g.v);
     }
   }

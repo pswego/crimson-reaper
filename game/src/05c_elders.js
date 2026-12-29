@@ -130,6 +130,7 @@ function bossFell(e) {
   const bt = e.bt; guest = null; bossSay(e, bt.last || bt.say && bt.say[1], true);
   if (wave <= FINAL_WAVE) return;
   run.elders = (run.elders || 0) + 1;
+  const hb = bt.hero && !bt.relay && HABITS.find(k => k.h === bt.hero); if (hb && !P.rel[hb.id]) giftDrop(e.x, e.y, { kind: 'relic', k: hb });   // his habit stays (07c_relics.js)
   endPay(e);
 }
 // ---- the moves they bring. Same contract as MOVES in 05b_bosses.js. A place to stand has at least 0.4 s of thinking time (counted from
@@ -234,7 +235,7 @@ Object.assign(MOVES, {
   },
   // 도박꾼: nine squares round the player, and the die says which go off. Odd: get out of the middle. Even: stay in it
   dice(e, ph) {
-    const w = 0.95, gap = 0.85, n = 1 + ph, PIP = [[4], [2, 6], [2, 4, 6], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]]; pose(e, 1); wind(e, w); look(e, aimP(e));
+    const w = 0.95, gap = 0.85, n = 1 + ph, PIP = ['4', '26', '246', '0268', '02468', '023568']; pose(e, 1); wind(e, w); look(e, aimP(e));
     if (ph >= 2 && Math.random() < 0.125) {   // his own jackpot: nothing goes off, he stands there, and it rains coins
       if (!SIM) { heroSay('잭팟', '#ffd84a', 34); burstPix(['coin'], 18, e.x, e.y - 90, { g: 900, s: 2, d: 0.9 }); }
       stoneAdd('drop', 500 + 20 * wave, e.x, e.y - 120); at(e, 0.4, () => { e.pose = null; }); return 2.4;
@@ -242,7 +243,7 @@ Object.assign(MOVES, {
     for (let i = 0; i < n; i++) {
       const f = Math.random() * 6 | 0, t = w + i * gap; let c = null;
       at(e, t - (i ? gap * 0.95 : w) + 0.001, () => { if (!SIM) fxPix('die' + (f + 1), e.x + (e.face < 0 ? 74 : -74), e.y - e.hgt + 20, { s: 5, d: 0.85 }); });
-      PIP[f].forEach((q, j) => zone(e, null, t, i ? gap * 0.95 : w, 0.7, { shake: 5, snd: j ? 0 : null, aim(h) { c = c || [P.x, P.y]; h.s = sDisc(c[0] + (q % 3 - 1) * 118, c[1] + ((q / 3 | 0) - 1) * 118 / 1.4, 60); } }));
+      [...PIP[f]].forEach((q, j) => zone(e, null, t, i ? gap * 0.95 : w, 0.7, { shake: 5, snd: j ? 0 : null, aim(h) { c = c || [P.x, P.y]; h.s = sDisc(c[0] + (q % 3 - 1) * 118, c[1] + ((q / 3 | 0) - 1) * 118 / 1.4, 60); } }));
       at(e, t, () => { pose(e, 3); e.sw++; });
     }
     return w + (n - 1) * gap + 0.8;

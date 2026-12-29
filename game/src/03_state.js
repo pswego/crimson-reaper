@@ -213,6 +213,7 @@ function newPlayer() {
     hp: mhp, maxHp: mhp, hpLag: mhp, gauge: Math.min(100, M('gauge') * 100),
     state: 'idle', anim: 'idle', fi: 0, ft: 0, dir: '', runT: 0,   // dir, runT: 09_player.js moveDir, runFrame
     def: null, step: 0, buf: 0, sbuf: 0, lungeT: 0, lungeV: 0, ax: 1, ay: 0, sinceHit: 0, hitDone: false,
+    rel: {}, relOrder: [], rs: relicFresh(),   // relics and habits of this run (07c_relics.js)
     dashT: 0, dashCd: 0, dashMax: 1, atkLock: 0, spcCd: 0, dx: 1, dy: 0, inv: 0, ghostT: 0, dustT: 0, hurtT: 0, deathT: 0,
     lv: 1, xp: 0, stealCd: 0, cnt: {},
     st: { dmg: M('dmg'), aspd: M('aspd'), crit: M('crit'), critDmg: M('critDmg'), hp: 0, spd: 0, area: 0, comboT: M('comboKeep'), heat: M('heat'), steal: 0, armor: M('armor'), magnet: 0, xp: M('xp'), rage: 0, kb: 0 },
@@ -233,7 +234,7 @@ function resetGame() {
   P = newPlayer();
   enemies = []; haz = []; parts = []; nums = []; ghosts = []; projs = []; orbs = []; fxs = []; gems = [];
   pendingLv = 0; lvT = 0; lvUI = null; gemChain = 0; tally = null;
-  booms = []; pools = []; shots = []; cloneQ = []; ringQ = []; kinQ = []; kinB = 0; chests = []; chestUI = null; goldT = 0;
+  gifts = []; nickHaste = null; booms = []; pools = []; shots = []; cloneQ = []; ringQ = []; kinQ = []; kinB = 0; chests = []; chestUI = null; goldT = 0;
   wave = 0; kills = 0; score = 0; combo = 0; comboT = 0; comboPop = 0; bestCombo = 0;
   // best0: the records before this run, so the result screen can say what was beaten
   run = { bossKills: 0, brutes: 0, skipped: 0, curse: SAVE.curse, best0: { ...SAVE.best }, dmg: {} };

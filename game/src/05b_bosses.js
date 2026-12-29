@@ -50,7 +50,7 @@ const HAZ = {
     if (!h.on && h.t <= h.dur) { h.on = true; if (h.aim) h.aim(h); }
     if (h.follow && h.t > h.follow) { h.s.x = snap(P.x); h.s.y = snap(P.y); }
     if (h.leap) leapMove(h);
-    if (h.pull && h.on && P.state !== 'dash') { const a = gAng(P.x, P.y, h.s.x, h.s.y); if (gDist(P.x, P.y, h.s.x, h.s.y) > 40) { P.x += Math.cos(a) * h.pull * dt; P.y += Math.sin(a) * h.pull / 1.4 * dt; } }
+    if (h.pull && h.on && P.state !== 'dash') { const a = gAng(P.x, P.y, h.s.x, h.s.y), d = gDist(P.x, P.y, h.s.x, h.s.y); if (d > 40 && !(d > h.pullR)) { P.x += Math.cos(a) * h.pull * dt; P.y += Math.sin(a) * h.pull / 1.4 * dt; } }
     if (h.t <= 0) strike(h);
   },
   run(h, dt) {

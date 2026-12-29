@@ -61,6 +61,7 @@ function render() {
   for (const gh of ghosts) list.push({ y: gh.y - 0.1, k: 5, o: gh });
   for (const h of haz) if (h.k === 'run' && h.on && !h.body) list.push({ y: shadePos(h)[1], k: 8, o: h }); else if (h.k === 'cover') list.push({ y: h.y, k: 9, o: h });
   if (guest) list.push({ y: guest.y, k: 1, o: guest });
+  for (const g of gifts) list.push({ y: g.y + 1, k: 10, o: g });
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
     const o = it.o;
@@ -73,6 +74,7 @@ function render() {
     else if (it.k === 7) drawChest(o);
     else if (it.k === 8) drawShade(o);
     else if (it.k === 9) drawCover(o);
+    else if (it.k === 10) drawGift(o);
     else drawGhost(o);
   }
 
@@ -114,7 +116,7 @@ function render() {
     // the next wave waits for this chest: an arrow right above it, bobbing 4px in steps
     pixArrow(lx, ly - 30 + (blink(3) ? 0 : 4), 2, PAL.candle);
   }
-  if (state === 'play') { drawPiles(); drawSay(); }
+  if (state === 'play') { drawPiles(); drawSay(); drawNickNames(); }
   // damage numbers: small (digits 1.5% of the screen height) and short (0.5s); crits differ by colour, and the big ones
   // by one size step. Each starts 0-2 frames late so a burst of hits doesn't pop up on the same frame.
   // Numbers that would land on the HUD are not drawn, and they fade out under a window (level-up, pause, chest, result).
@@ -251,7 +253,7 @@ function drawEnemy(e) {
   if (e.bt && e.bt.tint === 'gold' && atlasGold && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: 0.6 * alpha });
   if (e.bt && e.bt.rim && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasWhite, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: 0.85 * alpha });   // the successor: my own face, so a white edge
   if (gilt && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox * 1.5, y + oy * 1.5, e.face, { sx, sy, alpha });
-  drawA(atlasImg, an, fi, x, y, e.face, o);
+  drawA(atlasImg, e.nick ? nickSkin(an, e) : an, fi, x, y, e.face, o);
   if (gilt) drawA(atlasGold, an, fi, x, y, e.face, { sx, sy, alpha: (blink(4) ? 0.6 : 0.45) * alpha });
   if (e.gold && !e.dead) goldenBar(e, e.x, y - e.hgt - 14);
   // hit flash: a solid white silhouette for the first two frames only (a long half-strength white tint made the boss look
@@ -548,6 +550,7 @@ function drawHUD() {
     setFont(10, 400); ptext(sk.evo ? '진화' : `Lv${sk.lv}`, x + 41, y + 41, sk.evo ? PAL.flame : PAL.bone2, { align: 'right', out: PAL.ink });
     const pt = pileTxt(id); if (pt) { setFont(12, 700); ptext(pt, x + 22, y + 4, time - (run.namesT || -9) < 0.25 && id === 'ledger' ? PAL.bone2 : PAL.flame, { align: 'center', out: PAL.ink }); }
   }
+  drawKeeps();
   const first = wave === 1 && !SAVE.totals.runs && !run.go;   // nothing comes before the first key: say which keys until then
   if ((time < 14 || first) && state === 'play' && time > 0.3) {
     hintRow([['WASD', '이동'], ['J', '공격'], ['K', '대시'], ['L', '필살기'], ['P/Esc', '일시정지']], W / 2, H - 26, 11);
@@ -585,9 +588,10 @@ function bannerY() {
 // a HUD box gets an arrow right outside that box. Arrows never sit on a HUD box.
 function drawEdgeArrows() {
   const targets = [];
+  if (waveState === 'fight') for (const e of enemies) if (e.nick && !e.dead) targets.push([e.x, e.y - e.z - 30, '#ffd541']);   // the one with a name can always be found
   if (waveState === 'fight' && toSpawn <= 0) {
     const live = enemies.filter(e => !e.dead);
-    if (live.length && live.length <= 5) for (const e of live) targets.push([e.x, e.y - e.z - 30, e.boss ? '#ff5a6e' : '#ffb347']);
+    if (live.length && live.length <= 5) for (const e of live) if (!e.nick) targets.push([e.x, e.y - e.z - 30, e.boss ? '#ff5a6e' : '#ffb347']);
   }
   // a chest counts as hidden when its body or its name tag is under a HUD box
   for (const c of chests) targets.push([c.x, c.y - 20, GOLD, c.y - c.z - 86]);
@@ -740,7 +744,7 @@ function drawTelegraphs(top) {
   }
   const fl = (time * 16 | 0) % 2 === 0;
   for (const e of enemies) {
-    if (e.dead || e.boss || e.atk <= 0) continue;
+    if (e.dead || e.boss || e.atk <= 0 || e.nick && e.busy > 0) continue;   // a named elite's shape lies in haz
     const t = clamp01(1 - e.atk / e.atkDur), hot = t > 0.75 && fl;
     let s = null;
     if (e.type === 'brute') s = teleEl(e.x + e.face * 40, e.y, 135, 1.5);   // hit test: hypot(dx, dy * 1.5) < 135
@@ -780,7 +784,7 @@ function drawHaz(top, fl) {
     if (!h.on || h.k === 'cover') continue;
     if (h.k === 'pool') { if (h.life > 1 || fl) pxTele(h.s, 1, top, false); continue; }
     if (h.k === 'mark') { pxTele(h.s, 1, top, fl); continue; }
-    const kind = h.own.bt.blade || h.own.bt.skin || h.own.bt.tint || 'iron';
+    const ob = h.own.bt || {}, kind = ob.blade || ob.skin || ob.tint || 'iron';
     if (h.k === 'zone') {
       if (!h.done) { const k = clamp01(1 - h.t / h.dur); pxTele(h.s, k, top, k > 0.75 && fl); }
       else if (h.pins) { const q = 0.34 - h.after, out = q < 0.04 ? 0.5 : q < 0.2 ? 1 : q < 0.27 ? 0.6 : 0.25; for (const [x, y, big] of h.pins) blade(kind, big, x, y, out, top); }
@@ -909,7 +913,7 @@ function drawTitle() {
   if (NEWER.id && PC) { setFont(12, 700); ptext('새 버전 있음, 설치 파일을 새로 받아 설치', W - 24, 34, PAL.candle, { align: 'right', sh: PAL.ink }); }
 }
 // damage by source (Vampire Survivors / Halls of Torment results): the top rows with icon, name, total and share
-const DMG_SRC = { atk: ['dmg', '기본 공격'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], wpn: ['scythe', '무기 능력'], hero: ['rage', '캐릭터 능력'], dash: ['dash', '대시'], etc: ['dmg', '기타'] };
+const DMG_SRC = { atk: ['dmg', '기본 공격'], relic: ['w_frostHook', '유품과 버릇'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], wpn: ['scythe', '무기 능력'], hero: ['rage', '캐릭터 능력'], dash: ['dash', '대시'], etc: ['dmg', '기타'] };
 function dmgRows(n) {
   const d = run.dmg || {}, list = Object.entries(d).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
   const tot = list.reduce((s, e) => s + e[1], 0);
@@ -1079,7 +1083,8 @@ function drawPaused() {
   if (act) pauseUI.click = act;
   // what has been doing the damage so far, small, beside the window
   // under the combo counter; its last lines are the two numbers that grow without being seen anywhere else
-  drawDmgTable(W - 40 - 300, Math.max(py, 236), 300, 4, true, [traitHurts(WPN.def) && ['무기 능력 피해', traitUp() - 1], ['공격 범위', P.st.area]].filter(Boolean));
+  const dy = Math.max(py, 236), dh = drawDmgTable(W - 40 - 300, dy, 300, 4, true, [traitHurts(WPN.def) && ['무기 능력 피해', traitUp() - 1], ['공격 범위', P.st.area]].filter(Boolean));
+  drawKeepList(W - 40 - 300, dy + dh + (dh ? 14 : 0), 300);
   // run summary
   divider(px + pw / 2, py + ph - 62, pw - 60);
   const sumCells = [`웨이브 ${wave}`, `레벨 ${P.lv}`, `처치 ${kills}`, `시간 ${fmtClock(runClock)}`];

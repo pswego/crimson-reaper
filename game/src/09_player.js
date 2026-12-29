@@ -42,7 +42,7 @@ function updatePlayer(dt) {
     }
   }
   const spd = 1 + p.st.spd;
-  if (p.regen > 0 && state === 'play') p.hp = Math.min(p.maxHp, p.hp + p.regen * dt);
+  if (p.regen > 0 && state === 'play') healP(p.regen * dt);
   p.x += p.kx * dt; p.y += p.ky * dt; p.kx *= Math.exp(-10 * dt); p.ky *= Math.exp(-10 * dt);
   let ix = (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0);
   let iy = (down('KeyS', 'ArrowDown') ? 1 : 0) - (down('KeyW', 'ArrowUp') ? 1 : 0);
@@ -64,7 +64,7 @@ function updatePlayer(dt) {
   }
   switch (p.state) {
     case 'idle': case 'move': {
-      if (p.buf > 0 && p.atkLock <= 0) { startAttack(0, ix, iy); break; }
+      if (p.buf > 0 && p.atkLock <= 0) { startAttack(firstStep(), ix, iy); break; }
       if (ix || iy) {
         const l = Math.hypot(ix, iy), sp = 300 * spd;
         p.x += ix / l * sp * dt; p.y += iy / l * sp * 0.78 * dt;
@@ -123,7 +123,7 @@ function updatePlayer(dt) {
       }
       p.ghostT -= dt;
       if (p.ghostT <= 0) { p.ghostT = 0.022; const [anim, fi] = playerFrame(); ghosts.push({ anim, fi, x: p.x, y: p.y, face: p.face, life: 0.25, max: 0.25 }); }
-      if (p.dashT <= 0) { if (p.buf > 0 && p.atkLock <= 0) startAttack(0, ix, iy); else toIdle(p); }
+      if (p.dashT <= 0) { if (p.buf > 0 && p.atkLock <= 0) startAttack(firstStep(), ix, iy); else toIdle(p); }
       break;
     }
   }
@@ -193,7 +193,7 @@ function updateOrbs(dt) {
     const dx = P.x - o.x, dy = P.y - o.y, d = Math.hypot(dx, dy);
     if (d < 160 && state === 'play') { o.x += dx / d * 420 * dt; o.y += dy / d * 420 * dt; }
     if (d < 28 && state === 'play') {
-      o.life = 0; P.hp = Math.min(P.maxHp, P.hp + o.heal); SFX.orb();
+      o.life = 0; healP(o.heal); SFX.orb();
       nums.push({ x: P.x, y: P.y - 130, v: '+' + o.heal, crit: false, heal: true, life: 0.9, max: 0.9, vy: -120 });
       parts.push({ t: 'glow', x: P.x, y: P.y - 50, r: 90, life: 0.3, max: 0.3, c: '255,60,100' });
     }

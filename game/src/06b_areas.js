@@ -17,7 +17,7 @@ const AREAS = [
   { id: 'clock', name: '고장 난 시계방', mat: '시계방', cards: ['aspd', 'spd', 'comboT'], floor: 1, props: [5, 6, 4],
     rule: '적의 걸음이 빨라지고 대시가 일찍 돌아온다.', num: '적 이동 속도 +12%, 대시 대기 -25%', set: { spd: 1.12, dash: 0.75 } },
   { id: 'gallows', name: '처형장 대기실', mat: '처형장', cards: ['crit', 'critDmg', 'rage'], floor: 2, props: [10, 9, 10],
-    rule: '엘리트가 두 배로 줄을 선다.', num: '엘리트 2배, 한 마리의 크리스탈과 혼석은 2/3', set: { elite: 2, eliteTo: 0.2, drop: 2 / 3, stE: 2 / 3 } },
+    rule: '엘리트가 두 배로 줄을 선다.', num: '엘리트 2배, 한 마리가 주는 경험치와 혼석은 3분의 2', set: { elite: 2, eliteTo: 0.2, drop: 2 / 3, stE: 2 / 3 } },
   { id: 'files', name: '명부 창고', mat: '명부 창고', cards: ['area', 'magnet', 'xp'], floor: 3, props: [12, 13, 14],
     rule: '불 뿜는 해골이 많이 산다. 배울 것도 많다.', num: '해골 비율 12%에서 20%, 경험치 +20%', set: { skull: 0.2, xp: 1.2 } },
 ];
@@ -28,7 +28,7 @@ const RULES = [
   { id: 'risk', name: '위험 수당', num: '받는 피해 +20%, 웨이브 혼석 +40%', set: { hurt: 1.2, stW: 1.4 } },
   { id: 'early', name: '조기 출근', num: '광란이 5초 일찍, 경험치 +15%', set: { rage: 5, xp: 1.15 } },
   { id: 'bonus', name: '보스 성과급', num: '보스 체력 +30%, 보스 혼석 3배', set: { boss: 1.3, stB: 3 } },
-  { id: 'kit', name: '구급함 철수', num: '웨이브 회복 절반, 회복 구슬 하나에 체력 25', set: { heal: 0.5, orbH: 25 } },
+  { id: 'kit', name: '구급함 철수', num: '웨이브 회복량 -50%, 회복 구슬은 체력 25', set: { heal: 0.5, orbH: 25 } },
   { id: 'over', name: '야근 수당', num: '적 이동 속도 +15%, 콤보 피해 한도 60%에서 80%', set: { spd: 1.15, heat: 0.8 } },
   { id: 'shift', name: '격일 근무', num: '홀수 웨이브 적 수 +15%, 짝수 웨이브 -30%', set: { odd: 1.15, even: 0.7 } },
 ];
@@ -52,9 +52,9 @@ function areaDeal() {
   if (pool.length < 2) pool = AREAS.filter(a => a.id !== run.area);
   const fit = pool.filter(areaFits), a = pick(fit.length ? fit : pool), b = pick(pool.filter(x => x !== a));
   const two = Math.random() < 0.5 ? [a, b] : [b, a];
-  if (!late) return two.map(a => ({ a, r: null }));
+  if (!late) return two.map(a => ({ a, r: null, k: areaRelic(a) }));
   const rs = RULES.filter(r => r.id !== run.rule), r1 = pick(rs), r2 = pick(rs.filter(r => r !== r1));
-  return two.map((a, i) => ({ a, r: i ? r2 : r1 }));
+  return two.map((a, i) => ({ a, r: i ? r2 : r1, k: areaRelic(a) }));
 }
 let areaUI = null;
 function openArea() {
@@ -62,15 +62,15 @@ function openArea() {
   areaUI = { t: 0, opts: areaDeal(), sel: 0, picked: -1, pickT: 0, lock: TOUCH.stick || Object.keys(TOUCH.btn).length ? 0.9 : 0.5 };
   state = 'area'; SFX.lvl();
 }
-const PLW = 352, PLH = 436;
-const areaRect = (i, n) => [px2(W / 2 - (n * PLW + (n - 1) * 36) / 2 + i * (PLW + 36)), 126];
+const PLW = 352, PLH = 500;
+const areaRect = (i, n) => [px2(W / 2 - (n * PLW + (n - 1) * 36) / 2 + i * (PLW + 36)), 124];
 const areaAt = (x, y) => areaUI.opts.findIndex((o, i) => { const [cx, cy] = areaRect(i, areaUI.opts.length); return x >= cx && x <= cx + PLW && y >= cy && y <= cy + PLH; });
 function updateArea(dt) {
   const u = areaUI, n = u.opts.length; u.t += dt;
   if (u.picked >= 0) {
     if ((u.pickT += dt) < 0.35) return;
     const o = u.opts[u.picked];
-    areaSet(o.a.id, o.r && o.r.id);
+    areaSet(o.a.id, o.r && o.r.id); run.relicNext = o.k ? o.k.id : '';
     areaUI = null; state = 'play'; if (!SIM) transT = 0.32;   // the floor changes behind a short dark
     P.inv = Math.max(P.inv, afterWindowInv()); P.buf = 0; P.sbuf = 0;
     if (waveState === 'clear') waveTimer = Math.max(waveTimer, 2.5);
@@ -113,7 +113,7 @@ function drawAreaCard(o, i, n) {
   setFont(15, 400); ptext(o.r ? `사규: ${o.r.name}` : a.rule, cx, y + 218, o.r ? PAL.candle : PAL.bone2, { align: 'center', sh: PAL.ink });
   setFont(12, 400); const nl = descLines(r.num, PLW - 28); nl.forEach((t, j) => ptext(t, cx, y + 238 + j * 16, PAL.bone, { align: 'center' }));
   divider(cx, y + 264, PLW - 48);
-  setFont(12, 700); ptext('레벨 업마다 셋 중 하나가 나온다', cx, y + 286, PAL.bone0, { align: 'center' });
+  setFont(12, 700); ptext('레벨 업마다 셋 중 한 장', cx, y + 286, PAL.bone0, { align: 'center' });
   a.cards.forEach((id, j) => {
     const c = CARDS.find(c => c.id === id), k = areaFor(id)[0], cnt = Math.min(3, P.cnt[id] || 0), bx = px2(cx + (j - 1) * 110 - 26), by = y + 298;
     if (k) pframe(bx - 4, by - 4, 60, 60, { edge: PAL.candle, hi: PAL.flame, fill: PAL.stone3 });
@@ -121,9 +121,15 @@ function drawAreaCard(o, i, n) {
     // the skill in hand that this card evolves, in the corner, and how far the cards are
     if (k) { well(bx + 34, by - 12, 28, 28); drawIcon(k.id, k.ic, bx + 48, by + 2, 24, '#fff'); }
     setFont(12, 700); ptext(c.name, bx + 26, by + 74, k ? PAL.bone2 : PAL.bone0, { align: 'center', sh: PAL.ink });
-    if (k) { setFont(12, 700); ptext(cnt >= 3 ? '다 모음' : `진화 재료 ${cnt}/3`, bx + 26, by + 92, cnt >= 3 ? PAL.moss : PAL.candle, { align: 'center', sh: PAL.ink }); }
+    if (k) { setFont(12, 700); ptext(`진화 재료 ${cnt}/3`, bx + 26, by + 92, cnt >= 3 ? PAL.moss : PAL.candle, { align: 'center', sh: PAL.ink }); }
   });
-  setFont(15, 400); ptext(String(i + 1), cx, y + PLH - 14, sel ? PAL.bone2 : PAL.bone0, { align: 'center' });
+  // what the named elite of its fourth wave carries (05d_nicks.js, 07c_relics.js)
+  const who = NICKS.find(k => k.area === a.id), ry = y + 408; divider(cx, ry - 6, PLW - 48);
+  setFont(12, 700); ptext(`넷째 웨이브: ${who.name}`, x + 76, ry + 20, PAL.candle, { sh: PAL.ink });
+  well(x + 24, ry + 8, 44, 44);
+  if (o.k) { keepIcon(o.k, x + 46, ry + 30, 32); setFont(15, 700); ptext(o.k.name, x + 76, ry + 38, PAL.bone2, { sh: PAL.ink }); setFont(12, 400); ptext(o.k.txt, x + 76, ry + 55, PAL.bone); }
+  else { drawIcon('xp', '', x + 46, ry + 30, 32, '#fff'); setFont(15, 700); ptext('전설 재료 카드', x + 76, ry + 38, RAR[4].col, { sh: PAL.ink }); }
+  setFont(15, 400); ptext(String(i + 1), x + PLW - 20, y + PLH - 14, sel ? PAL.bone2 : PAL.bone0, { align: 'center' });
 }
 function drawArea() {
   const u = areaUI; if (!u) return;

@@ -94,7 +94,7 @@ const { chromium } = require('playwright');
       const [id, w, j] = list[i]; p.tag = `boss of wave ${w}, ${id}`;
       const err = await p.evaluate(([id, w, j]) => {
         const out = []; SAVE.gacha = null; SAVE.chars = Object.fromEntries(CHARS.map(c => [c.id, true])); SAVE.char = id === 'dancer' ? 'reaper' : 'dancer'; startRun(); run.go = true; run.win = true; if (ELDER_BY[id]) run.deck = [id, ...elderDeck().filter(h => h !== id)];
-        SKILLS.slice(j, j + 6).forEach((s, q) => { P.sk[s.id] = { lv: 5 - q % 5, evo: false }; P.skOrder.push(s.id); }); wave = w - 2; nextWave(); waveT = GUEST.at; const step = (n, d = 1 / 30) => { for (let q = 0; q < n; q++) { P.hp = P.maxHp = 1e12; pendingLv = 0; tick(d); if (q % 15 === 0) render(); } };
+        SKILLS.slice(j, j + 6).forEach((s, q) => { P.sk[s.id] = { lv: 5 - q % 5, evo: false }; P.skOrder.push(s.id); }); wave = w - 2; nextWave(); run.nickDue = false; waveT = GUEST.at; const step = (n, d = 1 / 30) => { for (let q = 0; q < n; q++) { P.hp = P.maxHp = 1e12; pendingLv = 0; tick(d); if (q % 15 === 0) render(); } };
         toSpawn = 0; enemies = enemies.filter(e => (e.x += 900, true)).slice(0, 1); step(40); if (w !== 50 && w !== 75 && run.guestW !== w - 1) out.push('nobody looked in'); step(120); if (guest) out.push('the guest stayed');
         enemies = []; chests = []; haz = []; wave = w - 1; boss = null; nextWave(); toSpawn = 0; updateWaves = () => {}; P.sk = {}; P.skOrder = []; const e = boss, T = e.bt, N = (T.ph || KNIGHT.ph).length; if (!e.bt.hero && w !== 75) out.push('no hero'); let seen = new Set(), names = new Set(), sum = 0;
         for (let ph = 0; ph <= N; ph++) {
@@ -128,6 +128,26 @@ const { chromium } = require('playwright');
     });
     for (const m of err) errs.push('areas: ' + m); await alive(p);
   };
+  // the elites with a name (05d_nicks.js): each does his trick, falls and leaves his gift; every relic and habit (07c_relics.js) in use
+  const nicks = async p => {
+    const err = await p.evaluate(() => {
+      const out = [], step = (n, d = 1 / 30) => { for (let q = 0; q < n; q++) { P.hp = Math.min(P.hp, P.maxHp); if (P.hp < 50) P.hp = P.maxHp; pendingLv = 0; tick(d); for (const k in pressed) delete pressed[k]; if (q % 15 === 0) render(); } };
+      const start = w => { startRun(); run.go = true; areaSet('meat'); P.sk = { wave: { lv: 4 } }; P.skOrder = ['wave']; wave = w - 1; nextWave(); waveT = NICK.at; }, kill = e => { e.roar = 0; damageEnemy(e, { dmg: e.maxHp * 9, kb: 0, radius: 1, skill: true, raw: true }); };
+      SAVE.gacha = null;
+      for (const n of NICKS) for (const w of [7, 9]) {
+        start(w); const was = nickPick; nickPick = () => n; step(2); nickPick = was; const e = enemies.find(q => q.nick); if (!e || e.nick !== n) { out.push('nobody came: ' + n.id); continue; }
+        enemies = [e]; toSpawn = 0; e.x = P.x + 90; e.y = P.y + 20; e.stun = 0; let shapes = 0; for (let q = 0; q < 20; q++) { e.x = P.x + 90; step(6); shapes += haz.length; } if (NICK_ACT[n.id].cast && !shapes) out.push('no trick: ' + n.id);
+        if (waveState !== 'fight') out.push('the wave ended with him standing'); kill(e); if (n.id === 'stay') { if (e.dead) out.push('he did not get up'); step(60); kill(e); } if (!e.dead) out.push('he does not fall: ' + n.id);
+        const c0 = P.cnt.comboT || 0, r0 = P.relOrder.length; step(90); if (w === 7 ? (P.cnt.comboT || 0) <= c0 && !Object.keys(P.cnt).length : P.relOrder.length !== r0 + 1) out.push(`no gift from ${n.id} in wave ${w}`); if (gifts.length) out.push('the gift lies there');
+      }
+      start(12); for (const k of [...RELICS, ...HABITS]) relicTake(k); P.maxHp = 1e6; P.hp = 5e5; P.sk = { wound: { lv: 3 }, brand: { lv: 3 }, grudge: { lv: 3 } }; P.skOrder = Object.keys(P.sk);
+      for (let q = 0; q < 900; q++) { keys.KeyJ = true; if (q % 40 === 0) pressed.KeyK = true; if (q % 200 === 100) { P.spcCd = 0; pressed.KeyL = true; } if (q % 30 === 0) { healP(9); for (let i = 0; i < 4; i++) { const e = spawnEnemy('ghoul', P.x + rand(-140, 140), P.y + rand(-90, 90)); e.spawnT = 0; } } P.inv = q % 300 < 280 ? 1 : 0; step(1, 1 / 60); }
+      keys.KeyJ = false; if (P.relOrder.length !== 20) out.push(P.relOrder.length + ' things of 20'); if (!dmgRows(20).rows.some(r => r.name === '유품과 버릇')) out.push('the relics did nothing');
+      state = 'paused'; render(); state = 'play'; resetGame(); if (P.relOrder.length || gifts.length || nickHaste) out.push('relics outlived the run');
+      return out;
+    });
+    for (const m of err) errs.push('named elites: ' + m); await alive(p);
+  };
   // an old page at the real address (this folder in its place) finds the new one and loads it, once
   const newer = async () => {
     const p = await b.newPage(), fs = require('fs'), dir = require('path').join(__dirname, '..', 'game'), at = 'https://pswego.github.io/crimson-reaper/game/'; let pages = 0;
@@ -140,7 +160,7 @@ const { chromium } = require('playwright');
     await p.goto(at + 'index.html'); await p.waitForTimeout(5000); await p.waitForFunction(() => typeof ready !== 'undefined' && ready, null, { timeout: 15000 });
     const o = await p.evaluate(() => ({ stale: /12_main\.js\?v=old/.test(document.documentElement.outerHTML), id: NEWER.id, state })); if (pages !== 2 || o.stale || o.id || o.state !== 'title') errs.push(`newer: ${pages} pages, ${JSON.stringify(o)}`); await p.close();
   };
-  await Promise.all([newer(), (async () => areas(await open('areas')))(), (async () => elders(await open('elders'), 0, 2))(), (async () => elders(await open('elders'), 1, 2))(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const x = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await x.newPage(); p.on('pageerror', e => errs.push('leaving a run: ' + e.message)); await p.goto(url); await keep(p); })(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
+  await Promise.all([newer(), (async () => areas(await open('areas')))(), (async () => nicks(await open('nicks')))(), (async () => elders(await open('elders'), 0, 2))(), (async () => elders(await open('elders'), 1, 2))(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const x = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await x.newPage(); p.on('pageerror', e => errs.push('leaving a run: ' + e.message)); await p.goto(url); await keep(p); })(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
   await b.close();
   console.log(errs.length ? 'FAIL\n' + errs.join('\n') : 'ok'); process.exit(errs.length ? 1 : 0);
 })();

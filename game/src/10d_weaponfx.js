@@ -14,7 +14,7 @@ const PIX_COL = { o: PAL.ink, w: '#ffffff', v: '#b8c8cc', r: '#ff3a5a', s: '#ffc
 const brandPix = (c, c2) => (x, y) => { const d = Math.hypot(x, y), a = Math.abs(x), b = Math.abs(y); return d > 8.2 ? null : d > 7 ? PAL.ink : d > 5.2 ? c : Math.abs(a - b) < 1 && a < 3.6 ? c2 : d > 4.2 ? PAL.ink : 'rgba(6,6,8,0.55)'; };
 const PIX = {
   letter: ['mmmmmmmmmmmmm', 'mwwwwwwwwwwwm', 'mvwwwwwwwwwvm', 'mwvwwwwwwwvwm', 'mwwvwwrwwvwwm', 'mwwwvrrrvwwwm', 'mwwwwvrvwwwwm', 'mwwwwwwwwwwwm', 'mmmmmmmmmmmmm'],
-  scrap: ['wwww', 'wvvw', 'www.'], heart: ['.rr.rr.', 'rwrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'],
+  scrap: ['wwww', 'wvvw', 'www.'], pin: ['..rrr..', '.rwrrr.', '.rrrrr.', '..rrr..', '...o...', '...o...', '...o...'], heart: ['.rr.rr.', 'rwrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'],
   fist: ['..oooooooo', '.ohhhhhhhsoo', 'ohhsssssssso', 'osssssssooooo', 'ossssssssssso', 'osssssssooooo', 'ossssssssssso', 'osssssssooooo', 'osdsssssssdso', '.oddddddddoo', '..oooooooo'],
   bell: ['......ooo', '.....oyygo', '....oyggggo', '...oyggggggo', '...oyggggggo', '..oyggggggGo', '..oyggggggGGo', '..oyggggggGGo', '.oyggggggggGGo', '.oyggggggggGGo', 'oyyyyyyyyyyyGGo', 'oGGGGGGGGGGGGGo', '.oooookkkooooo', '......kkk'],
   pestle: ['.....obBo', '.....obBo', '.....obBo', '.....obBo', '.....obBo', '.....obBo', 'ooooooooooooooo', 'oPPPPPPPPPPPPpo', 'oPppppppppppppo', 'owwwwwwwwwwwwwo', 'oPppppppppppppo', 'oPppppppppppppo', 'ooooooooooooooo'],
@@ -317,7 +317,7 @@ const TRAITS = {
     swing(t, h, fin) { if (!fin) return; for (const e of wpnNear(5, P, 280 * areaMul())) { fxPix('ice', e.x, e.y - 22, { s: 4, d: 0.4 }); burstPix(['ice'], 2, e.x, hitY(e), { s: 1 }); wSlow(e, t.t); e.wIce = t.t; damageEnemy(e, wh(t.dmg, 60), { x: P.x, y: P.y, ax: P.ax, ay: P.ay }); } SFX.bolt(); },
   },
   leech: {
-    hit(t, e) { if (Math.random() < t.p && P.hp < P.maxHp) { P.hp = Math.min(P.maxHp, P.hp + t.v); nums.push({ x: P.x + rand(-20, 20), y: P.y - 120, v: '+' + t.v, heal: true, life: 0.6, max: 0.6, vy: -90 }); } if (wFx.length < 40) fxHome('drop', e.x, hitY(e)); },
+    hit(t, e) { if (Math.random() < t.p && canHeal()) { healP(t.v); nums.push({ x: P.x + rand(-20, 20), y: P.y - 120, v: '+' + t.v, heal: true, life: 0.6, max: 0.6, vy: -90 }); } if (wFx.length < 40) fxHome('drop', e.x, hitY(e)); },
     swing(t, h, fin) { if (!fin) return; for (const e of wpnNear(4, P, 260 * areaMul())) { fxArc(P.x, P.y - 45, e.x, hitY(e), wCol(), { d: 0.22 }); damageEnemy(e, wh(t.dmg, -160), { x: P.x, y: P.y, ax: 0, ay: 0 }); } },
   },
   burn: {
