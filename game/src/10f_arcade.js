@@ -20,11 +20,11 @@ const mmss = t => `${(t / 60) | 0}:${String(t % 60).padStart(2, '0')}`;
 const GOLDEN = { p: 0.3, dry: 4, from: 2, hits: 25, life: 11, gap: 0.06, base: 4, perW: 0.4, burst: 200, burstW: 20, medal: 1, speed: 165 };
 function goldenRoll() {   // nextWave
   if (SIM && !simWpn || wave < GOLDEN.from) return;
-  if (Math.random() < GOLDEN.p || wave - (run.goldW || 0) >= GOLDEN.dry) { run.goldW = wave; run.goldIn = rand(2, 6); }
+  if (Math.random() < GOLDEN.p || wave - (run.goldW || 0) >= GOLDEN.dry) { run.goldW = wave; run.goldIn = rand(2, 6); if (knack('gold') && Math.random() < KN.pair) run.goldQ = 2; }
 }
 function goldenTick(dt) {   // updateWaves, while a wave is on
   if (!(run.goldIn > 0) || (run.goldIn -= dt) > 0) return;
-  if (run.goldQ > 1) { run.goldQ--; run.goldIn = 5; }   // three in a row (05e_shifts.js)
+  if (run.goldQ > 1) { run.goldQ--; run.goldIn = run.job && run.job.id === 'gold' ? 5 : 0.4; }   // three in a row (05e_shifts.js), or a pair
   const a = rand(0, Math.PI * 2), e = spawnEnemy('ghoul', clamp(P.x + Math.cos(a) * 260, 80, ARENA.w - 80), clamp(P.y + Math.sin(a) * 180, 100, ARENA.h - 60));
   e.gold = { hits: GOLDEN.hits, life: GOLDEN.life, at: 0, sum: 0 }; e.dmg = 0; e.mass = 2; e.r *= 1.3; e.hgt *= 1.5;
   if (SIM) return;

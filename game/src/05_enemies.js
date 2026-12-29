@@ -58,9 +58,10 @@ function spawnEnemy(type, x, y, elite = false) {
   return e;
 }
 const MERCY = { at: 0.4, inv: 1.35 };
-function hurtPlayer(dmg, sx) {
+function hurtPlayer(dmg, sx, by) {   // by: who landed it, for the cause of death (05f_words.js)
   const p = P;
   if (state !== 'play' || p.inv > 0 || p.state === 'dash' || p.state === 'sande' || p.state === 'special') return false;
+  if (by) P.by = by;
   if (heroBlock(sx) || relBlock(sx)) return true;   // the knight's shield (10h_heroes.js), his habit (07c_relics.js)
   dmg *= (1 - p.st.armor / (p.st.armor + 50)) * p.hurtMul * WPN.hurt * AR.hurt * (1 + rageT() * END.dmgS);
   // burst guard: once 40% of max HP has gone within ~2s, the next hits wait a little longer,
@@ -82,7 +83,7 @@ function hurtPlayer(dmg, sx) {
   if (p.hp <= 0 && heroSave()) return true;
   if (p.hp <= 0 && p.revives > 0) {
     // revive: back at half HP with a big shockwave
-    p.revives--; p.hp = p.maxHp * 0.5; p.inv = 2.2; p.state = 'idle';
+    p.revives--; run.revived = (run.revived || 0) + 1; p.hp = p.maxHp * 0.5; p.inv = 2.2; p.state = 'idle';
     slowT = 0.8; slowScale = 0.2; flashT = 0.35; addShake(18);
     spawnFx('fx_ring', p.x, p.y, 1, 0.6, 4, { rt: true });
     nums.push({ x: p.x, y: p.y - 150, txt: '부활', life: 1.4, max: 1.4, vy: -60 });
@@ -140,7 +141,8 @@ function batBurst(e) {
   addShake(8); SFX.slam(e.x);
   spawnFx('fx_burst', e.x, e.y - 20, 1, 0.4, 1.2, { rt: true });
   spawnFx('fx_ring', e.x, e.y, 1, 0.35, BOMBER.r * 2 / 150, { rt: true });
-  if (Math.hypot(P.x - e.x, (P.y - e.y) * 1.4) < BOMBER.r + 12) hurtPlayer(e.dmg, e.x);
+  if (Math.hypot(P.x - e.x, (P.y - e.y) * 1.4) < BOMBER.r + 12) hurtPlayer(e.dmg, e.x, e);
+  blastOthers(e);
   e.dead = true; e.remove = true;   // gone with the blast: no xp, no score, not a kill
 }
 const bossName = e => (e && e.bt ? e.bt : BOSS_TIERS[0]).name;
@@ -199,7 +201,7 @@ function updateEnemy(e, dt) {
         e.atk -= dt;
         if (e.atk <= 0) {
           e.kx = e.face * 330; e.ky = ny * 200; e.atkCd = rand(1.0, 1.6);
-          if (dist < e.r + 55) hurtPlayer(e.dmg, e.x);
+          if (dist < e.r + 55) hurtPlayer(e.dmg, e.x, e);
           startRec(e, 0.3);
         }
       } else {
@@ -212,7 +214,7 @@ function updateEnemy(e, dt) {
       e.z = e.baseZ + Math.sin(e.anim * 0.5) * 8;
       if (e.dash > 0) {
         e.dash -= dt; e.x += e.dvx * dt; e.y += e.dvy * dt;
-        if (!e.hitP && Math.hypot(P.x - e.x, (P.y - e.y) * 1.4) < e.r + 24) { e.hitP = hurtPlayer(e.dmg, e.x); }
+        if (!e.hitP && Math.hypot(P.x - e.x, (P.y - e.y) * 1.4) < e.r + 24) { e.hitP = hurtPlayer(e.dmg, e.x, e); }
         if (e.dash <= 0) { e.atkCd = rand(1.0, 1.5); startRec(e, 0.15); }
       } else if (e.atk > 0) {
         e.atk -= dt;
@@ -234,7 +236,7 @@ function updateEnemy(e, dt) {
           const sp = 250 + wave * 6;
           const ox = e.x + e.face * 26;
           const ax = P.x - ox, ay = P.y - e.y, ad = Math.hypot(ax, ay) || 1;
-          projs.push({ x: ox, y: e.y, z: e.z, vx: ax / ad * sp, vy: ay / ad * sp, life: 4, dead: false, dmg: e.shot });
+          projs.push({ x: ox, y: e.y, z: e.z, vx: ax / ad * sp, vy: ay / ad * sp, life: 4, dead: false, dmg: e.shot, own: e });
           SFX.shoot(e.x); e.fire = rand(2.2, 3.2);
           startRec(e, 0.35);
         }
@@ -253,13 +255,14 @@ function updateEnemy(e, dt) {
     case 'ghoulC':
       if (e.dash > 0) {
         e.dash -= dt; e.x += e.dvx * dt; e.y += e.dvy * dt;
-        if (!e.hitP && Math.hypot(P.x - e.x, (P.y - e.y) * 1.4) < e.r + 24) e.hitP = hurtPlayer(e.dmg, e.x);
+        if (!e.hitP && Math.hypot(P.x - e.x, (P.y - e.y) * 1.4) < e.r + 24) e.hitP = hurtPlayer(e.dmg, e.x, e);
+        ramOthers(e);
         if (e.dash <= 0) { e.atkCd = rand(...CHARGER.cd); startRec(e, CHARGER.rec); }
       } else if (e.atk > 0) {
         e.atk -= dt;
         if (e.atk > 0) break;
-        if (e.wkind === 'charge') { e.dash = CHARGER.dur; e.dvx = e.cdx * CHARGER.spd; e.dvy = e.cdy * CHARGER.spd * 0.75; e.hitP = false; }
-        else { e.kx = e.face * 330; e.ky = ny * 200; e.atkCd = rand(1.0, 1.6); if (dist < e.r + 55) hurtPlayer(e.dmg, e.x); startRec(e, 0.3); }
+        if (e.wkind === 'charge') { e.rammed = null; e.dash = CHARGER.dur; e.dvx = e.cdx * CHARGER.spd; e.dvy = e.cdy * CHARGER.spd * 0.75; e.hitP = false; }
+        else { e.kx = e.face * 330; e.ky = ny * 200; e.atkCd = rand(1.0, 1.6); if (dist < e.r + 55) hurtPlayer(e.dmg, e.x, e); startRec(e, 0.3); }
       } else {
         const hs = e.hunt ? 1.4 : 1;
         e.x += nx * e.speed * hs * dt; e.y += ny * e.speed * hs * 0.8 * dt;
@@ -288,7 +291,7 @@ function updateEnemy(e, dt) {
           spawnFx('fx_ring', sx, e.y, 1, 0.4, 1.8, { rt: true });
           spawnFx('fx_dust', sx + 30, e.y, 1, 0.45, 0.8, { add: false });
           spawnFx('fx_dust', sx - 30, e.y, -1, 0.45, 0.8, { add: false });
-          if (Math.hypot(P.x - sx, (P.y - e.y) * 1.5) < 135) hurtPlayer(Math.round(e.dmg * (1 - (1 - BRUTE_EARLY.dmg) * bruteSoft(wave))), e.x);
+          if (Math.hypot(P.x - sx, (P.y - e.y) * 1.5) < 135) hurtPlayer(Math.round(e.dmg * (1 - (1 - BRUTE_EARLY.dmg) * bruteSoft(wave))), e.x, e);
           startRec(e, 0.5);
         }
       } else {
@@ -408,7 +411,7 @@ function nextWave() {
     if (bt.final) { boss.hp *= FINAL.hp; boss.maxHp *= FINAL.hp; boss.dmg *= FINAL.dmg; run.fbT0 = runClock; }
     if (wave === 5 && SAVE.best.wave < 6 && !run.free) boss.dmg = Math.round(boss.dmg * ROOKIE_BOSS);
     run.bossHit = false; if (!SIM) teleAhead(fixedShapes(bt));
-    SFX.boss(sx); bossSay(boss, bt.say && (bt.hero && beaten(bt.hero) && bt.say[2] || bt.say[0]));
+    SFX.boss(sx); bossSay(boss, sayIn(bt));
   } else SFX.wave();
   shiftRoll();   // 05e_shifts.js
 }

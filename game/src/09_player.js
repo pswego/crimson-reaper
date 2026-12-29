@@ -181,7 +181,8 @@ function updateProjs(dt) {
   for (const pr of projs) {
     pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
     if (Math.random() < 0.4) parts.push({ t: 'spark', x: pr.x - pr.vx * 0.05, y: pr.y - pr.z, vx: rand(-30, 30), vy: rand(-30, 30), life: 0.2, max: 0.2, c: '#fa6a0a', w: 2 });   // ember trail (the bolt is fire-coloured now)
-    if (Math.hypot(pr.x - P.x, (pr.y - P.y) * 1.4) < 26) { if (hurtPlayer(pr.dmg || 7, pr.x)) pr.dead = true; }
+    if (pr.back) shotHome(pr, dt);   // cut down and on its way home (10l_ledger.js)
+    else if (Math.hypot(pr.x - P.x, (pr.y - P.y) * 1.4) < 26) { if (hurtPlayer(pr.dmg || 7, pr.x, pr.own)) pr.dead = true; }
     if (pr.life <= 0 || pr.x < 0 || pr.x > ARENA.w || pr.y < 0 || pr.y > ARENA.h) pr.dead = true;
   }
   projs = projs.filter(p => !p.dead);
@@ -212,7 +213,7 @@ function gameOver() {
   slowT = 1.2; slowScale = 0.2; flashT = 0.2;
   P.state = 'dead'; P.deathT = 0;
   addShake(16); SFX.die();
-  buildTally();
+  writeCause(P.gaveUp ? 'quit' : 'dead'); buildTally();
 }
 // blood = (score·√score + wave·wave + boss·bosses + min(combo, 500)·combo + WIN.bonus if won) × (1+greed) × (1+0.15·curse); skipped (start-wave) waves pay half
 // doubled and more on 2026-12-28 (user: more blood): the shop took over 30 runs, long after the last weapon; now about 18
@@ -238,7 +239,7 @@ function buildTally() {
   const hlv = heroPay(wave - run.skipped);
   if (!run.free) SAVE.best = { ...SAVE.best, wave: Math.max(SAVE.best.wave, wave), score: Math.max(SAVE.best.score, score), combo: Math.max(SAVE.best.combo, bestCombo) };
   keepDrop();   // settled here: nothing left to pay on the next visit (10k_keep.js)
-  const T = SAVE.totals; T.runs++; T.bosses += run.bossKills; T.brutes += run.brutes; T.kills += kills;
+  const T = SAVE.totals; T.runs++; if (!run.test) { T.bosses += run.bossKills; T.brutes += run.brutes; T.kills += kills; } ledgerPay();   // the test setup counts for nothing
   persist();
   const rowsEnd = 0.35 * (items.length + mults.length);
   tally = { items, mults, total, rec, win: !!run.win, t: -1.4, rowsEnd, hlv, end: rowsEnd + 1.2, afford: affordCount(), counted: 0, ticks: 0 };

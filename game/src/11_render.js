@@ -198,6 +198,7 @@ function drawScreens() {
   if (state === 'title') drawTitle();
   else if (state === 'shop') drawShop();
   else if (state === 'chars') drawChars();
+  else if (state === 'ledger') drawLedger();
   else if (state === 'ach') drawAch();
   else if (state === 'acct') drawAcct();
   else if (state === 'test') drawTest();
@@ -283,7 +284,7 @@ function drawEnemy(e) {
   }
 }
 // full-screen menus: the graveyard drifts behind them without the hero, his shadow and his marker
-const MENU_STATES = new Set(['title', 'shop', 'chars', 'ach', 'gacha', 'armory', 'arcade', 'acct', 'test']);
+const MENU_STATES = new Set(['title', 'shop', 'chars', 'ledger', 'ach', 'gacha', 'armory', 'arcade', 'acct', 'test']);
 const onMenu = () => MENU_STATES.has(state) || state === 'options' && optUI && optUI.from === 'title';
 function drawPlayer() {
   const p = P;
@@ -918,7 +919,7 @@ function drawTitle() {
   if (NEWER.id && PC) { setFont(12, 700); ptext('새 버전 있음, 설치 파일을 새로 받아 설치', W - 24, 34, PAL.candle, { align: 'right', sh: PAL.ink }); }
 }
 // damage by source (Vampire Survivors / Halls of Torment results): the top rows with icon, name, total and share
-const DMG_SRC = { atk: ['dmg', '기본 공격'], relic: ['w_frostHook', '유품과 버릇'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], wpn: ['scythe', '무기 능력'], hero: ['rage', '캐릭터 능력'], dash: ['dash', '대시'], etc: ['dmg', '기타'] };
+const DMG_SRC = { atk: ['dmg', '기본 공격'], relic: ['w_frostHook', '유품과 버릇'], mob: ['skull', '적끼리'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], wpn: ['scythe', '무기 능력'], hero: ['rage', '캐릭터 능력'], dash: ['dash', '대시'], etc: ['dmg', '기타'] };
 function dmgRows(n) {
   const d = run.dmg || {}, list = Object.entries(d).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
   const tot = list.reduce((s, e) => s + e[1], 0);
@@ -968,12 +969,13 @@ function drawOver() {
   ctx.save(); ctx.globalAlpha = a;
   // heading: a win in candle gold (also when the player went on after it and died later), death in blood red,
   // giving up in bone; the big pixel face, a dark outline and a hard shadow
-  const win = !!tl.win, head = win ? '승리' : quit ? '포기' : '사망';
+  const win = !!tl.win, head = win ? '승리' : quit ? '포기' : ledFull() ? '과로사' : '사망';
   setFont(36, 700);
   const headW = ptext(head, W / 2, 96, win ? PAL.flame : quit ? PAL.bone : PAL.blood2, { align: 'center', out: PAL.ink, sh: win ? PAL.candle0 : quit ? PAL.iron : PAL.blood0, k: 3 });
+  drawCause(122);   // 05f_words.js
   // run summary in cells side by side (the wave is in the tally below)
   const sumCells = `레벨 ${P.lv}\n처치 ${kills.toLocaleString()}\n시간 ${fmtClock(runClock)}${tally && tally.hlv ? `\n숙련 ${tally.hlv}` : ''}`.split('\n');   // the hero's level only when it went up
-  setFont(15, 400); sumCells.forEach((t, i) => ptext(t, W / 2 + (i - (sumCells.length - 1) / 2) * 120, 128, i === 3 ? PAL.candle : PAL.bone, { align: 'center', sh: PAL.ink }));
+  setFont(15, 400); sumCells.forEach((t, i) => ptext(t, W / 2 + (i - (sumCells.length - 1) / 2) * 120, 150, i === 3 ? PAL.candle : PAL.bone, { align: 'center', sh: PAL.ink }));
   // record stamp: only when the best wave or the best score of earlier runs was beaten (never on the very first run),
   // with the record that was beaten under it
   const b0 = run.best0, recW = b0 && b0.wave > 0 && wave > b0.wave, recS = b0 && b0.score > 0 && score > b0.score;
@@ -988,16 +990,16 @@ function drawOver() {
   }
   // the run's skills
   const sks = P.skOrder.filter(id => P.sk[id] && SK_BY[id]);
-  let py = 156;
+  let py = 172;
   if (sks.length) {
     const iw = 48, x0 = px2(W / 2 - (sks.length * iw) / 2);
     sks.forEach((id, i) => {
       const sk = P.sk[id], x = x0 + i * iw;
-      box(x, 140, 44, 44, sk.evo ? PAL.candle : PAL.ink); box(x + 2, 142, 40, 40, PAL.ink2);
-      skIcon(id, x + 22, 160, 28, sk.evo ? GOLD : '#fff');
-      for (let k = 0; k < 5; k++) box(x + 4 + k * 8, 176, 6, 4, k < sk.lv ? (sk.evo ? PAL.candle : PAL.blood2) : PAL.stone3);
+      box(x, 158, 44, 44, sk.evo ? PAL.candle : PAL.ink); box(x + 2, 160, 40, 40, PAL.ink2);
+      skIcon(id, x + 22, 178, 28, sk.evo ? GOLD : '#fff');
+      for (let k = 0; k < 5; k++) box(x + 4 + k * 8, 194, 6, 4, k < sk.lv ? (sk.evo ? PAL.candle : PAL.blood2) : PAL.stone3);
     });
-    py = 196;
+    py = 212;
   }
   // tally window: it grows with the rows instead of sitting half empty while they count in
   const rows = [...tl.items.map(r => [r[0], r[1], '+' + r[2]]), ...tl.mults.map(mm => [mm[0], '', mm[1]])];
@@ -1090,6 +1092,7 @@ function drawPaused() {
   // under the combo counter; its last lines are the two numbers that grow without being seen anywhere else
   const dy = Math.max(py, 236), dh = drawDmgTable(W - 40 - 300, dy, 300, 4, true, [traitHurts(WPN.def) && ['무기 능력 피해', traitUp() - 1], ['공격 범위', P.st.area]].filter(Boolean));
   drawKeepList(W - 40 - 300, dy + dh + (dh ? 14 : 0), 300);
+  if (!cf) drawDueLine(px, py + ph + 14, pw);   // 10l_ledger.js
   // run summary
   divider(px + pw / 2, py + ph - 62, pw - 60);
   const sumCells = [`웨이브 ${wave}`, `레벨 ${P.lv}`, `처치 ${kills}`, `시간 ${fmtClock(runClock)}`];

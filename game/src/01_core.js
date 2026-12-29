@@ -246,7 +246,7 @@ function play(name, o = {}) {
 }
 // ---------------------------------------------------------------- music and ambience, driven by the game state
 const MUS_TRIM = { title: 1, battle: 0.8, boss: 0.85 }, MUS_XF = 1.4;
-const FRONT = new Set(['title', 'shop', 'chars', 'ach', 'acct', 'gacha', 'armory', 'arcade']);   // screens outside a run
+const FRONT = new Set(['title', 'shop', 'chars', 'ledger', 'ach', 'acct', 'gacha', 'armory', 'arcade']);   // screens outside a run
 function musicWant() {
   if (typeof state === 'undefined') return null;
   if (state === 'over') return overT > 3 ? 'title' : null;

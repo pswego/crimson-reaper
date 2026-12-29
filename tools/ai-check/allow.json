@@ -39,6 +39,10 @@
     { "rule": "K-06", "pattern": "[^니]다\\.?$", "file": "07c_relics.js", "reason": "유품과 버릇 설명. 기술·무기 설명(07_skills.js, 10c_gacha.js)과 같은 해라체 아이템 설명이다(P-T10)." },
     { "rule": "K-05", "pattern": "^뭐부터 하면 되죠\\.$", "file": "05c_elders.js", "reason": "후임이 하는 말. 인물마다 말투가 다르다." },
     { "rule": "K-08", "pattern": "^보증 끝난 태엽 인형$", "file": "05c_elders.js", "reason": "보스 이름." },
-    { "rule": "K-06", "pattern": "[^니]다\\.$", "file": "07d_fusions.js", "reason": "합체 설명. 진화 설명(07_skills.js)과 같은 자리에 같은 해라체로 나온다(P-T10)." }
+    { "rule": "K-06", "pattern": "[^니]다\\.$", "file": "07d_fusions.js", "reason": "합체 설명. 진화 설명(07_skills.js)과 같은 자리에 같은 해라체로 나온다(P-T10)." },
+    { "rule": "K-06", "pattern": "[^니]다\\.$", "file": "10l_ledger.js", "reason": "전임자들이 남긴 쪽지와 요령. 상점, 기술 설명과 같은 해라체 글이다(P-T10)." },
+    { "rule": "K-06", "pattern": "[^니]다\\.$", "file": "05f_words.js", "reason": "보스 대사와 사인 한 줄. 말투가 곧 인물이라 설명문이 아니다(P-T10)." },
+    { "rule": "K-05", "pattern": "(다|오|요)\\.$", "file": "10l_ledger.js", "reason": "쪽지마다 쓴 사람이 다르다. 흑기사와 태엽 인형은 합쇼체, 역병의는 하오체로 쓴다(인물 말투)." },
+    { "rule": "K-05", "pattern": "오늘은 연차가 아니다", "file": "05f_words.js", "reason": "보스 대사. 해라체인데 검사기가 '아니다'를 합쇼체로 읽는다." }
   ]
 }

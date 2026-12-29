@@ -175,12 +175,48 @@ const { chromium } = require('playwright');
       for (const j of jobs) for (const w of [13, 23]) {
         if (w < (j.from || 0)) continue; tag = `${j.id} ${w}`; JOBS.splice(0, 9, j); paid = {}; start(w); if (!run.job || run.job.id !== j.id) { out.push('no errand ' + tag); continue; }
         if (j.id === 'altar') { for (let q = 0; q < 420 && !run.job.done; q++) { P.x = run.job.x + 40; P.y = run.job.y + 20; P.inv = 1; step(1); } if (!run.job.done || enemies.some(e => !e.dead && !e.gold && !e.nick)) out.push('the altar does nothing'); }
-        else { step(260); if (j.id === 'help' && (!helper || !run.job.n)) out.push('the helper does nothing'); if (j.id === 'chief') { const c = enemies.find(e => e.nick); if (!c) out.push('no chief'); else { for (let q = 0; q < 3; q++) { c.atk = 0.01; c.dash = c.rec = c.stun = 0; P.x = c.x + 60; P.y = c.y; step(2); c.rec = 0; } if (!haz.some(h => h.k === 'wave')) out.push('no ring from the chief'); } } }
+        else { step(260); if (j.id === 'help' && (!helper || !run.job.n)) out.push('the helper does nothing'); if (j.id === 'chief') { const c = enemies.find(e => e.nick); if (!c) out.push('no chief'); else { for (let q = 0; q < 3; q++) { freeze = slowT = 0; c.atk = 0.01; c.dash = c.rec = c.stun = 0; P.x = c.x + 60; P.y = c.y; step(2); c.rec = 0; } if (!haz.some(h => h.k === 'wave')) out.push('no ring from the chief'); } } }
         if (j.id === 'help') run.job.n = 0; clear(); if ((j.id === 'help' || j.id === 'chief') && !(paid.job > 0)) out.push('not paid: ' + tag); step(140); if (helper) out.push('the helper stays');
       }
       JOBS.splice(0, 9, ...jobs); stoneAdd = st0; resetGame(); if (run.mix || run.job || helper) out.push('it outlived the run'); return out;
     });
     for (const m of err) errs.push('waves of their own: ' + m); await alive(p);
+  };
+  // the ledger (10l_ledger.js), boss lines and causes of death (05f_words.js): every page at each length, the eight knacks, the ten jobs, every way to die
+  const ledger = async p => {
+    const err = await p.evaluate(() => {
+      const out = [], T = () => SAVE.totals, step = (n, d = 1 / 30) => { for (let q = 0; q < n; q++) { P.hp = P.maxHp; pendingLv = 0; tick(d); for (const k in pressed) delete pressed[k]; } };
+      const go = w => { startRun(); run.go = true; run.win = w > 20; wave = w - 1; nextWave(); toSpawn = 0; run.nickDue = false; run.job = run.mix = null; enemies = []; P.maxHp = 1e6; P.hp = 1e6; };
+      // pages: nothing met, everything met, everything written
+      for (const stage of [0, 1, 2]) {
+        SAVE.chars = { reaper: 1 }; SAVE.totals = { ...defSave().totals }; SAVE.best = { ...defSave().best }; SAVE.led = {};
+        if (stage) { for (const c of CHARS) SAVE.chars[c.id] = 1; Object.assign(T(), { d_brute: 3, d_b10: 9, audit: stage - 1, kills: 1e6 * stage }); for (const id in KNACK) T()[tKey(id)] = stage > 1 ? 5000 : 1; for (const n of NICKS) T()['n_' + n.id] = stage > 1 ? 9 : 1; for (const b of ['b5', 'b10', 'b15', 'b20']) T()[b] = stage > 1 ? 7 : 1; if (stage > 1) SAVE.best.job = Object.fromEntries(CHARS.map(c => [c.id, DUE[c.id].goal])); }
+        openLedger(0); for (let i = 0; i < LED.length; i++) { ledUI.sel = i; tick(1 / 60); render(); }
+        for (const c of ['KeyD', 'KeyS', 'KeyS', 'KeyA', 'KeyS', 'KeyS', 'KeyD', 'KeyW', 'KeyW']) { pressed[c] = true; tick(1 / 60); for (const k in pressed) delete pressed[k]; render(); }
+        const n = LED.map(linesOf); if (stage === 0 && n.some((v, i) => v && LED[i].id !== 'reaper')) out.push('a page is open in an empty save'); if (stage === 2 && (n.some(v => v < 2) || !ledFull())) out.push('a page stays short: ' + LED.filter(q => linesOf(q) < 2).map(q => q.id)); if (ledNews()) out.push('read pages still count as new');
+        toTitle(); render(); openChars(); for (let i = 0; i < CHARS.length; i++) { charUI.sel = i; render(); }
+      }
+      if (heroNum('reaper').need !== 24) out.push('a finished job changes nothing');
+      // knacks: off, then on at the kill that completes the count
+      SAVE.totals = { ...defSave().totals }; go(12); if (Object.keys(run.kn).length) out.push('a knack in an empty save');
+      T().k_ghoul = KNACK.ghoul.n - 1; const g = spawnEnemy('ghoul', P.x + 300, P.y); g.hp = 1; g.spawnT = 0; damageEnemy(g, { dmg: 99, kb: 0, radius: 1 }); if (!run.kn.ghoul) out.push('no knack at the last kill');
+      for (const id in KNACK) run.kn[id] = 1;
+      const near = (t, dx) => { const e = spawnEnemy(t, P.x + dx, P.y); e.spawnT = 0; e.hp = e.maxHp = 1000; return e; };
+      const v = near('ghoul', 260), b = near('batX', 240); batBurst(b); if (!(v.hp < 800)) out.push('the blast hurts nobody');
+      const c = near('ghoulC', 420), o = near('ghoul', 420); ramOthers(c); if (!(o.hp < 900)) out.push('the charge hurts nobody');
+      enemies = []; const s = near('skull', 500), pr = { x: P.x + 40, y: P.y, z: 0, vx: -200, vy: 0, life: 4, own: s }; projs = [pr]; if (!shotBack(pr)) out.push('the shot does not turn'); for (let q = 0; q < 90 && projs.length; q++) updateProjs(1 / 60); if (!(s.hp < 700)) out.push('the shot misses its owner');
+      // a job done in the middle of a run is noticed at once, in the test setup never
+      go(12); SAVE.best.job = {}; run.reaps = 99; dueT = 0; dueTick(1); if (!dueDone('reaper') || hNum().need !== 24) out.push('the job is not noticed'); render(); state = 'paused'; render(); state = 'play';
+      SAVE.best.job = {}; go(12); state = 'paused'; render(); state = 'play'; dueT = 0; dueTick(1); if (dueDone('reaper')) out.push('a job done by doing nothing');
+      // what the bosses say, and the words over the tally
+      for (const w of [5, 10, 15, 20, 75]) for (const n of [0, 1, 6]) { const bt = bossTier(w), id = KN_ID.get(bt.name); if (id) T()[id] = n; for (let q = 0; q < 6; q++) { const l = sayIn(bt); if (n < 5 && !l) out.push('silent boss ' + w); } if (!sayOut(bt)) out.push('no last word ' + w); }
+      const by = [...Object.keys(MOB_NAME).filter(k => k !== 'gold' && k !== 'elite').map(type => ({ type })), { type: 'ghoul', elite: true }, { type: 'ghoul', nick: NICKS[0] }, ...[5, 10, 15, 20, 25, 50, 75].map(w => ({ type: 'knight', boss: true, bt: bossTier(w) })), null];
+      for (const e of by) { go(18); P.by = e; P.revives = 0; P.char = 'reaper'; P.hp = 0; gameOver(); if (!run.cause || !run.cause.txt || !run.cause.name) out.push('no cause for ' + JSON.stringify(e && e.type)); overT = 4; tally.t = 9; render(); }
+      go(3); P.gaveUp = true; P.hp = 0; gameOver(); if (run.cause.name) out.push('giving up has a culprit'); overT = 4; render();
+      const k0 = T().k_ghoul | 0; go(12); run.k.ghoul = 5; P.hp = 0; gameOver(); if ((T().k_ghoul | 0) !== k0 + 5) out.push('the kills are not kept'); const all = T().kills; go(12); run.test = true; run.k.ghoul = 5; kills = 50; P.hp = 0; gameOver(); if (T().k_ghoul !== k0 + 5 || T().kills !== all) out.push('the test setup counts');
+      resetGame(); return out;
+    });
+    for (const m of err) errs.push('ledger: ' + m); await alive(p);
   };
   // an old page at the real address (this folder in its place) finds the new one and loads it, once
   const newer = async () => {
@@ -194,7 +230,7 @@ const { chromium } = require('playwright');
     await p.goto(at + 'index.html'); await p.waitForTimeout(5000); await p.waitForFunction(() => typeof ready !== 'undefined' && ready, null, { timeout: 15000 });
     const o = await p.evaluate(() => ({ stale: /12_main\.js\?v=old/.test(document.documentElement.outerHTML), id: NEWER.id, state })); if (pages !== 2 || o.stale || o.id || o.state !== 'title') errs.push(`newer: ${pages} pages, ${JSON.stringify(o)}`); await p.close();
   };
-  await Promise.all([newer(), (async () => areas(await open('areas')))(), (async () => nicks(await open('nicks')))(), (async () => fusions(await open('fusions')))(), (async () => shifts(await open('shifts')))(), (async () => elders(await open('elders'), 0, 2))(), (async () => elders(await open('elders'), 1, 2))(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const x = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await x.newPage(); p.on('pageerror', e => errs.push('leaving a run: ' + e.message)); await p.goto(url); await keep(p); })(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
+  await Promise.all([newer(), (async () => areas(await open('areas')))(), (async () => nicks(await open('nicks')))(), (async () => fusions(await open('fusions')))(), (async () => shifts(await open('shifts')))(), (async () => ledger(await open('ledger')))(), (async () => elders(await open('elders'), 0, 2))(), (async () => elders(await open('elders'), 1, 2))(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const x = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await x.newPage(); p.on('pageerror', e => errs.push('leaving a run: ' + e.message)); await p.goto(url); await keep(p); })(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
   await b.close();
   console.log(errs.length ? 'FAIL\n' + errs.join('\n') : 'ok'); process.exit(errs.length ? 1 : 0);
 })();

@@ -170,7 +170,7 @@ const CHARS = [
     cond: () => SAVE.best.combo >= 100, condTxt: () => `콤보 100 달성 (${Math.min(100, SAVE.best.combo)}/100)`,
     mod: p => { p.maxHp = p.hp = Math.round(p.maxHp * 0.7); p.lowHpDmg = 1; } },
   { id: 'gravekeeper', name: '묘지기', price: 800, ready: !!ATLAS.gk_idle, pre: 'gk_', map: sheetMap('gk'), scale: 1, portrait: ['gk_idle', 0, PORTRAIT_S],
-    cond: () => SAVE.totals.brutes >= 100, condTxt: () => `엘리트 100마리 처치 (${Math.min(100, SAVE.totals.brutes)}/100)`,
+    cond: () => SAVE.totals.brutes >= 100, condTxt: () => `거한 100마리 처치 (${Math.min(100, SAVE.totals.brutes)}/100)`,
     mod: p => { p.st.kb += 1; p.quake = true; } },
   { id: 'dancer', name: '칼춤꾼', price: 1200, ready: !!ATLAS.dn_idle, pre: 'dn_', map: sheetMap('dn'), scale: 1, portrait: ['dn_idle', 0, PORTRAIT_S],
     cond: () => SAVE.best.wave >= 15, condTxt: () => `웨이브 15 도달 (${Math.min(15, SAVE.best.wave)}/15)`,
@@ -238,6 +238,7 @@ function resetGame() {
   wave = 0; kills = 0; score = 0; combo = 0; comboT = 0; comboPop = 0; bestCombo = 0;
   // best0: the records before this run, so the result screen can say what was beaten
   run = { bossKills: 0, brutes: 0, skipped: 0, curse: SAVE.curse, best0: { ...SAVE.best }, dmg: {} };
+  ledgerStart();   // 10l_ledger.js
   // march: start later, with the level a player would have there; start-level upgrade adds picks
   if (typeof heroStart === 'function') heroStart();
   const sw = startWaveOf(); run.test = isTest(); run.free = run.test || sw > marchWaves().at(-1);

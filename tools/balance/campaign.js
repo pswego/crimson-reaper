@@ -8,13 +8,16 @@ const { chromium } = require('playwright'), cfg = process.argv[3] ? require('fs'
     await p.goto(`http://localhost:${process.env.PORT || 8765}/index.html`); await p.waitForFunction(() => ready); if (cfg) await p.addScriptTag({ content: cfg });
     return p.evaluate(n => {
       const pay = [], o = gachaPayout; gachaPayout = () => { const best = SAVE.best.wave; o(); if (simWpn) pay.push([wave, run.gems - (run.free ? 0 : STONE.rec * Math.max(0, wave - best))]); };
-      const r = simGacha(n); return { out: r.out, leap: r.leap, total: r.meta.gacha.pulls, pay };
+      // the run in which each knack of the ledger comes (10l_ledger.js)
+      const kn = {}; let nr = 0; if (typeof ledgerPay === 'function') { const lp = ledgerPay; ledgerPay = () => { lp(); nr++; const keep = tally; tally = {}; for (const id in KNACK) if (!kn[id] && killsOf(id) >= KNACK[id].n) kn[id] = nr; tally = keep; }; }
+      const r = simGacha(n); return { out: r.out, leap: r.leap, total: r.meta.gacha.pulls, pay, kn, tot: r.meta.totals };
     }, N);
   }));
   await b.close(); console.log('sec', ((Date.now() - t) / 1000) | 0);
-  for (const { out, leap, total } of R) {
+  for (const { out, leap, total, kn, tot } of R) {
     row('hand', out.map(o => o.g)); row('best', out.map(o => o.best)); row('wave', out.map(o => o.wave)); row('lv', out.map(o => o.lv)); row('pulls', out.map(o => o.pulls)); row('min', out.map(o => (o.t / 60).toFixed(0)));
     console.log('first run with A, S … david:', Array.from({ length: 12 }, (_, g) => out.findIndex(o => o.best >= g + 3) + 1 || '-').join(' '), '| first win', out.findIndex(o => o.win) + 1, '| pulls', total, '| leaps', JSON.stringify(leap));
+    console.log('knacks from run', JSON.stringify(kn), 'kills', tot.kills);
   }
   // the two tables of pace.js
   const all = R.flatMap(r => r.out), avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;

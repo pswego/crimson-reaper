@@ -1,0 +1,9 @@
+// how far a run gets with each hero's unfinished job (10l_ledger.js DUE): a jjangu weapon, the shop of that time, runs that passed wave 20.
+// The goal should be what about half of them reach. node dues.js [seconds a page (60)] [heroes] ; env PORT, PAGES (3)
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),E=process.env,sec=+process.argv[2]||60,want=(process.argv[3]||'').split(',').filter(Boolean);
+const R=(await Promise.all([...Array(+E.PAGES||3).keys()].map(async k=>{const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://localhost:'+(E.PORT||8765)+'/index.html');await p.waitForFunction(()=>ready);
+return p.evaluate(([sec,k,want])=>{simWpn=true;simRun.cont=true;persist=()=>{};let got=0;const B=buildTally;buildTally=()=>{got=run.due|0;B()};const ids=want.length?want:Object.keys(DUE),W=WEAPONS.filter(w=>w.g===5),o=[],t0=Date.now();
+for(let i=k*3;Date.now()-t0<sec*1000;i++){const m=defSave(),c=ids[i%ids.length];m.best.wave=20;m.char=c;m.chars[c]=1;for(let n=0;n<36;n++){const u=UPG.filter(u=>!u.free&&(m.up[u.id]||0)<u.max).sort((a,b)=>upPrice(a,m.up[a.id]||0)-upPrice(b,m.up[b.id]||0))[0];if(u)m.up[u.id]=(m.up[u.id]||0)+1}
+const id=W[i%W.length].id;m.gacha={gems:0,gift:1,owned:{reaper:1,[id]:1},got:{reaper:1,[id]:1},eq:id};const r=simRun(m,1500);o.push({c,w:r.wave,n:got,g:DUE[c].goal})}return o},[sec,k,want])}))).flat();
+const q=(a,k)=>a.length?a[Math.floor((a.length-1)*k)]:0;for(const c of [...new Set(R.map(r=>r.c))]){const a=R.filter(r=>r.c===c),l=a.filter(r=>r.w>20).map(r=>r.n).sort((x,y)=>x-y);console.log(c.padEnd(12),'runs',a.length,'past 20',l.length,'p25/p50/p75/max',q(l,.25),q(l,.5),q(l,.75),q(l,1),'goal',a[0].g,'reach',Math.round(100*l.filter(n=>n>=a[0].g).length/Math.max(1,l.length))+'%')}
+await b.close()})()

@@ -201,7 +201,9 @@ function doHit(h, o = P, mul = 1) {
   if (o !== P) return n;
   for (const pr of projs) {
     if (pr.dead || !inHitbox(h, pr.x, pr.y, 12)) continue;
-    pr.dead = true; n++;
+    if (pr.back) continue;
+    if (!shotBack(pr)) pr.dead = true;
+    n++;
     spawnFx('fx_spark', pr.x, pr.y - pr.z, 1, 0.18, 0.4, { rt: true });
   }
   if (n > 0) {
@@ -266,7 +268,7 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   const kb = h.kb * (1 + S.kb) * (wp ? WPN.kb : 1) / e.mass;
   if (wp) wpnOnHit(e, h);
   onHitSkills(e, h, dmg);
-  if ((h.skill || o !== P) && h.src !== 'wpn' && h.src !== 'relic') overFeed(h);   // david's weapon charges on skill hits, a clone's too (10g_sande.js)
+  if ((h.skill || o !== P) && h.src !== 'wpn' && h.src !== 'relic' && h.src !== 'mob') overFeed(h);   // david's weapon charges on skill hits, a clone's too (10g_sande.js)
   heroHit(e, h, crit, wp); relOnHit(e, h, crit);
   if (h.stun && !e.boss) e.stun = Math.max(e.stun, h.stun);
   if (h.soft) { if (e.hp <= 0) killEnemy(e, dir, h, o, crit); else pushDmgNum(e, dmg, 0, hitY(e) - 30, !h.col && dmg < Math.max(1e5, e.maxHp * 0.04), h.col); return; }
@@ -281,7 +283,7 @@ function damageEnemy(e, h, o = P, m0 = 1) {
     if (!(rageT() > 0)) { e.stun = Math.max(e.stun, big ? 0.3 : 0.04); if (big) { e.atk = 0; e.rec = 0; e.dash = 0; } }
   }
   else if (!rageT() && (big || !(e.poise > time))) {
-    const st = (h.skill ? 0.15 : 0.4) * (e.elite ? 0.5 : 1) * rand(0.85, 1.15);   // varied, so a crowd does not recover in lockstep
+    const st = (h.skill ? 0.15 : 0.4) * (e.elite ? 0.5 : 1) * (e.type === 'ghoul' && knack('ghoul') ? KN.stun : 1) * rand(0.85, 1.15);   // varied, so a crowd does not recover in lockstep
     e.stun = Math.max(e.stun, st); e.atk = 0; e.rec = 0; e.dash = 0;
     e.poise = time + st + BAL.poise;
   }
@@ -339,7 +341,7 @@ function killEnemy(e, dir, h, o = P, crit = 0) {
   if (e.elite) run.elites = (run.elites || 0) + 1;
   stoneKill(e);
   score += Math.round(e.score * (1 + Math.floor(combo / 10) * 0.2));
-  addGauge(GAUGE_KILL);
+  addGauge(GAUGE_KILL * (e.type === 'bat' && knack('bat') ? KN.gauge : 1));
   dropGems(e);
   SFX.kill(e);
   const hy = hitY(e);
@@ -350,7 +352,7 @@ function killEnemy(e, dir, h, o = P, crit = 0) {
   }
   if (e.type === 'brute') run.brutes++;
   if (e.nick) nickFell(e);
-  if (e.type === 'ghoulC' || e.type === 'batX') SAVE.totals[e.type]++;
+  ledgerKill(e);   // 10l_ledger.js
   if (e.boss) {
     haz = []; boss = null; run.bossKills++; run.bossDown = { w: wave, name: bossName(e) }; bossFell(e);
     freeze = Math.max(freeze, 0.22);   // a beat of stillness before the slow motion
@@ -366,7 +368,7 @@ function killEnemy(e, dir, h, o = P, crit = 0) {
     chests.push({ x: clamp(e.x + 40, 80, ARENA.w - 80), y: clamp(e.y + 10, 100, ARENA.h - 60), z: 40, vz: 420, t: 0 });
   }
   if (e.type === 'brute' && wave <= BRUTE_EARLY.to) orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 15, heal: BRUTE_EARLY.orb });
-  else if (Math.random() < (e.type === 'brute' || e.elite ? 0.3 : AR.orb)) orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 12, heal: AR.orbH });
+  else if (Math.random() < (e.type === 'brute' && knack('brute') ? KN.orb : e.type === 'brute' || e.elite ? 0.3 : AR.orb)) orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 12, heal: AR.orbH });
 }
 function finishDeath(e) {
   // death puffs: at most 3 at once (a crowd dying together made eight white clouds: final AI-tell audit, item 14)

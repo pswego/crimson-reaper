@@ -219,7 +219,7 @@ function stoneAdd(k, n, x, y, small) {
 }
 function stoneKill(e) {
   if (e.boss) stoneAdd('drop', Math.round((STONE.boss + STONE.bossW * wave) * AR.stB), e.x, hitY(e) - 50);
-  else if (e.elite || e.type === 'brute') stoneAdd('drop', Math.round((STONE.elite + STONE.eliteW * wave) * (e.elite ? AR.stE : 1)), e.x, hitY(e) - 50);
+  else if (e.elite || e.type === 'brute') stoneAdd('drop', Math.round((STONE.elite + STONE.eliteW * wave) * (e.elite ? AR.stE + (knack('elite') ? KN.stone - 1 : 0) : 1)), e.x, hitY(e) - 50);
   else if (Math.random() < STONE.bitP) stoneAdd('drop', STONE.bit + wave, e.x, hitY(e) - 30, true);
 }
 const stoneWave = w => STONE.clear + STONE.clearW * w;

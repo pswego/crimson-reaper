@@ -338,6 +338,10 @@ function drawChars() {
     bar(rx - 160, dy + 52, 160, 6, b ? clamp01((x - a) / (b - a)) : 1, null, b ? PAL.teal2 : PAL.candle);
     setFont(12, 400); ptext(b ? `다음까지 ${b - x}웨이브` : '최고 숙련', rx, dy + 76, PAL.bone0, { align: 'right', sh: PAL.ink });
     ptext(lv > 1 ? `피해 +${Math.round(HUP.dmg * (lv - 1) * 100)}%, 체력 +${HUP.hp * (lv - 1)}` : `함께한 웨이브 ${x}`, rx, dy + 96, PAL.bone0, { align: 'right', sh: PAL.ink });
+    // the unfinished job (10l_ledger.js DUE)
+    const D = DUE[c.id], done = dueDone(c.id), best = dueBest(c.id);
+    setFont(12, 700); ptext(done ? '밀린 일 끝' : `밀린 일: ${D.txt}`, rx, dy + 132, done ? PAL.bone0 : PAL.candle, { align: 'right', sh: PAL.ink });
+    if (!done) { setFont(12, 400); ptext(D.goal > 1 && best ? `최고 ${best.toLocaleString()}. ${D.gain}` : D.gain, rx, dy + 153, PAL.bone0, { align: 'right', sh: PAL.ink }); }
   }
   if (st === 'locked' || st === 'buyable') {
     const rx = dx + dw - 32;

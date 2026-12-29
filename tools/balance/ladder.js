@@ -11,7 +11,9 @@ return p.evaluate(([PACE,want,sec,k,fix])=>{simWpn=true;simRun.cont=true;persist
 const got=(run,best)=>{const c=GRADES.map(()=>0);for(let n=0;n<run*(300+22*run);n+=40){let r1=1;while(r1<run&&r1*(300+22*r1)<=n)r1++;const R=ratesAt(sumLv(n)),g1=gOf(r1);R.forEach((v,g)=>{c[Math.min(g,g1)]+=v*.4})}const r={};WEAPONS.forEach(w=>{if(w.g<=best)r[w.id]=Math.max(1,Math.round(c[w.g]/WEAPONS.filter(x=>x.g===w.g).length))});return r};
 for(let i=k*5;Date.now()-t0<sec*1000;i++){const [run,g,buy]=want[i%want.length],m=defSave(),W=WEAPONS.filter(w=>w.g===g),id=W[(i/want.length|0)%W.length].id;m.best.wave=20;
 for(let n=0;n<(fix||buy);n++){const u=UPG.filter(u=>!u.free&&(m.up[u.id]||0)<u.max).sort((a,b)=>upPrice(a,m.up[a.id]||0)-upPrice(b,m.up[b.id]||0))[0];if(u)m.up[u.id]=(m.up[u.id]||0)+1}
-const G=fix?{reaper:1,[id]:1}:got(run,g);m.gacha={gems:0,gift:1,owned:{...G},got:G,eq:id};const keep=SAVE;SAVE=m;const own=ownAll();SAVE=keep;
+const G=fix?{reaper:1,[id]:1}:got(run,g);m.gacha={gems:0,gift:1,owned:{...G},got:G,eq:id};
+// the knacks of the ledger by then (campaign.js prints the run each one comes in)
+if(typeof KNACK!=='undefined'){const at={ghoul:3,bat:5,skull:5,batX:6,ghoulC:7,gold:8,brute:9,elite:9};for(const k in at)if(run>=at[k])m.totals[tKey(k)]=KNACK[k].n}const keep=SAVE;SAVE=m;const own=ownAll();SAVE=keep;
 const r=simRun(m,3600),w=r.waves,L=w.slice(-6);o.push({g,run,id,own,w:r.wave,t:r.t/60,win:r.win,fb:r.fbT,b:r.blood,late:L.length>1?(L.at(-1)[1]-L[0][1])/(L.length-1):0,last:r.t-w.at(-1)[1]})}return o},[PACE,want,+SEC,k,+E.FIX||0])}));
 const A=R.flat(),avg=(a,f)=>a.reduce((s,x)=>s+f(x),0)/a.length,q=(a,f,k)=>a.map(f).sort((x,y)=>x-y)[Math.floor((a.length-1)*k)];
 if(E.OUT)require('fs').appendFileSync(E.OUT,A.map(r=>JSON.stringify(r)+'\n').join(''));

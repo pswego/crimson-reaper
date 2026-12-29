@@ -45,11 +45,11 @@ function titleItems() {
   const unlock = CHARS.some(c => c.ready && !SAVE.chars[c.id] && c.cond() && SAVE.blood >= c.price);
   const owned = CHARS.filter(c => c.ready && SAVE.chars[c.id]).length, total = CHARS.filter(c => c.ready).length;
   return [
-    { id: 'start', label: '출격', sub: sw > 1 ? `시작 웨이브 ${sw}` : `캐릭터: ${curChar().name}` },
+    { id: 'start', label: ledFull() ? '출근' : '출격', sub: sw > 1 ? `시작 웨이브 ${sw}` : `캐릭터: ${curChar().name}` },
     { id: 'chars', label: '캐릭터', sub: `보유 ${owned}/${total}`, badge: unlock ? '해금 가능' : null },
     { id: 'shop', label: '혈정 상점', sub: '영구 강화', badge: af ? `구매 가능한 강화 ${af}개` : null },
     { id: 'gacha', label: '무기 소환', sub: `장착: ${WPN_BY[gachaSave().eq].name}`, badge: !gachaSave().gift ? '첫 소환 선물' : dayReady() ? '출석 보상' : rewardReady() ? `받을 보상 ${rewardReady()}개` : !freeLeft() ? `무료 소환 ${freeN()}회` : gachaSave().gems >= PULL10_COST ? '10+1회 소환 가능' : null },
-    { id: 'ach', label: '도전 과제', sub: `달성 ${ACH.filter(a => achDone(a)).length}/${ACH.length}`, badge: achClaimable().length ? `미수령 보상 ${achClaimable().length}개` : null },
+    { id: 'ledger', label: '인수인계', sub: `적힌 장 ${ledOpen()}/${LED.length}, 도전 과제 ${ACH.filter(a => achDone(a)).length}/${ACH.length}`, badge: achClaimable().length ? `미수령 보상 ${achClaimable().length}개` : ledNews() ? `새로 적힌 장 ${ledNews()}개` : null },
     ...(CLOUD.on ? [{ id: 'acct', label: '계정', sub: cloudSub() }] : []),
     { id: 'options', label: '설정' },
     ...(PC ? [{ id: 'quit', label: '게임 종료' }] : []),
@@ -66,7 +66,7 @@ function titleGo(id) {
   if (id === 'start') { if (isTest()) openTest('title'); else startRun(); }
   else if (id === 'chars') openChars();
   else if (id === 'shop') openShop('title');
-  else if (id === 'ach') openAch();
+  else if (id === 'ledger') { if (achClaimable().length) openAch(); else openLedger(); }
   else if (id === 'gacha') openGacha();
   else if (id === 'armory') openArmory('title');
   else if (id === 'options') openOptions('title');
@@ -173,7 +173,7 @@ function winGo(id) {
   SFX.ui();
   if (id === 'cont') { state = 'play'; run.cont = true; run.winKind = ''; P.buf = 0; P.sbuf = 0; return; }
   // the tally of a won run: no death beat, the hero stays standing
-  state = 'over'; overT = 1.2; buildTally();
+  state = 'over'; overT = 1.2; writeCause('home'); buildTally();
 }
 function updateWin() {
   const n = winItems().length;
@@ -275,6 +275,9 @@ function tick(dt) {
   } else if (state === 'chars') {
     titleT += dt;
     updateChars(dt);
+  } else if (state === 'ledger') {
+    titleT += dt;
+    updateLedger();
   } else if (state === 'ach') {
     titleT += dt;
     updateAch(dt);
@@ -345,7 +348,7 @@ function tick(dt) {
   P.hpLag = P.hpLag > P.hp ? Math.max(P.hp, P.hpLag - 40 * dt) : P.hp;
   const hw = W / 2 / cam.zoom, hh = H / 2 / cam.zoom;
   // menu screens: the camera drifts slowly over the graveyard behind the UI
-  const menu = state === 'title' || state === 'shop' || state === 'chars' || state === 'ach' || state === 'acct' || state === 'test' && TEST.from === 'title' || state === 'gacha' || state === 'armory' || state === 'arcade' || state === 'options' && optUI && optUI.from === 'title';
+  const menu = state === 'title' || state === 'shop' || state === 'chars' || state === 'ledger' || state === 'ach' || state === 'acct' || state === 'test' && TEST.from === 'title' || state === 'gacha' || state === 'armory' || state === 'arcade' || state === 'options' && optUI && optUI.from === 'title';
   // with thumbs on the screen the view goes on past the right and lower wall, or the hero stood under the buttons there
   const pad = TOUCH.on && !menu ? 300 / cam.zoom : 0;
   const tx = clamp(menu ? ARENA.w / 2 + Math.sin(titleT * 0.05) * 700 : P.x, hw, ARENA.w - hw + pad);

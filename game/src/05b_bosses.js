@@ -67,7 +67,7 @@ const HAZ = {
       e.x = x; e.y = y;
       if (Math.random() < 0.4) parts.push({ t: 'dust', x: x - Math.cos(s.a) * 30, y, r: rand(8, 16), life: 0.4, max: 0.4, vx: -Math.cos(s.a) * 70, vy: rand(-10, 10) });
     }
-    if (!h.hit && shapeAt(s, P.x, P.y) <= 1 && Math.abs(shapeAt(s, P.x, P.y) * s.len - h.front) < 46) { h.hit = hurtPlayer(h.dmg, x); if (h.hit) addShake(10); }
+    if (!h.hit && shapeAt(s, P.x, P.y) <= 1 && Math.abs(shapeAt(s, P.x, P.y) * s.len - h.front) < 46) { h.hit = hurtPlayer(h.dmg, x, h.own); if (h.hit) addShake(10); }
     if (h.front >= s.len) { h.gone = true; if (e) e.dash = 0; if (h.then) h.then(h); }
   },
   wave(h, dt) {
@@ -75,7 +75,7 @@ const HAZ = {
     if (h.t > 0) { h.t -= dt; if (h.t <= 0) { SFX.slam(h.x); addShake(8); } return; }
     h.R += h.v * dt;
     const d = gDist(h.x, h.y, P.x, P.y);
-    if (Math.abs(d - h.R) < WAVE_W && !inGap(h, gAng(h.x, h.y, P.x, P.y), d)) hurtPlayer(h.dmg, h.x);
+    if (Math.abs(d - h.R) < WAVE_W && !inGap(h, gAng(h.x, h.y, P.x, P.y), d)) hurtPlayer(h.dmg, h.x, h.own);
     if (h.R > h.max) h.gone = true;
   },
   arm(h, dt) {
@@ -85,7 +85,7 @@ const HAZ = {
     // turns round once on the way: a short stop first, so it can be seen coming
     if (h.flip && h.life < h.flip) { if ((h.rest -= dt) <= 0) { h.flip = 0; h.w = -h.w; SFX.bossSwing(h.x); } } else h.a += h.w * dt;
     const d = gDist(h.x, h.y, P.x, P.y), a = gAng(h.x, h.y, P.x, P.y);
-    if (d > h.r0 && d < h.r1) for (let i = 0; i < h.n; i++) { const g = angGap(a, h.a + i * TAU / h.n); if (g < 1.5 && Math.sin(g) * d < ARM_W) { hurtPlayer(h.dmg, h.x); break; } }
+    if (d > h.r0 && d < h.r1) for (let i = 0; i < h.n; i++) { const g = angGap(a, h.a + i * TAU / h.n); if (g < 1.5 && Math.sin(g) * d < ARM_W) { hurtPlayer(h.dmg, h.x, h.own); break; } }
     if (h.life <= 0) h.gone = true;
   },
 };
@@ -96,7 +96,7 @@ function strike(h) {
   if (s.k === 'fan') { const ax = Math.cos(s.a), ay = Math.sin(s.a) / 1.4; spawnFx('fx_slashX', s.x + ax * 80, s.y - 50 + ay * 80, 1, 0.3, 1.5 * s.r / 235, { rot: Math.atan2(ay, ax) }); }
   else if (!SIM) h.pins = bladeSpots(s);
   if (s.k === 'el') spawnFx('fx_ring', s.x, s.y, 1, 0.35, s.rx * 2 / 150, { rt: true });
-  if (shapeAt(s, P.x, P.y) <= 1 && (!h.still || isMoving())) hurtPlayer(h.dmg, h.from != null ? h.from : s.x);
+  if (shapeAt(s, P.x, P.y) <= 1 && (!h.still || isMoving())) hurtPlayer(h.dmg, h.from != null ? h.from : s.x, h.own);
   if (h.then) h.then(h);
 }
 function updateHaz(dt) {

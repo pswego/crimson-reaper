@@ -33,7 +33,7 @@ const HTXT = {
   gambler: (H, v) => [`휘두를 때마다 주사위를 굴려 1이면 ${H.face[0]}배, 6이면 ${H.face[5]}배로 때린다.`, `셋이 다 같으면 잭팟. 3타가 ${pc1(H.jack * v)}배로 터지고 무기 능력이 두 번 더 나간다.`, `셋이 이어지면 ${pc1(H.row * v)}배. 잭팟은 체력과 필살기도 채운다.`],
   witch: (H, v) => [`무기 능력 피해 +${pctS(H.wpn * v)}%. 기본 공격은 ${pctS(1 - H.atk)}% 약하다.`, `${H.need}번 맞히면 마력이 차서 별똥별 ${H.n}개가 떨어진다.`, '붉은 번개를 들고 시작한다.'],
 };
-const heroTraits = (id, lv = 1) => HTXT[id](HERO[id], 1 + HUP.own * (lv - 1));
+const heroTraits = (id, lv = 1) => HTXT[id](heroNum(id), 1 + HUP.own * (lv - 1));
 const heroFit = (id, w) => (w.fit || '').split(' ').includes(HERO[id].tag);
 const hh = (dmg, kb = 250, o) => ({ dmg: dmg * P.hv, kb, radius: 1, stop: 0, gauge: 0.3, skill: true, src: 'hero', ...o });
 const heroHitR = (x, y, r, h) => { for (const e of enemies) if (!e.dead && Math.hypot(e.x - x, (e.y - y) * 1.4) < r + e.r) damageEnemy(e, h, { x, y: y - 1, ax: 0, ay: 0 }); };
@@ -68,7 +68,8 @@ const HACT = {
   berserker: {
     spd: H => (1 - Math.max(0, P.hp) / P.maxHp) * H.spd + (P.ht > 0 ? H.rageSpd : 0),
     hit(e, h, H, crit, wp) { const p = P; if (p.ht > 0 && wp && p.hcd <= 0 && p.hp < p.maxHp) { p.hcd = 0.08; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.02); } },
-    save(H) { const p = P; if (p.endWave === wave) return false; p.endWave = wave; p.hp = 1; p.inv = 1.6; p.ht = H.rage * p.hv; slowT = 0.5; slowScale = 0.25; addShake(16); SFX.special(); if (!SIM) { fxRing(p.x, p.y, 260, '#ff3a5a', { w: 10 }); heroSay('아직', '#ff3a5a', 36); } for (const e of enemies) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 240) e.stun = Math.max(e.stun, 0.6); return true; },
+    kill() { const p = P; if (p.ht > 0) run.rageBest = Math.max(run.rageBest || 0, ++p.rageN); },
+    save(H) { const p = P; if (p.endWave === wave) return false; p.endWave = wave; p.hp = 1; p.inv = 1.6; p.ht = H.rage * p.hv; p.rageN = 0; slowT = 0.5; slowScale = 0.25; addShake(16); SFX.special(); if (!SIM) { fxRing(p.x, p.y, 260, '#ff3a5a', { w: 10 }); heroSay('아직', '#ff3a5a', 36); } for (const e of enemies) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 240) e.stun = Math.max(e.stun, 0.6); return true; },
     meter: H => P.ht > 0 ? ['폭주', P.ht / (H.rage * P.hv), '흡혈'] : ['버티기', P.endWave === wave ? 0 : 1, P.endWave === wave ? '씀' : '웨이브마다 한 번'],
   },
   // 묘지기: whoever is in the air takes more, and dies there falls back as his own coffin, which throws up the next ones
@@ -84,9 +85,9 @@ const HACT = {
   },
   // 칼춤꾼: a dash, and for a moment every blow is critical; a critical kill gives the dash back
   dancer: {
-    dash(H) { const p = P; p.ht = H.t * p.hv; if (!SIM) fxStar(p.x, p.y - 50, 70, '#ffd84a'); },
+    dash(H) { const p = P; p.ht = H.t * p.hv; p.dashN = 0; if (!SIM) fxStar(p.x, p.y - 50, 70, '#ffd84a'); },
     crit: h => P.ht > 0 && (!h.skill || h.src === 'wpn'),
-    kill(e, H, crit) { const p = P; if (!crit) return; p.dashCd -= H.back; p.dashCd2 -= H.back; },
+    kill(e, H, crit) { const p = P; if (p.ht > 0) run.dashBest = Math.max(run.dashBest || 0, p.dashN = (p.dashN || 0) + 1); if (!crit) return; p.dashCd -= H.back; p.dashCd2 -= H.back; },
     meter: H => ['신들린 칼', P.ht / (H.t * P.hv), P.ht > 0 ? '모두 치명타' : '대시하면 발동'],
   },
   // 흑기사: a shield that swallows a blow whole and gives it back to everyone near. In the endless waves each wave makes it 'slow'
@@ -96,7 +97,7 @@ const HACT = {
     tick(dt, H) { const p = P; if (p.hm < H.max) p.hm = Math.min(H.max, p.hm + dt * p.hv / H.cd / (1 + H.slow * Math.max(0, wave - FINAL_WAVE))); },
     block(sx, H) {
       const p = P; if (p.hm < 1) return false;
-      p.hm--; p.ht = H.t; p.inv = Math.max(p.inv, 0.7); const r = H.r * areaMul();
+      p.hm--; run.blocks = (run.blocks || 0) + 1; p.ht = H.t; p.inv = Math.max(p.inv, 0.7); const r = H.r * areaMul();
       if (!SIM) { fxRing(p.x, p.y, r, '#b8c8cc', { w: 9 }); fxPix('shield', p.x + (Math.sign(sx - p.x) || p.face) * 34, p.y - 48, { s: 3, d: 0.35 }); heroSay('방어', '#dff6ff', 28); }
       addShake(10); SFX.slam(); freeze = Math.max(freeze, 0.05);
       heroHitR(p.x, p.y, r, hh(H.dmg * WPN.kb, 620, { lift: 200, stun: 0.6 }));
@@ -134,7 +135,7 @@ const HACT = {
     hit(e, h, H, crit, wp) {
       const p = P; if (p.ht > 0) return;
       if (wp || h.src === 'wpn' || h.src === 'clone') p.hm++;
-      if (p.hm >= H.need) { p.hm = 0; p.ht = H.t * p.hv; SFX.lvl(); if (!SIM) { fxRing(p.x, p.y, 120, '#ffd84a', { w: 7 }); heroSay('태엽 발동', '#ffd84a', 30); } }
+      if (p.hm >= H.need) { p.hm = 0; p.ht = H.t * p.hv; run.springs = (run.springs || 0) + 1; SFX.lvl(); if (!SIM) { fxRing(p.x, p.y, 120, '#ffd84a', { w: 7 }); heroSay('태엽 발동', '#ffd84a', 30); } }
     },
     spd: H => P.ht > 0 ? H.spd : 0,
     meter: H => P.ht > 0 ? ['태엽', P.ht / (H.t * P.hv), '공격 속도 증가 중'] : ['태엽', P.hm / H.need, ''],
@@ -148,7 +149,7 @@ const HACT = {
       if (step < 2) return;
       const s = [...p.dice].sort();
       if (s[0] === s[2]) {
-        p.jackT = 1.1; p.dm = H.jack * p.hv * (d === 6 ? 2 : 1); run.jacks = (run.jacks || 0) + 1;
+        p.jackT = 1.1; p.dm = H.jack * p.hv * (d === 6 ? 2 : 1); run.jacks = (run.jacks || 0) + 1; if (d === 6) run.six = 1;
         p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.1); addGauge(35);
         if (!SIM) { for (let i = 0; i < 3; i++) fxRing(p.x, p.y, 130 + i * 90, i % 2 ? '#ffffff' : '#ffd84a', { w: 9, delay: i * 0.07 }); burstPix(['coin'], 16, p.x, p.y - 60, { g: 900, s: 2, d: 0.9 }); heroSay(`잭팟 ${d}${d}${d}`, '#ffd84a', 44); flashT = Math.max(flashT, 0.06); }
         addShake(12); SFX.massKill();
@@ -168,7 +169,7 @@ const HACT = {
       if (!SIM) heroSay('별똥별', '#a6fcdb', 30);
       for (let i = 0; i < H.n; i++) later(0.05 + i * 0.09, () => {
         const o = list.filter(q => !q.dead)[i % Math.max(1, list.length)] || nearestEnemy(700); if (!o || o.dead) return;
-        const { x, y } = o;
+        const { x, y } = o; run.stars = (run.stars || 0) + 1;
         if (!SIM) fxAdd({ k: 'drop', n: 'meteor', x, y, up: 18, fall: 0.16, s: 3, d: 0.3 });
         later(0.16, () => { if (!SIM) { fxStar(x, y - 20, 90, i % 2 ? '#ffffff' : '#a6fcdb'); fxRing(x, y, r, '#4ff0d0', { w: 6 }); } addShake(4); SFX.boom && SFX.boom(); heroHitR(x, y, r, hh(H.dmg, 240)); });
       });
@@ -177,9 +178,9 @@ const HACT = {
   },
 };
 // ---- hooks. P.hm = the meter, P.ht = seconds left of what it set off, P.hcd = a rate limit, P.hv = strength of the ability
-const hAct = () => HACT[P.char] || HACT.reaper, hNum = () => HERO[P.char] || HERO.reaper;
+const hAct = () => HACT[P.char] || HACT.reaper, hNum = () => P.H || HERO.reaper;   // P.H: with what a finished job added (10l_ledger.js DUE)
 function heroStart() {
-  const p = P, lv = heroLv(p.char), H = hNum();
+  const p = P, lv = heroLv(p.char), H = p.H = heroNum(p.char);
   p.hlv = lv; p.hv = 1 + HUP.own * (lv - 1); p.hm = 0; p.ht = 0; p.hcd = 0; p.dice = null; p.jackT = 0; p.dm = 1; p.endWave = -1;
   p.maxHp += HUP.hp * (lv - 1); p.hp = p.hpLag = p.maxHp;
   p.fit = heroFit(p.char, WPN.def);
@@ -208,6 +209,7 @@ function heroTick(dt) {
   p.ht = Math.max(0, p.ht - dt); p.hcd -= dt;
   if (p.jackT > 0 && (p.jackT -= dt) <= 0) p.dm = 1;
   if (A.tick) A.tick(dt, hNum());
+  dueTick(dt);
 }
 // waves fought go to the hero (09_player.js buildTally); returns the new level if there is one
 function heroPay(n) {
@@ -218,12 +220,12 @@ function heroPay(n) {
 // ---- drawing. Under the hero, over him, and the line in the HUD
 function drawHeroUnder() {
   const p = P, c = p.char; if (p.state === 'dead') return;
-  if (c === 'witch') { const k = p.hm / HERO.witch.need; if (k > 0.05) for (let i = 0; i < Math.ceil(k * 8); i++) { const a = time * 0.8 + i * 0.7854; drawPix('spark4', p.x + Math.cos(a) * 46, p.y + Math.sin(a) * 26, 0, 1); } }
-  if (c === 'reaper') { const n = Math.floor(p.hm / HERO.reaper.need * 5), full = p.hm >= HERO.reaper.need; for (let i = 0; i < n; i++) { const a = time * (full ? 4 : 1.7) + i * 1.2566, y = Math.sin(a) * 22; if (y < 0) drawPix('soul', p.x + Math.cos(a) * 44, p.y - 42 + y, 0, 1); } }
+  if (c === 'witch') { const k = p.hm / hNum().need; if (k > 0.05) for (let i = 0; i < Math.ceil(k * 8); i++) { const a = time * 0.8 + i * 0.7854; drawPix('spark4', p.x + Math.cos(a) * 46, p.y + Math.sin(a) * 26, 0, 1); } }
+  if (c === 'reaper') { const n = Math.floor(p.hm / hNum().need * 5), full = p.hm >= hNum().need; for (let i = 0; i < n; i++) { const a = time * (full ? 4 : 1.7) + i * 1.2566, y = Math.sin(a) * 22; if (y < 0) drawPix('soul', p.x + Math.cos(a) * 44, p.y - 42 + y, 0, 1); } }
 }
 function drawHeroOver() {
   const p = P, c = p.char; if (p.state === 'dead') return;
-  if (c === 'reaper') { const n = Math.floor(p.hm / HERO.reaper.need * 5), full = p.hm >= HERO.reaper.need; for (let i = 0; i < n; i++) { const a = time * (full ? 4 : 1.7) + i * 1.2566, y = Math.sin(a) * 22; if (y >= 0) drawPix('soul', p.x + Math.cos(a) * 44, p.y - 42 + y, 0, full ? 2 : 1); } }
+  if (c === 'reaper') { const n = Math.floor(p.hm / hNum().need * 5), full = p.hm >= hNum().need; for (let i = 0; i < n; i++) { const a = time * (full ? 4 : 1.7) + i * 1.2566, y = Math.sin(a) * 22; if (y >= 0) drawPix('soul', p.x + Math.cos(a) * 44, p.y - 42 + y, 0, full ? 2 : 1); } }
   else if (c === 'knight') { for (let i = 0; i < Math.floor(p.hm); i++) { const a = time * 1.5 + i * 3.1416; drawPix('shield', p.x + Math.cos(a) * 46, p.y - 44 + Math.sin(a) * 16, 0, 1); } }
   else if (c === 'dancer') { if (p.ht > 0) for (let i = 0; i < 4; i++) { const a = -time * 7 + i * 1.5708; drawPix('spark4', p.x + Math.cos(a) * 40, p.y - 46 + Math.sin(a) * 26, 0, 1); } }
   else if (c === 'berserker') { const k = p.ht > 0 ? 6 : Math.floor((1 - p.hp / p.maxHp) * 5); for (let i = 0; i < k; i++) { const f = (time * 1.7 + i * 0.37) % 1; drawPix('gore', p.x + ((i * 29) % 7 - 3) * 9, p.y - 20 - f * 74, 3.14, p.ht > 0 ? 2 : 1); } }

@@ -16,9 +16,9 @@ const ACH = [
   { id: 'combo1', name: '손이 먼저 나간다', desc: '한 판에서 콤보 50을 달성하세요.', goal: 50, reward: 40, prog: L => Math.max(SAVE.best.combo, L.combo) },
   { id: 'unlockBz', name: '숨 참고 백 번', desc: '한 판에서 콤보 100을 달성하세요.', goal: 100, reward: 0, unlock: 'berserker', prog: L => Math.max(SAVE.best.combo, L.combo) },
   { id: 'combo2', name: '낫이 식을 틈이 없다', desc: '한 판에서 콤보 200을 달성하세요.', goal: 200, reward: 300, prog: L => Math.max(SAVE.best.combo, L.combo) },
-  { id: 'unlockGk', name: '큰 뼈 바르기', desc: '엘리트를 누적 100마리 처치하세요.', goal: 100, reward: 0, unlock: 'gravekeeper', prog: L => SAVE.totals.brutes + L.brutes },
-  { id: 'ghoulC', name: '투우사', desc: '돌진 구울을 누적 200마리 처치하세요.', goal: 200, reward: 150, prog: () => SAVE.totals.ghoulC || 0 },
-  { id: 'batX', name: '터지기 전에', desc: '자폭 박쥐를 누적 100마리 처치하세요.', goal: 100, reward: 200, prog: () => SAVE.totals.batX || 0 },
+  { id: 'unlockGk', name: '큰 뼈 바르기', desc: '거한을 누적 100마리 처치하세요.', goal: 100, reward: 0, unlock: 'gravekeeper', prog: L => SAVE.totals.brutes + L.brutes },
+  { id: 'ghoulC', name: '투우사', desc: '돌진 구울을 누적 200마리 처치하세요.', goal: 200, reward: 150, prog: L => (SAVE.totals.ghoulC || 0) + (L.k.ghoulC || 0) },
+  { id: 'batX', name: '터지기 전에', desc: '자폭 박쥐를 누적 100마리 처치하세요.', goal: 100, reward: 200, prog: L => (SAVE.totals.batX || 0) + (L.k.batX || 0) },
   { id: 'evo1', name: '쓸 만해졌다', desc: '기술을 하나 진화시키세요.', goal: 1, reward: 120, prog: L => Math.max(SAVE.totals.evos || 0, L.evo) },
   { id: 'clean', name: '털끝 하나 못 건드림', desc: '보스 등장 후 한 번도 피격되지 않고 보스를 처치하세요.', goal: 1, reward: 350, prog: () => SAVE.totals.cleanBoss || 0 },
   // right column: progress
@@ -38,8 +38,9 @@ const ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
 function achLive() {
   const live = P && !tally && (state === 'play' || state === 'levelup' || state === 'chest' || state === 'area' || state === 'paused' || state === 'win'
     || state === 'options' && optUI && optUI.from === 'paused');
-  if (!live) return { kills: 0, combo: 0, wave: 0, bosses: 0, brutes: 0, evo: 0 };
-  return { kills, combo: bestCombo, wave: run.free ? 0 : wave, bosses: run.bossKills, brutes: run.brutes, evo: run.test ? 0 : Object.values(P.sk).filter(s => s.evo).length };
+  if (!live) return { kills: 0, combo: 0, wave: 0, bosses: 0, brutes: 0, evo: 0, k: {} };
+  if (run.test) return { kills: 0, combo: bestCombo, wave: 0, bosses: 0, brutes: 0, evo: 0, k: {} };
+  return { kills, combo: bestCombo, wave: run.free ? 0 : wave, bosses: run.bossKills, brutes: run.brutes, evo: Object.values(P.sk).filter(s => s.evo).length, k: run.k || {} };
 }
 function achSaveInit() { SAVE.ach = SAVE.ach || {}; SAVE.achSeen = SAVE.achSeen || {}; }
 achSaveInit();
@@ -72,7 +73,7 @@ function drawAchNote() {
   if (!n) return;
   n.t += uiDt;
   if (n.a.unlock) return drawUnlockNote(n);
-  const T = n.a.title ? 7 : ACH_NOTE_T;
+  const T = n.a.title && n.a.reward != null ? 7 : ACH_NOTE_T;
   if (n.t > T) { achNote.shift(); return; }
   if (n.t - uiDt <= 0) SFX.card(1);
   const k = clamp01(Math.min(n.t, T - n.t) / 0.16), off = Math.ceil((1 - k) * 4) / 4;
@@ -84,6 +85,7 @@ function drawAchNote() {
   pixmap('check', x + 30, y + 29, 2);
   setFont(12, 700); ptext(n.a.title || '도전 과제 달성', x + 60, y + 24, PAL.candle, { sh: PAL.ink });
   setFont(15, 400); ptext(n.a.name, x + 60, y + 45, PAL.bone2, { sh: PAL.ink });
+  if (n.a.reward == null) return;   // a knack, a job done (10l_ledger.js)
   setFont(12, 400); ptext('+' + n.a.reward.toLocaleString(), x + w - 14, y + 45, PAL.bone, { align: 'right' });
   drawBloodIcon(x + w - 22 - ctx.measureText('+' + n.a.reward.toLocaleString()).width, y + 40, 0.6);
 }
@@ -140,7 +142,7 @@ function updateAch(dt) {
     let sum = 0, st = 0; for (const a of list) { achClaim(a); sum += a.reward; st += achStone(a); }
     SFX.pick(); achMsg(`혈정 +${sum.toLocaleString()}, 혼석 +${st.toLocaleString()} 획득`, true);
   };
-  if (navBack() || b === 'back') { SFX.ui(); state = 'title'; return; }
+  if (navBack() || b === 'back') { SFX.ui(); openLedger(); return; }
   if (b === 'claimAll') return claimAll();
   const one = i => {
     const a = ACH[i];
@@ -154,7 +156,7 @@ function updateAch(dt) {
     if (navLeft() || navRight()) u.bar = 1 - u.bar;
     if (navUp()) u.bar = -1;
     else if (navDown()) { u.sel = u.bar * ACH_ROWS; u.bar = -1; }   // wraps to the top row of that side
-    else if (navOk()) { if (u.bar === 0) { SFX.ui(); state = 'title'; return; } claimAll(); }
+    else if (navOk()) { if (u.bar === 0) { SFX.ui(); openLedger(); return; } claimAll(); }
   } else {
     if (navUp()) { if (r > 0) u.sel--; else u.bar = c; }   // the top row wraps to the buttons
     if (navDown()) { if (r < colN(c) - 1) u.sel++; else u.bar = c; }
@@ -229,7 +231,7 @@ function drawAch() {
     const k = Math.min(...live.map(f => f.t)) / 0.9, sum = live.reduce((a, f) => a + (parseInt(String(f.txt).replace(/[^0-9]/g, '')) || 0), 0);
     setFont(15, 700); ptext('+' + sum.toLocaleString(), W - 48, 112 - px2(ease.out(k) * 8), PAL.candle, { align: 'right', out: PAL.ink });
   }
-  uiButton('back', 44, H - 58, 160, 40, '뒤로', true, null, u.bar === 0);
+  uiButton('back', 44, H - 58, 160, 40, '인수인계로', true, null, u.bar === 0);
   uiButton('claimAll', W - 244, H - 58, 200, 40, open ? `모두 수령 (${open})` : '모두 수령', open > 0, null, u.bar === 1);
   if (u.msgT > 0) { setFont(12, 700); ptext(u.msg, W / 2, H - 32, u.good ? PAL.candle : PAL.blood2, { align: 'center', sh: PAL.ink }); }
   else hintRow([['WASD', '이동'], ['Enter', '수령'], ['Esc', '뒤로']], W / 2, H - 38, 11);

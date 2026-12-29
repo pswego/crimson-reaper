@@ -61,7 +61,7 @@ function heirTier() {
 const relay = (name, list, ph, o) => { const all = list.map((t, i) => ({ ...t, ph, hp: o.hp, dmg: o.dmg, hold: true, stand: false, wind: 0, name: `${name}, ${t.name}`, say: i ? [t.say && t.say[0]] : [o.say[0], o.say[1]], last: o.say[1], team: o.team })); for (const t of all) t.relay = all; return all[0]; };
 const evenPh = n => Array.from({ length: n - 1 }, (_, i) => 1 - (i + 1) / n);
 const AUDIT_SIG = ['cross', 'blink', 'inout'];
-const auditTier = () => relay('합동 감사', END_BOSSES.map((t, i) => ({ ...t, sig: AUDIT_SIG[i] })), evenPh(3), { hp: 1.5, dmg: 0.9, say: ['셋이 같이 왔네.', '감사는 다음 달에 또 있네.'], team: 'audit' });
+const auditTier = () => relay('합동 감사', END_BOSSES.map((t, i) => ({ ...t, sig: AUDIT_SIG[i], say: [auditSay(i)] })), evenPh(3), { hp: 1.5, dmg: 0.9, say: ['셋이 같이 왔네.', '감사는 다음 달에 또 있네.'], team: 'audit' });
 const partyTier = n => relay('환송회', run.deck.slice(0, n).map(id => ELDER_BY[id]), evenPh(n), { hp: n > 5 ? 3 : 2.2, dmg: 0.8, say: ['환송회 하러 왔다.', '다음 주에 또 봐.'], team: 'party' });
 // who stands at which wave. Those never beaten come first, in the order of the job; the hero in hand is left out, he is the successor
 const beaten = id => SAVE.totals['v_' + id] | 0;
@@ -127,7 +127,7 @@ function elderTick(e, dt) {
 const STAND = { t: 3.5, min: 1.5, hit: 0.03 };
 // 4. what a boss still does after his last blow
 function bossFell(e) {
-  const bt = e.bt; guest = null; bossSay(e, bt.last || bt.say && bt.say[1], true);
+  const bt = e.bt; guest = null; bossSay(e, sayOut(bt), true); ledgerBoss(e);
   if (wave <= FINAL_WAVE) return;
   run.elders = (run.elders || 0) + 1;
   const hb = bt.hero && !bt.relay && HABITS.find(k => k.h === bt.hero); if (hb && !P.rel[hb.id]) giftDrop(e.x, e.y, { kind: 'relic', k: hb });   // his habit stays (07c_relics.js)
@@ -305,9 +305,9 @@ function guestTick(dt) {
   if (g.did && g.t > g.end) { bossPuff(g); guest = null; }
 }
 // ---- what the endless waves pay. Every 25 waves the books are closed: a bonus, and the way home (12_main.js openWin)
-const QUARTER = { 25: 8000, 75: 45000 }, QUIT = { 50: 1500 };
-const quarterPay = w => w % 50 === 0 && w < 100 ? 0 : QUARTER[w] || 100000, quitPay = w => w % 50 ? 0 : QUIT[w] || 5000;
-const ELDER_PAY = { stone: 5000, blood: 150 };
+const QUARTER = { 25: 6000, 75: 30000 }, QUIT = { 50: 1500 };
+const quarterPay = w => w % 50 === 0 && w < 100 ? 0 : QUARTER[w] || 60000, quitPay = w => w % 50 ? 0 : QUIT[w] || 5000;
+const ELDER_PAY = { stone: 3000, blood: 150 };
 const runBlood = (label, txt, n) => { (run.extra || (run.extra = [])).push([label, txt, n]); };
 function endPay(e) {
   const bt = e.bt, T = SAVE.totals, solo = bt.hero && !bt.relay && !bt.rim;
@@ -317,7 +317,7 @@ function endPay(e) {
   }
   if (wave % 25 === 0) { stoneAdd('elder', quarterPay(wave), P.x, P.y - 165); if (quitPay(wave)) runBlood('퇴직금', `웨이브 ${wave}`, quitPay(wave)); }
   if (wave === HEIR_WAVE) {
-    stoneAdd('elder', 30000, P.x, P.y - 165); run.out = runClock;
+    stoneAdd('elder', 20000, P.x, P.y - 165); run.out = runClock;
     if (!run.free) { const o = SAVE.best.out || (SAVE.best.out = {}); if (!o[P.char]) { stoneAdd('elder', 20000, P.x, P.y - 165); o[P.char] = 1; } }
   }
   if (wave % 25 === 0) { run.winAt = time + WIN.wait; run.winKind = wave === HEIR_WAVE ? 'out' : 'quarter'; }
