@@ -18,8 +18,9 @@ let bad = 0; const ok = (name, v, info = '') => { if (!v) bad++; console.log((v 
     const at = await p.evaluate(() => { const q = uiBtns.find(b => b.id === 'google'), c = cv.getBoundingClientRect(); return [c.left + (q.x + q.w / 2) / W * c.width, c.top + (q.y + q.h / 2) / H * c.height]; });
     const [w] = await Promise.all([p.x.waitForEvent('page', { timeout: 10000 }), p.mouse.click(...at)]); await w.waitForLoadState('networkidle').catch(() => {});
     // the window hands its result to a hidden frame in the game's page; picked faster than a person could, before that frame is up, it is lost
-    for (let i = 0; i < 60 && !p.frames().some(f => /auth\/iframe/.test(f.url())); i++) await p.waitForTimeout(150);
-    await p.frames().find(f => /auth\/iframe/.test(f.url())).waitForLoadState('load'); await p.waitForTimeout(300);
+    const up = async () => { for (const f of p.frames()) if (/auth\/iframe/.test(f.url()) && await Promise.race([f.evaluate(() => !!parentContainer).catch(() => false), new Promise(r => setTimeout(r, 400, false))])) return true; return false; };
+    let n = 0; while (!await up() && n++ < 60) await p.waitForTimeout(200);
+    if (n > 60) console.log(`      (${p.name}: the hidden frame is not up after 12 s: ${p.frames().map(f => f.url().slice(0, 60)).join(' , ')})`);
     const known = w.locator('.js-reuse-account', { hasText: mail });
     if (await known.count()) await known.first().click();
     else { await w.locator('#add-account-button').click(); await w.locator('#email-input').fill(mail); await w.locator('#display-name-input').fill(mail.split('@')[0]); await w.locator('#sign-in').click(); }

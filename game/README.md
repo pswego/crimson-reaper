@@ -222,7 +222,7 @@ ChatGPT 시트는 가짜 픽셀(격자가 없는 그림, 수만 색, 반투명 �
 
 ## 구글 로그인
 
-`game/firebase-config.js` 가 `null` 이면 타이틀에 '계정' 메뉴가 나오지 않는다. 켜는 순서(구글 계정 주인만 할 수 있다):
+2026-12-29 에 켰다. 프로젝트는 `crimson-reaper`(사용자 소유)다. `game/firebase-config.js` 를 `null` 로 두면 타이틀에 '계정' 메뉴가 나오지 않는다. 다른 프로젝트로 옮길 때 켜는 순서(구글 계정 주인만 할 수 있다):
 
 1. https://console.firebase.google.com 에서 프로젝트를 만든다(무료 요금제, 애널리틱스는 꺼도 된다)
 2. 프로젝트 개요의 웹 아이콘(`</>`)으로 앱을 등록하고, 나오는 `firebaseConfig` 를 `game/firebase-config.js` 의 `FIREBASE` 에 붙여 넣는다. 비밀 값이 아니라서 커밋해도 된다
