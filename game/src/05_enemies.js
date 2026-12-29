@@ -180,7 +180,7 @@ function updateEnemy(e, dt) {
   const mad = rageT() > 0 && !e.gold;
   if (mad) { dt *= 1 + END.spd; e.stun = Math.min(e.stun, 0); }
   else if (e.slowT > 0) { e.slowT -= dt; if (!e.boss) dt *= 0.5; }   // a boss only walks slower (bossTick)
-  if (e.gold) { if (state === 'play') goldenMove(e, dt); return; }
+  if (e.gold) { e.stun -= dt; if (state === 'play') goldenMove(e, dt); return; }
   e.stun -= dt; e.atkCd -= dt; e.dashCd -= dt;
   if (e.stun > 0 || state !== 'play') return;
   const dx = P.x - e.x, dy = P.y - e.y, dist = Math.hypot(dx, dy) || 1;
