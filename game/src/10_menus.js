@@ -252,7 +252,9 @@ function chooseChar(i) {
   }
 }
 // a row of portrait slots, and the selected character's details in one window under it (list + details, like VS / Brotato)
-const CHW = 168, CHG = 16, CHX = (W - (CHW * 5 + CHG * 4)) / 2, CHY = 136, CHH = 200;
+// two rows of five since 2026-12-29
+const CHW = 168, CHG = 16, CHX = (W - (CHW * 5 + CHG * 4)) / 2, CHY = 112, CHH = 146, CHR = 22;
+const charAt = i => [CHX + (i % 5) * (CHW + CHG), CHY + (i / 5 | 0) * (CHH + CHR)];
 function updateChars(dt) {
   const u = charUI, prev = [u.sel, u.bar];
   u.msgT -= dt; u.pop = Math.max(0, u.pop - dt);
@@ -266,11 +268,12 @@ function updateChars(dt) {
   } else {
     if (navLeft()) u.sel = (u.sel + CHARS.length - 1) % CHARS.length;
     if (navRight()) u.sel = (u.sel + 1) % CHARS.length;
-    if (navDown() || navUp()) u.bar = 1;
+    const dn = navDown(), up = navUp();
+    if (dn && u.sel < 5) u.sel = Math.min(CHARS.length - 1, u.sel + 5); else if (up && u.sel >= 5) u.sel -= 5; else if (dn || up) u.bar = 1;
     else if (navOk()) chooseChar(u.sel);
   }
   let hov = -1;
-  for (let i = 0; i < CHARS.length; i++) { const x = CHX + i * (CHW + CHG); if (mx >= x && mx <= x + CHW && my >= CHY && my <= CHY + CHH) hov = i; }
+  for (let i = 0; i < CHARS.length; i++) { const [x, y] = charAt(i); if (mx >= x && mx <= x + CHW && my >= y && my <= y + CHH) hov = i; }
   if (mouseMoved && hov >= 0) { u.sel = hov; u.bar = -1; }
   if (hov >= 0 && okHit('Mouse0')) { u.sel = hov; u.bar = -1; chooseChar(hov); }
   if (u.sel !== prev[0]) u.buy = -1;
@@ -284,43 +287,55 @@ function drawPadlock(x, y, s = 1) {
 function drawChars() {
   const u = charUI;
   u.t = (u.t || 0) + uiDt;
-  if (!atlasDark && ready) atlasDark = atlasImg.map(p => tint(p, '#16130f'));
+  if (!atlasDark && ready) atlasDark = tintPages('#16130f');
   menuBackdrop(0.8);
   screenHeader('캐릭터', '조건을 채우면 혈정으로 해금');
   bloodReadout(W - 48, 76, 30);
   const statusTxt = (c, st) => st === 'picked' ? '' : st === 'owned' ? '보유' : st === 'soon' ? '준비 중' : st === 'buyable' ? (SAVE.blood >= c.price ? '해금 가능' : `혈정 ${(c.price - SAVE.blood).toLocaleString()} 부족`) : '';
   CHARS.forEach((c, i) => {
-    const x = CHX + i * (CHW + CHG), y = CHY, on = u.sel === i && u.bar < 0, st = charStatus(c), cx = x + CHW / 2;
+    const [x, y] = charAt(i), on = u.sel === i && u.bar < 0, st = charStatus(c), cx = x + CHW / 2;
     const closed = st === 'locked' || st === 'buyable' || st === 'soon';
     pframe(x, y, CHW, CHH, { edge: on ? PAL.candle0 : PAL.iron, hi: on ? PAL.candle : PAL.iron2, fill: st === 'picked' ? PAL.stone2 : PAL.stone });
     const [pa, pf, ps] = c.portrait || ['idle', ((titleT * 8) | 0) % NF('idle'), PORTRAIT_S];
     const fi = on && c.portrait ? ((titleT * 6) | 0) % NF(pa) : c.portrait ? 0 : pf;
-    const fy = y + CHH - 40;
+    const fy = y + CHH - 28;
     box(px2(cx - 44), fy - 2, 88, 4, PAL.ink2);
     ctx.save(); ctx.beginPath(); ctx.rect(x + 6, y + 6, CHW - 12, CHH - 12); ctx.clip();
     ctx.imageSmoothingEnabled = false;
     if (closed) {
       if (st !== 'soon' && atlasDark) drawA(atlasDark, pa, 0, cx, fy, 1, { s: ps });
-      drawPadlock(cx, y + 80, 1.3);
+      drawPadlock(cx, y + 62, 1.3);
     } else drawA(atlasImg, pa, fi, cx, fy, 1, { s: ps });
     ctx.restore();
-    setFont(12, 700); ptext(c.name, cx, y + CHH - 14, closed ? PAL.bone0 : on ? PAL.bone2 : PAL.bone, { align: 'center', sh: PAL.ink });
+    setFont(12, 700); ptext(c.name, cx, y + CHH - 9, closed ? PAL.bone0 : on ? PAL.bone2 : PAL.bone, { align: 'center', sh: PAL.ink });
     // the picked one is named in words above its slot; the gold frame is only the cursor (a ▼ here looked like a second cursor)
-    if (st === 'picked') { setFont(12, 700); ptext('선택됨', cx, y - 8, PAL.candle, { align: 'center', sh: PAL.ink }); }
+    if (!closed) { setFont(12, 400); ptext(`숙련 ${heroLv(c.id)}`, x + 10, y + 18, on ? PAL.bone : PAL.bone0, { sh: PAL.ink }); }
+    if (st === 'picked') { setFont(12, 700); ptext('선택됨', cx, y - 6, PAL.candle, { align: 'center', sh: PAL.ink }); }
   });
   // details of the selected character
-  const c = CHARS[u.sel], st = charStatus(c), dx = CHX, dy = CHY + CHH + 16, dw = CHW * 5 + CHG * 4, dh = 164;
+  const c = CHARS[u.sel], st = charStatus(c), dx = CHX, dy = CHY + CHH * 2 + CHR + 14, dw = CHW * 5 + CHG * 4, dh = 190, lv = heroLv(c.id);
   pframe(dx, dy, dw, dh);
-  setFont(24, 700); const nw = ptext(c.name, dx + 32, dy + 46, PAL.bone2, { sh: PAL.ink });
+  setFont(24, 700); const nw = ptext(c.name, dx + 32, dy + 42, PAL.bone2, { sh: PAL.ink });
   const stt = statusTxt(c, st);
-  if (stt) tag(stt, dx + 32 + nw + 16, dy + 38, st === 'picked' ? PAL.candle : st === 'buyable' ? PAL.moss : PAL.bone0);
+  if (stt) tag(stt, dx + 32 + nw + 16, dy + 34, st === 'picked' ? PAL.candle : st === 'buyable' ? PAL.moss : PAL.bone0);
   setFont(15, 400);
-  c.traits.forEach((t, k) => ptext(t, dx + 32, dy + 82 + k * 26, PAL.bone, { sh: PAL.ink }));
+  heroTraits(c.id, lv).forEach((t, k) => ptext(t, dx + 32, dy + 74 + k * 24, PAL.bone, { sh: PAL.ink }));
+  // what suits the hand, and whether the weapon in it now does
+  const H = HERO[c.id], w = WPN_BY[gachaSave().eq] || WPN_BY.reaper, ok = heroFit(c.id, w);
+  setFont(15, 700); const tw0 = ptext(`궁합 ${FIT_NM[H.tag]}`, dx + 32, dy + 154, PAL.candle, { sh: PAL.ink });
+  setFont(12, 400); ptext(ok ? `지금 든 ${w.name}에 잘 맞는다. 공격과 무기 능력 +${pctS(FIT)}%.` : `${FIT_NM[H.tag]} 무기를 들면 공격과 무기 능력 +${pctS(FIT)}%.`, dx + 32 + tw0 + 16, dy + 153, ok ? PAL.moss : PAL.bone0, { sh: PAL.ink });
+  if (st === 'picked' || st === 'owned') {   // level: waves fought with this hero
+    const rx = dx + dw - 32, x = heroXp(c.id), a = HLV[lv - 1], b = HLV[lv];
+    setFont(15, 700); ptext(`숙련 ${lv}`, rx, dy + 42, PAL.bone2, { align: 'right', sh: PAL.ink });
+    bar(rx - 160, dy + 52, 160, 6, b ? clamp01((x - a) / (b - a)) : 1, null, b ? PAL.teal2 : PAL.candle);
+    setFont(12, 400); ptext(b ? `다음까지 ${b - x}웨이브` : '최고 숙련', rx, dy + 76, PAL.bone0, { align: 'right', sh: PAL.ink });
+    ptext(lv > 1 ? `피해 +${Math.round(HUP.dmg * (lv - 1) * 100)}%, 체력 +${HUP.hp * (lv - 1)}` : `함께한 웨이브 ${x}`, rx, dy + 96, PAL.bone0, { align: 'right', sh: PAL.ink });
+  }
   if (st === 'locked' || st === 'buyable') {
     const rx = dx + dw - 32;
-    setFont(12, 400); ptext(c.condTxt(), rx, dy + 46, st === 'buyable' ? PAL.moss : PAL.bone0, { align: 'right' });
-    setFont(24, 700); const pw = ptext(c.price.toLocaleString(), rx, dy + 84, SAVE.blood >= c.price ? PAL.bone2 : PAL.blood2, { align: 'right', sh: PAL.ink });
-    drawBloodIcon(rx - pw - 16, dy + 74, 1);
+    setFont(12, 400); ptext(c.condTxt(), rx, dy + 42, st === 'buyable' ? PAL.moss : PAL.bone0, { align: 'right' });
+    setFont(24, 700); const pw = ptext(c.price.toLocaleString(), rx, dy + 80, SAVE.blood >= c.price ? PAL.bone2 : PAL.blood2, { align: 'right', sh: PAL.ink });
+    drawBloodIcon(rx - pw - 16, dy + 70, 1);
   }
   if (u.msgT > 0) { setFont(12, 700); ptext(u.msg, W / 2, dy + dh - 18, PAL.candle, { align: 'center', sh: PAL.ink }); }
   uiButton('back', 44, H - 58, 160, 40, '뒤로', true, null, u.bar === 0);

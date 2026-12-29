@@ -22,8 +22,9 @@ const hpCurve = w => w > FINAL_WAVE ? hpCurve(FINAL_WAVE) * END.jump * END.hp **
 // 2026-12-28: hpEarly 1.18 -> 1.195 and dmgEarly 1.1 -> 1.115: the boss chest gives 1, 3 or 5 rewards again and everyone fights with
 // summoned weapons; with the first scythe the bot is back at 8 / 12 / 14-15 waves
 // 2026-12-29: hpEarly 1.222 -> 1.234, END.hp 1.283 -> 1.32, END.jump 1.95 -> 2.18 for the skills that pile up without end (07b_stacks.js):
-// ordinary bot runs stay where they were (tools/balance/ladder.js), a complete set goes 20-30 waves past them (tools/balance/sets.js)
-const BAL = { bossHp: 0.75, poise: 0.6, dmgBase: 1.4, dmgEarly: 1.115, dmgExp: 1.18, hpEarly: 1.234, hpExp: 1.32, windup: 0.85 };
+// -> 1.24 for the ten heroes (10h_heroes.js), who all got stronger.
+// Ordinary bot runs stay where they were (tools/balance/ladder.js), a complete set goes 20-30 waves past them (tools/balance/sets.js)
+const BAL = { bossHp: 0.75, poise: 0.6, dmgBase: 1.4, dmgEarly: 1.115, dmgExp: 1.18, hpEarly: 1.24, hpExp: 1.32, windup: 0.85 };
 const dmgCurve = w => w > FINAL_WAVE ? dmgCurve(FINAL_WAVE) * END.dmg ** (w - FINAL_WAVE) : BAL.dmgBase * (w <= 15 ? BAL.dmgEarly ** (w - 1) : BAL.dmgEarly ** 14 * BAL.dmgExp ** (w - 15));
 // the endless waves (21+). hp, dmg: growth a wave, jump: one step up right after the win, n + nW a wave: enemies (boss: with a boss),
 // rest: seconds between waves. After 'rage' seconds what is left of the wave stops flinching, moves 'spd' faster and hits harder by
@@ -59,6 +60,7 @@ const MERCY = { at: 0.4, inv: 1.35 };
 function hurtPlayer(dmg, sx) {
   const p = P;
   if (state !== 'play' || p.inv > 0 || p.state === 'dash' || p.state === 'sande' || p.state === 'special') return false;
+  if (heroBlock(sx)) return true;   // the knight's shield (10h_heroes.js)
   dmg *= (1 - p.st.armor / (p.st.armor + 50)) * p.hurtMul * WPN.hurt * (1 + rageT() * END.dmgS);
   // burst guard: once 40% of max HP has gone within ~2s, the next hits wait a little longer,
   // so a pile-up drains HP over several seconds instead of 50 -> 9 -> 0 in a blink
@@ -76,6 +78,7 @@ function hurtPlayer(dmg, sx) {
     const n = p.sk.ring.lv >= 5 || p.sk.ring.evo ? 3 : 1;
     for (let i = 0; i < n; i++) ringQ.push({ t: i * 0.3 });
   }
+  if (p.hp <= 0 && heroSave()) return true;
   if (p.hp <= 0 && p.revives > 0) {
     // revive: back at half HP with a big shockwave
     p.revives--; p.hp = p.maxHp * 0.5; p.inv = 2.2; p.state = 'idle';

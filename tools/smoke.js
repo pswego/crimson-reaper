@@ -1,6 +1,6 @@
 // opens what a player can open and fails on any page error or a frame loop that stopped: node tools/smoke.js (env PORT, 8765)
 // - every grade out of the altar, through its splash (2026-12-28: one missing name froze every pull of conan and up, and no check drew it)
-// - every weapon in a fight with every skill, the boss waves, the endless waves, the menus. About 40 s; run it before a push
+// - every weapon in a fight with every skill, every hero with his ability set off, the boss waves, the endless waves, the menus. About 40 s; run it before a push
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), errs = [], url = `http://localhost:${process.env.PORT || 8765}/index.html`;
@@ -26,11 +26,11 @@ const { chromium } = require('playwright');
   const fights = async (p, k, n) => {
     const ids = await p.evaluate(() => WEAPONS.map(w => w.id)), waves = [3, 5, 8, 10, 13, 15, 20, 25, 30, 35];
     for (let i = k; i < ids.length; i += n) {
-      p.tag = `${ids[i]}, wave ${waves[i % waves.length]}`;
-      await p.evaluate(([id, w]) => { gachaSave().owned = { reaper: 1, [id]: 1 }; SAVE.gacha.eq = id; resetGame(); state = 'play'; wave = w - 1; nextWave(); if (w > 20) waveT = END.rage - 1; P.gauge = 100; BOT.on = true; DBG.fast = 4;
+      p.tag = `${ids[i]}, hero ${i % 10}, wave ${waves[i % waves.length]}`;
+      await p.evaluate(([id, w, i]) => { gachaSave().owned = { reaper: 1, [id]: 1 }; SAVE.gacha.eq = id; const c = CHARS[i % CHARS.length].id; SAVE.chars[c] = true; SAVE.char = c; resetGame(); state = 'play'; wave = w - 1; nextWave(); if (w > 20) waveT = END.rage - 1; P.gauge = 100; BOT.on = true; DBG.fast = 4;
         SKILLS.forEach((s, j) => { P.sk[s.id] = { lv: 5, evo: (w + j) % 2 > 0 }; P.skOrder.push(s.id); });   // every skill, every other one evolved
-      }, [ids[i], waves[i % waves.length]]);
-      for (let t = 0; t < 8; t++) { await p.waitForTimeout(220); await p.evaluate(() => { P.hp = P.maxHp; if (state !== 'play' && lvUI) pressed.Enter = true; }); }
+      }, [ids[i], waves[i % waves.length], i]);
+      for (let t = 0; t < 8; t++) { await p.waitForTimeout(220); await p.evaluate(() => { P.hp = P.maxHp; P.hm = P.char === 'knight' ? 2 : 999; if (P.dice) P.dice.fill(6); if (state === 'play') hurtPlayer(P.char === 'berserker' && P.endWave !== wave ? 9999 : 1, P.x + 9); P.hp = P.maxHp; if (state !== 'play' && lvUI) pressed.Enter = true; }); }
       await alive(p);
     }
     await p.evaluate(() => { BOT.on = false; });

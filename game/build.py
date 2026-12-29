@@ -934,6 +934,19 @@ for pre in [''] + [c['prefix'] + '_' for c in MANIFEST['characters']]:
     if pre + 'run' in A:
         center_run(pre + 'run', pre + 'idle')
 
+# ---------------- 새 캐릭터 다섯(hero_art.py): 있는 캐릭터를 다시 칠하고 장식을 덧그린다. 전용 시트가 있으면 그쪽을 쓴다.
+# 캐릭터마다 제 장(hero_<이름>.png)에 담는다: 큰 장에 섞으면 쓰지 않는 캐릭터까지 흰색·붉은색 사본이 생겨 아이패드 메모리를 먹는다
+_sp = importlib.util.spec_from_file_location('hero_art', os.path.join(HERE, 'hero_art.py'))
+HART = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(HART)
+OWN_PAGE = {}
+for dst, spec in HART.HEROES.items():
+    if dst + '_idle' in A:
+        continue
+    src, base = spec[0], ['idle', 'run', 'dash', 'hurt', 'death', 'atk1', 'atk2', 'atk3', 'spc']
+    for nm in base + [f'{b}_{d}' for b in ('run', 'idle', 'atk1', 'atk2', 'atk3') for d in ('s', 'se', 'ne', 'n')]:
+        if src + nm in A:
+            add(f'{dst}_{nm}', [HART.make(nm, fr, dst) for fr in A[src + nm]]); OWN_PAGE[f'{dst}_{nm}'] = dst
+
 # ---------------- 아이콘 시트 (스탯 카드 + 기술, 가운데 기준점)
 ICON_LIFT = 0.55   # 아이콘 원본이 검붉은 색 위주라 작게 줄이면 형체가 묻힌다. 감마로 중간톤을 올린다(0.7 보다 방패·장화·단두대가 읽힘)
 def icon_sheet(fname, ids, n_rows, n_cols, size=96):
@@ -1467,7 +1480,7 @@ for c in MANIFEST['words']:
 # 프레임: (그림, 기준점 x, y [월드], 텍셀 하나의 월드 크기 k). 아틀라스에는 텍셀 그대로(1텍셀 = 1px) 넣고,
 # atlas.js 에는 [x, y, 월드 폭, 월드 높이, 기준점 x, y, 장, k] 로 적는다. 원본 칸 크기 = 월드 크기 / k (02_sprites.js drawA)
 items = [(nm, i, t[0], t[1], t[2], t[3] if len(t) > 3 else 1) for nm, fl in A.items() for i, t in enumerate(fl)]
-order = sorted(range(len(items)), key=lambda k: -items[k][2].size[1])
+order = sorted((k for k in range(len(items)) if items[k][0] not in OWN_PAGE), key=lambda k: -items[k][2].size[1])
 AW, PAGE_H = 2048, 2048
 page = x = y = rowh = 0
 pos, heights = {}, []
@@ -1483,6 +1496,15 @@ for k in order:
     rowh = max(rowh, h)
 heights.append(y + rowh)
 pages = [Image.new('RGBA', (AW, hh), (0, 0, 0, 0)) for hh in heights]
+page_nm = [f'atlas{i}' for i in range(len(pages))]
+for own in sorted(set(OWN_PAGE.values()), key=list(HART.HEROES).index):       # 캐릭터 장: 폭 1024
+    x = y = rowh = 0
+    for k in sorted((k for k in range(len(items)) if OWN_PAGE.get(items[k][0]) == own), key=lambda k: -items[k][2].size[1]):
+        w, h = items[k][2].size
+        if x + w > 1024:
+            x = 0; y += rowh + 2; rowh = 0
+        pos[k] = (len(pages), x, y); x += w + 2; rowh = max(rowh, h)
+    pages.append(Image.new('RGBA', (1024, y + rowh), (0, 0, 0, 0))); page_nm.append('hero_' + own)
 meta = {}
 for k, (nm, i, img, ax, ay, kt) in enumerate(items):
     pg, x0, y0 = pos[k]
@@ -1497,15 +1519,15 @@ for k, (nm, i, img, ax, ay, kt) in enumerate(items):
 
 import hashlib, glob
 os.makedirs(os.path.join(HERE, 'assets'), exist_ok=True)
-for old in glob.glob(os.path.join(HERE, 'assets', 'atlas*.png')):
+for old in glob.glob(os.path.join(HERE, 'assets', 'atlas*.png')) + glob.glob(os.path.join(HERE, 'assets', 'hero_*.png')):
     os.remove(old)
 srcs, total = [], 0
 for pg, im in enumerate(pages):
-    png = os.path.join(HERE, 'assets', f'atlas{pg}.png')
+    png = os.path.join(HERE, 'assets', page_nm[pg] + '.png')
     im.save(png, 'PNG', optimize=True)
     total += os.path.getsize(png)
     ver = hashlib.sha1(open(png, 'rb').read()).hexdigest()[:10]     # 캐시 무효화: 그림이 바뀌면 주소가 바뀐다
-    srcs.append(f'assets/atlas{pg}.png?v={ver}')
+    srcs.append(f'assets/{page_nm[pg]}.png?v={ver}')
 js = ('// build.py 가 생성한다. 직접 고치지 말 것\n"use strict";\n'
       f'const ATLAS_PX = {PX};   // 월드 스프라이트 텍셀 하나의 월드 크기\n'
       'const ATLAS_SRC = ' + json.dumps(srcs) + ';\n'

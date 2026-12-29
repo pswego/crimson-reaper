@@ -8,7 +8,7 @@ let booms = [], pools = [], shots = [], cloneQ = [], ringQ = [], chests = [], ch
 
 // ================================================================ meta progression (blood crystals, saved in localStorage)
 const SAVE_KEY = 'crimsonReaper.save.v1';
-const defSave = () => ({ blood: 0, up: {}, upV: 2, best: { wave: 0, score: 0, combo: 0, winCurse: -1, winChars: {} }, curse: 0, startWave: 1, totals: { runs: 0, bosses: 0, brutes: 0, kills: 0, wins: 0, evos: 0, ghoulC: 0, batX: 0, cleanBoss: 0 }, chars: { reaper: true }, char: 'reaper', ach: {}, opt: { nums: 0, fx: 0, vol: 0, music: 0, shake: 0, flash: 0 } });
+const defSave = () => ({ heroXp: {}, blood: 0, up: {}, upV: 2, best: { wave: 0, score: 0, combo: 0, winCurse: -1, winChars: {} }, curse: 0, startWave: 1, totals: { runs: 0, bosses: 0, brutes: 0, kills: 0, wins: 0, evos: 0, ghoulC: 0, batX: 0, cleanBoss: 0 }, chars: { reaper: true }, char: 'reaper', ach: {}, opt: { nums: 0, fx: 0, vol: 0, music: 0, shake: 0, flash: 0 } });
 function loadSave() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -163,19 +163,21 @@ const sheetMap = pre => (an, fi) => {
 };
 // character-select portraits: two screen pixels per texel, like the world sprites (02_sprites.js drawA rounds any scale)
 const PORTRAIT_S = 2 / ATLAS_PX;
+const newHero = (id, pre, name, price, now, need, txt) => ({ id, name, price, ready: !!ATLAS[pre + '_idle'], pre: pre + '_', map: sheetMap(pre), scale: 1, portrait: [pre + '_idle', 0, PORTRAIT_S],
+  cond: () => now() >= need, condTxt: () => `${txt} (${Math.min(need, now()).toLocaleString()}/${need.toLocaleString()})` });
 const CHARS = [
-  { id: 'reaper', name: '사신', price: 0, ready: true, traits: ['체력 100', '치명타 확률 15%'],
+  { id: 'reaper', name: '사신', price: 0, ready: true,
     cond: () => true, condTxt: () => '' },
-  { id: 'berserker', name: '광전사', price: 500, ready: !!ATLAS.bz_idle, pre: 'bz_', map: sheetMap('bz'), scale: 1, portrait: ['bz_idle', 0, PORTRAIT_S], traits: ['잃은 체력 10%당 피해 +10%', '최대 체력 -30%'],
+  { id: 'berserker', name: '광전사', price: 500, ready: !!ATLAS.bz_idle, pre: 'bz_', map: sheetMap('bz'), scale: 1, portrait: ['bz_idle', 0, PORTRAIT_S],
     cond: () => SAVE.best.combo >= 100, condTxt: () => `콤보 100 달성 (${Math.min(100, SAVE.best.combo)}/100)`,
     mod: p => { p.maxHp = p.hp = Math.round(p.maxHp * 0.7); p.lowHpDmg = 1; } },
-  { id: 'gravekeeper', name: '묘지기', price: 800, ready: !!ATLAS.gk_idle, pre: 'gk_', map: sheetMap('gk'), scale: 1, portrait: ['gk_idle', 0, PORTRAIT_S], traits: ['3타에 지면 강타, 주변 적 공중으로', '넉백 거리 +100%'],
+  { id: 'gravekeeper', name: '묘지기', price: 800, ready: !!ATLAS.gk_idle, pre: 'gk_', map: sheetMap('gk'), scale: 1, portrait: ['gk_idle', 0, PORTRAIT_S],
     cond: () => SAVE.totals.brutes >= 100, condTxt: () => `엘리트 100마리 처치 (${Math.min(100, SAVE.totals.brutes)}/100)`,
     mod: p => { p.st.kb += 1; p.quake = true; } },
-  { id: 'dancer', name: '칼춤꾼', price: 1200, ready: !!ATLAS.dn_idle, pre: 'dn_', map: sheetMap('dn'), scale: 1, portrait: ['dn_idle', 0, PORTRAIT_S], traits: ['대시 2회 충전', '치명타 확률 30%'],
+  { id: 'dancer', name: '칼춤꾼', price: 1200, ready: !!ATLAS.dn_idle, pre: 'dn_', map: sheetMap('dn'), scale: 1, portrait: ['dn_idle', 0, PORTRAIT_S],
     cond: () => SAVE.best.wave >= 15, condTxt: () => `웨이브 15 도달 (${Math.min(15, SAVE.best.wave)}/15)`,
     mod: p => { p.st.crit += 0.15; p.dash2 = true; } },
-  { id: 'knight', name: '흑기사', price: 2000, ready: true, traits: ['받는 피해 -25%', '대시 경로의 적에게 피해 20'],
+  { id: 'knight', name: '흑기사', price: 2000, ready: true,
     cond: () => SAVE.totals.bosses >= 10, condTxt: () => `보스 10마리 처치 (${Math.min(10, SAVE.totals.bosses)}/10)`,
     mod: p => { p.hurtMul = 0.75; p.dashSlash += 20; },
     ...(ATLAS.kn_idle ? { pre: 'kn_', map: sheetMap('kn'), scale: 1, portrait: ['kn_idle', 0, PORTRAIT_S] } : { scale: 0.6, portrait: ['knight_walk', 0, 0.95], map: (an, fi) => {
@@ -189,6 +191,12 @@ const CHARS = [
         default: return ['knight_walk', 0];   // idle, hurt
       }
     } }) },
+  // the five of 2026-12-29: repainted from the others until they get sheets of their own (hero_art.py)
+  newHero('headsman', 'ex', '집행인', 1500, () => SAVE.totals.kills, 3000, '적 3,000마리 처치'),
+  newHero('plague', 'pd', '역병의', 1500, () => SAVE.totals.evos, 5, '기술 진화 5번'),
+  newHero('doll', 'dl', '태엽 인형', 2500, () => SAVE.totals.wins, 1, '웨이브 20 승리'),
+  newHero('gambler', 'gb', '여우 도박꾼', 3000, () => gachaSave().pulls, 1000, '무기 소환 1,000번'),
+  newHero('witch', 'wt', '마녀', 4000, () => SAVE.best.wave, 25, '웨이브 25 도달'),
 ];
 const CHAR_BY = Object.fromEntries(CHARS.map(c => [c.id, c]));
 // the character picked in the save (menus); the one being played is CHAR_BY[P.char]
@@ -232,6 +240,7 @@ function resetGame() {
   // best0: the records before this run, so the result screen can say what was beaten
   run = { bossKills: 0, brutes: 0, skipped: 0, curse: SAVE.curse, best0: { ...SAVE.best }, dmg: {} };
   // march: start later, with the level a player would have there; start-level upgrade adds picks
+  if (typeof heroStart === 'function') heroStart();
   const sw = startWaveOf(); run.free = sw > marchWaves().at(-1);
   let bonus = rk('startLv');
   if (sw > 1) { wave = sw - 1; run.skipped = sw - 1; bonus += estLevel(sw) - 1; }

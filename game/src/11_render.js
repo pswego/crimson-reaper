@@ -62,7 +62,7 @@ function render() {
     else if (it.k === 1) drawEnemy(o);
     else if (it.k === 2) drawOrb(o);
     else if (it.k === 3) drawProj(o);
-    else if (it.k === 4) drawPlayer();
+    else if (it.k === 4) { drawHeroUnder(); drawPlayer(); drawHeroOver(); }
     else if (it.k === 6) drawXpOrb(o);
     else if (it.k === 7) drawChest(o);
     else if (it.k === 8) drawShade(o);
@@ -317,7 +317,8 @@ let projPages = null;
 function projSrc() {
   if (projPages || !ready || !ATLAS.proj) return projPages || atlasImg;
   const ramp = [PAL.blood0, PAL.blood, PAL.blood2, PAL.ember, PAL.flame].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
-  projPages = atlasImg.map(img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); return c; });
+  const used = new Set(ATLAS.proj.map(f => f[6] || 0));   // only the page they are on is copied
+  projPages = atlasImg.map((img, k) => { if (!used.has(k)) return img; const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); return c; });
   for (const f of ATLAS.proj) {
     const g = projPages[f[6] || 0].getContext('2d', { willReadFrequently: true }), k = f[7] || 1;
     const w = Math.round(f[2] / k), h = Math.round(f[3] / k), d = g.getImageData(f[0], f[1], w, h);
@@ -460,6 +461,7 @@ function drawHUD() {
     setFont(10, 400); ptext('T', 25, r3 + 3, on ? PAL.bone2 : PAL.bone0, { align: 'center' });
     setFont(12, 700); ptext(on ? '3타 켬' : '3타 끔', bx, r3 + 5, on ? PAL.steel2 : PAL.bone0, { out: PAL.ink });
   }
+  heroHud(isMail() && !TOUCH.on ? 118 : 98);
   // ---- wave (top centre): the number, and what is left of it under
   const alive = enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0);
   setFont(12, 700); const ww = ctx.measureText('웨이브 ').width; setFont(15, 400); const nw = ctx.measureText(String(wave)).width;
@@ -859,7 +861,7 @@ function drawTitle() {
   hintRow(titleHints(), W - 250, H - 30, 11);
 }
 // damage by source (Vampire Survivors / Halls of Torment results): the top rows with icon, name, total and share
-const DMG_SRC = { atk: ['dmg', '기본 공격'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], wpn: ['scythe', '무기 능력'], dash: ['dash', '대시'], etc: ['dmg', '기타'] };
+const DMG_SRC = { atk: ['dmg', '기본 공격'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], wpn: ['scythe', '무기 능력'], hero: ['rage', '캐릭터 능력'], dash: ['dash', '대시'], etc: ['dmg', '기타'] };
 function dmgRows(n) {
   const d = run.dmg || {}, list = Object.entries(d).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
   const tot = list.reduce((s, e) => s + e[1], 0);
@@ -908,8 +910,8 @@ function drawOver() {
   setFont(36, 700);
   const headW = ptext(head, W / 2, 96, win ? PAL.flame : quit ? PAL.bone : PAL.blood2, { align: 'center', out: PAL.ink, sh: win ? PAL.candle0 : quit ? PAL.iron : PAL.blood0, k: 3 });
   // run summary in cells side by side (the wave is in the tally below)
-  const sumCells = `레벨 ${P.lv}\n처치 ${kills.toLocaleString()}\n시간 ${fmtClock(runClock)}`.split('\n');
-  setFont(15, 400); sumCells.forEach((t, i) => ptext(t, W / 2 + (i - (sumCells.length - 1) / 2) * 120, 128, PAL.bone, { align: 'center', sh: PAL.ink }));
+  const sumCells = `레벨 ${P.lv}\n처치 ${kills.toLocaleString()}\n시간 ${fmtClock(runClock)}${tally && tally.hlv ? `\n숙련 ${tally.hlv}` : ''}`.split('\n');   // the hero's level only when it went up
+  setFont(15, 400); sumCells.forEach((t, i) => ptext(t, W / 2 + (i - (sumCells.length - 1) / 2) * 120, 128, i === 3 ? PAL.candle : PAL.bone, { align: 'center', sh: PAL.ink }));
   // record stamp: only when the best wave or the best score of earlier runs was beaten (never on the very first run),
   // with the record that was beaten under it
   const b0 = run.best0, recW = b0 && b0.wave > 0 && wave > b0.wave, recS = b0 && b0.score > 0 && score > b0.score;

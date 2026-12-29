@@ -9,14 +9,20 @@ function tint(img, color) {
 // the atlas can span several pages (assets/atlas0.png, atlas1.png, ...); frame field 6 = page index.
 // atlasImg / atlasWhite / atlasRed are arrays of pages; pass them to drawA as the source.
 const atlasImg = ATLAS_SRC.map(() => new Image());
+// pages after the big ones hold one hero each (build.py OWN_PAGE): their tinted copies are made when first drawn, or
+// ten heroes would cost an iPad 40 MB for the nine that are not played
+function tintPages(col) {
+  const out = [];
+  ATLAS_SRC.forEach((src, k) => { let c = /atlas/.test(src) ? tint(atlasImg[k], col) : null; Object.defineProperty(out, k, { enumerable: true, get: () => c || (c = tint(atlasImg[k], col)) }); });
+  return out;
+}
 let atlasWhite = null, atlasRed = null, atlasGold = null, ready = false;
 {
   let left = atlasImg.length;
   atlasImg.forEach((im, k) => {
     im.onload = () => {
       if (--left) return;
-      atlasWhite = atlasImg.map(p => tint(p, '#ffffff')); atlasRed = atlasImg.map(p => tint(p, '#ff2050'));
-      atlasGold = atlasImg.map(p => tint(p, '#ffd77a'));
+      atlasWhite = tintPages('#ffffff'); atlasRed = tintPages('#ff2050'); atlasGold = tintPages('#ffd77a');
       makeNumTints(); ready = true;
     };
     im.src = ATLAS_SRC[k];

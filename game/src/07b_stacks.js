@@ -7,7 +7,7 @@
 //   venom  layers of poison on whoever is hit, handed on at death     kin     the blow itself passes to those beside, and is a blow there too
 //   grudge the same enemy takes more with every blow                  ledger  so many blows, and everything hurts more until the run ends
 const PILE_MAX = 1e15;     // far past anything a run reaches; only keeps a number a number
-const venomAdd = v => SKL.venom.add[v.lv - 1];
+const venomAdd = v => SKL.venom.add[v.lv - 1] + (P.char === 'plague' ? 1 : 0);
 function addVenom(e, n, k = 1) {
   const v = P.sk.venom; if (!v || e.dead || e.gold || !(n > 0)) return;
   if (!(e.ven > 0)) { e.ven = 0; e.venTick = 0.4; }

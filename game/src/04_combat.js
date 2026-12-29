@@ -62,7 +62,7 @@ function addGauge(v) {
 }
 // attack speed bonus actually applied (cards + shop), capped so combos never become a blur
 // weapon swing speed multiplies on top of the attack-speed stat (capped at +60%)
-const aspdEff = p => (1 + Math.min(0.6, p.st.aspd)) * WPN.spd - 1;
+const aspdEff = p => (1 + Math.min(0.6, p.st.aspd)) * WPN.spd * heroSpd() - 1;
 function nearestEnemy(maxD) {
   let best = null, bd = maxD * maxD;
   for (const e of enemies) {
@@ -95,7 +95,7 @@ const aimRot = () => Math.atan2(P.ay * 0.72, P.ax) - (P.face > 0 ? 0 : Math.PI);
 function startAttack(step, ix, iy) {
   const p = P;
   aimAt(p, ix, iy, 300);
-  p.state = 'attack'; p.step = step;
+  p.state = 'attack'; p.step = step; heroBegin(step);
   beginMove(p, COMBO[step]);
   SFX.swing(p.def.swing);
   enterFrame(p, 0);
@@ -128,7 +128,7 @@ function startDash(ix, iy) {
   p.dashMax = cd;
   // flash (evolved dash slash): two charges, each with its own cooldown
   if (p.dashCd <= 0) p.dashCd = cd; else p.dashCd2 = cd;
-  p.state = 'dash'; p.dashT = 0.2; p.dashHit = new Set(); p.dx = dx; p.dy = dy; p.inv = Math.max(p.inv, 0.24);
+  p.state = 'dash'; p.dashT = 0.2; p.dashHit = new Set(); heroDash(); p.dx = dx; p.dy = dy; p.inv = Math.max(p.inv, 0.24);
   SFX.dash();
   spawnFx('fx_dust', p.x - p.face * 10, p.y + 2, -p.face, 0.35, 0.6, { add: false, rt: true, alpha: 0.8 });
 }
@@ -158,10 +158,10 @@ function enterFrame(p, fi) {
     spawnFx('fx_dust', p.x - 40, p.y, -1, 0.5, 1.1, { add: false, rt: true });
   }
   const landed = doHit(h);
-  wpnOnSwing(h, landed);
+  wpnOnSwing(h, landed); heroSwing(h);
   // gravekeeper: the heavy 3rd blow cracks the ground around the impact
   if (p.quake && h.heavy && p.state === 'attack') {
-    const qx = p.x + p.ax * 90, qy = p.y + p.ay * 60, R = 170 * areaMul();
+    const qx = p.x + p.ax * 90, qy = p.y + p.ay * 60, R = 170 * areaMul() * (0.8 + 0.2 * WPN.kb);
     spawnFx('fx_ring', qx, qy, 1, 0.45, R / 60, { rt: true });
     spawnFx('fx_dust', qx + 40, qy, 1, 0.5, 1.1, { add: false }); spawnFx('fx_dust', qx - 40, qy, -1, 0.5, 1.1, { add: false });
     addShake(12); SFX.slam();
@@ -232,14 +232,14 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   if (e.roar > 0) { if (Math.random() < 0.3) spawnFx('fx_spark', e.x + rand(-20, 20), hitY(e) + rand(-20, 20), 1, 0.13, 0.4, { rt: true }); return; }
   // weapon (10c_gacha.js): basic swings and the ultimate take its crit and knockback, skills do not. The swing takes the weapon's own
   // damage, the ultimate and the skills the grade's (sk): a weapon that lives off its trait had an ultimate as weak as the first scythe's
-  const S = P.st, wp = !h.skill, ult = wp && !!h.radius, cc = 0.15 + S.crit + (wp ? WPN.crit : 0), cm = 1.8 + S.critDmg + (wp ? WPN.cdm : 0);
+  const S = P.st, wp = !h.skill, ult = wp && !!h.radius, cc = 0.15 + S.crit + (wp ? WPN.crit : 0), cm = 1.8 + S.critDmg + (wp ? WPN.cdm : 0) + heroCdm();
   // crit 2 = overcrit: crit chance above 100% rolls a second, squared crit
-  let crit = h.forceCrit || !h.soft && Math.random() < cc ? 1 : 0;   // soft = bleeding: no crit, no push, no stagger
+  let crit = h.forceCrit || heroCrit(h) || !h.soft && Math.random() < cc ? 1 : 0;   // soft = bleeding: no crit, no push, no stagger
   if (crit && P.overcrit && cc > 1 && Math.random() < cc - 1) {
     crit = 2;
     if (cc > 2 && Math.random() < cc - 2) crit = 3;   // crit 3 = MEGA
   }
-  const mul = grudgeMul(e) * (h.raw ? m0 : ledgerMul() * m0 * WPN.own * (wp && !ult ? WPN.mul : h.src === 'wpn' ? 1 : WPN.sk) * (e.boss && !ult && (wp || h.src === 'wpn') ? WPN.boss : 1) * (h.src === 'wpn' ? traitUp() : 1) * (1 + S.dmg) * (1 + Math.min(0.6, Math.floor(combo / 10) * S.heat)) * cm ** crit
+  const mul = grudgeMul(e) * (h.raw ? m0 : ledgerMul() * heroMul(e, h, crit, wp) * m0 * WPN.own * (wp && !ult ? WPN.mul : h.src === 'wpn' ? 1 : WPN.sk) * (e.boss && !ult && (wp || h.src === 'wpn') ? WPN.boss : 1) * (h.src === 'wpn' ? traitUp() : 1) * (1 + S.dmg) * (1 + Math.min(0.6, Math.floor(combo / 10) * S.heat)) * cm ** crit
     * (1 + P.lowHpDmg * (1 - P.hp / P.maxHp)) * (P.state === 'special' && !h.skill ? 1 + P.spc : 1) * (h.fin ? 1 + P.third : 1) * (e.boss || e.armor || e.elite ? (1 + P.bossDmg) * (1 + skVal('hunter')) : 1));
   const dmg = Math.max(1, Math.min(1e30, Math.round(h.dmg * mul * rand(0.9, 1.1))));
   dmgTally(h, o, Math.min(dmg, Math.max(0, e.hp)));
@@ -247,12 +247,13 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   if (!h.soft) { e.flash = 0.12; e.sq = 1; }
   if (e.boss) e.hp = Math.max(e.hp, bossFloor(e));   // one phase at a time (05b_bosses.js)
   // execute: low-HP non-boss enemies die on the spot
-  if (e.hp > 0 && !e.boss && P.sk.exec && e.hp <= e.maxHp * skVal('exec')) {
+  if (e.hp > 0 && !e.boss && e.hp <= e.maxHp * ((P.sk.exec ? skVal('exec') : 0) + heroCull(e, h))) {
+    heroHead(e);
     dmgTally({ src: 'exec' }, o, e.hp); e.hp = 0; freeze = Math.max(freeze, 0.05);
     for (let i = 0; i < 10; i++) parts.push({ t: 'blood', x: e.x, y: e.y, z: e.hgt * 0.6, vx: rand(-260, 260), vy: rand(-80, 80), vz: rand(300, 650), r: rand(2.5, 5), life: 2, max: 2, c: e.blood });
     if (nums.filter(n => n.word === 'w_execute').length < 3) nums.push({ x: e.x, y: hitY(e) - 70, word: 'w_execute', wh: 18, ev: true, life: 0.6, max: 0.6, vy: -110 });
     score += e.score;
-    if (P.sk.exec.evo) booms.push({ x: e.x, y: e.y, t: 0.04, gen: 9, r: 150, dmg: 28, src: 'exec' });
+    if (P.sk.exec && P.sk.exec.evo) booms.push({ x: e.x, y: e.y, t: 0.04, gen: 9, r: 150, dmg: 28, src: 'exec' });
   }
   if (S.steal > 0 && P.stealCd <= 0 && Math.random() < S.steal && P.hp < P.maxHp) {
     P.hp = Math.min(P.maxHp, P.hp + 1); P.stealCd = 0.1;
@@ -266,7 +267,9 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   if (wp) wpnOnHit(e, h);
   onHitSkills(e, h, dmg);
   if ((h.skill || o !== P) && h.src !== 'wpn') overFeed(h);   // david's weapon charges on skill hits, a clone's too (10g_sande.js)
-  if (h.soft) { if (e.hp <= 0) killEnemy(e, dir, h, o); else pushDmgNum(e, dmg, 0, hitY(e) - 30, !h.col && dmg < Math.max(1e5, e.maxHp * 0.04), h.col); return; }
+  heroHit(e, h, crit, wp);
+  if (h.stun && !e.boss) e.stun = Math.max(e.stun, h.stun);
+  if (h.soft) { if (e.hp <= 0) killEnemy(e, dir, h, o, crit); else pushDmgNum(e, dmg, 0, hitY(e) - 30, !h.col && dmg < Math.max(1e5, e.maxHp * 0.04), h.col); return; }
   if (h.radius) { e.kx = dir * kb; e.ky = clamp((e.y - o.y) * 3, -200, 200) / Math.sqrt(e.mass) + rand(-60, 60); }
   else { e.kx = o.ax * kb; e.ky = o.ay * kb * 0.8 + rand(-40, 40); }
   if (h.lift && !e.fly && !e.armor) e.vz = Math.max(e.vz, h.lift / Math.sqrt(e.mass));
@@ -296,7 +299,7 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   if (dmg >= 1000 && !h.raw) addShake(Math.min(14, 4 + dmg / 500));
   combo++; comboT = comboMax(); comboPop = 1; bestCombo = Math.max(bestCombo, combo); stoneCombo();
   addGauge((h.gauge || 0) * GAUGE_HIT);
-  if (e.hp <= 0 && !e.dead) killEnemy(e, dir, h, o);
+  if (e.hp <= 0 && !e.dead) killEnemy(e, dir, h, o, crit);
 }
 // damage numbers: hits on the same enemy within a short window add up into one number (no '2626' stacks),
 // crits are told apart by colour and size only, and the count on screen is capped
@@ -323,11 +326,11 @@ function pushDmgNum(e, dmg, crit, y, minor, dcol) {
   for (let k = 0; k < 4 && nums.some(n => n.e && Math.abs(n.x - nx) < 36 && Math.abs(n.y - ny) < 22); k++) { ny -= 22; nx += rand(-8, 8); }
   nums.push({ e, x: nx, y: ny, v: dmg, dcol, crit, t0: time, popT: time, life: 0.5, max: 0.5, vy: -150 });
 }
-function killEnemy(e, dir, h, o = P) {
+function killEnemy(e, dir, h, o = P, crit = 0) {
   e.dead = true; e.deathT = 0; e.baseZ = 0;
   const kd = (380 + h.kb * 0.4) / Math.sqrt(e.mass);
   if (h.radius) { e.kx = dir * kd; e.ky *= 0.5; } else { e.kx = o.ax * kd; e.ky = o.ay * kd * 0.8; }
-  onKillSkills(e, h);
+  heroKill(e, h, crit); onKillSkills(e, h);
   if (!e.fly) e.vz = rand(180, 280) / Math.sqrt(e.mass);
   kills++; wpnOnKill(e); if (P.state === 'special') P.spK = (P.spK || 0) + 1;
   if (e.elite) run.elites = (run.elites || 0) + 1;

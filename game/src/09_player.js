@@ -27,7 +27,7 @@ function comboRecover(p) { p.atkLock = Math.max(0.2, 0.34 / (1 + aspdEff(p) * 0.
 function updatePlayer(dt) {
   const p = P;
   p.inv -= dt; p.dashCd -= dt; p.dashCd2 -= dt; p.buf -= dt; p.sbuf -= dt; p.sinceHit += dt; p.stealCd -= dt;
-  p.atkLock -= dt; if (state === 'play') p.spcCd -= dt;
+  p.atkLock -= dt; if (state === 'play') { p.spcCd -= dt; heroTick(dt); }
   p.burst = (p.burst || 0) * Math.exp(-dt / 1.6); p.spcDeny = Math.max(0, (p.spcDeny || 0) - dt);
   // back from the level-up cards or the boss chest: 1s of safety (the sprite blinks) and the crowd is pushed back a step
   if (p.menuBack && state === 'play') {
@@ -227,9 +227,10 @@ function buildTally() {
   const rec = !run.free && (wave > SAVE.best.wave || score > SAVE.best.score);
   SAVE.blood += total;
   gachaPayout();
+  const hlv = heroPay(wave - run.skipped);
   if (!run.free) SAVE.best = { ...SAVE.best, wave: Math.max(SAVE.best.wave, wave), score: Math.max(SAVE.best.score, score), combo: Math.max(SAVE.best.combo, bestCombo) };
   const T = SAVE.totals; T.runs++; T.bosses += run.bossKills; T.brutes += run.brutes; T.kills += kills;
   persist();
   const rowsEnd = 0.35 * (items.length + mults.length);
-  tally = { items, mults, total, rec, win: !!run.win, t: -1.4, rowsEnd, end: rowsEnd + 1.2, afford: affordCount(), counted: 0, ticks: 0 };
+  tally = { items, mults, total, rec, win: !!run.win, t: -1.4, rowsEnd, hlv, end: rowsEnd + 1.2, afford: affordCount(), counted: 0, ticks: 0 };
 }

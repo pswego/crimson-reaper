@@ -31,6 +31,14 @@ const PIX = {
   gore: ['..R.', '..R.', '.RR.', 'RRRR', 'RrRR', '.RR.'], splat: ['R...R..', '..R...R', '.RrR...', 'RrrRR.R', '.RRr...', 'R..R..R'],
   slime: ['K...L..', '..L...K', '.LlLK..', 'LllLL.L', '.KLlL..', 'L..K..L'], bub: ['.KK.', 'KlLK', 'KLLK', '.KK.'],
   brand2: brandPix('#73172d', '#b4202a'), brand1: brandPix('#df3e23', '#f9a31b'), brand0: brandPix('#ffd541', '#ffffff'),
+  // the heroes' own things (10h_heroes.js): coffin, shield, a skull cut loose, coin, falling star, spark
+  coffin: ['..ooooo..', '.obbbbbo.', 'obbbybbbo', 'obbyyybbo', 'obbbybbbo', 'oBbbybbBo', '.oBbbbBo.', '.oBbbbBo.', '..oBBBo..', '..ooooo..'],
+  shield: ['ooooooooo', 'owvvrvvvo', 'owvvrvvvo', 'ovrrrrrvo', 'ovvvrvvvo', '.ovvrvvo.', '..ovrvo..', '...ooo...'],
+  skullp: ['.ooooo.', 'onnnnno', 'onoonoo', 'onnnnno', '.onnno.', '.onono.', '..ooo..'],
+  coin: ['.ooo.', 'oFyFo', 'oFFgo', 'oFggo', '.ooo.'],
+  meteor: ['...w...', '..www..', '.wmmmw.', 'wmmwmmw', '.wmmmw.', '..www..', '...w...'], spark4: ['..w..', '..y..', 'wywyw', '..y..', '..w..'],
+  ...Object.fromEntries([[4], [2, 6], [2, 4, 6], [0, 2, 6, 8], [4, 0, 2, 6, 8], [0, 2, 3, 5, 6, 8]].map((pips, k) => ['die' + (k + 1), [...Array(9)].map((_, y) => [...Array(9)].map((_, x) =>
+    x % 8 === 0 && y % 8 === 0 ? '.' : x % 8 === 0 || y % 8 === 0 ? 'o' : pips.some(q => x === 2 + (q % 3) * 2 && y === 2 + (q / 3 | 0) * 2) ? (k ? 'o' : 'R') : y === 7 ? 'n' : 'w').join(''))])),
   // crescent of light, bulging the way it flies
   moon: (x, y) => { const a = Math.hypot(x, y), b = Math.hypot(x + 9, y); return a > 17 || b < 15 ? null : a > 15.4 ? PAL.ink : a > 13 ? '#ffffff' : b > 18 ? '#ffe98a' : '#f2b134'; },
   // ball of pressed air: bright rim, see-through middle
@@ -38,6 +46,7 @@ const PIX = {
   swirl: (x, y) => { const d = Math.hypot(x, y); if (d > 26 || d < 2) return null; const q = ((Math.atan2(y, x) / 6.2832 * 3 + d * 0.075) % 1 + 1) % 1; return q < 0.3 * (1.15 - d / 30) ? '#ffffff' : null; },
   // the pull of the hammer: three arms with a hot edge
   whirl: (x, y) => { const d = Math.hypot(x, y); if (d > 44 || d < 3) return null; const q = ((Math.atan2(y, x) / 6.2832 * 3 + d * 0.06) % 1 + 1) % 1, w = 0.34 * (1.1 - d / 48); return q > w ? null : q < w * 0.35 ? '#ffffff' : q < w * 0.7 ? '#ffd84a' : '#ff5a3a'; },
+  reap: (x, y) => { const d = Math.hypot(x, y); if (d > 44 || d < 3) return null; const q = ((Math.atan2(y, x) / 6.2832 * 3 + d * 0.06) % 1 + 1) % 1, w = 0.34 * (1.1 - d / 48); return q > w ? null : q < w * 0.35 ? '#ffffff' : q < w * 0.7 ? '#4ff0d0' : '#1f8f86'; },
 };
 const pixPics = new Map();
 function bakePix(key, D, at) {
@@ -51,7 +60,7 @@ function drawPix(name, x, y, ang = 0, s = 1, alpha = 1, flip = false) {
   let c = pixPics.get(key);
   if (!c) {
     const p = PIX[name], ca = Math.cos(q * Math.PI / 16), sa = Math.sin(q * Math.PI / 16);
-    if (typeof p === 'function') c = bakePix(key, name === 'swirl' ? 54 : name === 'whirl' ? 90 : name === 'moon' ? 36 : 26, (i, j) => p((i * ca + j * sa) * (flip ? -1 : 1), j * ca - i * sa));
+    if (typeof p === 'function') c = bakePix(key, name === 'swirl' ? 54 : name === 'whirl' || name === 'reap' ? 90 : name === 'moon' ? 36 : 26, (i, j) => p((i * ca + j * sa) * (flip ? -1 : 1), j * ca - i * sa));
     else {
       const w = Math.max(...p.map(r => r.length)), h = p.length, D = 2 * Math.ceil(Math.hypot(w, h) / 2) + 2;
       c = bakePix(key, D, (i, j) => { const u = Math.floor((i * ca + j * sa) * (flip ? -1 : 1) + w / 2), v = Math.floor(j * ca - i * sa + h / 2); return p[v] && PIX_COL[p[v][u]]; });
