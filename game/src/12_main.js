@@ -14,7 +14,7 @@ function frameBody(now) {
   if (hit('Backquote')) DBG.on = !DBG.on;
   if (DBG.on && hit('KeyB')) { BOT.on = !BOT.on; for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) keys[k] = false; }
   if (DBG.on && hit('KeyN')) DBG.fast = DBG.fast === 1 ? 4 : 1;
-  touchTick(dt);
+  touchTick();
   for (let i = 0; i < (BOT.on ? DBG.fast : 1); i++) {
     if (BOT.on) botInput(dt);
     tick(dt);
@@ -58,7 +58,7 @@ function titleItems() {
 // key hints for the title footer (drawn by drawTitle)
 function titleHints() {
   const h = [['W/S', '이동'], ['Enter', '선택']];
-  if (CHEAT || marchWaves().length > 1) h.push(['A/D', '시작 웨이브']);
+  if (OPEN_ALL || marchWaves().length > 1) h.push(['A/D', '시작 웨이브']);
   return h;
 }
 function titleGo(id) {
@@ -75,7 +75,7 @@ function titleGo(id) {
 }
 function stepStartWave(d) {
   const s = startWaveOf();
-  if (!CHEAT) {
+  if (!OPEN_ALL) {
     const mw = marchWaves(); if (mw.length < 2) return;
     SAVE.startWave = mw.at((mw.indexOf(s) + d + mw.length) % mw.length); persist(); SFX.card(0); return;
   }
@@ -219,7 +219,7 @@ function updateOver(dt) {
 // only on the very first run (no run finished yet), one at a time in the free strip above the key hints.
 const FIRST_TIPS = [
   [3, 'K  대시하는 동안 무적'],
-  [10, 'J  공격, 세 번째 타격이 가장 강력'],
+  [10, 'J  누르고 있으면 계속 공격, 세 번째 타격이 가장 강력'],
   [17, 'L  필살기, 게이지가 가득 차면'],
   [24, '경험치 구슬은 다가가면 자동 획득'],
 ];

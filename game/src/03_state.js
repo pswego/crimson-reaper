@@ -43,9 +43,9 @@ function refundOldShop(s) {
 }
 // curse steps open one at a time: a win at step N opens N+1 (Brotato's danger levels). curseKeep: see loadSave
 function curseMaxOf(s) { return Math.min(5, Math.max(s.best.winCurse + 1, s.curseKeep || 0)); }
-let SAVE = loadSave();
+let SAVE = loadSave(), OPEN_ALL = false;   // OPEN_ALL: the owner's account is signed in
 const curseMax = () => curseMaxOf(SAVE);
-function persist() { if (SIM) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} if (typeof cloudDirty === 'function') cloudDirty(); }
+function persist() { if (SIM) return; if (OPEN_ALL) openAll(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} if (typeof cloudDirty === 'function') cloudDirty(); }
 const fmtPct = v => Math.round(v * 100) + '%';
 // Korean particle after a name or a number: josa('광전사', '을', '를') -> '광전사를'. A number reads by its last digit
 // (0 영/십/백, 1 일, 3 삼, 6 육, 7 칠, 8 팔 end in a consonant).
@@ -120,11 +120,10 @@ const M = id => rk(id) * UPG_BY[id].per;
 // simCampaign(20), 156 campaigns: runs 1-5 / 6-10 / 11-20 die at wave 7.9 / 12.6 / 15.7 (before, 84 campaigns: 8.0 / 12.6 / 15.7)
 const upPrice = (u, r) => u.cost[Math.min(r, u.cost.length - 1)];
 const upLocked = u => u.req && rk(u.id) < u.max && SAVE.best.wave < u.req[Math.min(rk(u.id), u.req.length - 1)];
-// with the cheat address (?money) any wave can be picked on the title; otherwise only those the shop item opened. Up to the wave the shop item allows, a run counts as before;
+// with the owner's account (OPEN_ALL, 10i_cloud.js) any wave can be picked on the title; otherwise only those the shop item opened. Up to the wave the shop item allows, a run counts as before;
 // past it the skipped waves pay nothing and the wave and score records stay as they were (09_player.js buildTally)
 const START_MAX = 50;
-const CHEAT = /[?&]money\b/.test(location.search);
-const startWaveOf = () => { const s = clamp(SAVE.startWave | 0 || 1, 1, START_MAX); return CHEAT ? s : marchWaves().filter(w => w <= s).at(-1); };
+const startWaveOf = () => { const s = clamp(SAVE.startWave | 0 || 1, 1, START_MAX); return OPEN_ALL ? s : marchWaves().filter(w => w <= s).at(-1); };
 const marchWaves = () => [1, 4, 7, 11].slice(0, rk('march') + 1);
 function affordCount() {
   return UPG.filter(u => !u.free && rk(u.id) < u.max && !upLocked(u) && upPrice(u, rk(u.id)) <= SAVE.blood).length;
@@ -244,7 +243,7 @@ function resetGame() {
   let bonus = rk('startLv');
   if (sw > 1) { wave = sw - 1; run.skipped = sw - 1; bonus += estLevel(sw) - 1; }
   P.lv += bonus; pendingLv = bonus;
-  if (CHEAT && sw > 1) autoCards();   // no pile of card screens before the fight
+  if (OPEN_ALL && sw > 1) autoCards();   // no pile of card screens before the fight
   freeze = 0; slowT = 0; flashT = 0; hurtFlash = 0; overT = 0;
   banner = null; boss = null;
   if (dctx) dctx.clearRect(0, 0, decal.width, decal.height);

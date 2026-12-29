@@ -72,7 +72,8 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let mx = -1, my = -1, mouseMoved = false;
 function setMouse(e) { [mx, my] = toGame(e.clientX, e.clientY); }
 cv.addEventListener('mousemove', e => { setMouse(e); mouseMoved = true; });
-cv.addEventListener('mousedown', e => { cv.focus(); setMouse(e); pressed['Mouse' + e.button] = true; initAudio(); });
+cv.addEventListener('mousedown', e => { cv.focus(); setMouse(e); pressed['Mouse' + e.button] = true; if (e.button === 0) keys.Mouse0 = state === 'play'; initAudio(); });   // held counts from a press in the fight: the click on a card is no attack
+addEventListener('mouseup', e => { if (e.button === 0) keys.Mouse0 = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 const down = (...ks) => ks.some(k => keys[k]);
 const hit = (...ks) => ks.some(k => pressed[k]);

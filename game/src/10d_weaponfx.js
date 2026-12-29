@@ -267,7 +267,6 @@ const TRAITS = {
   } },
   // letters: thrown on every swing, hit or miss; each picks someone, flies after them and tears open
   mail: { always: true, swing(t, h, fin) {
-    fin = fin && fin3On();
     const n = fin ? t.finN : t.n, a = Math.atan2(P.ay, P.ax), near = wpnNear(16);
     for (let i = 0; i < n && wMails.length < 48; i++) { const b = a + (n > 1 ? (i / (n - 1) - 0.5) * (fin ? 3.6 : 1.4) : 0); wMails.push({ x: P.x + Math.cos(b) * 30, y: P.y + Math.sin(b) * 24, vx: Math.cos(b) * 640, vy: Math.sin(b) * 480, t: 0, ph: i, e: near.length ? near[i % near.length] : null }); }
     if (fin) { fxRing(P.x, P.y, t.push, wCol(), { w: 6 }); burstPix(['heart', 'scrap'], 8, P.x, P.y - 50); wHitR(P.x, P.y, t.push, t.dmg * 0.5, 600); }
@@ -339,9 +338,9 @@ function wpnHorn(t) {
   hornHit(P.x, P.y, P.ax, P.ay, t.len, t.w, t.dmg, t.slow); addShake(14); SFX.slam(); SFX.bolt();
 }
 
-// the letter weapon's 3rd swing (nine letters and a shove) can be turned off in the fight: the shove sends away whoever the player
-// wants to keep close (user, 2026-12-29). Off, the 3rd swing throws two letters like the others. Kept in the save
-const isMail = () => !!WPN.def.trait && WPN.def.trait.k === 'mail', fin3On = () => !SAVE.opt.fin3off;
+// the letter weapon's 3rd swing (nine letters and a shove) can be turned off in the fight, so that the attack never pauses (user,
+// 2026-12-29). Off, there is no 3rd swing and no breather after it: 09_player.js nextSwing. Kept in the save
+const isMail = () => !!WPN.def.trait && WPN.def.trait.k === 'mail', fin3On = () => !SAVE.opt.fin3off, noFin = () => isMail() && !fin3On();
 function toggleFin3() {
   SAVE.opt.fin3off = !SAVE.opt.fin3off; persist(); SFX.ui();
   nums.push({ x: P.x, y: P.y - 140, txt: fin3On() ? '3타 켬' : '3타 끔', life: 0.8, max: 0.8, vy: -40, size: 30, col: wCol(), c: true, ev: true });

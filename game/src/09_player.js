@@ -24,6 +24,9 @@ function atkFrame(p, f) {
 function toIdle(p) { p.state = 'idle'; p.fi = 0; p.ft = 0; }
 // after the 3rd hit: a short breather before the next combo can start (attack speed shortens it a little)
 function comboRecover(p) { p.atkLock = Math.max(0.2, 0.34 / (1 + aspdEff(p) * 0.5)); p.buf = 0; }
+// the swing after this one, -1 after the 3rd (then the breather). The letter weapon with its 3rd swing turned off has neither:
+// the 1st and the 2nd take turns for as long as the key is held
+const nextSwing = p => noFin() ? +(p.step === 0) : p.step < COMBO.length - 1 ? p.step + 1 : -1;
 function updatePlayer(dt) {
   const p = P;
   p.inv -= dt; p.dashCd -= dt; p.dashCd2 -= dt; p.buf -= dt; p.sbuf -= dt; p.sinceHit += dt; p.stealCd -= dt;
@@ -46,7 +49,9 @@ function updatePlayer(dt) {
   // touch stick (01b_touch.js): the analog direction replaces the 8 key directions
   if (TOUCH.ax || TOUCH.ay) { ix = TOUCH.ax; iy = TOUCH.ay; }
   if (state === 'play') {
+    // a tap is remembered for a moment; held down, the next swing follows as early as it can, whatever the weapon and the hero (user, 2026-12-29)
     if (hit('KeyJ', 'KeyZ', 'Mouse0')) p.buf = 0.28;
+    else if (down('KeyJ', 'KeyZ', 'Mouse0')) p.buf = Math.max(p.buf, 0.05);
     if (hit('KeyL', 'KeyC', 'Space', 'Mouse2')) {
       p.sbuf = 0.3;
       // not ready: the HUD gauge shakes and a short dull click plays
@@ -85,19 +90,20 @@ function updatePlayer(dt) {
         const l = Math.hypot(ix, iy), sp = (p.hitDone ? 130 : 60) * spd;
         p.x += ix / l * sp * dt; p.y += iy / l * sp * 0.78 * dt;
       }
-      if (p.state === 'attack' && p.buf > 0 && p.hitDone && p.sinceHit > 0.05 && p.step < COMBO.length - 1) { startAttack(p.step + 1, ix, iy); break; }
+      const next = p.state === 'attack' ? nextSwing(p) : -1;
+      if (next >= 0 && p.buf > 0 && p.hitDone && p.sinceHit > 0.05) { startAttack(next, ix, iy); break; }
       // recovery can be cancelled into running once the last hit of the swing is out
       // (the finisher's recovery still applies: you can move, but not start a new combo yet)
-      if (p.state === 'attack' && p.buf <= 0 && (ix || iy) && p.lungeT <= 0 && p.hitDone && p.sinceHit > 0.09
-          && !Object.keys(def.hits).some(k => +k > p.fi)) { if (p.step === COMBO.length - 1) comboRecover(p); toIdle(p); break; }
+      if (p.state === 'attack' && (p.buf <= 0 || next < 0) && (ix || iy) && p.lungeT <= 0 && p.hitDone && p.sinceHit > 0.09
+          && !Object.keys(def.hits).some(k => +k > p.fi)) { if (next < 0) comboRecover(p); toIdle(p); break; }
       p.ft += dt * (p.state === 'attack' ? 1 + aspdEff(p) : 1);
       while (p.fi < def.frames.length && p.ft >= def.frames[p.fi][2]) {
         p.ft -= def.frames[p.fi][2]; p.fi++;
         if (p.fi < def.frames.length) enterFrame(p, p.fi);
       }
       if (p.fi >= def.frames.length) {
-        if (p.state === 'attack' && p.step === COMBO.length - 1) { comboRecover(p); toIdle(p); }
-        else if (p.state === 'attack' && p.buf > 0) startAttack(p.step + 1, ix, iy);
+        if (p.state === 'attack' && next < 0) { comboRecover(p); toIdle(p); }
+        else if (p.state === 'attack' && p.buf > 0) startAttack(next, ix, iy);
         else toIdle(p);
       }
       break;

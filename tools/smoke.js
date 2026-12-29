@@ -1,6 +1,6 @@
 // opens what a player can open and fails on any page error or a frame loop that stopped: node tools/smoke.js (env PORT, 8765)
 // - every grade out of the altar, through its splash (2026-12-28: one missing name froze every pull of conan and up, and no check drew it)
-// - every weapon in a fight with every skill, every hero with his ability set off, the boss waves, the endless waves, the menus. About 40 s; run it before a push
+// - every weapon in a fight with every skill, every hero with his ability set off, the boss waves, the endless waves, the menus, the attack key held down. About 40 s; run it before a push
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), errs = [], url = `http://localhost:${process.env.PORT || 8765}/index.html`;
@@ -39,7 +39,20 @@ const { chromium } = require('playwright');
     for (const [tag, f] of [['armory', () => openArmory()], ['summon', () => openGacha()], ['arcade', () => openArcade()], ['title', () => toTitle()]]) { p.tag = tag; await p.evaluate(f); await p.waitForTimeout(250); for (const k of ['KeyS', 'KeyD', 'KeyA', 'KeyW']) { await p.keyboard.press(k); await p.waitForTimeout(60); } await alive(p); }
     for (let i = 0; i < 9; i++) { p.tag = `title item ${i}`; await p.evaluate(i => { toTitle(); titleUI.sel = i % titleItems().length; }, i); await p.keyboard.press('Enter'); await p.waitForTimeout(350); await alive(p); await p.keyboard.press('Escape'); await p.waitForTimeout(150); }
   };
-  await Promise.all([(async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
+  // held down, the key, the mouse button and the touch button all keep the swings coming; the letters without their 3rd swing never pause
+  const hold = async p => {
+    for (const [by, off, id, most] of [['KeyJ', false, 'reaper', 1], ['mouse', false, 'cqc', 0.8], ['touch', false, 'reaper', 1], ['KeyJ', true, 'dawnUmbrella', 0.3]]) {
+      p.tag = `holding ${by} with ${id}`;
+      await p.evaluate(([id, off]) => { gachaSave().owned = { reaper: 1, [id]: 1 }; SAVE.gacha.eq = id; SAVE.opt.fin3off = off; startRun(); run.go = true; P.inv = 99; updateWaves = () => {}; enemies = []; window.__s = []; if (!startAttack.w) { const o = startAttack; startAttack = (...a) => { window.__s.push(time); return o(...a); }; startAttack.w = 1; } }, [id, off]);
+      const at = await p.evaluate(() => { const c = cv.getBoundingClientRect(); return [c.left + TBTN[0].x / W * c.width, c.top + TBTN[0].y / H * c.height]; }), touch = k => p.evaluate(([k, [x, y]]) => { const t = new Touch({ identifier: 7, target: cv, clientX: x, clientY: y }); cv.dispatchEvent(new TouchEvent(k, { changedTouches: [t], touches: k === 'touchend' ? [] : [t], bubbles: true, cancelable: true })); }, [k, at]);
+      if (by === 'mouse') { await p.mouse.move(640, 300); await p.mouse.down(); } else if (by === 'touch') await touch('touchstart'); else await p.keyboard.down(by);
+      await p.waitForTimeout(2200);
+      if (by === 'mouse') await p.mouse.up(); else if (by === 'touch') await touch('touchend'); else await p.keyboard.up(by);
+      const s = await p.evaluate(() => { const t = window.__s, o = [t.length, Math.max(...t.slice(1).map((v, i) => v - t[i]))]; window.__s = []; return o; }); await p.waitForTimeout(700); const after = await p.evaluate(() => window.__s.length);
+      if (s[0] < 5 || s[1] > most || after > 1) errs.push(`${p.tag}: ${s[0]} swings, longest pause ${s[1].toFixed(2)} s, ${after} after letting go`);
+    }
+  };
+  await Promise.all([(async () => hold(await open('hold')))(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
   await b.close();
   console.log(errs.length ? 'FAIL\n' + errs.join('\n') : 'ok'); process.exit(errs.length ? 1 : 0);
 })();

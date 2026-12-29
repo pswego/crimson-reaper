@@ -64,6 +64,13 @@ let bad = 0; const ok = (name, v, info = '') => { if (!v) bad++; console.log((v 
   // wiping: gone on every device, and stays gone
   await sync(B); await B.evaluate(() => { SAVE.blood += 1; persist(); openOptions('title'); optUI.row = optRows().findIndex(o => o.id === 'reset'); setOpt('reset'); }); await Promise.all([B.waitForNavigation({ timeout: 10000 }), B.evaluate(() => { setTimeout(() => setOpt('reset'), 50); })]); await B.waitForFunction(() => ready); await settled(B);
   ok('reset empties the account too', (await get(B)).blood === 0); await sync(A); a = await get(A); ok('and the other device follows', a.blood === 0 && !a.owned.cqc, JSON.stringify(a));
-  const D = await device('cheat', '?emu&money'); ok('the cheat address has no account menu', await D.evaluate(() => !titleItems().some(i => i.id === 'acct')));
+  // the owner's account: everything open, and it stays so after spending; the next account on the same device has nothing of it
+  const D = await device('D', '?emu&money'), open = p => p.evaluate(() => { const s = gachaSave(); return { all: OPEN_ALL, shop: UPG.every(u => u.free || rk(u.id) === u.max), chars: CHARS.every(c => SAVE.chars[c.id]), weapons: WEAPONS.every(w => s.owned[w.id] > 0), blood: SAVE.blood, gems: s.gems, medal: s.medal }; });
+  d = await open(D); ok('the old cheat address gives nothing', !d.all && !d.shop && d.blood === 0 && d.gems === 0, JSON.stringify(d));
+  await login(D, 'owner@example.com'); d = await open(D); ok('the owner\'s account: shop, heroes, weapons, money', d.all && d.shop && d.chars && d.weapons && d.blood === 999999999 && d.gems === 999999999 && d.medal === 999999999, JSON.stringify(d)); await shot(D, 'cloud_owner');
+  await D.evaluate(() => { SAVE.blood -= 500; const s = gachaSave(); s.gems -= 12000; s.medal -= 10; persist(); }); d = await open(D); ok('spending takes nothing away', d.blood === 999999999 && d.gems === 999999999 && d.medal === 999999999);
+  ok('any start wave, without the pile of cards', await D.evaluate(() => { toTitle(); stepStartWave(10); stepStartWave(10); startRun(); const r = wave === 20 && pendingLv === 0 && P.lv > 10; toTitle(); return r; }));
+  await settled(D); await D.reload(); await D.waitForFunction(() => ready); await settled(D); ok('and after a reload', (await open(D)).all);
+  await D.evaluate(() => cloudLogout()); await D.waitForFunction(() => !CLOUD.user); ok('signed out: no longer refilled', !(await open(D)).all); await login(D, 'two@example.com'); d = await open(D); ok('another account has nothing of it', !d.all && !d.shop && d.blood < 1000 && !d.weapons, JSON.stringify(d));
   await b.close(); console.log(bad ? `${bad} FAILED` : 'all ok'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message.split('\n').slice(0, 4).join(' ')); process.exit(1); });

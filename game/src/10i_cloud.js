@@ -3,13 +3,13 @@
 // The save in localStorage stays the one the game runs on; signed in, it is kept level with one Firestore document
 // (saves/<uid>, rules in firebase/firestore.rules). Nothing is ever simply overwritten: the document counts its writes (rev),
 // and when it moved on while this device played too, both sides' changes since the last common save are added up (cloudMerge).
-// The project is named in firebase-config.js; without one, or on the cheat address, none of this shows.
+// The project is named in firebase-config.js; without one none of this shows.
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-';
 const CLOUD_KEY = 'crimsonReaper.cloud.v1', CLOUD_V = 1, SLOT = uid => 'crimsonReaper.slot.' + uid;
 // localhost/?emu talks to the Firebase emulators (tools/cloud-test.js)
 const EMU = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || !!PC) && /[?&]emu\b/.test(location.search);
 const FB = EMU ? { apiKey: 'demo', projectId: 'demo-reaper', authDomain: 'demo-reaper.firebaseapp.com' } : typeof FIREBASE === 'object' && FIREBASE && FIREBASE.apiKey ? FIREBASE : null;
-const CLOUD = { on: !!FB && !CHEAT && !/claude/.test(location.hostname), lib: null, load: null, user: null, busy: false, st: 'out', note: '', due: 0, since: 0, fails: 0, at: 0 };
+const CLOUD = { on: !!FB && !/claude/.test(location.hostname), lib: null, load: null, user: null, busy: false, st: 'out', note: '', due: 0, since: 0, fails: 0, at: 0 };
 const newMeta = uid => ({ uid, rev: 0, era: 0, base: null });   // base = the save as it was when this device and the cloud last agreed
 const store = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {} };
 const stored = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -89,6 +89,7 @@ async function cloudSync() {
     cMeta = { uid, rev: r.rev, era: r.era, base: now === sent ? cloudSnap() : r.data }; store(CLOUD_KEY, cMeta);
     C.st = 'ok'; C.at = Date.now(); C.fails = 0;
     if (first) C.note = { up: '이 기기의 기록을 계정에 저장했습니다.', down: '계정의 기록을 불러왔습니다.', both: '이 기기와 계정의 기록을 합쳤습니다.' }[r.how];
+    if (OPEN_ALL) { openAll(); store(SAVE_KEY, SAVE); }
     if (cloudSnap() !== cMeta.base) cloudDirty();
   } catch (e) {
     C.fails++; C.st = e.code === 'newer' ? 'newer' : /permission|unauth/.test(e.code || '') ? 'denied' : 'wait';
@@ -121,15 +122,34 @@ function cloudLoad() {
     auth.onAuthStateChanged(L.auth, cloudUser);
   })().catch(e => { C.load = null; C.st = 'wait'; console.warn('firebase', e); });
 }
-function cloudUser(u) {
-  const C = CLOUD; C.user = u ? { uid: u.uid, name: u.displayName || u.email || '구글 계정' } : null;
+async function cloudUser(u) {
+  const C = CLOUD; OPEN_ALL = false; C.user = u ? { uid: u.uid, name: u.displayName || u.email || '구글 계정' } : null;
   if (!u) { C.st = 'out'; return; }
   if (cMeta.uid && cMeta.uid !== u.uid) {     // another account on this device: each keeps a save of its own
     store(SLOT(cMeta.uid), { save: SAVE, meta: cMeta });
     const s = stored(SLOT(u.uid)); cloudTake(s ? fixSave(s.save) : defSave()); cMeta = s ? s.meta : newMeta(u.uid);
   } else cMeta = { ...cMeta, uid: u.uid };
   C.note = '';
-  store(CLOUD_KEY, cMeta); cloudSync();
+  store(CLOUD_KEY, cMeta);
+  const own = await isOwner(u).catch(() => false); if (!C.user || C.user.uid !== u.uid) return;
+  OPEN_ALL = own; cloudSync();
+}
+// ---- the owner's account (user, 2026-12-29, in place of the ?money address): the shop bought out, every hero and weapon there, money
+// that does not run out, any start wave. The repository is public, so only a slow hash of the address stands here
+const OWNER = EMU ? 'e4ab0b5c7e5646052930811c2fec60398b42ddf1d2aba5d7e9c15181f74c0a05'   // owner@example.com
+  : 'c76d8f5ebf7d0d197df606620db30503991e5df7744b6fced5a78bb82db84c8b';
+async function isOwner(u) {
+  if (!u.email || !u.emailVerified) return false;
+  const b = t => new TextEncoder().encode(t), k = await crypto.subtle.importKey('raw', b(u.email.toLowerCase()), 'PBKDF2', false, ['deriveBits']);
+  const h = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b('crimson-reaper'), iterations: 600000 }, k, 256);
+  return [...new Uint8Array(h)].map(n => n.toString(16).padStart(2, '0')).join('') === OWNER;
+}
+// at every save (03_state.js persist) and after every sync
+function openAll() {
+  const s = gachaSave(); SAVE.blood = s.gems = s.medal = 999999999; SAVE.curseKeep = 5;
+  for (const u of UPG) if (!u.free) SAVE.up[u.id] = u.max;
+  for (const c of CHARS) SAVE.chars[c.id] = true;
+  for (const w of WEAPONS) { s.owned[w.id] = s.owned[w.id] || 1; s.got[w.id] = s.got[w.id] || 1; }
 }
 const LOGIN_ERR = {
   'auth/popup-blocked': '브라우저가 구글 창을 막았습니다. 이 사이트의 팝업을 허용하면 열립니다.', 'auth/popup-closed-by-user': '로그인을 취소했습니다.', 'auth/cancelled-popup-request': '로그인을 취소했습니다.',
@@ -195,7 +215,7 @@ function drawAcct() {
   setFont(24, 700); ptext(u ? u.name : '로그인 전', px + 40, py + 56, PAL.bone2, { sh: PAL.ink });
   const ago = C.at ? Math.floor((Date.now() - C.at) / 60000) : 0, lines = u ? [
     { busy: '저장하는 중입니다.', ok: ago ? `${ago}분 전에 저장했습니다.` : '방금 저장했습니다.', wait: '연결되면 바로 저장합니다. 그때까지는 이 기기에 남습니다.', denied: '파이어베이스 규칙에 막혀 저장하지 못했습니다.', newer: '다른 기기의 게임이 더 새 버전입니다. 게임을 닫았다가 열면 다시 저장합니다.' }[C.st] || '',
-    '판이 끝나거나 무언가를 사고 뽑을 때마다 저절로 저장합니다.', '다른 기기에서 같은 계정으로 로그인하면 이어서 합니다.'] : [
+    '판이 끝나거나 무언가를 사고 뽑을 때마다 저절로 저장합니다.', OPEN_ALL ? '모든 항목이 열린 계정입니다. 혈정, 혼석, 메달은 늘 가득 찹니다.' : '다른 기기에서 같은 계정으로 로그인하면 이어서 합니다.'] : [
     '지금 기록은 이 기기에만 있습니다.', '로그인하면 다른 기기에서도 같은 기록으로 이어서 합니다.', IN_APP ? '앱 안에서 연 창에서는 구글 로그인이 막힙니다. 사파리나 크롬에서만 됩니다.' : '계정에 이미 기록이 있으면 이 기기의 기록과 합칩니다.'];
   setFont(15, 400); lines.forEach((t, i) => ptext(t, px + 40, py + 104 + i * 30, PAL.bone, { sh: PAL.ink }));
   const note = C.note || (!u && !C.lib ? C.st === 'wait' ? '파이어베이스에 연결하지 못했습니다.' : '연결하는 중입니다.' : '');

@@ -208,7 +208,7 @@ function applyCard(k) {
   if (c.id === 'hp') { const hv = Math.round(v); p.maxHp = Math.round(p.maxHp + hv); p.hp = Math.min(p.maxHp, p.hp + hv); }
   p.cnt[c.id] = (p.cnt[c.id] || 0) + 1;
 }
-// cheat address, starting past wave 1 (03_state.js resetGame): the start levels are spent without showing a card.
+// the owner's account, starting past wave 1 (03_state.js resetGame): the start levels are spent without showing a card.
 // Owned skills first, then the rarest card dealt, so the hero is as strong as the wave expects
 function autoCards() {
   while (pendingLv > 0) {

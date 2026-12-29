@@ -4,7 +4,7 @@
 // Everywhere else a tap is a mouse click on the point tapped (every menu already takes the mouse).
 // Shown from the first touch on, so a desktop with a mouse never sees it. The buttons press the same keys the keyboard
 // does (KeyJ / KeyK / KeyL / Escape); the stick also sets WASD and an analog direction that 09_player.js reads (TOUCH.ax/ay).
-const TOUCH = { on: false, stick: null, btn: {}, ax: 0, ay: 0, atkHeld: 0 };
+const TOUCH = { on: false, stick: null, btn: {}, ax: 0, ay: 0 };
 const STICK_R = 70, STICK_HOME = [170, H - 150];
 // game coordinates (1280x720); the attack button is the big one under the right thumb
 const TBTN = [
@@ -43,10 +43,10 @@ addEventListener('touchstart', e => {
     const [x, y] = tpos(t);
     if (touchFight()) {
       const b = tbtns().find(b => Math.hypot(x - b.x, y - b.y) < b.r * 1.25);
-      if (b) { TOUCH.btn[t.identifier] = b; keys[b.key] = true; pressed[b.key] = true; if (b.id === 'atk') TOUCH.atkHeld = 0; continue; }
+      if (b) { TOUCH.btn[t.identifier] = b; keys[b.key] = true; pressed[b.key] = true; continue; }
       if (x < W * 0.5 && !TOUCH.stick) { TOUCH.stick = { id: t.identifier, x0: x, y0: y, x, y }; continue; }
       // the empty right half is a second attack button
-      if (x >= W * 0.5) { TOUCH.btn[t.identifier] = TBTN[0]; keys.KeyJ = true; pressed.KeyJ = true; TOUCH.atkHeld = 0; }
+      if (x >= W * 0.5) { TOUCH.btn[t.identifier] = TBTN[0]; keys.KeyJ = true; pressed.KeyJ = true; }
     } else {
       mx = x; my = y; mouseMoved = true; pressed.Mouse0 = true;
     }
@@ -67,14 +67,9 @@ function touchEnd(e) {
 }
 addEventListener('touchend', touchEnd, { passive: false });
 addEventListener('touchcancel', touchEnd, { passive: false });
-// once per frame before tick (12_main.js): holding attack keeps the combo going, as mashing the key would
-function touchTick(dt) {
-  if (!TOUCH.on) return;
-  if (!touchFight()) { if (TOUCH.stick) { TOUCH.stick = null; TOUCH.ax = TOUCH.ay = 0; stickKeys(false); } return; }
-  if (Object.values(TOUCH.btn).some(b => b.id === 'atk')) {
-    TOUCH.atkHeld += dt;
-    if (TOUCH.atkHeld > 0.2) pressed.KeyJ = true;
-  }
+// once per frame before tick (12_main.js): the stick lets go when the fight stops
+function touchTick() {
+  if (TOUCH.on && !touchFight() && TOUCH.stick) { TOUCH.stick = null; TOUCH.ax = TOUCH.ay = 0; stickKeys(false); }
 }
 // drawn last, over everything (12_main.js frame)
 function drawTouch() {

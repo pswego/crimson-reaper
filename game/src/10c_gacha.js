@@ -1205,5 +1205,3 @@ function drawGemGain() {
   pframe(px2(x - w / 2), 12, px2(w), 34, { fill: PAL.ink2, edge: PAL.teal, hi: PAL.teal2 });
   ptext(t, x + 10, y + 3, PAL.bone2, { align: 'center' });
 }
-// cheat: open game/?money to fill 혈정 and 혼석 (refills on every such load) and to start at any wave (03_state.js)
-if (CHEAT) { SAVE.blood = gachaSave().gems = 999999999; persist(); }
