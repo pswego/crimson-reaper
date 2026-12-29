@@ -132,15 +132,18 @@ async function cloudUser(u) {
   C.note = '';
   store(CLOUD_KEY, cMeta);
   const own = await isOwner(u).catch(() => false); if (!C.user || C.user.uid !== u.uid) return;
-  OPEN_ALL = own; cloudSync();
+  // opened at once: a slow or refused sync must not keep it shut (user's report, 2026-12-29). In a run it waits for the sync after it
+  OPEN_ALL = own; if (own && cloudFree()) persist();
+  cloudSync();
 }
 // ---- the owner's account (user, 2026-12-29, in place of the ?money address): the shop bought out, every hero and weapon there, money
 // that does not run out, any start wave. The repository is public, so only a slow hash of the address stands here
 const OWNER = EMU ? 'e4ab0b5c7e5646052930811c2fec60398b42ddf1d2aba5d7e9c15181f74c0a05'   // owner@example.com
   : 'c76d8f5ebf7d0d197df606620db30503991e5df7744b6fced5a78bb82db84c8b';
 async function isOwner(u) {
-  if (!u.email || !u.emailVerified) return false;
-  const b = t => new TextEncoder().encode(t), k = await crypto.subtle.importKey('raw', b(u.email.toLowerCase()), 'PBKDF2', false, ['deriveBits']);
+  // the address may stand only in Google's part of the account, depending on a setting of the project
+  const g = (u.providerData || []).find(p => p.providerId === 'google.com' && p.email), mail = u.emailVerified && u.email || g && g.email; if (!mail) return false;
+  const b = t => new TextEncoder().encode(t), k = await crypto.subtle.importKey('raw', b(mail.toLowerCase()), 'PBKDF2', false, ['deriveBits']);
   const h = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b('crimson-reaper'), iterations: 600000 }, k, 256);
   return [...new Uint8Array(h)].map(n => n.toString(16).padStart(2, '0')).join('') === OWNER;
 }

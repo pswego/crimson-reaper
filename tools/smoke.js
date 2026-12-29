@@ -1,6 +1,6 @@
 // opens what a player can open and fails on any page error or a frame loop that stopped: node tools/smoke.js (env PORT, 8765)
 // - every grade out of the altar, through its splash (2026-12-28: one missing name froze every pull of conan and up, and no check drew it)
-// - every weapon in a fight with every skill, every hero with his ability set off, the boss waves, the endless waves, the menus, the attack key held down. About 40 s; run it before a push
+// - every weapon in a fight with every skill, every hero with his ability set off, the boss waves, the endless waves, the menus, the attack key held down, an old page that finds the new version. About 40 s; run it before a push
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), errs = [], url = `http://localhost:${process.env.PORT || 8765}/index.html`;
@@ -52,7 +52,19 @@ const { chromium } = require('playwright');
       if (s[0] < 5 || s[1] > most || after > 1) errs.push(`${p.tag}: ${s[0]} swings, longest pause ${s[1].toFixed(2)} s, ${after} after letting go`);
     }
   };
-  await Promise.all([(async () => hold(await open('hold')))(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
+  // an old page at the real address (this folder in its place) finds the new one and loads it, once
+  const newer = async () => {
+    const p = await b.newPage(), fs = require('fs'), dir = require('path').join(__dirname, '..', 'game'), at = 'https://pswego.github.io/crimson-reaper/game/'; let pages = 0;
+    p.on('pageerror', e => errs.push('newer: ' + e.message));
+    await p.route(/^https:/, async q => {
+      const u = new URL(q.request().url()), f = dir + '/' + u.pathname.split('/game/')[1]; if (!u.href.startsWith(at)) return q.abort();
+      if (!f.endsWith('index.html')) return fs.existsSync(f) ? q.fulfill({ path: f }) : q.fulfill({ status: 404 });
+      const old = q.request().resourceType() === 'document' && ++pages < 2, t = fs.readFileSync(f, 'utf8'); await q.fulfill({ contentType: 'text/html', body: old ? t.replace(/(12_main\.js\?v=)\w+/, '$1old') : t });
+    });
+    await p.goto(at + 'index.html'); await p.waitForTimeout(5000); await p.waitForFunction(() => typeof ready !== 'undefined' && ready, null, { timeout: 15000 });
+    const o = await p.evaluate(() => ({ stale: /12_main\.js\?v=old/.test(document.documentElement.outerHTML), id: NEWER.id, state })); if (pages !== 2 || o.stale || o.id || o.state !== 'title') errs.push(`newer: ${pages} pages, ${JSON.stringify(o)}`); await p.close();
+  };
+  await Promise.all([newer(), (async () => hold(await open('hold')))(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
   await b.close();
   console.log(errs.length ? 'FAIL\n' + errs.join('\n') : 'ok'); process.exit(errs.length ? 1 : 0);
 })();

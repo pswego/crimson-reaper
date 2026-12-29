@@ -13,7 +13,7 @@ let bad = 0; const ok = (name, v, info = '') => { if (!v) bad++; console.log((v 
     p.on('pageerror', e => ok(name + ': page error', false, e.message)); await p.goto(URL_ + q); await p.waitForFunction(() => ready); await p.waitForTimeout(300); return p;
   };
   const settled = p => p.waitForFunction(() => CLOUD.user && !CLOUD.busy && !CLOUD.due && CLOUD.st === 'ok' && cloudSnap() === cMeta.base, null, { timeout: 25000 }).catch(async () => ok(p.name + ' settles', false, await p.evaluate(() => JSON.stringify({ st: CLOUD.st, due: CLOUD.due, busy: CLOUD.busy, user: CLOUD.user, state, note: CLOUD.note }))));
-  const login = async (p, mail) => {   // through the real button and the emulator's own account window
+  const login = async (p, mail, sync = true) => {   // through the real button and the emulator's own account window
     await p.evaluate(() => { toTitle(); openAcct(); }); await p.waitForFunction(() => CLOUD.lib && !CLOUD.user, null, { timeout: 25000 }); await p.waitForTimeout(400);
     const at = await p.evaluate(() => { const q = uiBtns.find(b => b.id === 'google'), c = cv.getBoundingClientRect(); return [c.left + (q.x + q.w / 2) / W * c.width, c.top + (q.y + q.h / 2) / H * c.height]; });
     const [w] = await Promise.all([p.x.waitForEvent('page', { timeout: 10000 }), p.mouse.click(...at)]); await w.waitForLoadState('networkidle').catch(() => {});
@@ -25,7 +25,7 @@ let bad = 0; const ok = (name, v, info = '') => { if (!v) bad++; console.log((v 
     if (await known.count()) await known.first().click();
     else { await w.locator('#add-account-button').click(); await w.locator('#email-input').fill(mail); await w.locator('#display-name-input').fill(mail.split('@')[0]); await w.locator('#sign-in').click(); }
     await p.waitForFunction(() => CLOUD.user, null, { timeout: 15000 }).catch(async () => { throw Error(`${p.name} not signed in: ${await p.evaluate(() => CLOUD.note + ' ' + state)}, window ${w.isClosed() ? 'closed' : w.url().slice(0, 90) + ' ' + (await w.evaluate(() => document.body.innerText)).slice(0, 200)}`); });
-    await settled(p);
+    if (sync) await settled(p);
   };
   const get = p => p.evaluate(() => ({ blood: SAVE.blood, runs: SAVE.totals.runs, wave: SAVE.best.wave, owned: { ...(SAVE.gacha || {}).owned }, xp: (SAVE.gacha || {}).xp, hero: { ...SAVE.heroXp }, vol: SAVE.opt.vol, rev: cMeta.rev, note: CLOUD.note, uid: cMeta.uid }));
   const sync = async p => { await p.evaluate(() => { toTitle(); cloudSync(); }); await settled(p); };
@@ -72,5 +72,6 @@ let bad = 0; const ok = (name, v, info = '') => { if (!v) bad++; console.log((v 
   ok('any start wave, without the pile of cards', await D.evaluate(() => { toTitle(); stepStartWave(10); stepStartWave(10); startRun(); const r = wave === 20 && pendingLv === 0 && P.lv > 10; toTitle(); return r; }));
   await settled(D); await D.reload(); await D.waitForFunction(() => ready); await settled(D); ok('and after a reload', (await open(D)).all);
   await D.evaluate(() => cloudLogout()); await D.waitForFunction(() => !CLOUD.user); ok('signed out: no longer refilled', !(await open(D)).all); await login(D, 'two@example.com'); d = await open(D); ok('another account has nothing of it', !d.all && !d.shop && d.blood < 1000 && !d.weapons, JSON.stringify(d));
+  const E = await device('E'); await E.x.route('**127.0.0.1:8080/**', q => q.abort()); await login(E, 'owner@example.com', false); await E.waitForTimeout(1500); d = await open(E); ok('open even when the account cannot be reached for the save', d.all && d.shop && d.chars && d.weapons, JSON.stringify(d));
   await b.close(); console.log(bad ? `${bad} FAILED` : 'all ok'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message.split('\n').slice(0, 4).join(' ')); process.exit(1); });

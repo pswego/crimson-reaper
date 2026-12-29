@@ -82,7 +82,22 @@ function stepStartWave(d) {
   // steps of one wrap around the ends, steps of ten stop there
   SAVE.startWave = Math.abs(d) > 1 ? clamp(d > 0 ? s - s % 10 + d : Math.ceil(s / 10) * 10 + d, 1, START_MAX) : (s - 1 + d + START_MAX) % START_MAX + 1; persist(); SFX.card(0);
 }
+// a page left open for days (a tab, the icon on an iPad's home screen) goes on with the game it was opened with. The title asks the site
+// every five minutes, and on coming back to the page, whether there is a newer one and loads it, once for each; the Windows app can only say so
+const SITE = 'https://pswego.github.io/crimson-reaper/game/', NEWER = { at: 0, id: null };
+const stampsOf = t => (t.match(/src="[^"]+\?v=\w+"/g) || []).join();
+async function lookNewer() {
+  if (Date.now() < NEWER.at || !(location.href.startsWith(SITE) || PC && !EMU)) return; NEWER.at = Date.now() + 300000;
+  const t = await fetch(SITE + 'index.html', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').catch(() => ''), id = stampsOf(t);
+  if (id && id !== stampsOf(document.documentElement.outerHTML)) NEWER.id = id;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) NEWER.at = 0; });
+function loadNewer() {
+  let old; try { old = sessionStorage.getItem('newer'); sessionStorage.setItem('newer', NEWER.id); } catch (e) { old = NEWER.id; }
+  if (old !== NEWER.id) location.reload(); else NEWER.id = null;
+}
 function updateTitle() {
+  lookNewer(); if (NEWER.id && !PC) loadNewer();
   const n = titleItems().length;
   // no wrap-around: pressing W at the top must not land on the bottom item
   // the cursor wraps at both ends (final player test, item 13)

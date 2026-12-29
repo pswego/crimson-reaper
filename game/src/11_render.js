@@ -860,6 +860,7 @@ function drawTitle() {
     setFont(15, 400); ptext(String(startWaveOf()), x + 56, H - 37, PAL.bone2, { align: 'center', sh: PAL.ink });
   }
   hintRow(titleHints(), W - 250, H - 30, 11);
+  if (NEWER.id && PC) { setFont(12, 700); ptext('새 버전이 나왔습니다. 설치 파일을 새로 받으면 적용됩니다.', W - 24, 34, PAL.candle, { align: 'right', sh: PAL.ink }); }
 }
 // damage by source (Vampire Survivors / Halls of Torment results): the top rows with icon, name, total and share
 const DMG_SRC = { atk: ['dmg', '기본 공격'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], wpn: ['scythe', '무기 능력'], hero: ['rage', '캐릭터 능력'], dash: ['dash', '대시'], etc: ['dmg', '기타'] };
