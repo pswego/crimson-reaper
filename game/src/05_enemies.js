@@ -118,14 +118,14 @@ const BOSS_TIERS = [
   // wave 20, the last boss (FINAL): takes the floor away. Its own sheet is drawn as it is; without it a pale copy (knightP_*) at 3 screen px per texel like elites
   { name: '성기사단 총장', fast: 0.18, scale: 1.5, ...bossArt('F', { skin: 'P' }), final: true, ph: [0.75, 0.5, 0.25], gap: [0.6, 1], reach: 1.15, kit: { swing: [0, 0, 260], inout: [0, 0, 430, 6, 8], quake: [0, 0, 560, 5, 7], leap: [0, 250, FAR, 4, 6], lanes: [1, 0, FAR, 8, 10], wave: [3, 0, 430, 7, 9] } },
 ];
-// the endless waves (25, 30, 35, then round again): old faces with each other's moves, on the HP curve
+// the three knights once more, with each other's moves: they share one fight at waves 75 and 125 (05c_elders.js auditTier)
 const END_BOSSES = [
   { name: '돌아온 오스발트', fast: 0.14, scale: 1.14, tint: 'gold', back: 0, gap: [0.6, 1], kit: { swing: [0, 0, 215], cross: [0, 0, 330, 5, 7], marks: [0, 0, FAR, 7, 9], chain: [0, 230, FAR, 5, 7], inout: [1, 0, 430, 7, 9] } },
   { name: '성기사단장, 세 번째 목숨', fast: 0.16, scale: 1.14, ...bossArt('C', { tint: 'gold' }), gap: [0.6, 1], kit: { thrust: [0, 0, 310], cut: [0, 0, FAR, 3, 4], blink: [0, 0, FAR, 4, 6], arms: [0, 0, 280, 9, 11], wave: [0, 0, 430, 7, 9], clones: [1, 0, FAR, 7, 9] } },
   { name: '직위를 잃은 총장', fast: 0.18, scale: 1.3, ...bossArt('F', { skin: 'P' }), gap: [0.6, 1], kit: { swing: [0, 0, 240], lanes: [0, 0, FAR, 8, 10], quake: [0, 0, 560, 5, 7], leap: [0, 250, FAR, 4, 6], inout: [0, 0, 430, 7, 9], clones: [1, 0, FAR, 8, 10] } },
 ];
 const FINAL_WAVE = 20;
-const bossTier = w => w > FINAL_WAVE ? END_BOSSES[(Math.floor((w - FINAL_WAVE) / 5) + END_BOSSES.length - 1) % END_BOSSES.length] : BOSS_TIERS[clamp(Math.floor(w / 5) - 1, 0, 3)];
+const bossTier = w => w > FINAL_WAVE ? endBoss(w) : BOSS_TIERS[clamp(Math.floor(w / 5) - 1, 0, 3)];   // 05c_elders.js
 // hp, dmg: x the usual boss HP and hit at wave 20 (bots that summon: first win around run 6 or 7; with the first scythe alone it is close to unbeatable).
 // q..: the line of bursts: qN per line, qR radius, q0 first one's distance, qGap between them, qDt seconds between them, qMul share of the hit, qFan angle between lines
 const FINAL = { hp: 2.2, dmg: 0.8, qN: 5, qR: 80, q0: 70, qGap: 115, qDt: 0.13, qMul: 0.6, qFan: 0.6 };
@@ -144,6 +144,7 @@ function batBurst(e) {
 }
 const bossName = e => (e && e.bt ? e.bt : BOSS_TIERS[0]).name;
 function bossRoar(e, ph) {
+  if (e.bt.relay) relayNext(e, ph);
   e.phase = ph; e.roar = 1.1; e.stun = 0; e.atkCd = 0.4;
   addShake(14); SFX.roar(e.x);
   spawnFx('fx_ring', e.x, e.y, 1, 0.6, 3.2, { rt: true, alpha: 0.8 });
@@ -296,6 +297,7 @@ function updateEnemy(e, dt) {
   }
 }
 function enemyFrame(e) {
+  if (e.bt && e.bt.hero) return elderFrame(e);   // 05c_elders.js
   const T = MT[e.type].base || e.type;   // a variant names the base sheet; skinAnim draws its own copy
   const rush = ATLAS[e.type + '_rush'], n = a => NF(skinAnim(T + a, e)), walkN = () => n('_walk');   // rush, swell: only a variant's own sheet has them
   if (e.dead) return [T + '_death', Math.min(n('_death') - 1, (e.deathT / e.deathDur * n('_death')) | 0)];
@@ -395,12 +397,12 @@ function nextWave() {
   if (bossWave) {
     const [sx, sy] = edgeSpot();
     boss = spawnEnemy('knight', sx, sy);
-    haz = []; const bt = boss.bt = bossTier(wave);
-    boss.r *= bt.scale; boss.hgt *= bt.scale;
+    haz = []; guest = null; const bt = bossTier(wave); bossDress(boss, bt);
+    boss.hp *= bt.hp || 1; boss.maxHp *= bt.hp || 1; boss.dmg = Math.round(boss.dmg * (bt.dmg || 1));
     if (bt.final) { boss.hp *= FINAL.hp; boss.maxHp *= FINAL.hp; boss.dmg *= FINAL.dmg; run.fbT0 = runClock; }
     if (wave === 5 && SAVE.best.wave < 6 && !run.free) boss.dmg = Math.round(boss.dmg * ROOKIE_BOSS);
     run.bossHit = false; if (!SIM) teleAhead(fixedShapes(bt));
-    SFX.boss(sx);
+    SFX.boss(sx); bossSay(boss, bt.say && (bt.hero && beaten(bt.hero) && bt.say[2] || bt.say[0]));
   } else SFX.wave();
 }
 // ---- the run is won when the wave-20 boss falls. The rest of the field falls with it (no xp, no score), the win is
@@ -444,7 +446,7 @@ function waveInfo(w, bossWave, horde) {
   if (w === 8) fresh.push('엘리트');
   if (fresh.length) return `${fresh.join(', ')} 등장`;
   if (horde) return '대규모 습격';
-  return 5 - w % 5 === 1 ? '다음 웨이브에 보스 등장' : `${5 - w % 5}웨이브 뒤 보스 등장`;
+  return 5 - w % 5 === 1 ? w > FINAL_WAVE ? `다음 웨이브에 ${bossTier(w + 1).name}` : '다음 웨이브에 보스 등장' : `${5 - w % 5}웨이브 뒤 보스 등장`;
 }
 function spawnCluster(room = Infinity) {
   const ew = EARLY[wave], n = Math.min(toSpawn, room, (ew ? rand(ew.size[0], ew.size[1] + 1) : (rand(4, 9) + wave * 0.6) * (isHorde(wave) ? HORDE.size : 1)) | 0);
@@ -472,7 +474,7 @@ function updateWaves(dt) {
   const alive = enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0);
   if (waveState === 'fight') {
     if (wave === 1 && !SAVE.totals.runs && !run.go && !(run.go = P.state !== 'idle' || FIRST_KEYS.some(k => keys[k]))) return;
-    spawnTimer -= dt; goldenTick(dt);
+    spawnTimer -= dt; goldenTick(dt); guestTick(dt);
     const calm = !rageT(); waveT += dt;
     if (calm && rageT()) { banner = { text: '광란', sub: '남은 적의 속도와 피해 증가', t: 0, dur: 2.4 }; SFX.roar(P.x); }
     const cap = boss ? Math.min(maxAlive, KNIGHT.alive + wave) : maxAlive, ew = EARLY[wave];

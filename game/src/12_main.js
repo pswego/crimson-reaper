@@ -155,9 +155,12 @@ function updatePause() {
   if (pauseUI.click) { const c = pauseUI.click; pauseUI.click = null; return pauseGo(c); }
   if (navOk()) return pauseGo(pauseItems()[pauseUI.sel].id);
 }
-// ---- after the last boss (05_enemies.js winRun): settle now, or carry on into the endless waves
+// ---- after the last boss (05_enemies.js winRun): settle now, or carry on into the endless waves. The same window comes back every
+// 25 waves (05c_elders.js endPay): until 2026-12-29 the only ways out of the endless waves were dying and giving up, at a quarter less
 const winUI = { t: 0, sel: 0, click: null };
 function winItems() {
+  if (run.winKind) return [{ id: 'settle', label: '퇴근', sub: quitPay(wave) ? `퇴직금 혈정 +${quitPay(wave).toLocaleString()}` : '여기까지 번 것을 모두 정산' },
+    { id: 'cont', label: '야근', sub: `${quitPay(wave) ? '퇴직금은 챙기고 ' : ''}웨이브 ${wave + 1}부터 계속` }];
   return [{ id: 'settle', label: '정산', sub: `승리 보너스 혈정 +${WIN.bonus}` },
     { id: 'cont', label: '계속하기', sub: '승리 기록과 보너스를 유지한 채 웨이브 21부터 계속' }];
 }
@@ -168,7 +171,7 @@ function openWin() {
 }
 function winGo(id) {
   SFX.ui();
-  if (id === 'cont') { state = 'play'; run.cont = true; P.buf = 0; P.sbuf = 0; return; }
+  if (id === 'cont') { state = 'play'; run.cont = true; run.winKind = ''; P.buf = 0; P.sbuf = 0; return; }
   // the tally of a won run: no death beat, the hero stays standing
   state = 'over'; overT = 1.2; buildTally();
 }

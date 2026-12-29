@@ -41,7 +41,7 @@ function addHaz(k, e, t, dur, mul, o) {
   haz.push(h); return h;
 }
 const zone = (e, s, t, dur, mul, o) => addHaz('zone', e, t, dur, mul, { s, ...o });
-const inGap = (h, a) => h.gaps.some(g => angGap(a, g) < h.half);
+const inGap = (h, a, d) => h.gaps.some(g => angGap(a, g) < h.half) || !!h.cover && h.cover.some(c => d > c.d - 6 && angGap(a, c.a) < c.w);   // cover: behind a coffin (05c_elders.js)
 const WAVE_W = 16, ARM_W = 15;   // half the thickness of a ring and of an arm
 const HAZ = {
   zone(h, dt) {
@@ -50,6 +50,7 @@ const HAZ = {
     if (!h.on && h.t <= h.dur) { h.on = true; if (h.aim) h.aim(h); }
     if (h.follow && h.t > h.follow) { h.s.x = snap(P.x); h.s.y = snap(P.y); }
     if (h.leap) leapMove(h);
+    if (h.pull && h.on && P.state !== 'dash') { const a = gAng(P.x, P.y, h.s.x, h.s.y); if (gDist(P.x, P.y, h.s.x, h.s.y) > 40) { P.x += Math.cos(a) * h.pull * dt; P.y += Math.sin(a) * h.pull / 1.4 * dt; } }
     if (h.t <= 0) strike(h);
   },
   run(h, dt) {
@@ -74,7 +75,7 @@ const HAZ = {
     if (h.t > 0) { h.t -= dt; if (h.t <= 0) { SFX.slam(h.x); addShake(8); } return; }
     h.R += h.v * dt;
     const d = gDist(h.x, h.y, P.x, P.y);
-    if (Math.abs(d - h.R) < WAVE_W && !inGap(h, gAng(h.x, h.y, P.x, P.y))) hurtPlayer(h.dmg, h.x);
+    if (Math.abs(d - h.R) < WAVE_W && !inGap(h, gAng(h.x, h.y, P.x, P.y), d)) hurtPlayer(h.dmg, h.x);
     if (h.R > h.max) h.gone = true;
   },
   arm(h, dt) {
@@ -95,7 +96,7 @@ function strike(h) {
   if (s.k === 'fan') { const ax = Math.cos(s.a), ay = Math.sin(s.a) / 1.4; spawnFx('fx_slashX', s.x + ax * 80, s.y - 50 + ay * 80, 1, 0.3, 1.5 * s.r / 235, { rot: Math.atan2(ay, ax) }); }
   else if (!SIM) h.pins = bladeSpots(s);
   if (s.k === 'el') spawnFx('fx_ring', s.x, s.y, 1, 0.35, s.rx * 2 / 150, { rt: true });
-  if (shapeAt(s, P.x, P.y) <= 1) hurtPlayer(h.dmg, h.from != null ? h.from : s.x);
+  if (shapeAt(s, P.x, P.y) <= 1 && (!h.still || isMoving())) hurtPlayer(h.dmg, h.from != null ? h.from : s.x);
   if (h.then) h.then(h);
 }
 function updateHaz(dt) {
@@ -120,13 +121,14 @@ function bladeSpots(s) {
 function hazTime(x, y, sees) {
   let best = Infinity;
   for (const h of haz) {
-    if (!h.on || h.done || h.hit || sees && !sees(h)) continue;
+    if (!h.on || h.done || h.hit || h.still || h.k === 'cover' || h.k === 'mark' || sees && !sees(h)) continue;
     let t = Infinity;
+    if (h.k === 'pool') { if (shapeAt(h.s, x, y) <= 1.1) best = Math.min(best, 0.4); continue; }   // walk out of it, no dash
     if (h.k === 'zone') { if (shapeAt(h.s, x, y) <= 1) t = h.t; }
     else if (h.k === 'run') { const k = shapeAt(h.s, x, y) * h.s.len; if (k <= h.s.len) t = h.t > 0 ? h.t + k / h.spd : k - h.front > -46 ? (k - h.front) / h.spd : Infinity; }
     else {
       const d = gDist(h.x, h.y, x, y), a = gAng(h.x, h.y, x, y), wait = Math.max(0, h.t);
-      if (h.k === 'wave') { if (!inGap(h, a) && d < h.max + WAVE_W && d - h.R > -WAVE_W) t = wait + (d - h.R - WAVE_W) / h.v; }
+      if (h.k === 'wave') { if (!inGap(h, a, d) && d < h.max + WAVE_W && d - h.R > -WAVE_W) t = wait + (d - h.R - WAVE_W) / h.v; }
       else if (d > h.r0 - 20 && d < h.r1 + 10) for (let i = 0; i < h.n; i++) {
         const w = Math.asin(Math.min(1, (ARM_W + 6) / d)), g = (((a - h.a - i * TAU / h.n) * Math.sign(h.w) + w) % TAU + TAU) % TAU;
         const q = wait + (g < 2 * w ? 0 : (g - 2 * w) / Math.abs(h.w)); if (q < h.life + wait) t = Math.min(t, q);
@@ -142,7 +144,7 @@ function hazTime(x, y, sees) {
 const at = (e, t, f) => e.steps.push({ t, f });
 const pose = (e, i, an = 'knight_atk') => { e.pose = [an, i]; };
 const aimP = e => gAng(e.x, e.y, P.x, P.y);
-const look = (e, a) => { if (Math.abs(Math.cos(a)) > 0.05) e.face = Math.sign(Math.cos(a)); };
+const look = (e, a) => { e.la = a; if (Math.abs(Math.cos(a)) > 0.05) e.face = Math.sign(Math.cos(a)); };
 const wind = (e, t) => { e.atk = e.atkDur = t; };
 const shove = (e, a, v) => { e.kx = Math.cos(a) * v; e.ky = Math.sin(a) * v / 1.4; };
 // a run from the boss through the player and on. len and direction are fixed when the band appears
@@ -286,34 +288,39 @@ function bossStagger(e) { if (e.z <= e.baseZ && !bossHolds(e)) { bossStop(e, tru
 // the first move of a phase is a special, one that is new in it if there is one: a strong weapon ends a phase in two or
 // three seconds and would only ever meet the plain attack
 function bossOpen(e, ph) {
+  const own = e.bt.sigs ? e.bt.sigs[Math.min(ph, e.bt.sigs.length - 1)] : e.bt.sig;   // the endless bosses open every phase with the move that is theirs
+  if (e.bt.hold) { e.open = 1; e.openT = 0; }
+  if (own) { e.cds[own] = 0; e.next = own; e.atkCd = Math.min(e.atkCd, 0.3); return; }
   const kit = e.bt.kit, sp = Object.keys(kit).filter(m => kit[m][3] && kit[m][0] <= ph && kit[m][1] < 100), nu = sp.filter(m => ph && kit[m][0] === ph);
   const m = pick(nu.length ? nu : sp.filter(m => m !== e.move)); if (m) { e.cds[m] = 0; e.next = m; } e.atkCd = Math.min(e.atkCd, 0.3);
 }
 // the least HP a blow can leave: one phase at a time, however hard it hits. A share under the line as well as the 1: past 2^53 HP
 // (wave 115) taking 1 away changes nothing, the next phase never came and the boss could not be killed
-const bossFloor = e => { const k = ((e.bt && e.bt.ph) || KNIGHT.ph)[e.phase || 0]; return k ? e.maxHp * k * (1 - 1e-9) - 1 : -Infinity; };
+const bossFloor = e => { if (e.open > 0 || e.bt && e.bt.stand && e.phase >= KNIGHT.ph.length && (!e.stood || e.standT != null)) return holdFloor(e); const k = ((e.bt && e.bt.ph) || KNIGHT.ph)[e.phase || 0]; return k ? e.maxHp * k * (1 - 1e-9) - 1 : -Infinity; };
 function bossTick(e, dt, nx, ny) {
   // each step down in HP starts with a short roar: no damage taken, the player is pushed back, the floor is cleared
   const bt = e.bt || (e.bt = BOSS_TIERS[0]), ph = (bt.ph || KNIGHT.ph).filter(k => e.hp < e.maxHp * k).length;
   if (!e.steps) { e.steps = []; e.cds = {}; for (const m in bt.kit) e.cds[m] = bt.kit[m][3] ? rand(1, 3.5) : 0; bossOpen(e, 0); }
   if (ph > (e.phase || 0)) { bossStop(e); bossRoar(e, ph); bossOpen(e, ph); }
   if (e.roar > 0) { e.roar -= dt; return; }
-  const fast = 1 + (e.phase || 0) * 0.12 + bt.fast;
+  if (elderTick(e, dt)) return;
+  const fast = 1 + Math.min(3, e.phase || 0) * 0.12 + e.bt.fast;
   for (const m in e.cds) e.cds[m] -= dt;
   if (e.busy > 0) {
     e.busy -= dt; e.moveT += dt; e.atk = Math.max(0, e.atk - dt);
     for (const s of e.steps) if (!s.ok && e.moveT >= s.t) { s.ok = true; s.f(); }
-    if (e.busy <= 0) { e.steps = []; e.pose = null; e.atk = 0; e.atkCd = rand(...bt.gap) / fast; }
+    if (e.busy <= 0) { const k = bt.kit[e.move]; if (bt.wind && k && k[3] && ++e.spN % bt.wind === 0) dollWind(e); e.steps = []; e.pose = null; e.atk = 0; e.atkCd = rand(...bt.gap) / fast; }
     return;
   }
-  const v = e.speed * fast * (e.slowT > 0 ? 0.5 : 1); e.x += nx * v * dt; e.y += ny * v * 0.8 * dt;
+  const v = e.speed * fast * (e.slowT > 0 ? 0.5 : 1) * (e.open === 1 ? 2 : 1); e.x += nx * v * dt; e.y += ny * v * 0.8 * dt;
   if (e.atkCd > 0) return;
   // a special that is ready goes first (not the one just used, if there is another), else the plain attack
-  const d = gDist(e.x, e.y, P.x, P.y), can = Object.keys(bt.kit).filter(m => { const k = bt.kit[m]; return (e.phase || 0) >= k[0] && d >= k[1] && d <= k[2] && e.cds[m] <= 0; });
+  const d = gDist(e.x, e.y, P.x, P.y), can = Object.keys(bt.kit).filter(m => { const k = bt.kit[m]; return bossPh(e) >= k[0] && d >= k[1] && d <= k[2] && e.cds[m] <= 0 && (!WHEN[m] || WHEN[m](e)); });
+  if (e.open === 1 && !can.includes(e.next)) return;   // walks up until the move he opens with is in reach
   const sp = can.filter(m => bt.kit[m][3]), fresh = sp.filter(m => m !== e.move), m = sp.includes(e.next) ? e.next : pick(fresh.length ? fresh : sp.length ? sp : can);
   if (m) { e.next = ''; bossMove(e, m, fast); }
 }
 function bossMove(e, m, fast = 1) {
-  const k = e.bt.kit[m]; e.move = m; e.steps = []; e.moveT = 0; e.pose = null;
-  e.busy = MOVES[m](e, e.phase || 0); e.cds[m] = k && k[3] ? rand(k[3], k[4]) / fast + e.busy : 0;
+  const k = e.bt.kit[m]; e.move = m; if (e.open === 1) e.open = 2; e.la = null; e.sw = (e.sw || 0) + 1; e.steps = []; e.moveT = 0; e.pose = null;
+  e.busy = MOVES[m](e, bossPh(e)); e.cds[m] = k && k[3] ? rand(k[3], k[4]) / fast + e.busy : 0;
 }

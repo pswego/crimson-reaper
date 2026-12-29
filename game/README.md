@@ -40,6 +40,7 @@ sprites/game/
 | `04_combat.js` | 이펙트, 공격 판정(`COMBO`, `SPECIAL`, `doHit`, `damageEnemy`, `killEnemy`), 대시·필살기 |
 | `05_enemies.js` | 몬스터 정의(`MT`), 성장 곡선(`hpCurve`, `dmgCurve`, `BAL`), 몬스터 AI, 웨이브 |
 | `05b_bosses.js` | 보스 기술(`MOVES`)과 바닥 판정(`haz`), 단계마다 첫 수, 경직 규칙 |
+| `05c_elders.js` | 21웨이브부터의 보스: 전임자 열 명(`ELDERS`), 후임, 합동 감사, 환송회, 새 기술 14가지, 결재 대기, 예고, 분기 상여 |
 | `06_levelup.js` | 경험치 결정, 등급·카드(`RAR`, `CARDS`), 레벨업 화면 |
 | `07_skills.js` | 기술 17종(`SKILLS`), 적중 기술(`onHitSkills`), 진화, 보스 상자(`CHEST`: 1·3·5개 룰렛) |
 | `07b_stacks.js` | 한도 없이 쌓이는 적중 기술 넷(독 위에 독, 연좌제, 한 놈만 팬다, 살생부), 기술 칸 위의 누적 표시(`pileTxt`) |

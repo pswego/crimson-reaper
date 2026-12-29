@@ -239,13 +239,13 @@ function damageEnemy(e, h, o = P, m0 = 1) {
     crit = 2;
     if (cc > 2 && Math.random() < cc - 2) crit = 3;   // crit 3 = MEGA
   }
-  const mul = grudgeMul(e) * (h.raw ? m0 : ledgerMul() * heroMul(e, h, crit, wp) * m0 * WPN.own * (wp && !ult ? WPN.mul : h.src === 'wpn' ? 1 : WPN.sk) * (e.boss && !ult && (wp || h.src === 'wpn') ? WPN.boss : 1) * (h.src === 'wpn' ? traitUp() : 1) * (1 + S.dmg) * (1 + Math.min(0.6, Math.floor(combo / 10) * S.heat)) * cm ** crit
+  const mul = grudgeMul(e) * (e.guard == null ? 1 : guardMul(e)) * (h.raw ? m0 : ledgerMul() * heroMul(e, h, crit, wp) * m0 * WPN.own * (wp && !ult ? WPN.mul : h.src === 'wpn' ? 1 : WPN.sk) * (e.boss && !ult && (wp || h.src === 'wpn') ? WPN.boss : 1) * (h.src === 'wpn' ? traitUp() : 1) * (1 + S.dmg) * (1 + Math.min(0.6, Math.floor(combo / 10) * S.heat)) * cm ** crit
     * (1 + P.lowHpDmg * (1 - P.hp / P.maxHp)) * (P.state === 'special' && !h.skill ? 1 + P.spc : 1) * (h.fin ? 1 + P.third : 1) * (e.boss || e.armor || e.elite ? (1 + P.bossDmg) * (1 + skVal('hunter')) : 1));
   const dmg = Math.max(1, Math.min(1e30, Math.round(h.dmg * mul * rand(0.9, 1.1))));
   dmgTally(h, o, Math.min(dmg, Math.max(0, e.hp)));
   e.hp -= dmg; DBG.acc += dmg; run.dealt = (run.dealt || 0) + dmg;
   if (!h.soft) { e.flash = 0.12; e.sq = 1; }
-  if (e.boss) e.hp = Math.max(e.hp, bossFloor(e));   // one phase at a time (05b_bosses.js)
+  if (e.boss) { e.hp = Math.max(e.hp, bossFloor(e)); if (e.standT != null) e.standT -= STAND.hit; }   // one phase at a time (05b_bosses.js); the last stand (05c_elders.js)
   // execute: low-HP non-boss enemies die on the spot
   if (e.hp > 0 && !e.boss && e.hp <= e.maxHp * ((P.sk.exec ? skVal('exec') : 0) + heroCull(e, h))) {
     heroHead(e);
@@ -348,7 +348,7 @@ function killEnemy(e, dir, h, o = P, crit = 0) {
   if (e.type === 'brute') run.brutes++;
   if (e.type === 'ghoulC' || e.type === 'batX') SAVE.totals[e.type]++;
   if (e.boss) {
-    haz = []; boss = null; run.bossKills++; run.bossDown = { w: wave, name: bossName(e) };
+    haz = []; boss = null; run.bossKills++; run.bossDown = { w: wave, name: bossName(e) }; bossFell(e);
     freeze = Math.max(freeze, 0.22);   // a beat of stillness before the slow motion
     if (!run.bossHit) SAVE.totals.cleanBoss++;
     if (e.bt && e.bt.final && !run.win) winRun(e);

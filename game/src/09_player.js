@@ -49,6 +49,7 @@ function updatePlayer(dt) {
   // touch stick (01b_touch.js): the analog direction replaces the 8 key directions
   if (TOUCH.ax || TOUCH.ay) { ix = TOUCH.ax; iy = TOUCH.ay; }
   if (state === 'play') {
+    if (ix || iy) p.mvT = time;   // for the one attack that hits whoever moves (05c_elders.js still)
     // a tap is remembered for a moment; held down, the next swing follows as early as it can, whatever the weapon and the hero (user, 2026-12-29)
     if (hit('KeyJ', 'KeyZ', 'Mouse0')) p.buf = 0.28;
     else if (down('KeyJ', 'KeyZ', 'Mouse0')) p.buf = Math.max(p.buf, 0.05);
@@ -223,6 +224,7 @@ function buildTally() {
     ['도달 웨이브', run.skipped ? `${wave}, 생략 ${run.skipped}웨이브 ${run.free ? 0 : 50}%` : `${wave}`, Math.round(BLOOD.wave * (wave - run.skipped * (run.free ? 1 : 0.5)))],
     ['보스 처치', `${run.bossKills}`, BLOOD.boss * run.bossKills],
     ...(run.win ? [['승리', fmtClock(run.winT), WIN.bonus]] : []),
+    ...(run.extra || []),
     ['최고 콤보', `${bestCombo}`, Math.floor(Math.min(bestCombo, 500) * BLOOD.combo)],
   ];
   const base = items.reduce((s, i) => s + i[2], 0), greed = M('greed'), curse = run.curse;

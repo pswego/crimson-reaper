@@ -1,6 +1,6 @@
 // opens what a player can open and fails on any page error or a frame loop that stopped: node tools/smoke.js (env PORT, 8765)
 // - every grade out of the altar, through its splash (2026-12-28: one missing name froze every pull of conan and up, and no check drew it)
-// - every weapon in a fight with every skill, every hero with his ability set off, the boss waves, the endless waves, the menus, the attack key held down, an old page that finds the new version, the owner's setup screen. About 40 s; run it before a push
+// - every weapon in a fight with every skill, every hero with his ability set off, the boss waves, the endless waves and their bosses, the menus, the attack key held down, an old page that finds the new version, the owner's setup screen. About 40 s; run it before a push
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), errs = [], url = `http://localhost:${process.env.PORT || 8765}/index.html`;
@@ -83,8 +83,34 @@ const { chromium } = require('playwright');
     await p.evaluate(() => { state = 'play'; P.revives = 0; P.hp = 0; gameOver(); tally.t = tally.end; overGo('retry'); }); is('again', (await run()).slice(0, 4), first.slice(0, 4)); await p.evaluate(() => { openTest('title'); testGo('evoAll'); testGo('fill'); testGo('none'); testGo('start'); }); is('empty', (await run()).slice(3, 6), [0, {}, {}]);
     is('ledger names', await p.evaluate(() => { openTest('title'); testGo('none'); testGo('nm:100'); testGo('sk:ledger'); testGo('nm:100'); testGo('start'); const a = [run.names, ledgerMul() > 70]; openTest('title'); testGo('none'); testGo('start'); return [...a, run.names || 0]; }), [200, true, 0]);
     // the last wave that can be picked, a boss wave: with HP past 2^53 the boss has to go through his phases all the same (he could not be killed from wave 115 on)
-    is('wave 150', await p.evaluate(() => { openTest('title'); for (let i = 0; i < 4; i++) testGo('wave:50'); testGo('start'); const e = boss, n = (e.bt.ph || KNIGHT.ph).length; for (let i = 0; i <= n; i++) { e.roar = 0; damageEnemy(e, { dmg: 1e25, kb: 0, radius: 1, skill: true, raw: true }); if (!e.dead) bossTick(e, 0, 1, 0); } return [state, wave, e.dead]; }), ['play', 150, true]);
+    is('wave 150', await p.evaluate(() => { openTest('title'); for (let i = 0; i < 4; i++) testGo('wave:50'); testGo('start'); const e = boss, n = (e.bt.ph || KNIGHT.ph).length; for (let i = 0; i <= n; i++) { e.roar = 0; e.open = 0; damageEnemy(e, { dmg: 1e25, kb: 0, radius: 1, skill: true, raw: true }); if (!e.dead) bossTick(e, 0, 1, 0); } return [state, wave, e.dead]; }), ['play', 150, true]);
     is('wave 1 as ever', await p.evaluate(() => { SAVE.startWave = 1; toTitle(); titleGo('start'); return [state, run.test, pendingLv > 0]; }), ['play', false, true]); await alive(p);
+  };
+  // the endless waves' bosses (05c_elders.js): each of the ten through all phases with every move of his, the look in the wave before, the
+  // successor, the three in one fight, the send-off, and the window every 25 waves
+  const elders = async (p, k, n) => {
+    const list = await p.evaluate(() => [...ELDERS.map((t, i) => [t.hero, 25, i]), ['heir', 50, 0], ['audit', 75, 0], ['party', 100, 0], ['party', 150, 0], ['again', 95, 0]]);
+    for (let i = k; i < list.length; i += n) {
+      const [id, w, j] = list[i]; p.tag = `boss of wave ${w}, ${id}`;
+      const err = await p.evaluate(([id, w, j]) => {
+        const out = []; SAVE.gacha = null; SAVE.chars = Object.fromEntries(CHARS.map(c => [c.id, true])); SAVE.char = id === 'dancer' ? 'reaper' : 'dancer'; startRun(); run.go = true; run.win = true; if (ELDER_BY[id]) run.deck = [id, ...elderDeck().filter(h => h !== id)];
+        SKILLS.slice(j, j + 6).forEach((s, q) => { P.sk[s.id] = { lv: 5 - q % 5, evo: false }; P.skOrder.push(s.id); }); wave = w - 2; nextWave(); waveT = GUEST.at; const step = (n, d = 1 / 30) => { for (let q = 0; q < n; q++) { P.hp = P.maxHp = 1e12; pendingLv = 0; tick(d); if (q % 15 === 0) render(); } };
+        toSpawn = 0; enemies = enemies.filter(e => (e.x += 900, true)).slice(0, 1); step(40); if (w !== 50 && w !== 75 && run.guestW !== w - 1) out.push('nobody looked in'); step(120); if (guest) out.push('the guest stayed');
+        enemies = []; chests = []; haz = []; wave = w - 1; boss = null; nextWave(); toSpawn = 0; updateWaves = () => {}; P.sk = {}; P.skOrder = []; const e = boss, T = e.bt, N = (T.ph || KNIGHT.ph).length; if (!e.bt.hero && w !== 75) out.push('no hero'); let seen = new Set(), names = new Set(), sum = 0;
+        for (let ph = 0; ph <= N; ph++) {
+          if (e.phase !== ph && ph) out.push(`phase ${e.phase}, not ${ph}`); names.add(e.bt.name);
+          damageEnemy(e, { dmg: e.maxHp * 9, kb: 0, radius: 1, skill: true, raw: true }); if (e.dead) out.push('fell before the first move of phase ' + ph);
+          for (let q = 0; q < 330 && e.open && !e.dead; q++) { P.x = e.x + 150; P.y = e.y + 10; step(1); seen.add(e.move); } if (e.open) out.push('still held');
+          e.roar = 0; for (const m in e.bt.kit) if (!seen.has(m)) { haz = []; e.busy = 0; bossMove(e, m); step(100); seen.add(m); }
+          e.roar = 0; e.hp = Math.min(e.hp, e.maxHp); if (e.dead) out.push('dead in phase ' + ph); damageEnemy(e, { dmg: e.maxHp * 9, kb: 0, radius: 1, skill: true, raw: true }); if (e.standT != null) for (let q = 0; q < 200 && !e.dead; q++) step(1); else step(12);
+          if (T.stand && ph === N) for (let q = 0; q < 300 && !e.dead; q++) step(1);
+        }
+        if (!e.dead) out.push('he does not fall'); if (T.relay && names.size !== N + 1) out.push(`${names.size} people of ${N + 1}`); if (T.stand && !e.stood) out.push('no last stand');
+        chests = []; step(200); const o = state; if (w % 25 === 0 ? o !== 'win' : o === 'win') out.push('window: ' + o); render(); if (o === 'win') { winGo('cont'); step(5); } P.gaveUp = false; P.revives = 0; P.hp = 0; gameOver(); render(); if (!(tally.total > 0)) out.push('tally ' + tally.total); return out;
+      }, [id, w, j]);
+      for (const m of err) errs.push(`${p.tag}: ${m}`);
+      await p.reload(); await p.waitForFunction(() => typeof ready !== 'undefined' && ready); await p.evaluate(() => { persist = () => {}; });
+    }
   };
   // an old page at the real address (this folder in its place) finds the new one and loads it, once
   const newer = async () => {
@@ -98,7 +124,7 @@ const { chromium } = require('playwright');
     await p.goto(at + 'index.html'); await p.waitForTimeout(5000); await p.waitForFunction(() => typeof ready !== 'undefined' && ready, null, { timeout: 15000 });
     const o = await p.evaluate(() => ({ stale: /12_main\.js\?v=old/.test(document.documentElement.outerHTML), id: NEWER.id, state })); if (pages !== 2 || o.stale || o.id || o.state !== 'title') errs.push(`newer: ${pages} pages, ${JSON.stringify(o)}`); await p.close();
   };
-  await Promise.all([newer(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const x = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await x.newPage(); p.on('pageerror', e => errs.push('leaving a run: ' + e.message)); await p.goto(url); await keep(p); })(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
+  await Promise.all([newer(), (async () => elders(await open('elders'), 0, 2))(), (async () => elders(await open('elders'), 1, 2))(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const x = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await x.newPage(); p.on('pageerror', e => errs.push('leaving a run: ' + e.message)); await p.goto(url); await keep(p); })(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
   await b.close();
   console.log(errs.length ? 'FAIL\n' + errs.join('\n') : 'ok'); process.exit(errs.length ? 1 : 0);
 })();

@@ -59,7 +59,8 @@ function render() {
   for (const pr of projs) list.push({ y: pr.y, k: 3, o: pr });
   list.push({ y: P.state === 'dead' ? 1e6 : P.y, k: 4, o: P });   // the fall is seen: over whoever stands there
   for (const gh of ghosts) list.push({ y: gh.y - 0.1, k: 5, o: gh });
-  for (const h of haz) if (h.k === 'run' && h.on && !h.body) list.push({ y: shadePos(h)[1], k: 8, o: h });
+  for (const h of haz) if (h.k === 'run' && h.on && !h.body) list.push({ y: shadePos(h)[1], k: 8, o: h }); else if (h.k === 'cover') list.push({ y: h.y, k: 9, o: h });
+  if (guest) list.push({ y: guest.y, k: 1, o: guest });
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
     const o = it.o;
@@ -71,6 +72,7 @@ function render() {
     else if (it.k === 6) drawXpOrb(o);
     else if (it.k === 7) drawChest(o);
     else if (it.k === 8) drawShade(o);
+    else if (it.k === 9) drawCover(o);
     else drawGhost(o);
   }
 
@@ -112,7 +114,7 @@ function render() {
     // the next wave waits for this chest: an arrow right above it, bobbing 4px in steps
     pixArrow(lx, ly - 30 + (blink(3) ? 0 : 4), 2, PAL.candle);
   }
-  if (state === 'play') drawPiles();
+  if (state === 'play') { drawPiles(); drawSay(); }
   // damage numbers: small (digits 1.5% of the screen height) and short (0.5s); crits differ by colour, and the big ones
   // by one size step. Each starts 0-2 frames late so a burst of hits doesn't pop up on the same frame.
   // Numbers that would land on the HUD are not drawn, and they fade out under a window (level-up, pause, chest, result).
@@ -217,6 +219,7 @@ function modalCover() {
 // the pale final boss. enemyFrame can name the base sheet ('bat_atk', 'knight_dash'); draw the variant's copy when it exists.
 // A variant type ('ghoulC', 'batX') picks its own sheet; a boss tier picks one with skin ('P' -> knightP_*), the golden ghoul ghoulG_*.
 function skinAnim(an, e) {
+  if (e.bt && e.bt.hero) return an === 'knight_dash' ? elderPre(e.bt) + 'dash' : an;   // already the hero's own
   const i = an.indexOf('_'), base = an.slice(0, i);
   const v = (e.gold ? base + 'G' : e.type !== base && e.type.startsWith(base) ? e.type : base + ((e.bt && e.bt.skin) || '')) + an.slice(i);
   return v !== an && ATLAS[v] ? v : an;
@@ -246,6 +249,7 @@ function drawEnemy(e) {
   }
   if (e.bt && e.bt.scale !== 1 && !e.bt.own) { o.sx *= e.bt.scale; o.sy *= e.bt.scale; sx = o.sx; sy = o.sy; }
   if (e.bt && e.bt.tint === 'gold' && atlasGold && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: 0.6 * alpha });
+  if (e.bt && e.bt.rim && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasWhite, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: 0.85 * alpha });   // the successor: my own face, so a white edge
   if (gilt && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox * 1.5, y + oy * 1.5, e.face, { sx, sy, alpha });
   drawA(atlasImg, an, fi, x, y, e.face, o);
   if (gilt) drawA(atlasGold, an, fi, x, y, e.face, { sx, sy, alpha: (blink(4) ? 0.6 : 0.45) * alpha });
@@ -484,7 +488,8 @@ function drawHUD() {
   ptext(score.toLocaleString(), W - 16, 51, PAL.candle, { align: 'right', out: PAL.ink });
   if (boss && !boss.dead) {
     const bw2 = 560, bx2 = W / 2 - bw2 / 2, by = H - 62;   // clear of the key hints at the bottom
-    setFont(15, 400); ptext(bossName(boss), W / 2, by - 10, PAL.bone2, { align: 'center', out: PAL.ink });
+    const held = bossHeld(boss);
+    setFont(15, 400); ptext(held ? `${bossName(boss)}  /  결재 대기` : bossName(boss), W / 2, by - 10, held && blink(3) ? PAL.candle : PAL.bone2, { align: 'center', out: PAL.ink });
     boss.lag = boss.lag == null ? boss.hp : boss.lag > boss.hp ? Math.max(boss.hp, boss.lag - boss.maxHp * 0.25 * (1 / 60)) : boss.hp;
     bar(bx2, by, bw2, 12, boss.hp / boss.maxHp, boss.lag / boss.maxHp, PAL.blood2, PAL.blood0);
     // phase marks: the boss roars and changes pace when the bar crosses them
@@ -650,6 +655,8 @@ function drawXpOrb(g) {
 // Every shape is filled texel by texel on the sprites' grid (no anti-aliased arcs, no translucent fill): sparse dots
 // over the area, a checkerboard over the charged part, a solid 1-texel rim (first AI-tell audit, item 3).
 const hexN = h => (255 << 24 | parseInt(h.slice(5, 7), 16) << 16 | parseInt(h.slice(3, 5), 16) << 8 | parseInt(h.slice(1, 3), 16)) >>> 0;
+// pal: another colour where the shape does not ask to be left: cold = stand still, or the place to stand; acid = a puddle that stays
+const TELE_PAL = { cold: { dot: hexN(PAL.teal), fill: hexN(PAL.teal2), rim: hexN(PAL.teal2), hot: hexN(PAL.bone2), front: hexN(PAL.moss) }, acid: { dot: hexN('#4d7a2a'), fill: hexN('#5f8a34'), rim: hexN('#a8ca58'), hot: hexN('#d0da91'), front: hexN('#a8ca58') } };
 const TELE_C = { dot: hexN(PAL.blood), fill: hexN(PAL.blood2), rim: hexN(PAL.ember), hot: hexN(PAL.bone2), front: hexN(PAL.candle) };
 // world space: the boss's shapes, and a band {k:'band', x, y, c, sn, len, hw} from (x, y) along the unit direction (c, sn)
 function teleAt(s, x, y) {   // the reach (0..1) at which the front gets to this point; 9 = outside the shape
@@ -675,7 +682,7 @@ let teleSum = 0, teleWarm = [];
 const teleSteps = b => (b[2] - b[0]) * (b[3] - b[1]) > 2.5e5 ? 4 : 8;
 function telePic(s, st, top, hot) {
   const u = ATLAS_PX, gx = Math.floor(s.x / (2 * u) + 1e-6) * 2, gy = Math.floor(s.y / (2 * u) + 1e-6) * 2;   // even texels: the dots stay on the world's grid
-  const at = [s.k, s.rx, s.ry, s.r, s.r0, s.r1, s.a, s.half, s.c, s.sn, s.len, s.hw, s.back, (s.x / u - gx).toFixed(2), (s.y / u - gy).toFixed(2)].join();
+  const at = [s.k, s.rx, s.ry, s.r, s.r0, s.r1, s.a, s.half, s.c, s.sn, s.len, s.hw, s.back, s.pal, (s.x / u - gx).toFixed(2), (s.y / u - gy).toFixed(2)].join();
   const key = at + '|' + st + (top ? hot ? 'h' : 't' : 'f');
   let p = telePics.get(key);
   if (p) return p;
@@ -696,7 +703,7 @@ function telePic(s, st, top, hot) {
     teleMaps.set(at, F);
   }
   const f = st / teleSteps(b), c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d'), img = g.createImageData(w, h), px = new Uint32Array(img.data.buffer), C = TELE_C, V = new Uint8Array(w * h);
+  const g = c.getContext('2d'), img = g.createImageData(w, h), px = new Uint32Array(img.data.buffer), C = TELE_PAL[s.pal] || TELE_C, V = new Uint8Array(w * h);
   for (let n = 0; n < V.length; n++) if (F[n] <= 1) V[n] = st && F[n] <= f ? 2 : 1;
   for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) {
     const n = j * w + i, q = V[n];
@@ -770,15 +777,17 @@ function blade(kind, big, x, y, h, top) {
 function drawHaz(top, fl) {
   if (top && teleWarm.length) telePic(...teleWarm.shift());
   for (const h of haz) {
-    if (!h.on) continue;
+    if (!h.on || h.k === 'cover') continue;
+    if (h.k === 'pool') { if (h.life > 1 || fl) pxTele(h.s, 1, top, false); continue; }
+    if (h.k === 'mark') { pxTele(h.s, 1, top, fl); continue; }
     const kind = h.own.bt.blade || h.own.bt.skin || h.own.bt.tint || 'iron';
     if (h.k === 'zone') {
       if (!h.done) { const k = clamp01(1 - h.t / h.dur); pxTele(h.s, k, top, k > 0.75 && fl); }
       else if (h.pins) { const q = 0.34 - h.after, out = q < 0.04 ? 0.5 : q < 0.2 ? 1 : q < 0.27 ? 0.6 : 0.25; for (const [x, y, big] of h.pins) blade(kind, big, x, y, out, top); }
-    } else if (h.k === 'run') { const k = clamp01(1 - h.t / h.dur); if (h.t > 0) pxTele(h.s, k, top, k > 0.75 && fl); else if (!top) pxTele(h.s, 1, false); }
+    } else if (h.k === 'run') { const k = clamp01(1 - h.t / h.dur); if (h.t > 0) pxTele(h.s, k, top, k > 0.75 && fl); else if (!top && !h.bare) pxTele(h.s, 1, false); }
     else if (h.k === 'wave') {
       const n = Math.round(TAU * h.R / Math.max(17, h.R / 17)), wait = h.t > 0, out = wait ? (fl ? 0.45 : 0.3) : 1;
-      for (let i = 0; i < n; i++) { const a = i * TAU / n; if (!inGap(h, a)) blade(kind, wait ? 0 : i % 3 === 0 ? 2 : 1, h.x + Math.cos(a) * h.R, h.y + Math.sin(a) * h.R / 1.4, out, top); }
+      for (let i = 0; i < n; i++) { const a = i * TAU / n; if (!inGap(h, a, h.R)) blade(kind, wait ? 0 : i % 3 === 0 ? 2 : 1, h.x + Math.cos(a) * h.R, h.y + Math.sin(a) * h.R / 1.4, out, top); }
     } else {
       const wait = h.t > 0, low = h.life < 0.2 || h.flip && h.rest < 0.4;
       for (let i = 0; i < h.n; i++) for (let r = h.r0 + 8, j = 0; r < h.r1; r += 19, j++) { const a = h.a + i * TAU / h.n; blade(kind, wait ? 0 : j % 3 === 1 ? 2 : 1, h.x + Math.cos(a) * r, h.y + Math.sin(a) * r / 1.4, wait ? (fl ? 0.45 : 0.3) : low ? 0.5 : 1, top); }
@@ -787,14 +796,33 @@ function drawHaz(top, fl) {
 }
 // a shade of the boss waiting at the start of its band, then running down it (sorted in with the enemies)
 const shadePos = h => h.t > 0 ? [h.s.x, h.s.y] : [h.s.x + Math.cos(h.s.a) * h.front, h.s.y + Math.sin(h.s.a) * h.front / 1.4];
+// a coffin that came down to hide behind (05c_elders.js coffins)
+function drawCover(h) {
+  const q = time - h.t0, up = q < 0.1 ? 2 : 0;
+  pxEllipse(h.x, h.y, 40, 14, 'rgba(0,0,0,0.45)', ATLAS_PX);
+  drawA(atlasImg, 'px_coffin', 0, h.x, h.y - 26 - up * ATLAS_PX, 1, { s: 2, alpha: h.t < 0.25 && ((time * 20 | 0) % 2) ? 0.5 : 1 });
+}
 function drawShade(h) {
-  const bt = h.own.bt, [x, y] = shadePos(h), an = skinAnim('knight_dash', h.own), i = h.t > 0 ? 0 : 1 + ((time * 14) | 0) % 5, face = Math.cos(h.s.a) < 0 ? -1 : 1, k = bt.own ? 1 : bt.scale;
+  if (h.thing) {   // the thrown scythe: bigger than the player's own, waiting at its end, then turning on its way
+    const [x, y] = shadePos(h), f = ATLAS[h.thing]; pxEllipse(x, y, 34, 12, 'rgba(0,0,0,0.35)', ATLAS_PX);
+    if (h.t <= 0 || h.dur - h.t > 0.02) drawA(h.t > 0 && (time * 14 | 0) % 2 ? atlasWhite : atlasImg, h.thing, h.t > 0 ? 0 : (time * 20 | 0) % f.length, x, y - 34, 1, { s: 2, alpha: h.t > 0 ? 0.7 : 1 });
+    return;
+  }
+  const bt = h.own.bt, [x, y] = shadePos(h), an = skinAnim('knight_dash', h.own), i = h.t > 0 ? 0 : 1 + ((time * 14) | 0) % (NF(an) - 1), face = Math.cos(h.s.a) < 0 ? -1 : 1, k = bt.own ? 1 : bt.scale;
   pxEllipse(x, y, 44, 15, 'rgba(0,0,0,0.35)', ATLAS_PX);
   drawA(atlasImg, an, i, x, y, face, { sx: k, sy: k, alpha: 0.55 });
   ctx.globalCompositeOperation = 'lighter'; drawA((bt.blade || bt.skin) === 'P' ? atlasWhite : atlasGold, an, i, x, y, face, { sx: k, sy: k, alpha: h.t > 0 && h.t < 0.2 ? 0.5 : 0.25 }); ctx.globalCompositeOperation = 'source-over';
 }
 // a ring at the player's feet (ground layer) and, above all effects, a faint copy of the player plus a small marker,
 // so the hero can always be found in a crowd
+// what a boss says, on a small plate over the head; when he falls it stays where he fell
+function drawSay() {
+  const s = run.say; if (!s) return;
+  const q = time - s.t0; if (q > s.d || q < 0) { if (q > s.d) run.say = null; return; }
+  if (s.of) { if (s.of.dead) { run.say = null; return; } s.x = s.of.x; s.y = s.of.y - s.of.hgt - 34; }
+  setFont(15, 400); const w = px2(ctx.measureText(s.txt).width + 24), p = toScreen(s.x, s.y), x = px2(clamp(p[0] - w / 2, 12, W - w - 12)), y = px2(clamp(p[1] - 30, 120, H - 150));
+  pframe(x, y, w, 30, { fill: PAL.ink2 }); ptext(s.txt, x + w / 2, y + 21, PAL.bone2, { align: 'center' });
+}
 function drawPlayerRing() {
   const p = P, wt = ATLAS_PX, a = blink(2) ? 0.7 : 0.5;
   ctx.fillStyle = `rgba(219,164,99,${a})`;
@@ -1023,11 +1051,14 @@ function propA(pr) {
 // the damage table, so the build can be looked over before deciding (Brotato's end screen offers the same two ways on)
 function drawWin() {
   ctx.fillStyle = 'rgba(6,6,8,0.7)'; ctx.fillRect(0, 0, W, H);
-  setFont(36, 700); ptext('승리', W / 2, 118, PAL.flame, { align: 'center', out: PAL.ink, sh: PAL.candle0, k: 3 });
-  const cells = [`웨이브 ${wave}`, `레벨 ${P.lv}`, `처치 ${kills.toLocaleString()}`, `시간 ${fmtClock(run.winT || runClock)}`];
+  const end = run.winKind === 'out', q = run.winKind === 'quarter';
+  setFont(36, 700); ptext(end ? '인수인계 끝' : q ? `${wave / 25}분기 마감` : '승리', W / 2, 118, PAL.flame, { align: 'center', out: PAL.ink, sh: PAL.candle0, k: 3 });
+  const cells = [`웨이브 ${wave}`, `레벨 ${P.lv}`, `처치 ${kills.toLocaleString()}`, `시간 ${fmtClock(run.winKind ? runClock : run.winT || runClock)}`];
   setFont(15, 400); cells.forEach((t, i) => ptext(t, W / 2 + (i - (cells.length - 1) / 2) * 120, 152, PAL.bone, { align: 'center', sh: PAL.ink }));
+  const note = end ? `자리는 후임이 맡았습니다. 퇴직금 혈정 +${quitPay(wave).toLocaleString()}` : q ? `상여 혼석 +${quarterPay(wave).toLocaleString()}` : '';
+  if (note) ptext(note, W / 2, 176, PAL.candle, { align: 'center', sh: PAL.ink });
   const side = !!dmgRows(1).rows.length, pw = 500, TW = 360, GAP = 20, ph = 182;
-  const px = px2(W / 2 - (side ? pw + GAP + TW : pw) / 2), py = 188;
+  const px = px2(W / 2 - (side ? pw + GAP + TW : pw) / 2), py = note ? 204 : 188;
   panel(px, py, pw, ph);
   const act = vMenu('win', winItems(), px + 60, py + 34, pw - 90, 70, winUI.sel, { size: 22,
     onHover: i => { if (winUI.sel !== i) { winUI.sel = i; SFX.hover(); } } });
