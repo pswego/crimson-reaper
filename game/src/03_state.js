@@ -234,7 +234,7 @@ function resetGame() {
   P = newPlayer();
   enemies = []; haz = []; parts = []; nums = []; ghosts = []; projs = []; orbs = []; fxs = []; gems = [];
   pendingLv = 0; lvT = 0; lvUI = null; gemChain = 0; tally = null;
-  gifts = []; nickHaste = null; booms = []; pools = []; shots = []; cloneQ = []; ringQ = []; kinQ = []; kinB = 0; chests = []; chestUI = null; goldT = 0;
+  gifts = []; helper = null; nickHaste = null; booms = []; pools = []; shots = []; cloneQ = []; ringQ = []; kinQ = []; kinB = 0; chests = []; chestUI = null; goldT = 0;
   wave = 0; kills = 0; score = 0; combo = 0; comboT = 0; comboPop = 0; bestCombo = 0;
   // best0: the records before this run, so the result screen can say what was beaten
   run = { bossKills: 0, brutes: 0, skipped: 0, curse: SAVE.curse, best0: { ...SAVE.best }, dmg: {} };

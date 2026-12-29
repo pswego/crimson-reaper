@@ -237,7 +237,7 @@ function gachaPayout() {
   const base = Math.round(((w ? STONE.base : 0) + STONE.wave * w ** STONE.exp + (run.win ? STONE.win : 0)) * (1 + STONE.curse * run.curse) / 10) * 10;
   const rec = run.free ? 0 : STONE.rec * Math.max(0, wave - SAVE.best.wave);
   const st = run.st || {}, sum = Object.values(st).reduce((a, b) => a + b, 0);
-  run.gemRows = [['정산', base], ['웨이브', st.wave], ['처치', st.drop], ['황금 구울', st.gold], ['콤보', st.combo], ['상자', st.chest], ['전임자와 상여', st.elder], ['신기록', rec]].filter(r => r[1] > 0);
+  run.gemRows = [['정산', base], ['웨이브', st.wave], ['처치', st.drop], ['황금 구울', st.gold], ['콤보', st.combo], ['상자', st.chest], ['전임자와 상여', st.elder], ['볼일', st.job], ['신기록', rec]].filter(r => r[1] > 0);
   run.gems = base + sum + rec; s.gems += run.gems; run.medals = medalRun(w); s.medal += run.medals;
   if (!run.free) questRun();
 }

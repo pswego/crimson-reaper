@@ -333,9 +333,9 @@ function killEnemy(e, dir, h, o = P, crit = 0) {
   e.dead = true; e.deathT = 0; e.baseZ = 0;
   const kd = (380 + h.kb * 0.4) / Math.sqrt(e.mass);
   if (h.radius) { e.kx = dir * kd; e.ky *= 0.5; } else { e.kx = o.ax * kd; e.ky = o.ay * kd * 0.8; }
-  heroKill(e, h, crit); relOnKill(e, h, over); onKillSkills(e, h);
+  const mine = h.src !== 'ally'; if (mine) { heroKill(e, h, crit); relOnKill(e, h, over); onKillSkills(e, h); }   // ally: the helper's and the altar's (05e_shifts.js)
   if (!e.fly) e.vz = rand(180, 280) / Math.sqrt(e.mass);
-  kills++; wpnOnKill(e); if (P.state === 'special') P.spK = (P.spK || 0) + 1;
+  kills++; if (mine) wpnOnKill(e); if (P.state === 'special') P.spK = (P.spK || 0) + 1;
   if (e.elite) run.elites = (run.elites || 0) + 1;
   stoneKill(e);
   score += Math.round(e.score * (1 + Math.floor(combo / 10) * 0.2));

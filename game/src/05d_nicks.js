@@ -5,7 +5,8 @@
 // the card of the place (06b_areas.js, 07c_relics.js). Ordinary elites stay nameless: a hundred of them come by before wave 20.
 // The tricks lay the same shapes on the floor as the bosses' (05b_bosses.js zone, addHaz), so the picture, the hit test and the
 // bot's dodge need nothing new. A heavy blow before the shape goes off stops it, at most once in NICK.poise seconds
-const NICK = { from: 7, hp: 390, less: 8, at: 1.4, cd: 4.5, first: 2, poise: 5, orb: 15, haste: 1.25, hasteR: 240, rise: 0.4, lie: 1.2 };
+// hp: 240 up to wave 9, 390 from wave 14 on: at full weight the first two ended one first run in ten
+const NICK = { from: 7, hp: w => 240 + 30 * clamp(w - 9, 0, 5), less: 8, at: 1.4, cd: 4.5, first: 2, poise: 5, orb: 15, haste: 1.25, hasteR: 240, rise: 0.4, lie: 1.2 };
 const NICKS = [
   { id: 'butcher', type: 'ghoul', area: 'meat', name: '고기 써는 맏이', say: '앞으로 한 번, 뒤로 한 번 썬다.', col: '#c02a30' },
   { id: 'spark', type: 'ghoulC', area: 'forge', name: '불똥 튀는 견습공', say: '달려간 자리가 조금 뒤에 터진다.', col: '#e86a1a' },
@@ -55,14 +56,14 @@ function nickCome(alive) {
   if (run.nickSay && (!banner || banner.thin)) { banner = { text: run.nickSay.name, sub: run.nickSay.say, t: 0, dur: 3, thin: true }; run.nickSay = null; }   // once the wave's own banner has gone
   if (!run.nickDue || waveT < NICK.at && (alive || toSpawn > 0)) return;
   run.nickDue = false; const n = nickPick(wave), [x, y] = edgeSpot(); run.nickAt = { ...run.nickAt, [n.id]: wave };
-  const e = spawnEnemy(n.type, x, y); e.hp = e.maxHp = NICK.hp * hpCurve(wave) * (1 + 0.1 * run.curse) * AR.hp;
+  const e = spawnEnemy(n.type, x, y); e.hp = e.maxHp = NICK.hp(wave) * hpCurve(wave) * (1 + 0.1 * run.curse) * AR.hp;
   Object.assign(e, { nick: n, elite: true, gift: wave % 5 === 4 ? 'relic' : 'card', nCd: NICK.first, steps: [], busy: 0, dmg: Math.round(e.dmg * 1.5) });
   e.r *= 1.3; e.hgt *= 1.3; e.mass *= 2.4; e.speed *= 1.1; e.score *= 10;
   if (!SIM) { nickArt(n); run.nickSay = n; SFX.roar(x); }
 }
 // true: busy with the trick, nothing else moves him
 function nickTick(e, dt) {
-  const A = NICK_ACT[e.nick.id]; if (A.tick) A.tick(e);
+  const A = NICK_ACT[e.nick.id] || {}; if (A.tick) A.tick(e);
   if (e.busy > 0) { e.busy -= dt; e.atk = Math.max(0, e.atk - dt); return true; }
   if (A.cast && (e.nCd -= dt) <= 0 && gDist(e.x, e.y, P.x, P.y) < A.reach) { e.nCd = NICK.cd; e.busy = A.cast(e); return true; }
   return false;
@@ -84,8 +85,9 @@ const nickLie = e => { const p = 1 - e.lieT / NICK.lie; return p < 0.4 ? p / 0.4
 function nickFell(e) {
   if (nickHaste === e) nickHaste = null;
   haz = haz.filter(h => h.own !== e); run.nicks = (run.nicks || 0) + 1;
-  SAVE.totals['n_' + e.nick.id] = (SAVE.totals['n_' + e.nick.id] || 0) + 1;
+  if (NICK_BY[e.nick.id]) SAVE.totals['n_' + e.nick.id] = (SAVE.totals['n_' + e.nick.id] || 0) + 1;
   orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 15, heal: NICK.orb });
+  if (e.gift === 'stone') { stoneAdd('job', JOB.chiefStone(wave), P.x, P.y - 165); return; }   // 05e_shifts.js
   giftDrop(e.x, e.y, e.gift === 'relic' ? relicNext() || nickCard(4) : nickCard(2));
 }
 // a card for the owned skill that is nearest to its evolution and still short of it, otherwise one of the place's three

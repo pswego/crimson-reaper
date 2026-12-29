@@ -24,6 +24,7 @@ function goldenRoll() {   // nextWave
 }
 function goldenTick(dt) {   // updateWaves, while a wave is on
   if (!(run.goldIn > 0) || (run.goldIn -= dt) > 0) return;
+  if (run.goldQ > 1) { run.goldQ--; run.goldIn = 5; }   // three in a row (05e_shifts.js)
   const a = rand(0, Math.PI * 2), e = spawnEnemy('ghoul', clamp(P.x + Math.cos(a) * 260, 80, ARENA.w - 80), clamp(P.y + Math.sin(a) * 180, 100, ARENA.h - 60));
   e.gold = { hits: GOLDEN.hits, life: GOLDEN.life, at: 0, sum: 0 }; e.dmg = 0; e.mass = 2; e.r *= 1.3; e.hgt *= 1.5;
   if (SIM) return;

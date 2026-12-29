@@ -4,7 +4,7 @@
 // the six slots is free again. The chest gives an evolution first, then a fusion, then levels, so a chest of three or five can evolve a
 // skill and fuse it at once. a keeps the slot. Both stay in P.sk, so CASTS (10g_sande.js) and every on-hit skill need no change
 const FUSIONS = [
-  { id: 'donor', a: 'wound', b: 'spat', name: '헌혈 행사', desc: '튄 피가 상처를 하나씩이 아니라 통째로 옮긴다.' },
+  { id: 'donor', a: 'wound', b: 'spat', name: '헌혈 행사', desc: '튄 피가 상처를 통째로 옮긴다.' },
   { id: 'purge', a: 'exec', b: 'brand', name: '일괄 처리', desc: '낙인이 터진 자리에서 체력 25% 아래의 적은 목이 같이 떨어진다.' },
   { id: 'spill', a: 'pool', b: 'boom', name: '기름 유출 사고', desc: '웅덩이가 마를 때 한 번 크게 터진다.' },
   { id: 'door', a: 'scythe', b: 'ring', name: '회전문', desc: '낫이 한 바퀴 돌 때마다 충격파가 나간다.' },

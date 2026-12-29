@@ -40,7 +40,7 @@ function render() {
 
   // telegraphs, ground half: the area fills up as the attack charges (drawn under everything)
   wpnUnder(vx0, vy0, vx1, vy1);
-  drawTelegraphs(false);
+  drawAltarFloor(); drawTelegraphs(false);
   drawSkillGround();
   // shadows
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
@@ -61,6 +61,7 @@ function render() {
   for (const gh of ghosts) list.push({ y: gh.y - 0.1, k: 5, o: gh });
   for (const h of haz) if (h.k === 'run' && h.on && !h.body) list.push({ y: shadePos(h)[1], k: 8, o: h }); else if (h.k === 'cover') list.push({ y: h.y, k: 9, o: h });
   if (guest) list.push({ y: guest.y, k: 1, o: guest });
+  if (helper) list.push({ y: helper.y, k: 11, o: helper }); if (run.job && run.job.id === 'altar') list.push({ y: run.job.y, k: 12, o: run.job });
   for (const g of gifts) list.push({ y: g.y + 1, k: 10, o: g });
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
@@ -75,6 +76,8 @@ function render() {
     else if (it.k === 8) drawShade(o);
     else if (it.k === 9) drawCover(o);
     else if (it.k === 10) drawGift(o);
+    else if (it.k === 11) drawHelper(o);
+    else if (it.k === 12) drawJobAltar(o);
     else drawGhost(o);
   }
 
@@ -116,7 +119,7 @@ function render() {
     // the next wave waits for this chest: an arrow right above it, bobbing 4px in steps
     pixArrow(lx, ly - 30 + (blink(3) ? 0 : 4), 2, PAL.candle);
   }
-  if (state === 'play') { drawPiles(); drawSay(); drawNickNames(); }
+  if (state === 'play') { drawPiles(); drawSay(); drawNickNames(); drawJobText(); }
   // damage numbers: small (digits 1.5% of the screen height) and short (0.5s); crits differ by colour, and the big ones
   // by one size step. Each starts 0-2 frames late so a burst of hits doesn't pop up on the same frame.
   // Numbers that would land on the HUD are not drawn, and they fade out under a window (level-up, pause, chest, result).
@@ -595,9 +598,10 @@ function drawEdgeArrows() {
   }
   // a chest counts as hidden when its body or its name tag is under a HUD box
   for (const c of chests) targets.push([c.x, c.y - 20, GOLD, c.y - c.z - 86]);
+  shiftArrows(targets);
   if (!targets.length) return;
   const HR = hudRects(), pad = 24, L = 30, R = W - 30, T = 30, B = H - 30, cx = W / 2, cy = H / 2;
-  for (const [x, y, col, y2] of targets) {
+  for (const [x, y, col, y2, off] of targets) {
     const [sx, sy] = toScreen(x, y), sy2 = y2 == null ? sy : toScreen(x, y2)[1];
     const on = sx > 0 && sx < W && sy > 0 && sy < H;
     let ax, ay, ang;
@@ -618,6 +622,7 @@ function drawEdgeArrows() {
         if (c.length) [ax, ay] = c.reduce((a, b) => Math.hypot(a[0] - ax, a[1] - ay) <= Math.hypot(b[0] - ax, b[1] - ay) ? a : b);
       }
     }
+    if (off) { ax += off[0]; ay += off[1]; }
     // pixel arrow in 8 directions, nudged 2px along its direction in steps
     const oct = Math.round(ang / (Math.PI / 4)), q = oct * Math.PI / 4, nud = blink(3) ? 2 : 0;
     pixArrow(Math.round(ax + Math.cos(q) * nud), Math.round(ay + Math.sin(q) * nud), oct, col);

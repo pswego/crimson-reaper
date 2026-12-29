@@ -164,6 +164,24 @@ const { chromium } = require('playwright');
     });
     for (const m of err) errs.push('fusions: ' + m); await alive(p);
   };
+  // waves with a crowd or an errand of their own (05e_shifts.js): each starts, is drawn, ends, and what it owes is paid
+  const shifts = async p => {
+    const err = await p.evaluate(() => {
+      const out = [], step = (n, d = 1 / 30) => { for (let q = 0; q < n; q++) { P.hp = P.maxHp; pendingLv = 0; tick(d); for (const k in pressed) delete pressed[k]; if (q % 15 === 0) render(); } }, all = [...MIXES], jobs = [...JOBS];
+      const start = w => { startRun(); run.go = true; run.win = true; run.horde = []; run.pace = [[60, 30]]; wave = w - 1; nextWave(); run.nickDue = false; P.maxHp = 1e6; }, clear = () => { for (let q = 0; q < 1200 && waveState === 'fight'; q++) { toSpawn = Math.min(toSpawn, 6); for (const e of enemies) if (!e.dead && !e.gold) allyKill(e, P); step(1); } if (waveState !== 'clear') out.push('no end: ' + tag); step(3); };
+      let tag = ''; SAVE.gacha = null; const st0 = stoneAdd; let paid = {}; stoneAdd = (k, n, ...r) => { paid[k] = (paid[k] || 0) + n; return st0(k, n, ...r); };
+      for (const m of all) { tag = m.id; MIXES.splice(0, 9, m); start(22); if (!run.mix || run.mix.id !== m.id) { out.push('no mix ' + tag); continue; } step(330); if (m.type && !enemies.some(e => !e.dead)) out.push('nobody in ' + tag); clear(); if (run.mix && run.door) out.push('it goes on: ' + tag); }
+      MIXES.splice(0, 9, ...all);
+      for (const j of jobs) for (const w of [13, 23]) {
+        if (w < (j.from || 0)) continue; tag = `${j.id} ${w}`; JOBS.splice(0, 9, j); paid = {}; start(w); if (!run.job || run.job.id !== j.id) { out.push('no errand ' + tag); continue; }
+        if (j.id === 'altar') { for (let q = 0; q < 420 && !run.job.done; q++) { P.x = run.job.x + 40; P.y = run.job.y + 20; P.inv = 1; step(1); } if (!run.job.done || enemies.some(e => !e.dead && !e.gold && !e.nick)) out.push('the altar does nothing'); }
+        else { step(260); if (j.id === 'help' && (!helper || !run.job.n)) out.push('the helper does nothing'); if (j.id === 'chief') { const c = enemies.find(e => e.nick); if (!c) out.push('no chief'); else { for (let q = 0; q < 3; q++) { c.atk = 0.01; c.dash = c.rec = c.stun = 0; P.x = c.x + 60; P.y = c.y; step(2); c.rec = 0; } if (!haz.some(h => h.k === 'wave')) out.push('no ring from the chief'); } } }
+        if (j.id === 'help') run.job.n = 0; clear(); if ((j.id === 'help' || j.id === 'chief') && !(paid.job > 0)) out.push('not paid: ' + tag); step(140); if (helper) out.push('the helper stays');
+      }
+      JOBS.splice(0, 9, ...jobs); stoneAdd = st0; resetGame(); if (run.mix || run.job || helper) out.push('it outlived the run'); return out;
+    });
+    for (const m of err) errs.push('waves of their own: ' + m); await alive(p);
+  };
   // an old page at the real address (this folder in its place) finds the new one and loads it, once
   const newer = async () => {
     const p = await b.newPage(), fs = require('fs'), dir = require('path').join(__dirname, '..', 'game'), at = 'https://pswego.github.io/crimson-reaper/game/'; let pages = 0;
@@ -176,7 +194,7 @@ const { chromium } = require('playwright');
     await p.goto(at + 'index.html'); await p.waitForTimeout(5000); await p.waitForFunction(() => typeof ready !== 'undefined' && ready, null, { timeout: 15000 });
     const o = await p.evaluate(() => ({ stale: /12_main\.js\?v=old/.test(document.documentElement.outerHTML), id: NEWER.id, state })); if (pages !== 2 || o.stale || o.id || o.state !== 'title') errs.push(`newer: ${pages} pages, ${JSON.stringify(o)}`); await p.close();
   };
-  await Promise.all([newer(), (async () => areas(await open('areas')))(), (async () => nicks(await open('nicks')))(), (async () => fusions(await open('fusions')))(), (async () => elders(await open('elders'), 0, 2))(), (async () => elders(await open('elders'), 1, 2))(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const x = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await x.newPage(); p.on('pageerror', e => errs.push('leaving a run: ' + e.message)); await p.goto(url); await keep(p); })(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
+  await Promise.all([newer(), (async () => areas(await open('areas')))(), (async () => nicks(await open('nicks')))(), (async () => fusions(await open('fusions')))(), (async () => shifts(await open('shifts')))(), (async () => elders(await open('elders'), 0, 2))(), (async () => elders(await open('elders'), 1, 2))(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const x = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await x.newPage(); p.on('pageerror', e => errs.push('leaving a run: ' + e.message)); await p.goto(url); await keep(p); })(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
   await b.close();
   console.log(errs.length ? 'FAIL\n' + errs.join('\n') : 'ok'); process.exit(errs.length ? 1 : 0);
 })();

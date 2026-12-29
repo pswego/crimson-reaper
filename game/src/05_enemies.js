@@ -234,7 +234,7 @@ function updateEnemy(e, dt) {
           const sp = 250 + wave * 6;
           const ox = e.x + e.face * 26;
           const ax = P.x - ox, ay = P.y - e.y, ad = Math.hypot(ax, ay) || 1;
-          projs.push({ x: ox, y: e.y, z: e.z, vx: ax / ad * sp, vy: ay / ad * sp, life: 4, dead: false });
+          projs.push({ x: ox, y: e.y, z: e.z, vx: ax / ad * sp, vy: ay / ad * sp, life: 4, dead: false, dmg: e.shot });
           SFX.shoot(e.x); e.fire = rand(2.2, 3.2);
           startRec(e, 0.35);
         }
@@ -264,7 +264,7 @@ function updateEnemy(e, dt) {
         const hs = e.hunt ? 1.4 : 1;
         e.x += nx * e.speed * hs * dt; e.y += ny * e.speed * hs * 0.8 * dt;
         if (dist < e.r + 46 && e.atkCd <= 0) startWindup(e, 'claw', 0.38);
-        else if (dist > CHARGER.near && dist < CHARGER.far && e.atkCd <= 0) { e.cdx = nx; e.cdy = ny; e.face = Math.sign(nx) || e.face; startWindup(e, 'charge', CHARGER.wind); }
+        else if (dist > CHARGER.near && dist < CHARGER.far && e.atkCd <= 0 && mayCharge()) { e.cdx = nx; e.cdy = ny; e.face = Math.sign(nx) || e.face; startWindup(e, 'charge', CHARGER.wind); }
       }
       break;
     case 'batX': {
@@ -283,7 +283,7 @@ function updateEnemy(e, dt) {
         e.atk -= dt;
         if (e.atk <= 0) {
           e.atkCd = rand(2.2, 3);
-          addShake(11); SFX.slam(e.x);
+          addShake(11); SFX.slam(e.x); chiefSlam(e);
           const sx = e.x + e.face * 40;
           spawnFx('fx_ring', sx, e.y, 1, 0.4, 1.8, { rt: true });
           spawnFx('fx_dust', sx + 30, e.y, 1, 0.45, 0.8, { add: false });
@@ -357,6 +357,7 @@ function separate() {
 // near a wall the ellipse gets clamped into view, so the far side of the arena is the last resort)
 const SPAWN_MIN = 520;
 function edgeSpot() {
+  if (run.door) return doorSpot();   // 05e_shifts.js
   let best = null, bd = -1;
   for (let k = 0; k < 10; k++) {
     const ang = rand(0, Math.PI * 2);
@@ -409,6 +410,7 @@ function nextWave() {
     run.bossHit = false; if (!SIM) teleAhead(fixedShapes(bt));
     SFX.boss(sx); bossSay(boss, bt.say && (bt.hero && beaten(bt.hero) && bt.say[2] || bt.say[0]));
   } else SFX.wave();
+  shiftRoll();   // 05e_shifts.js
 }
 // ---- the run is won when the wave-20 boss falls. The rest of the field falls with it (no xp, no score), the win is
 // saved at once (a death later in the endless waves keeps it), and WIN.wait seconds later the player picks: settle,
@@ -458,29 +460,30 @@ function spawnCluster(room = Infinity) {
   const [sx, sy] = edgeSpot();
   for (let i = 0; i < n; i++) {
     let type = 'ghoul';
-    const r = Math.random();
-    if (wave >= 2 && r < 0.28) type = 'bat';
+    const r = Math.random(), mt = mixType();
+    if (mt) type = mt;   // 05e_shifts.js
+    else if (wave >= 2 && r < 0.28) type = 'bat';
     else if (wave >= 3 && r < 0.28 + AR.skull) type = 'skull';
-    if (type === 'ghoul' && Math.random() < varShare(CHARGER.share)) type = 'ghoulC';
-    if (type === 'bat' && Math.random() < varShare(BOMBER.share)) type = 'batX';
+    if (!mt && type === 'ghoul' && Math.random() < varShare(CHARGER.share)) type = 'ghoulC';
+    if (!mt && type === 'bat' && Math.random() < varShare(BOMBER.share)) type = 'batX';
     // brutes: at most 1 + wave/4 alive at once, so wave 6+ does not turn into a wall of slams
-    if (wave >= 3 && !boss && Math.random() < 0.025 + wave * 0.006 && bruteCount() < 1 + Math.floor(wave / 4)) type = 'brute';
+    if (!mt && wave >= 3 && !boss && Math.random() < 0.025 + wave * 0.006 && bruteCount() < 1 + Math.floor(wave / 4)) type = 'brute';
     const elite = type !== 'brute' && !boss && wave >= 8 && Math.random() < Math.min(AR.eliteTo, (0.03 + Math.min(wave - 8, 12) * 0.006) * AR.elite);
     let ex = clamp(sx + rand(-80, 80), 40, ARENA.w - 40), ey = clamp(sy + rand(-60, 60), 60, ARENA.h - 30);
     const d = Math.hypot(ex - P.x, (ey - P.y) * 1.4);
     if (d < SPAWN_MIN - 120) { const k = (SPAWN_MIN - 120) / (d || 1); ex = clamp(P.x + (ex - P.x) * k, 40, ARENA.w - 40); ey = clamp(P.y + (ey - P.y) * k, 60, ARENA.h - 30); }
-    spawnEnemy(type, ex, ey, elite);
+    mixHp(spawnEnemy(type, ex, ey, elite));
     toSpawn--;
   }
-  if (wave >= 3 && (wave === 3 || wave % 2 === 0) && toSpawn < 8 && !boss && !bruteCount() && (wave === 3 || Math.random() < 0.5)) spawnEnemy('brute', sx, sy);
+  if (!mixType() && wave >= 3 && (wave === 3 || wave % 2 === 0) && toSpawn < 8 && !boss && !bruteCount() && (wave === 3 || Math.random() < 0.5)) spawnEnemy('brute', sx, sy);
 }
 const bruteCount = () => enemies.reduce((n, e) => n + (e.type === 'brute' && !e.dead ? 1 : 0), 0);
 function updateWaves(dt) {
-  giftTick(dt); relTick(dt);
+  giftTick(dt); relTick(dt); if (helper && helper.bye > 0 && (helper.bye -= dt) <= 0) helper = null;
   const alive = enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0);
   if (waveState === 'fight') {
     if (wave === 1 && !SAVE.totals.runs && !run.go && !(run.go = P.state !== 'idle' || FIRST_KEYS.some(k => keys[k]))) return;
-    spawnTimer -= dt; goldenTick(dt); guestTick(dt); nickCome(alive);
+    spawnTimer -= dt; goldenTick(dt); guestTick(dt); nickCome(alive); shiftTick(dt, alive);
     const calm = !rageT(); waveT += dt;
     if (calm && rageT()) { banner = { text: '광란', sub: '남은 적의 속도와 피해 증가', t: 0, dur: 2.4 }; SFX.roar(P.x); }
     const cap = boss ? Math.min(maxAlive, KNIGHT.alive + wave) : maxAlive, ew = EARLY[wave];
@@ -496,20 +499,21 @@ function updateWaves(dt) {
       const dx = e.x - P.x, dy = (e.y - P.y) * 1.4, d = Math.hypot(dx, dy);
       if (d > HUNT.far) { e.x = P.x + dx / d * HUNT.far; e.y = P.y + dy / d * HUNT.far / 1.4; }
     }
-    if (toSpawn <= 0 && alive === 0 && !run.nickDue && !enemies.some(e => e.nick && !e.dead)) {
+    if (toSpawn <= 0 && alive === 0 && !run.nickDue && !jobHolds() && !enemies.some(e => e.nick && !e.dead)) {
       // breather: 5s with nothing on the field and some HP back (shown over the hero and on the HP bar);
       // leftover crystals fly to the player
       waveState = 'clear'; waveTimer = wave > FINAL_WAVE || wave > 5 && waveT < QUICK ? END.rest : wave < 4 ? WAVE_REST - 1.5 : WAVE_REST; stoneAdd('wave', Math.round(stoneWave(wave) * AR.stW), P.x, P.y - 165);
       slowT = Math.max(slowT, 0.7); slowScale = Math.min(slowScale, 0.25);
       const heal = Math.round(Math.min(P.maxHp - P.hp, Math.max(20, P.maxHp * (wave <= WAVE_HEAL_EARLY.to ? WAVE_HEAL_EARLY.k : WAVE_HEAL) * AR.heal)));
       if (!SIM) keepRun();
+      run.jobSay = ''; shiftDone();
       if (heal > 0) {
         P.hp += heal; P.healT = time;
         nums.push({ x: P.x, y: P.y - 135, v: '+' + heal, heal: true, life: 1.3, max: 1.3, vy: -70 });
         parts.push({ t: 'glow', x: P.x, y: P.y - 50, r: 110, life: 0.5, max: 0.5, c: '90,255,140' });
       }
       for (const g of gems) g.pull = true;
-      banner = { text: `웨이브 ${wave} 완료`, sub: heal > 0 ? `체력 +${heal}` : '체력 가득', t: 0, dur: 2.4, clear: true, thin: wave > 20 && wave % 5 > 0 };
+      banner = { text: `웨이브 ${wave} 완료`, sub: run.jobSay || (heal > 0 ? `체력 +${heal}` : '체력 가득'), t: 0, dur: 2.4, clear: true, thin: wave > 20 && wave % 5 > 0 };
       SFX.clear();
     }
   } else if (waveState === 'clear') {
