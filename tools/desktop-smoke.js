@@ -13,13 +13,15 @@ async function start() {
   p.on('pageerror', e => ok('page error', false, e.message)); await p.waitForFunction(() => typeof ready !== 'undefined' && ready, null, { timeout: 30000 });
   console.log(`      on screen after ${((Date.now() - t) / 1000).toFixed(1)} s`); await wait(800); return p;
 }
+// the sign-in addresses on the command lines of running programs (the browser's among them)
+const asked = () => execFileSync('powershell', ['-NoProfile', '-Command', 'Get-CimInstance Win32_Process | ForEach-Object { $_.CommandLine }'], { maxBuffer: 1e8 }).toString().match(/https:\/\/pswego\.github\.io\/crimson-reaper\/game\/login\.html\?port=\d+&state=[0-9a-f]{48}/g) || [];
 const quit = async p => { p.evaluate(() => { toTitle(); titleGo('quit'); }).catch(() => {}); for (let i = 0; i < 40; i++) { await wait(250); if (!await up()) return true; } return false; };
 (async () => {
   let p = await start(); console.log('      ' + await p.evaluate(() => navigator.userAgent.replace(/.*\) /, '') + ' ' + innerWidth + 'x' + innerHeight));
   ok('its own address, full screen, menu with account and quit', await p.evaluate(() => location.href === 'app://game/index.html' && FS.on && ['acct', 'quit'].every(i => titleItems().some(t => t.id === i))));
   await p.evaluate(() => { SAVE.blood = 4321; persist(); openAcct(); }); await p.waitForFunction(() => CLOUD.lib, null, { timeout: 30000 }).then(() => ok('reaches Firebase', true), () => ok('reaches Firebase', false));
-  await p.evaluate(() => { cloudLogin(); }); let to = null;
-  for (let i = 0; i < 20 && !to; i++) { await wait(700); to = (execFileSync('powershell', ['-NoProfile', '-Command', 'Get-CimInstance Win32_Process | ForEach-Object { $_.CommandLine }'], { maxBuffer: 1e8 }).toString().match(/https:\/\/pswego\.github\.io\/crimson-reaper\/game\/login\.html\?port=\d+&state=[0-9a-f]{48}/) || [])[0]; }
+  const old = asked(); await p.evaluate(() => { cloudLogin(); }); let to = null;     // old: a browser left open by an earlier run
+  for (let i = 0; i < 20 && !to; i++) { await wait(700); to = asked().find(a => !old.includes(a)); }
   ok('sign-in opens the browser', !!to);
   if (to) {
     const q = new URL(to).searchParams, r = await fetch(`http://127.0.0.1:${q.get('port')}/done`, { method: 'POST', headers: { Origin: 'https://pswego.github.io', 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ state: q.get('state'), id: 'made-up' }) });
