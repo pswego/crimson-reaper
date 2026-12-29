@@ -83,7 +83,7 @@ function render() {
   for (const f of fxs) drawFx(f, true);
   for (const q of parts) if (q.t !== 'spark' || inView(q.x, q.y)) drawPart(q);
   ctx.globalCompositeOperation = 'source-over';
-  drawScythes(); drawShots();
+  if (!onMenu()) drawScythes(); drawShots();
   // candle light: a small warm pool centred on the flames of the candelabra
   ctx.globalCompositeOperation = 'lighter';
   const fire = PROP_ART ? PROP2.fire[floorSeg(wave)] : [0, -84, 0];   // where the flame is from the feet, and 1 for a teal one
@@ -221,7 +221,7 @@ function skinAnim(an, e) {
   const v = (e.gold ? base + 'G' : e.type !== base && e.type.startsWith(base) ? e.type : base + ((e.bt && e.bt.skin) || '')) + an.slice(i);
   return v !== an && ATLAS[v] ? v : an;
 }
-let flashT0 = -1, flashBudget = 4;
+let flashT0 = -1, flashBudget = 4, flashBig = 2;
 function drawEnemy(e) {
   const [an0, fi] = enemyFrame(e), an = skinAnim(an0, e), gilt = e.gold && an === an0;   // gilt: no golden sheet, so a plain ghoul painted gold
   // sprites keep whole pixels per texel (02_sprites.js drawA): no squash on hits, no scale-in on spawn (fade only),
@@ -252,10 +252,10 @@ function drawEnemy(e) {
   if (e.gold && !e.dead) goldenBar(e, e.x, y - e.hgt - 14);
   // hit flash: a solid white silhouette for the first two frames only (a long half-strength white tint made the boss look
   // see-through: final AI-tell audit, item 13)
-  // Small enemies share a budget of 4 white silhouettes per frame, so a crowd hit by the ultimate does not turn into a
-  // white cloud; the boss, elites and brutes always flash
-  if (flashT0 !== time) { flashT0 = time; flashBudget = 4; }
-  if ((e.flash > 0.12 - 0.035 || (e.dead && e.deathT < 0.035)) && (e.boss || e.elite || e.type === 'brute' || flashBudget-- > 0)) drawA(atlasWhite, an, fi, x, y, e.face, { sx, sy, alpha });
+  // Small enemies share a budget of 4 white silhouettes per frame, elites and brutes one of 2, so a crowd that is hit many times
+  // a second does not turn into a white cloud (from wave 100 a third of the screen was: tester, 2026-12-29); the boss always flashes
+  if (flashT0 !== time) { flashT0 = time; flashBudget = 4; flashBig = 2; }
+  if ((e.flash > 0.12 - 0.035 || (e.dead && e.deathT < 0.035)) && (e.boss || (e.elite || e.type === 'brute' ? flashBig-- : flashBudget--) > 0)) drawA(atlasWhite, an, fi, x, y, e.face, { sx, sy, alpha });
   else if (e.atk > 0 && (time * 14 | 0) % 2 === 0) {
     ctx.globalCompositeOperation = 'lighter';
     drawA(atlasRed, an, fi, x, y, e.face, { sx, sy, alpha: e.boss ? 0.22 : 0.4 });
@@ -546,6 +546,8 @@ function drawHUD() {
   const first = wave === 1 && !SAVE.totals.runs && !run.go;   // nothing comes before the first key: say which keys until then
   if ((time < 14 || first) && state === 'play' && time > 0.3) {
     hintRow([['WASD', '이동'], ['J', '공격'], ['K', '대시'], ['L', '필살기'], ['P/Esc', '일시정지']], W / 2, H - 26, 11);
+  } else if (time < 28 && state === 'play' && !heroXp(P.char) && !run.test) {
+    setFont(12, 700); ptext(heroTraits(P.char)[0], W / 2, H - 22, PAL.candle, { align: 'center', out: PAL.ink });   // the first run with a hero: what is special about the hand
   }
   ctx.restore();
   if (state === 'play') drawEdgeArrows();
@@ -907,7 +909,7 @@ function drawDmgTable(x, y, w, n, small, more = []) {
     well(x + 18, ry - 4, ws, ws);
     drawIcon(r.id, r.glyph, x + 18 + ws / 2 + 1, ry - 4 + ws / 2 + 1, small ? 24 : 28, r.evo ? GOLD : '#fff');
     setFont(small ? 12 : 15, 400); ptext(r.name, nx, ry + (small ? 10 : 14), r.evo ? PAL.candle : PAL.bone2, { sh: PAL.ink });
-    ptext(Math.round(r.v).toLocaleString(), R, ry + (small ? 10 : 14), PAL.bone2, { align: 'right', sh: PAL.ink });
+    ptext(r.v >= 1e8 ? manTxt(r.v) : Math.round(r.v).toLocaleString(), R, ry + (small ? 10 : 14), PAL.bone2, { align: 'right', sh: PAL.ink });
     // share bar, scaled to the top row so the order reads at a glance; the exact share is written beside it
     const bw = R - nx - (small ? 44 : 64), by = ry + (small ? 16 : 22);
     box(nx, by, px2(bw), 4, PAL.ink2);
@@ -916,7 +918,7 @@ function drawDmgTable(x, y, w, n, small, more = []) {
   });
   if (!small) {
     divider(x + w / 2, y + h - 36, w - 40);
-    setFont(12, 400); ptext('합계', x + 20, y + h - 14, PAL.bone0); ptext(Math.round(tot).toLocaleString(), R, y + h - 14, PAL.bone, { align: 'right' });
+    setFont(12, 400); ptext('합계', x + 20, y + h - 14, PAL.bone0); ptext(tot >= 1e8 ? manTxt(tot) : Math.round(tot).toLocaleString(), R, y + h - 14, PAL.bone, { align: 'right' });
   }
   return h;
 }

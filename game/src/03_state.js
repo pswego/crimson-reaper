@@ -241,7 +241,7 @@ function resetGame() {
   if (typeof heroStart === 'function') heroStart();
   const sw = startWaveOf(); run.test = isTest(); run.free = run.test || sw > marchWaves().at(-1);
   let bonus = rk('startLv');
-  if (sw > 1) { wave = sw - 1; run.skipped = sw - 1; bonus += estLevel(sw) - 1; }
+  if (sw > 1) { P.inv = 2.5; wave = sw - 1; run.skipped = sw - 1; bonus += estLevel(sw) - 1; }
   P.lv += bonus; pendingLv = bonus;
   if (run.test) { testApply(); run.names = testNames(); }   // the owner's account: level and cards as set up (10j_test.js), no card screens before the fight
   freeze = 0; slowT = 0; flashT = 0; hurtFlash = 0; overT = 0;

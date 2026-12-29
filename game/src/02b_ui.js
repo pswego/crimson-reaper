@@ -210,7 +210,7 @@ function uiButton(id, x, y, w, h, label, on, col, focus = false) {
   const hov = on && (focus || PTR.on && mx >= x && mx <= x + w && my >= y && my <= y + h);
   const down = (UIA['btnp:' + id] || 0) > 0.5 ? 2 : 0;
   UIA['btnp:' + id] = Math.max(0, (UIA['btnp:' + id] || 0) - uiDt * 8);
-  pframe(x, y + down, w, h - down, { edge: hov ? PAL.candle0 : PAL.iron, hi: hov ? PAL.candle : PAL.iron2, fill: !on ? PAL.ink2 : hov ? PAL.stone3 : PAL.stone2 });
+  pframe(x, y + down, w, h - down, { edge: hov || focus ? PAL.candle0 : PAL.iron, hi: hov || focus ? PAL.candle : PAL.iron2, fill: !on ? PAL.ink2 : hov ? PAL.stone3 : PAL.stone2 });
   setFont(h >= 40 ? 15 : 12, 700);
   ptext(label, x + w / 2, y + down + Math.round(h / 2) + (h >= 40 ? 6 : 5), !on ? PAL.iron2 : hov ? PAL.bone2 : PAL.bone, { align: 'center', sh: PAL.ink });
   uiBtns.push({ id, x, y, w, h, on });
@@ -337,7 +337,7 @@ function screenHeader(title, sub) {
   setFont(36, 700);
   const tw = ptext(title, 48, 74, PAL.bone2, { sh: PAL.ink, k: 2 });
   box(48, 86, px2(tw + 24), 2, PAL.iron);
-  if (sub) { setFont(12, 400); ptext(sub, 48, 108, PAL.bone0); }
+  if (sub) { setFont(12, 400); ptext(sub, 48, 103, PAL.bone0); }
 }
 // blood currency readout with icon, right-aligned at (x, y)
 function bloodReadout(x, y, size = 30) {

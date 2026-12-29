@@ -99,7 +99,11 @@ function sandeCast(r, s) {
   sumSay(r.i);
 }
 // '14연참' climbs over his head with a note a step higher each time; when the cuts open, the damage of the whole run counts up beside it
-const manTxt = v => v >= 1e20 ? `${(v / 1e20).toFixed(1)}해` : v >= 1e16 ? `${(v / 1e16).toFixed(1)}경` : v >= 1e12 ? `${(v / 1e12).toFixed(1)}조` : v >= 1e8 ? `${(v / 1e8).toFixed(1)}억` : v >= 1e4 ? `${Math.round(v / 1e4).toLocaleString()}만` : Math.round(v).toLocaleString();
+const MAN = [[1e36, '간'], [1e32, '구'], [1e28, '양'], [1e24, '자'], [1e20, '해'], [1e16, '경'], [1e12, '조'], [1e8, '억']];
+function manTxt(v) {
+  const u = MAN.find(m => v >= m[0]); if (u) return (v / u[0]).toFixed(1) + u[1];
+  return v >= 1e4 ? `${Math.round(v / 1e4).toLocaleString()}만` : Math.round(v).toLocaleString();
+}
 function sumSay(n) {
   const w = wSum; if (!w || SIM) return;
   w.n = n; SFX.chain(n);

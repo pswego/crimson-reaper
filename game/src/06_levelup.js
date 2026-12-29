@@ -354,7 +354,7 @@ function drawLevelUp() {
   setFont(36, 700); ptext('레벨 업!', tx, 118, PAL.flame, { out: PAL.ink, sh: PAL.candle0, k: 3 });
   if (more) { setFont(24, 700); ptext(more, tx + tw + 12, 118, PAL.candle, { out: PAL.ink }); }
   // the level, and what it did to the weapon's ability (10c_gacha.js traitUp)
-  const lvT0 = `레벨 ${P.lv - pendingLv + (u.picked >= 0 ? 0 : 1)}`, upT = traitHurts(WPN.def) ? `무기 능력 피해 +${Math.round((traitUp() - 1) * 100)}%` : '';
+  const lvN = P.lv - pendingLv + (u.picked >= 0 ? 0 : 1), lvT0 = `레벨 ${lvN}`, upT = traitHurts(WPN.def) ? `무기 능력 피해 +${Math.round(TRAIT_LV * (lvN - 1) * 100)}%` : '';
   setFont(15, 400);
   const lw = ctx.measureText(lvT0).width, uw = upT ? ctx.measureText(upT).width + 18 : 0, lx = Math.round(W / 2 - (lw + uw) / 2);
   ptext(lvT0, lx, 152, PAL.bone, { sh: PAL.ink }); if (upT) ptext(upT, lx + lw + 18, 152, PAL.candle, { sh: PAL.ink });

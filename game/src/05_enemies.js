@@ -391,7 +391,7 @@ function nextWave() {
   maxAlive = ew ? ew.alive : Math.round(Math.min(34 + wave * 12, 220) * (horde ? HORDE.alive : 1));
   spawnTimer = ew ? ew.first : bossWave ? 2.5 : 0.5; waveState = 'fight';
   waveKills0 = kills; clearHold = 0; huntT = 0; waveT = 0; goldenRoll();
-  banner = { text: `웨이브 ${wave}`, sub: waveInfo(wave, bossWave, horde), t: 0, dur: bossWave ? 2.8 : 2.4, boss: bossWave };
+  banner = { text: `웨이브 ${wave}`, sub: waveInfo(wave, bossWave, horde), t: 0, dur: bossWave ? 2.8 : 2.4, boss: bossWave, thin: wave > 20 && !bossWave };   // one line at the top once the player knows the waves: the wide band hid the thick of it
   if (bossWave) {
     const [sx, sy] = edgeSpot();
     boss = spawnEnemy('knight', sx, sy);
@@ -501,7 +501,7 @@ function updateWaves(dt) {
         parts.push({ t: 'glow', x: P.x, y: P.y - 50, r: 110, life: 0.5, max: 0.5, c: '90,255,140' });
       }
       for (const g of gems) g.pull = true;
-      banner = { text: `웨이브 ${wave} 완료`, sub: heal > 0 ? `체력 +${heal}` : '체력 가득', t: 0, dur: 2.4, clear: true };
+      banner = { text: `웨이브 ${wave} 완료`, sub: heal > 0 ? `체력 +${heal}` : '체력 가득', t: 0, dur: 2.4, clear: true, thin: wave > 20 && wave % 5 > 0 };
       SFX.clear();
     }
   } else if (waveState === 'clear') {

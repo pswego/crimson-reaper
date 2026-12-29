@@ -820,7 +820,7 @@ function wCard(r, x, y, w, h, up, k = 1) {
   if (one !== nm && cut > 0) { ptext(nm.slice(0, cut), x + w / 2, y + h - 21, PAL.bone2, { align: 'center' }); ptext(nm.slice(cut + 1), x + w / 2, y + h - 9, PAL.bone2, { align: 'center' }); }
   else ptext(one, x + w / 2, y + h - 12, PAL.bone2, { align: 'center' });
   if (r.isNew) tag('NEW', x + 6, y + h - 40, PAL.blood);
-  else if (r.back) { setFont(10, 400); ptext(`+${r.back}`, x + w - 6, y + h - 28, PAL.candle, { align: 'right' }); }
+  else if (r.back) { setFont(10, 400); ptext(`${w > 90 ? '혼석 ' : ''}+${r.back}`, x + w - 6, y + h - 28, PAL.candle, { align: 'right' }); }
   else { setFont(10, 400); ptext(`+${r.ref}`, x + w - 6, y + h - 28, PAL.candle, { align: 'right' }); }
 }
 function gemReadout(x, y) {
@@ -930,7 +930,7 @@ function drawGachaBody(u, s) {
     });
     const rn = rewardReady(); uiButton('rwAll', qx, 140 + 6 * (qh + 5) + 3, 300, 40, rn ? `모두 받기  ${rn}` : '모두 받기', rn > 0);
     const bw = 190, by = 560, fl = freeLeft();
-    [fl ? `무료  ${mmss(fl)}` : `무료 ${freeN()}회`, `10+1회  ${PULL10_COST.toLocaleString()}`, `100+10회  ${PULL100_COST.toLocaleString()}`, '혼석 다 쓸 때까지', `무기고  ${Object.keys(s.owned).length}/${WEAPONS.length}`, `오락실  메달 ${s.medal}`]
+    [fl ? `무료  ${mmss(fl)}` : `무료 ${freeN()}회`, `10+1회  ${PULL10_COST.toLocaleString()}`, `100+10회  ${PULL100_COST.toLocaleString()}`, '혼석 다 쓸 때까지', `무기고  ${Object.keys(s.owned).length}/${WEAPONS.length}`, `오락실  메달 ${s.medal > 99999 ? manTxt(s.medal) : s.medal}`]
       .forEach((t, i) => uiButton(MENU_BTN[i], 45 + i * (bw + 10), by, bw, 52, t, i !== 0 || !fl, null, u.sel === i));
     if (!fl) tag('무료', 51, by - 12, PAL.blood);
     uiButton('back', 44, H - 58, 160, 40, '뒤로', true);

@@ -15,6 +15,11 @@ function testSave() {
   return t;
 }
 const testB = () => { const t = testSave(); return t.b[t.slot]; };
+// a setup has its hero and weapon too. What is worn when the setup is left goes with it
+function testSlot(n) {
+  const t = testSave(), g = gachaSave(), o = testB(); o.hero = SAVE.char; o.wpn = g.eq; t.slot = n;
+  const b = testB(); if (b.hero && SAVE.chars[b.hero]) SAVE.char = b.hero; if (b.wpn && g.owned[b.wpn]) g.eq = b.wpn;
+}
 // lv 0 = the level a player would have at that wave
 const testFit = () => rk('startLv') + estLevel(startWaveOf()), testLv = () => testB().lv || testFit();
 const testNames = () => clamp(testB().nm | 0, 0, NAMES_MAX);
@@ -33,8 +38,9 @@ function withTestHero(f) {
 // what the screen shows, worked out once after every change
 function testLook() {
   TEST.view = withTestHero(() => {
-    testApply();
-    return { sk: P.sk, n: P.skOrder.length, st: Object.fromEntries(CARDS.map(c => {
+    const own = Object.fromEntries(Object.entries(P.sk).map(([id, s]) => [id, s.lv])); testApply();   // own: what the hero comes with, no card of the level
+   
+    return { own, sk: P.sk, n: P.skOrder.length, st: Object.fromEntries(CARDS.map(c => {
       const v = P.st[c.id] || 0; return [c.id, { lab: c.totLab || c.lab, val: c.base || v > 1e-9 ? (c.tot || c.val)(v) : '없음', full: c.cap != null && v >= c.cap - 1e-9 }];
     })) };
   });
@@ -71,7 +77,7 @@ function testGo(id) {
   if (k === 'nm') b.nm = clamp(testNames() + n, 0, NAMES_MAX);
   if (k === 'hero') { const l = CHARS.filter(c => c.ready && SAVE.chars[c.id]); SAVE.char = testStep(l, l.indexOf(curChar()), n).id; }
   if (k === 'wpn') { const s = gachaSave(), l = WEAPONS.filter(w => s.owned[w.id]); s.eq = testStep(l, l.findIndex(w => w.id === s.eq), n).id; }
-  if (k === 'slot') t.slot = n;
+  if (k === 'slot') testSlot(n);
   if (k === 'rar') t.r = n;
   if (k === 'num') t.n = n;
   if (k === 'evoAll') for (const s of SKILLS) b.sk[s.id] = EVO;
@@ -112,7 +118,7 @@ function drawTest() {
   };
   const lab = (s, x, y) => { setFont(15, 700); return ptext(s, x, y, PAL.bone, { sh: PAL.ink }); };
   const val = (s, x, y, col = PAL.bone2) => { setFont(15, 700); ptext(s, x, y, col, { align: 'center', sh: PAL.ink }); };
-  const skN = SKILLS.reduce((s, k) => s + Math.min(5, b.sk[k.id] || 0), 0), stN = CARDS.reduce((s, c) => s + testSum(b.st[c.id]), 0);
+  const skN = SKILLS.reduce((s, k) => s + Math.max(0, Math.min(5, b.sk[k.id] || 0) - (V.own[k.id] || 0)), 0), stN = CARDS.reduce((s, c) => s + testSum(b.st[c.id]), 0);
   menuBackdrop(0.86);
   screenHeader('테스트 준비', `고른 카드 ${skN + stN}장, 이 레벨의 보통 판은 ${lv - 1}장`);
   // ---- wave, level, hero, weapon, setup

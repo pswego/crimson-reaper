@@ -342,7 +342,8 @@ function tick(dt) {
   // with thumbs on the screen the view goes on past the right and lower wall, or the hero stood under the buttons there
   const pad = TOUCH.on && !menu ? 300 / cam.zoom : 0;
   const tx = clamp(menu ? ARENA.w / 2 + Math.sin(titleT * 0.05) * 700 : P.x, hw, ARENA.w - hw + pad);
-  const ty = clamp(menu ? ARENA.h / 2 + Math.cos(titleT * 0.037) * 380 : P.y - 50, hh, ARENA.h - hh + pad * 0.4);
+  // and past the upper wall everywhere: the gauges and the wave line lay over a hero who fought there
+  const ty = clamp(menu ? ARENA.h / 2 + Math.cos(titleT * 0.037) * 380 : P.y - 50, hh - (menu ? 0 : 140 / cam.zoom), ARENA.h - hh + pad * 0.4);
   const k = 1 - Math.exp(-(menu ? 0.8 : 7) * dt);
   cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   cam.shake = Math.max(0, cam.shake - dt * 45);

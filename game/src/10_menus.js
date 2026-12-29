@@ -70,7 +70,7 @@ function shopBar(id) {
   const s = shop;
   if (id === 'back') { SFX.ui(); closeShop(); return true; }
   if (id === 'start') { SFX.ui(); shop = null; startRun(); return true; }
-  if (id === 'refundAll') { if (s.refundT > 0) { refundAll(); s.refundT = 0; } else { s.refundT = 1e9; shopMsg('한 번 더 누르면 전액 환불'); } }
+  if (id === 'refundAll') { s.bar = 1; if (s.refundT > 0) { refundAll(); s.refundT = 0; } else { s.refundT = 1e9; shopMsg('한 번 더 누르면 전액 환불'); } }
   return false;
 }
 function updateShop(dt) {
