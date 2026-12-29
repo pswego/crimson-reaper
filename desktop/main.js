@@ -5,10 +5,11 @@ const { app, BrowserWindow, ipcMain, net, protocol, session, shell } = require('
 const { pathToFileURL } = require('url');
 const crypto = require('crypto'), fs = require('fs'), http = require('http'), path = require('path');
 
-// CR_EMU=<address of game/>: run against the Firebase emulators. Only from the source folder (tools/desktop-test.js)
+// CR_EMU=<address of game/>: run against the Firebase emulators, CR_LOGIN=<address of login.html?>: with this sign-in page.
+// Only from the source folder (tools/desktop-test.js)
 const EMU = !app.isPackaged && process.env.CR_EMU;
 const ROOT = app.isPackaged ? path.join(process.resourcesPath, 'game') : path.join(__dirname, '..', 'game');
-const LOGIN = EMU ? EMU + 'login.html?emu&' : 'https://pswego.github.io/crimson-reaper/game/login.html?';
+const LOGIN = EMU ? process.env.CR_LOGIN || EMU + 'login.html?emu&' : 'https://pswego.github.io/crimson-reaper/game/login.html?';
 let win = null;
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
@@ -56,7 +57,8 @@ function open() {
 }
 
 // ---- Google sign-in. Google refuses windows inside an app, so the player's own browser opens login.html on the game's site.
-// That page posts Google's answer to a port opened here for this one sign-in; state proves it answers our question
+// That page posts Google's answer to a port opened here for this one sign-in; state proves it answers our question.
+// Origin only keeps other sites out early: some browsers send "null" from an https page to this http address
 let login = null;
 function stopLogin() { if (!login) return; const l = login; login = null; clearTimeout(l.timer); l.srv.close(); l.srv.closeAllConnections(); l.done({ error: 'auth/cancelled-popup-request' }); }
 const page = (t, s) => `<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><title>Crimson Reaper</title><body style="margin:0;height:100vh;display:grid;place-content:center;text-align:center;background:#0b0a0e;color:#d8cfc0;font:16px sans-serif"><h1 style="font-size:24px">${t}</h1><p>${s}</p>`;
@@ -67,7 +69,7 @@ function startLogin() {
     const srv = http.createServer((q, r) => {
       const say = (code, t, s) => { r.writeHead(code, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'close' }); r.end(page(t, s)); };
       const no = () => say(400, '로그인하지 못했습니다', '게임에서 로그인 버튼을 다시 누르면 됩니다.');
-      if (q.method !== 'POST' || q.url !== '/done' || q.headers.origin !== from || q.headers.host !== `127.0.0.1:${srv.address().port}`) return no();
+      if (q.method !== 'POST' || q.url !== '/done' || ![from, 'null'].includes(q.headers.origin) || q.headers.host !== `127.0.0.1:${srv.address().port}`) return no();
       let body = ''; q.setEncoding('utf8');
       q.on('data', d => { body += d; if (body.length > 20000) q.destroy(); });
       q.on('end', () => {

@@ -6,9 +6,9 @@ const APP = path.join(__dirname, '..', 'desktop'), DIR = process.argv[2], PROXY 
 const DB = 'http://127.0.0.1:8080/v1/projects/demo-reaper/databases/(default)/documents/saves', data = fs.mkdtempSync(path.join(os.tmpdir(), 'reaper-'));
 let bad = 0; const ok = (name, v, info = '') => { if (!v) bad++; console.log((v ? 'ok    ' : 'FAIL  ') + name + (v ? '' : '  ' + info)); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
-async function start(net = true) {
+async function start(net = true, env = {}) {
   const proxy = !net ? ['--proxy-server=127.0.0.1:9', '--proxy-bypass-list=<-loopback>'] : PROXY ? ['--proxy-server=' + PROXY, '--proxy-bypass-list=localhost;127.0.0.1', '--ignore-certificate-errors'] : [];
-  const a = await _electron.launch({ executablePath: require(path.join(APP, 'node_modules', 'electron')), args: [APP, '--user-data-dir=' + data, ...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...proxy], env: { ...process.env, CR_EMU: SITE } });
+  const a = await _electron.launch({ executablePath: require(path.join(APP, 'node_modules', 'electron')), args: [APP, '--user-data-dir=' + data, ...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...proxy], env: { ...process.env, CR_EMU: SITE, ...env } });
   a.out = ''; a.process().stdout.on('data', d => { a.out += d; });
   const p = await a.firstWindow(); p.on('pageerror', e => ok('page error', false, e.message)); await p.waitForFunction(() => typeof ready !== 'undefined' && ready, null, { timeout: 30000 }); await wait(700);
   return [a, p];
@@ -54,5 +54,15 @@ const click = async (p, id) => { const at = await p.evaluate(id => { const q = u
   [a, p] = await start(); await settled(p); ok('next start: save, sign-in and window are as they were', await p.evaluate(() => SAVE.blood) === 4321 && !await full(a)); await quit(a, p);
   [a, p] = await start(false); await p.evaluate(() => { startRun(); run.go = true; P.inv = 99; BOT.on = true; DBG.fast = 4; }); await p.waitForFunction(() => kills > 5, null, { timeout: 25000 }).catch(() => {});
   const off = await p.evaluate(() => ({ state, kills, blood: SAVE.blood, st: CLOUD.st })); ok('plays without the internet', off.st !== 'ok' && off.kills > 5 && off.blood >= 4321, JSON.stringify(off)); ms = await quit(a, p); ok('and closes', ms > 0);
+  // the real address: an https page answers an http one, where a browser may hide the sender (the user's report of 2026-12-29).
+  // The page comes from this folder, Google is a stand-in, the emulator takes its answer
+  const REAL = 'https://pswego.github.io/crimson-reaper/game/', G = { app: 'export const initializeApp = () => ({});', auth: `export const initializeAuth = () => ({}), inMemoryPersistence = 0, browserPopupRedirectResolver = 0, signInWithPopup = async () => 0;
+    export class GoogleAuthProvider { setCustomParameters() {} static credentialFromResult() { return { idToken: '{"sub":"r1","email":"real@example.com","email_verified":true,"name":"real"}' }; } }` };
+  [a, p] = await start(true, { CR_LOGIN: REAL + 'login.html?' }); await settled(p); await p.evaluate(async () => { await cloudLogout(); toTitle(); openAcct(); }); await p.waitForFunction(() => CLOUD.lib && !CLOUD.user); await wait(400);
+  await click(p, 'google'); await wait(500); const b2 = await chromium.launch({ args: ['--no-proxy-server'] }), w2 = await b2.newPage();
+  await w2.route(/^https:/, q => { const u = q.request().url(), k = (u.match(/firebase-(app|auth)\.js/) || [])[1]; return k ? q.fulfill({ contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' }, body: G[k] }) : u.startsWith(REAL) ? q.fulfill({ path: path.join(__dirname, '..', 'game', new URL(u).pathname.split('/game/')[1]) }) : q.abort(); });
+  let sent = null; w2.on('request', q => { if (/\/done$/.test(q.url())) sent = q.allHeaders(); }); await w2.goto(a.out.match(/LOGIN (\S+)/)[1]); await w2.click('#go:enabled'); await w2.waitForURL(/\/done$/, { timeout: 15000 });
+  ok('from the real https address: the app takes the answer', /로그인했습니다/.test(await w2.innerText('body')), await w2.innerText('body')); ok('and the page says where it comes from', (await sent).origin === 'https://pswego.github.io', (await sent).origin);
+  await settled(p); ok('and the app is signed in', await p.evaluate(() => CLOUD.user.name) === 'real', await p.evaluate(() => CLOUD.user.name)); await b2.close(); await quit(a, p);
   fs.rmSync(data, { recursive: true, force: true }); console.log(bad ? `${bad} FAILED` : 'all ok'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message.split('\n').slice(0, 6).join(' ')); process.exit(1); });
