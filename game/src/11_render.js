@@ -187,6 +187,7 @@ function drawScreens() {
   else if (state === 'chars') drawChars();
   else if (state === 'ach') drawAch();
   else if (state === 'acct') drawAcct();
+  else if (state === 'test') drawTest();
   else if (state === 'gacha') drawGacha();
   else if (state === 'armory') drawArmory();
   else if (state === 'arcade') drawArcade();
@@ -521,11 +522,11 @@ function drawHUD() {
   }
   // ---- skill slots (bottom left): only the skills you have, level in the corner
   let si = 0;
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < p.skOrder.length; i++) {      // six a row; more than six only from the test setup
     const id = p.skOrder[i], sk = id && p.sk[id];
     if (!sk) continue;
     // with the touch stick in the bottom-left corner the slots move up under the gauges
-    const x = 16 + si++ * 48, y = TOUCH.on ? 96 : H - 58, ev = canEvolve(SK_BY[id]);
+    const x = 16 + si % 6 * 48, sy = (si++ / 6 | 0) * 48, y = TOUCH.on ? 112 + sy : H - 58 - sy, ev = canEvolve(SK_BY[id]);
     box(x, y, 44, 44, sk.evo ? PAL.candle : ev && blink(3) ? PAL.candle : PAL.ink);
     box(x + 2, y + 2, 40, 40, PAL.ink2);
     drawIcon(id, SK_BY[id].ic, x + 22, y + 21, 32, sk.evo ? GOLD : '#fff');
@@ -542,7 +543,7 @@ function drawHUD() {
 function hudRects() {
   const r = [[10, 10, 340, isMail() ? 102 : 82], [W / 2 - 110, 12, 220, 46], [W - 160, 12, 150, 46]];
   const nSk = P.skOrder.filter(id => id && P.sk[id]).length;
-  if (nSk) r.push([12, H - 62, nSk * 48 + 4, 50]);
+  if (nSk) { const k = Math.ceil(nSk / 6) * 48; r.push([12, TOUCH.on ? 108 : H - 14 - k, Math.min(6, nSk) * 48 + 4, k + 2]); }
   if (combo >= 3 && comboT > 0) r.push([W - 150, 104, 140, 118]);
   if (boss && !boss.dead) r.push([W / 2 - 290, H - 86, 580, 44]);
   // the wave banner while it shows: numbers and floating words used to sit on its lines
@@ -860,7 +861,7 @@ function drawTitle() {
     setFont(15, 400); ptext(String(startWaveOf()), x + 56, H - 37, PAL.bone2, { align: 'center', sh: PAL.ink });
   }
   hintRow(titleHints(), W - 250, H - 30, 11);
-  if (NEWER.id && PC) { setFont(12, 700); ptext('새 버전이 나왔습니다. 설치 파일을 새로 받으면 적용됩니다.', W - 24, 34, PAL.candle, { align: 'right', sh: PAL.ink }); }
+  if (NEWER.id && PC) { setFont(12, 700); ptext('새 버전 있음, 설치 파일을 새로 받아 설치', W - 24, 34, PAL.candle, { align: 'right', sh: PAL.ink }); }
 }
 // damage by source (Vampire Survivors / Halls of Torment results): the top rows with icon, name, total and share
 const DMG_SRC = { atk: ['dmg', '기본 공격'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], wpn: ['scythe', '무기 능력'], hero: ['rage', '캐릭터 능력'], dash: ['dash', '대시'], etc: ['dmg', '기타'] };
@@ -975,9 +976,9 @@ function drawOver() {
   }
   ctx.restore();
   if (tl.t >= tl.end) {
-    const bw = 200, gap = 14, n = OVER_BTNS.length, bx0 = px2(W / 2 - (n * bw + (n - 1) * gap) / 2);
+    const bw = 200, gap = 14, btns = overBtns(), n = btns.length, bx0 = px2(W / 2 - (n * bw + (n - 1) * gap) / 2);
     const by = px2(Math.min(H - 96, py + Math.max(ph, side ? dmgTableH(6) : 0) + 18));
-    OVER_BTNS.forEach(([id, label], i) => {
+    btns.forEach(([id, label], i) => {
       const x = bx0 + i * (bw + gap);
       if (mouseMoved && mx >= x && mx <= x + bw && my >= by && my <= by + 44) overUI.sel = i;
       uiButton(id, x, by, bw, 44, label, true, undefined, overUI.sel === i);
@@ -1008,7 +1009,7 @@ function drawPaused() {
   // the window sits on the left and the damage table on the right, with a lighter dim, so the hero and the enemies around
   // it in the middle of the screen stay visible while paused (final player test, item 6)
   ctx.fillStyle = 'rgba(6,6,8,0.42)'; ctx.fillRect(0, 0, W, H);
-  const pw = 420, ph = cf ? 280 : 330, px = 40, py = px2(H / 2 - ph / 2);
+  const pw = 420, ph = cf ? 280 : 330 + (pauseItems().length - 3) * 58, px = 40, py = px2(H / 2 - ph / 2);
   panel(px, py, pw, ph, { title: cf ? '포기 확인' : '일시정지' });
   const items = pauseItems();
   const act = vMenu(cf ? 'pauseq' : 'pause', items, px + 70, py + 70, pw - 110, 58, pauseUI.sel, { size: 22,

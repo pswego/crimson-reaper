@@ -13,14 +13,16 @@ let bad = 0; const ok = (name, v, info = '') => { if (!v) bad++; console.log((v 
     p.on('pageerror', e => ok(name + ': page error', false, e.message)); await p.goto(URL_ + q); await p.waitForFunction(() => ready); await p.waitForTimeout(300); return p;
   };
   const settled = p => p.waitForFunction(() => CLOUD.user && !CLOUD.busy && !CLOUD.due && CLOUD.st === 'ok' && cloudSnap() === cMeta.base, null, { timeout: 25000 }).catch(async () => ok(p.name + ' settles', false, await p.evaluate(() => JSON.stringify({ st: CLOUD.st, due: CLOUD.due, busy: CLOUD.busy, user: CLOUD.user, state, note: CLOUD.note }))));
-  const login = async (p, mail, sync = true) => {   // through the real button and the emulator's own account window
+  const login = async (p, mail, sync = true, again = 3) => {   // through the real button and the emulator's own account window
     await p.evaluate(() => { toTitle(); openAcct(); }); await p.waitForFunction(() => CLOUD.lib && !CLOUD.user, null, { timeout: 25000 }); await p.waitForTimeout(400);
     const at = await p.evaluate(() => { const q = uiBtns.find(b => b.id === 'google'), c = cv.getBoundingClientRect(); return [c.left + (q.x + q.w / 2) / W * c.width, c.top + (q.y + q.h / 2) / H * c.height]; });
     const [w] = await Promise.all([p.x.waitForEvent('page', { timeout: 10000 }), p.mouse.click(...at)]); await w.waitForLoadState('networkidle').catch(() => {});
     // the window hands its result to a hidden frame in the game's page; picked faster than a person could, before that frame is up, it is lost
     const up = async () => { for (const f of p.frames()) if (/auth\/iframe/.test(f.url()) && await Promise.race([f.evaluate(() => !!parentContainer).catch(() => false), new Promise(r => setTimeout(r, 400, false))])) return true; return false; };
-    let n = 0; while (!await up() && n++ < 60) await p.waitForTimeout(200);
-    if (n > 60) console.log(`      (${p.name}: the hidden frame is not up after 12 s: ${p.frames().map(f => f.url().slice(0, 60)).join(' , ')})`);
+    let n = 0; while (!await up() && n++ < 60) await p.waitForTimeout(100);
+    // with several devices open the test's browser now and then never finishes that frame: load the page again and press again, as a person would
+    if (n > 60 && again) { await w.close(); await p.reload(); await p.waitForFunction(() => ready); return login(p, mail, sync, again - 1); }
+    if (n > 60) console.log(`      (${p.name}: the hidden frame did not come up in four tries: ${p.frames().map(f => f.url().slice(0, 60)).join(' , ')})`);
     const known = w.locator('.js-reuse-account', { hasText: mail });
     if (await known.count()) await known.first().click();
     else { await w.locator('#add-account-button').click(); await w.locator('#email-input').fill(mail); await w.locator('#display-name-input').fill(mail.split('@')[0]); await w.locator('#sign-in').click(); }
@@ -69,8 +71,8 @@ let bad = 0; const ok = (name, v, info = '') => { if (!v) bad++; console.log((v 
   d = await open(D); ok('the old cheat address gives nothing', !d.all && !d.shop && d.blood === 0 && d.gems === 0, JSON.stringify(d));
   await login(D, 'owner@example.com'); d = await open(D); ok('the owner\'s account: shop, heroes, weapons, money', d.all && d.shop && d.chars && d.weapons && d.blood === 999999999 && d.gems === 999999999 && d.medal === 999999999, JSON.stringify(d)); await shot(D, 'cloud_owner');
   await D.evaluate(() => { SAVE.blood -= 500; const s = gachaSave(); s.gems -= 12000; s.medal -= 10; persist(); }); d = await open(D); ok('spending takes nothing away', d.blood === 999999999 && d.gems === 999999999 && d.medal === 999999999);
-  ok('any start wave, without the pile of cards', await D.evaluate(() => { toTitle(); stepStartWave(10); stepStartWave(10); startRun(); const r = wave === 20 && pendingLv === 0 && P.lv > 10; toTitle(); return r; }));
-  await settled(D); await D.reload(); await D.waitForFunction(() => ready); await settled(D); ok('and after a reload', (await open(D)).all);
+  ok('any start wave, through the setup screen', await D.evaluate(() => { toTitle(); stepStartWave(10); stepStartWave(10); titleGo('start'); const s = state; testGo('sk:venom'); testGo('start'); const r = s === 'test' && wave === 20 && pendingLv === 0 && P.lv > 10 && P.sk.venom.evo; toTitle(); return r; }));
+  await settled(D); await D.reload(); await D.waitForFunction(() => ready); await settled(D); ok('and after a reload, with the setup', (await open(D)).all && await D.evaluate(() => SAVE.test.b[0].sk.venom === 6));
   await D.evaluate(() => cloudLogout()); await D.waitForFunction(() => !CLOUD.user); ok('signed out: no longer refilled', !(await open(D)).all); await login(D, 'two@example.com'); d = await open(D); ok('another account has nothing of it', !d.all && !d.shop && d.blood < 1000 && !d.weapons, JSON.stringify(d));
   const E = await device('E'); await E.x.route('**127.0.0.1:8080/**', q => q.abort()); await login(E, 'owner@example.com', false); await E.waitForTimeout(1500); d = await open(E); ok('open even when the account cannot be reached for the save', d.all && d.shop && d.chars && d.weapons, JSON.stringify(d));
   await b.close(); console.log(bad ? `${bad} FAILED` : 'all ok'); process.exit(bad ? 1 : 0);

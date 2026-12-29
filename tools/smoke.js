@@ -1,6 +1,6 @@
 // opens what a player can open and fails on any page error or a frame loop that stopped: node tools/smoke.js (env PORT, 8765)
 // - every grade out of the altar, through its splash (2026-12-28: one missing name froze every pull of conan and up, and no check drew it)
-// - every weapon in a fight with every skill, every hero with his ability set off, the boss waves, the endless waves, the menus, the attack key held down, an old page that finds the new version. About 40 s; run it before a push
+// - every weapon in a fight with every skill, every hero with his ability set off, the boss waves, the endless waves, the menus, the attack key held down, an old page that finds the new version, the owner's setup screen. About 40 s; run it before a push
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), errs = [], url = `http://localhost:${process.env.PORT || 8765}/index.html`;
@@ -52,6 +52,20 @@ const { chromium } = require('playwright');
       if (s[0] < 5 || s[1] > most || after > 1) errs.push(`${p.tag}: ${s[0]} swings, longest pause ${s[1].toFixed(2)} s, ${after} after letting go`);
     }
   };
+  // the owner's account past wave 1: the setup screen by mouse and by keys, what it says is what the run starts with, and the way back to it
+  const setup = async p => {
+    const frames = n => p.evaluate(async n => { while (n-- > 0 || GATE.t > 0) await new Promise(requestAnimationFrame); }, n);   // counted in frames: this page shares the machine with five others
+    const at = async id => { const r = await p.evaluate(id => { const b = uiBtns.find(b => b.id === id && b.on), c = cv.getBoundingClientRect(), k = /^s[kt]:/.test(id) ? 20 : 0; return b && [c.left + (b.x + (k || b.w / 2)) / W * c.width, c.top + (b.y + (k || b.h / 2)) / H * c.height]; }, id); if (!r) return errs.push('setup: no button ' + id); await p.mouse.click(...r); await frames(3); };
+    const key = async (...k) => { for (const c of k) { await p.keyboard.press(c); await frames(3); } }, is = (n, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) errs.push(`setup, ${n}: ${JSON.stringify(a)}, not ${JSON.stringify(b)}`); };
+    p.tag = 'setup'; await p.evaluate(() => { OPEN_ALL = true; openAll(); SAVE.startWave = 30; toTitle(); titleUI.sel = 0; }); await frames(5); await key('Enter');
+    for (const id of ['sk:venom', 'sk+:wave', 'sk+:wave', 'sk+:bolt', 'sk-:bolt', 'num:5', 'st:dmg', 'rar:0', 'num:1', 'st+:dmg', 'st+:crit', 'st-:crit', 'wave:10', 'wave:-1', 'lv:10', 'lv:1', 'hero:1', 'wpn:-1', 'wpn:-1', 'wpn:-1']) await at(id);
+    const run = () => p.evaluate(() => [state, wave, P.lv, pendingLv, P.sk, P.cnt, P.char === SAVE.char, WPN.def.id === gachaSave().eq, run.free]), want = await p.evaluate(() => [estLevel(39) + rk('startLv') + 11, WEAPONS.at(-1).id === gachaSave().eq]); is('last weapon', want[1], true);
+    await key('ArrowDown', 'ArrowUp'); await at('start'); const first = await run(); is('the run', first, ['play', 39, want[0], 0, { wave: { lv: 2, evo: false }, venom: { lv: 5, evo: true } }, { dmg: 6 }, true, true, true]);
+    await p.evaluate(() => { P.inv = 99; openPause(); }); await frames(5); await key('ArrowDown', 'Enter'); is('from the pause', await p.evaluate(() => [state, TEST.from]), ['test', 'paused']);
+    await key('ArrowUp', 'Enter', 'Escape'); is('back to the same run', await p.evaluate(() => [state, P.cnt]), ['paused', { dmg: 6 }]);
+    await p.evaluate(() => { state = 'play'; P.revives = 0; P.hp = 0; gameOver(); tally.t = tally.end; overGo('retry'); }); is('again', (await run()).slice(0, 4), first.slice(0, 4)); await p.evaluate(() => { openTest('title'); testGo('evoAll'); testGo('fill'); testGo('none'); testGo('start'); }); is('empty', (await run()).slice(3, 6), [0, {}, {}]);
+    is('wave 1 as ever', await p.evaluate(() => { SAVE.startWave = 1; toTitle(); titleGo('start'); return [state, run.test, pendingLv > 0]; }), ['play', false, true]); await alive(p);
+  };
   // an old page at the real address (this folder in its place) finds the new one and loads it, once
   const newer = async () => {
     const p = await b.newPage(), fs = require('fs'), dir = require('path').join(__dirname, '..', 'game'), at = 'https://pswego.github.io/crimson-reaper/game/'; let pages = 0;
@@ -64,7 +78,7 @@ const { chromium } = require('playwright');
     await p.goto(at + 'index.html'); await p.waitForTimeout(5000); await p.waitForFunction(() => typeof ready !== 'undefined' && ready, null, { timeout: 15000 });
     const o = await p.evaluate(() => ({ stale: /12_main\.js\?v=old/.test(document.documentElement.outerHTML), id: NEWER.id, state })); if (pages !== 2 || o.stale || o.id || o.state !== 'title') errs.push(`newer: ${pages} pages, ${JSON.stringify(o)}`); await p.close();
   };
-  await Promise.all([newer(), (async () => hold(await open('hold')))(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
+  await Promise.all([newer(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
   await b.close();
   console.log(errs.length ? 'FAIL\n' + errs.join('\n') : 'ok'); process.exit(errs.length ? 1 : 0);
 })();

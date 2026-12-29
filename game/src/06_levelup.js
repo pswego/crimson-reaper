@@ -208,16 +208,6 @@ function applyCard(k) {
   if (c.id === 'hp') { const hv = Math.round(v); p.maxHp = Math.round(p.maxHp + hv); p.hp = Math.min(p.maxHp, p.hp + hv); }
   p.cnt[c.id] = (p.cnt[c.id] || 0) + 1;
 }
-// the owner's account, starting past wave 1 (03_state.js resetGame): the start levels are spent without showing a card.
-// Owned skills first, then the rarest card dealt, so the hero is as strong as the wave expects
-function autoCards() {
-  while (pendingLv > 0) {
-    const cs = rollCards(); if (!cs.length) { pendingLv = 0; break; }
-    const v = k => k.r + (k.kind === 'skill' ? (P.sk[k.c.id] ? 3 : 1.5) : 0);
-    applyCard(cs.reduce((a, k) => v(k) > v(a) ? k : a)); pendingLv--;
-  }
-  P.lastDealt = null; P.hp = P.hpLag = P.maxHp;
-}
 // cover after a card window closes: 0.6s, or until a wind-up already aimed near the hero has gone off (the cards hid
 // a brute's slam circle and it landed right after the pick: final player test, item 4), at most 1.5s
 function afterWindowInv() {

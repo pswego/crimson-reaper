@@ -63,7 +63,7 @@ function titleHints() {
 }
 function titleGo(id) {
   SFX.ui();
-  if (id === 'start') startRun();
+  if (id === 'start') { if (isTest()) openTest('title'); else startRun(); }
   else if (id === 'chars') openChars();
   else if (id === 'shop') openShop('title');
   else if (id === 'ach') openAch();
@@ -111,7 +111,7 @@ function updateTitle() {
 }
 function pauseItems() {
   if (pauseUI.confirm) return [{ id: 'quitYes', label: '포기하고 정산', sub: `획득 혈정의 ${Math.round(GIVE_UP_RATE * 100)}%만 정산` }, { id: 'quitNo', label: '뒤로', sub: '전투 재개' }];
-  return [{ id: 'resume', label: '계속하기' }, { id: 'options', label: '설정' }, { id: 'quit', label: '포기하고 정산', sub: `지금 끝내면 혈정 ${Math.round(GIVE_UP_RATE * 100)}%만 정산` }];
+  return [{ id: 'resume', label: '계속하기' }, ...(run.test ? [{ id: 'test', label: '구성 바꾸기', sub: '출격하면 이 판은 정산 없이 끝' }] : []), { id: 'options', label: '설정' }, { id: 'quit', label: '포기하고 정산', sub: `지금 끝내면 혈정 ${Math.round(GIVE_UP_RATE * 100)}%만 정산` }];
 }
 function openPause() {
   state = 'paused'; pauseUI.t = 0; pauseUI.sel = 0; pauseUI.confirm = false; SFX.ui();
@@ -131,9 +131,10 @@ function cutTallyForGiveUp() {
 function pauseGo(id) {
   SFX.ui();
   if (id === 'resume') state = 'play';
+  else if (id === 'test') openTest('paused');
   else if (id === 'options') openOptions('paused');
   else if (id === 'quit') { pauseUI.confirm = true; pauseUI.sel = 1; gateInput(0.25); }
-  else if (id === 'quitNo') { pauseUI.confirm = false; pauseUI.sel = 2; }
+  else if (id === 'quitNo') { pauseUI.confirm = false; pauseUI.sel = pauseItems().length - 1; }
   else if (id === 'quitYes') {
     pauseUI.confirm = false;
     P.gaveUp = true; state = 'play'; P.hp = 0; gameOver(); cutTallyForGiveUp();
@@ -186,12 +187,13 @@ function updateWin() {
 // and after a skip only once every confirm key has been let go. Focus starts on '혈정 상점' (the harmless one, shown from the
 // start: with no focus a first-time player could not tell what Enter would do), so a key mashed at death never starts a run.
 // For the first half second direction keys are ignored too (taps still coming from the fight), and the row does not wrap.
-const OVER_BTNS = [['retry', '다시 출격'], ['shop', '혈정 상점'], ['title', '타이틀']];
+const overBtns = () => [['retry', '다시 출격'], ...(run.test ? [['test', '구성 바꾸기']] : []), ['shop', '혈정 상점'], ['title', '타이틀']];
 const OVER_FOCUS0 = 1, OVER_NAV_LOCK = 0.5;
 const overUI = { sel: -1, of: null, wait: false, liveT: 0 };
 function overGo(id) {
   SFX.ui();
   if (id === 'retry') startRun();
+  else if (id === 'test') openTest('over');
   else if (id === 'shop') openShop('over');
   else if (id === 'title') toTitle();
 }
@@ -215,7 +217,7 @@ function updateOver(dt) {
   overUI.liveT += dt;
   // after a skip: nothing counts until all confirm keys are up again
   if (overUI.wait) { if (['Enter', 'NumpadEnter', 'Space', 'Escape'].some(k => keys[k])) return; overUI.wait = false; }
-  const n = OVER_BTNS.length, navOn = overUI.liveT > OVER_NAV_LOCK;
+  const n = overBtns().length, navOn = overUI.liveT > OVER_NAV_LOCK;
   const back = navOn && (navLeft() || navUp()), fwd = navOn && (navRight() || navDown());
   if (back || fwd) {
     const s0 = overUI.sel;
@@ -227,7 +229,7 @@ function updateOver(dt) {
   if (okHit('Escape')) return overGo('title');
   if (navOk()) {
     if (overUI.sel < 0) { overUI.sel = OVER_FOCUS0; SFX.hover(); return; }
-    return overGo(OVER_BTNS[overUI.sel][0]);
+    return overGo(overBtns()[overUI.sel][0]);
   }
 }
 // ---------------------------------------------------------------- first run: a few tips during wave 1
@@ -285,6 +287,9 @@ function tick(dt) {
   } else if (state === 'acct') {
     titleT += dt;
     updateAcct();
+  } else if (state === 'test') {
+    titleT += dt;
+    updateTest();
   } else if (state === 'paused') {
     pauseUI.t += dt;
     updatePause();
@@ -333,7 +338,7 @@ function tick(dt) {
   P.hpLag = P.hpLag > P.hp ? Math.max(P.hp, P.hpLag - 40 * dt) : P.hp;
   const hw = W / 2 / cam.zoom, hh = H / 2 / cam.zoom;
   // menu screens: the camera drifts slowly over the graveyard behind the UI
-  const menu = state === 'title' || state === 'shop' || state === 'chars' || state === 'ach' || state === 'acct' || state === 'gacha' || state === 'armory' || state === 'arcade' || state === 'options' && optUI && optUI.from === 'title';
+  const menu = state === 'title' || state === 'shop' || state === 'chars' || state === 'ach' || state === 'acct' || state === 'test' && TEST.from === 'title' || state === 'gacha' || state === 'armory' || state === 'arcade' || state === 'options' && optUI && optUI.from === 'title';
   const tx = clamp(menu ? ARENA.w / 2 + Math.sin(titleT * 0.05) * 700 : P.x, hw, ARENA.w - hw);
   const ty = clamp(menu ? ARENA.h / 2 + Math.cos(titleT * 0.037) * 380 : P.y - 50, hh, ARENA.h - hh);
   const k = 1 - Math.exp(-(menu ? 0.8 : 7) * dt);

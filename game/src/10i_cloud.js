@@ -58,7 +58,7 @@ function cloudTake(o) { o.opt = SAVE.opt; SAVE = o; store(SAVE_KEY, SAVE); }
 
 // ---- keeping level
 // not in the middle of a run: the save under a running fight must not change
-const cloudFree = () => !['play', 'levelup', 'chest', 'paused', 'win'].includes(state) && !(state === 'options' && optUI && optUI.from === 'paused');
+const cloudFree = () => !['play', 'levelup', 'chest', 'paused', 'win'].includes(state) && !(state === 'options' && optUI && optUI.from === 'paused') && !(state === 'test' && TEST.from === 'paused');
 async function cloudSync() {
   const C = CLOUD, L = C.lib; C.due = C.since = 0;
   if (!L || !C.user || C.busy) { if (C.busy) C.due = performance.now() + 500; return; }
