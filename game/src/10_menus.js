@@ -133,7 +133,7 @@ if (!SAVE.opt.v3) { const v = SAVE.opt.vol || 0; SAVE.opt.vol = v >= 3 ? 2 : v >
 // then from the 3-step rows (보통/작게/끄기 = 0/1/2) to the 10% steps: 100%, 50%, 0% (a new save comes through here too)
 if (!SAVE.opt.v10) { for (const id of ['vol', 'music']) SAVE.opt[id] = [10, 5, 0][SAVE.opt[id] || 0] ?? 10; SAVE.opt.v10 = true; persist(); }
 const OPT_BY = Object.fromEntries(OPTS.map(o => [o.id, o]));
-const isFull = () => !!document.fullscreenElement;
+const isFull = () => FS.on;
 const optIdx = id => id === 'full' ? (isFull() ? 0 : 1) : SAVE.opt[id] || 0;
 // stored as the choice index; nums is used as the index itself (0 all, 1 crit, 2 off)
 function optVal(id) { const o = OPT_BY[id]; return o.vals[Math.min(o.vals.length - 1, optIdx(id))]; }
@@ -145,7 +145,8 @@ function setOpt(id, i) {
   if (id === 'full') {
     // asked for inside the frame after the key or click; the browser still counts that as the player's gesture
     const want = ((i % 2) + 2) % 2 === 0;
-    try { if (want && !isFull()) document.documentElement.requestFullscreen().catch(() => {}); else if (!want && isFull()) document.exitFullscreen().catch(() => {}); } catch (e) {}
+    SAVE.opt.noFull = !want; persist();   // a touch screen goes back to full screen by itself unless it was turned off here
+    if (want && !isFull()) FS.enter(); else if (!want && isFull()) FS.leave();
     SFX.card(0); return;
   }
   if (id === 'reset') {

@@ -4,7 +4,7 @@
 // Everywhere else a tap is a mouse click on the point tapped (every menu already takes the mouse).
 // Shown from the first touch on, so a desktop with a mouse never sees it. The buttons press the same keys the keyboard
 // does (KeyJ / KeyK / KeyL / Escape); the stick also sets WASD and an analog direction that 09_player.js reads (TOUCH.ax/ay).
-const TOUCH = { on: false, stick: null, btn: {}, ax: 0, ay: 0, full: false, atkHeld: 0 };
+const TOUCH = { on: false, stick: null, btn: {}, ax: 0, ay: 0, atkHeld: 0 };
 const STICK_R = 70, STICK_HOME = [170, H - 150];
 // game coordinates (1280x720); the attack button is the big one under the right thumb
 const TBTN = [
@@ -16,7 +16,7 @@ const TBTN = [
 ];
 const tbtns = () => TBTN.filter(b => !b.show || b.show());
 const touchFight = () => typeof state !== 'undefined' && state === 'play';
-function tpos(t) { const r = cv.getBoundingClientRect(); return [(t.clientX - r.left) / r.width * W, (t.clientY - r.top) / r.height * H]; }
+const tpos = t => toGame(t.clientX, t.clientY);
 function stickKeys(on) {
   const set = (k, v) => { if (v && !keys[k]) pressed[k] = true; keys[k] = v; };
   set('KeyD', on && TOUCH.ax > 0.38); set('KeyA', on && TOUCH.ax < -0.38);
@@ -59,16 +59,11 @@ addEventListener('touchmove', e => {
 function touchEnd(e) {
   e.preventDefault();
   for (const t of e.changedTouches) releaseTouch(t.identifier);
-  // touchend is a user gesture (touchstart is not): sound and full screen may start here
+  // touchend is a user gesture (touchstart is not): sound and full screen may start here. Full screen comes back on its own:
+  // iPad Safari drops it at a swipe from the top, and asking only once left the bars there for the rest of the game.
+  // Turned off in the settings it stays off; where it is refused (a page inside another page) it stops asking
   initAudio();
-  if (!TOUCH.full) {
-    TOUCH.full = true;
-    const d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen;
-    try {
-      const p = rq && !document.fullscreenElement && rq.call(d, { navigationUI: 'hide' });
-      if (p && p.then) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {});
-    } catch (er) { /* not offered (iPhone Safari): the page still plays, just with the browser bars */ }
-  }
+  if (FS.can && !FS.on && FS.fails < 3 && !SAVE.opt.noFull) FS.enter();
 }
 addEventListener('touchend', touchEnd, { passive: false });
 addEventListener('touchcancel', touchEnd, { passive: false });
@@ -83,13 +78,10 @@ function touchTick(dt) {
 }
 // drawn last, over everything (12_main.js frame)
 function drawTouch() {
+  // iPhone Safari cannot be asked for full screen by a page; opened from the home screen it has no bars
+  if (HAND && !FS.can && !FS.app && state === 'title') { ctx.setTransform(SC, 0, 0, SC, 0, 0); setFont(12, 400); ptext('공유 버튼에서 홈 화면에 추가하면 전체 화면으로 열린다.', W - 24, H - 24, PAL.bone0, { align: 'right', sh: PAL.ink }); }
   if (!TOUCH.on) return;
   ctx.setTransform(SC, 0, 0, SC, 0, 0);
-  if (innerHeight > innerWidth * 1.05) {
-    ctx.fillStyle = PAL.ink; ctx.fillRect(0, 0, W, H);
-    setFont(36, 700); ptext('화면을 가로로 돌려 주세요.', W / 2, H / 2, PAL.bone2, { align: 'center' });
-    return;
-  }
   if (!touchFight()) return;
   const held = id => Object.values(TOUCH.btn).some(b => b.id === id);
   ctx.save(); ctx.globalAlpha = 0.6;

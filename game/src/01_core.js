@@ -5,20 +5,50 @@ const W = 1280, H = 720;
 let SC = 1;
 // The canvas is drawn at a whole multiple of 1280x720 (SC = 1, 2, ...) so pixel fonts and sprite texels land on
 // whole device pixels; CSS then fits it to the window (nearest-neighbour when enlarging, smooth when shrinking).
+// A phone or tablet held upright still gets the game lying down: the page is turned a quarter instead (ROT). Safari has no way
+// to lock the orientation, and where there is one (Android, in full screen) this is never reached
+const HAND = navigator.maxTouchPoints > 0 && matchMedia('(any-pointer: coarse)').matches;
+let ROT = false;
 function resize() {
+  ROT = HAND && innerHeight > innerWidth;
+  const vw = ROT ? innerHeight : innerWidth, vh = ROT ? innerWidth : innerHeight;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   // whole multiple at or just under the window: 1.5x is drawn at 1x and enlarged (blocky, cheap: a 2x canvas costs
   // four times the fill and dropped a crowded fight to ~20 fps in a software-rendered browser); 1.75x and up at 2x
-  const s = Math.min(innerWidth / W, innerHeight / H), k = Math.max(1, Math.floor(s * dpr + 0.25));
+  const s = Math.min(vw / W, vh / H), k = Math.max(1, Math.floor(s * dpr + 0.25));
   const cw = Math.round(W * s), ch = Math.round(H * s);
   // whole-pixel position (a centred canvas at x.5 would be resampled and go soft)
   cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
-  cv.style.left = ((innerWidth - cw) / 2 | 0) + 'px'; cv.style.top = ((innerHeight - ch) / 2 | 0) + 'px';
+  // turned about its own top left corner, which then has to be at the top right of the page
+  cv.style.transformOrigin = '0 0'; cv.style.transform = ROT ? 'rotate(90deg)' : '';
+  cv.style.left = (ROT ? (innerWidth + ch) / 2 | 0 : (innerWidth - cw) / 2 | 0) + 'px'; cv.style.top = ((innerHeight - (ROT ? cw : ch)) / 2 | 0) + 'px';
   cv.width = W * k; cv.height = H * k;
   cv.style.imageRendering = s * dpr >= k ? 'pixelated' : 'auto';
   SC = k;
 }
-addEventListener('resize', resize); resize();
+// iPad Safari reports the old size for a moment after full screen or a turn, so it is read again a little later
+const resizeSoon = () => { resize(); setTimeout(resize, 120); setTimeout(resize, 500); };
+addEventListener('resize', resize); for (const ev of ['orientationchange', 'fullscreenchange', 'webkitfullscreenchange']) addEventListener(ev, resizeSoon);
+resize();
+// a point of the page in game coordinates
+function toGame(cx, cy) {
+  const r = cv.getBoundingClientRect();
+  return ROT ? [(cy - r.top) / r.height * W, (r.right - cx) / r.width * H] : [(cx - r.left) / r.width * W, (cy - r.top) / r.height * H];
+}
+// full screen, by either name (Safari before 16.4 only has the webkit one). iPhone Safari has none: there the page opened from
+// the home screen is what fills the screen (manifest.webmanifest and the apple- tags in index.html)
+const FS = {
+  get on() { return !!(document.fullscreenElement || document.webkitFullscreenElement) || FS.app; },
+  app: navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches,
+  get can() { const d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled) !== false; },
+  fails: 0,
+  enter() {
+    const d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen; if (!rq) return;
+    const lock = () => { const o = screen.orientation; if (HAND && o && o.lock) o.lock('landscape').catch(() => {}); };
+    try { const p = rq.call(d, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { FS.fails = 0; lock(); }, () => { FS.fails++; }); else setTimeout(() => FS.on ? lock() : FS.fails++, 600); } catch (e) { FS.fails++; }
+  },
+  leave() { const x = document.exitFullscreen || document.webkitExitFullscreen; try { const p = x && x.call(document); if (p && p.catch) p.catch(() => {}); } catch (e) { /* already out */ } },
+};
 cv.focus();
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -38,7 +68,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let mx = -1, my = -1, mouseMoved = false;
-function setMouse(e) { const r = cv.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width * W; my = (e.clientY - r.top) / r.height * H; }
+function setMouse(e) { [mx, my] = toGame(e.clientX, e.clientY); }
 cv.addEventListener('mousemove', e => { setMouse(e); mouseMoved = true; });
 cv.addEventListener('mousedown', e => { cv.focus(); setMouse(e); pressed['Mouse' + e.button] = true; initAudio(); });
 cv.addEventListener('contextmenu', e => e.preventDefault());
