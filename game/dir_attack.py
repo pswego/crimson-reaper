@@ -22,6 +22,17 @@ def _near(m):
     p = np.pad(m, 1)
     return p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]
 
+def _blobs(on):
+    """8방향으로 이어진 덩어리마다 [(y, x), …]"""
+    todo = set(zip(*(v.tolist() for v in np.where(on))))
+    while todo:
+        st = [todo.pop()]; got = []
+        while st:
+            y, x = st.pop(); got.append((y, x))
+            for q in [(y + dy, x + dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1)]:
+                if q in todo: todo.remove(q); st.append(q)
+        yield got
+
 def strip_weapon(a, core, spec):
     """머리 아래, 몸통 바깥쪽의 밝은 쇠붙이를 지우고 남은 외곽선 부스러기를 걷는다"""
     a = a.copy(); H, W = a.shape[:2]
@@ -30,8 +41,10 @@ def strip_weapon(a, core, spec):
     yy, xx = np.mgrid[:H, :W]
     out = (xx - core) if spec['side'] == 1 else abs(xx - core)
     # 허리 아래는 몸통 바로 옆부터, 그 위(머리 옆)는 머리 폭 바깥만
-    zone = on & ((out > spec['in']) & (yy > H * spec['top']) | (out > spec.get('head', 99)) & (yy > H * .3))
-    metal = zone & (lum > spec['lum']) & (sat < 60)
+    zone = on & ((out > spec['in']) & (yy > H * spec['top']) | (out > spec.get('head', 99)) & (yy > H * .3)) & (yy < H * spec.get('bot', 9))
+    metal = zone & (lum > spec['lum']) & (sat < spec.get('sat', 60))
+    for col in spec.get('haft', ()):                    # 옷과 색이 비슷한 굵은 자루: 그 색 그대로
+        metal |= zone & (abs(rgb - col).max(-1) < 3)
     if 'wood' in spec:                                  # 금색 날밑·나무 자루
         metal |= zone & (rgb[..., 0] > 110) & (rgb[..., 0] - rgb[..., 2] > 35) & (rgb[..., 1] > 70)
     grow = metal.copy()
@@ -39,6 +52,15 @@ def strip_weapon(a, core, spec):
         grow |= _near(grow) & zone & ((lum < 70) | (sat < 40)) & ~((rgb[..., 0] > 80) & (sat > 45))
     a[grow] = 0
     on = a[..., 3] > 0
+    if 'thin' in spec:                                  # 옷과 색이 비슷한 자루와 날: 쇠붙이를 지운 뒤 몸 옆의 가늘고 긴 조각을 찾는다
+        n = spec['thin']; o = np.pad(on, n)
+        for _ in range(n): o = o & ~_near(~o)
+        for _ in range(n): o = o | _near(o)
+        o = o[n:-n, n:-n]
+        for b in _blobs(on & ~o & (out > spec['in']) & (yy < H * spec.get('bot', 9))):
+            ys, xs = zip(*b)
+            if math.hypot(max(ys) - min(ys), max(xs) - min(xs)) >= 8: a[list(ys), list(xs)] = 0
+        on = a[..., 3] > 0
     ink = on & (a[..., :3].max(-1) < 40)
     for _ in range(0 if spec.get('grow') else 4):       # (검은 머리카락은 외곽선과 색이 같아 건드리지 않는다) 색 면에 닿지 않는 검은 줄
         p = np.pad((on & ~ink).astype(int), 1)
@@ -60,6 +82,16 @@ def strip_weapon(a, core, spec):
         best = max(best, (c, k))
     a[lab != best[1]] = 0
     return a
+
+def drop_left(img, core, spec):
+    """한 손 무기인데 시트가 화면 왼쪽 손에도 하나 더 들려 준 캐릭터(SPECS 의 left): 왼쪽 것을 지운다. 없으면 그대로다"""
+    a = np.asarray(img.convert('RGBA'))[:, ::-1]
+    s = {k: spec[k] for k in ('lum', 'sat', 'top')}
+    b = strip_weapon(a, a.shape[1] - 1 - core, {**s, 'side': 1, 'in': spec['left']})[:, ::-1].copy()
+    if (b == a[:, ::-1]).all():
+        return img
+    outline(b); xs = np.where(b[..., 3].any(0))[0]
+    return Image.fromarray(b[:, xs.min():xs.max() + 1])
 
 def lean(a, d, k):
     """발은 두고 위로 갈수록 k 텍셀까지 공격 방향으로 민다. 앞뒤 방향은 세로로 눌리거나 늘어난다"""
@@ -111,6 +143,38 @@ def weapon(c, kind, hx, hy, deg, pal):
     elif kind == 'shovel':
         poly(c, [P(-7, -.9), P(15, -.9), P(15, .9), P(-7, .9)], grip)
         poly(c, [P(13, -4.6), P(22, -5), P(27, -2.5), P(28, 0), P(27, 2.5), P(22, 5), P(13, 4.6)], steel)
+    elif kind == 'greataxe':                            # 짧고 굵은 자루 끝에 부채꼴로 벌어진 날. 날 끝이 가장 밝다
+        poly(c, [P(-5, -1.6), P(12, -1.6), P(12, 1.6), P(-5, 1.6)], grip)
+        for y in range(int(hy) - 30, int(hy) + 31):
+            for x in range(int(hx) - 30, int(hx) + 31):
+                f, s = (x - hx) * fx + (y - hy) * fy, abs((x - hx) * px + (y - hy) * py)
+                far = 25 - s * s * .07                      # 날 끝에서 안쪽까지
+                if 10 <= f <= far and s <= 3 + 7 * (max(0, f - 12) / 7) ** 1.7: put(c, x, y, pal['hi'] if far - f < 3 else pal['mid'] if f > 14 else pal['lo'])
+    elif kind == 'saw':                                 # 휘어진 톱: 안쪽 날에 이
+        poly(c, [P(-4, -.8), P(3, -.8), P(3, .8), P(-4, .8)], grip)
+        poly(c, [P(4, -1.6), P(16, -2), P(23, .8), P(15, 1.8), P(4, 1.8)], steel)
+        for f in range(5, 18, 2): put(c, *P(f, 2.8), pal['lo'])
+    elif kind == 'sabre':                               # 금빛 날의 짧은 칼, 자루 끝에서 붉은 끈으로 늘어진 주사위 둘
+        poly(c, [P(-3, -.8), P(3, -.8), P(3, .8), P(-3, .8)], grip)
+        poly(c, [P(4, -1.4), P(14, -1.8), P(22, 1.6), P(13, 1.8), P(4, 1.4)], steel)
+        poly(c, [P(3, -2.5), P(4, -2.5), P(4, 2.5), P(3, 2.5)], lambda x, y: pal['gold'])
+        ex, ey = P(-4, 0)
+        for u, n in ((-2, 4), (2, 6)):
+            for v in range(1, n): put(c, ex + u * v / n, ey + v, pal['cord'])
+            for a in range(9): put(c, ex + u + a % 3 - 1, ey + n + a // 3, pal['dice'])
+    elif kind == 'hand':                                # 시곗바늘: 가는 대와 끝의 마름모
+        poly(c, [P(-4, -.8), P(2, -.8), P(2, .8), P(-4, .8)], grip)
+        poly(c, [P(3, -1.2), P(18, -1.2), P(18, 1.2), P(3, 1.2)], steel)
+        poly(c, [P(15, 0), P(20, -3.8), P(30, 0), P(20, 3.8)], steel)
+        poly(c, [P(2, -3), P(3, -3), P(3, 3), P(2, 3)], lambda x, y: pal['gold'])
+    elif kind == 'staff':                               # 구부정한 지팡이 끝의 둥근 수정
+        poly(c, [P(-12, -1.6), P(6, -.8), P(6, .8), P(-12, 0)], grip)
+        poly(c, [P(5, -.8), P(23, .4), P(23, 2), P(5, .8)], grip)
+        qx, qy = P(26, .6)
+        for y in range(int(qy) - 5, int(qy) + 6):
+            for x in range(int(qx) - 5, int(qx) + 6):
+                q = math.hypot(x - qx, y - qy)
+                if q < 3.6: put(c, x, y, pal['hi'] if math.hypot(x - qx - 1, y - qy + 1) < 1.3 else pal['mid'] if x - y > qx - qy - 2 else pal['lo'])
 
 def outline(a):
     on = a[..., 3] > 0; e = _near(on & (a[..., :3].max(-1) >= 40)) & ~on      # 이미 외곽선이 있는 곳은 그대로
@@ -171,4 +235,14 @@ SPECS = {
     'gk_': dict(kind='shovel', side=1, top=.55, lum=108, wood=1, sh=0, shy=25, arm=9, head=19, sleeve=(68, 80, 100), hand=(40, 34, 54), pal=STEEL, **{'in': 12}),
     'dn_': dict(kind='blade', twin=True, side=0, top=.6, lum=100, wood=1, sh=9, shy=22, arm=8, grow=1, head=22, lat=14, sleeve=(48, 40, 44), hand=(240, 200, 180), pal=STEEL, **{'in': 9}),
     'kn_': dict(kind='sword', side=1, top=.6, lum=110, wood=1, sh=0, shy=24, arm=9, head=19, sleeve=(96, 102, 128), hand=(68, 74, 96), pal=STEEL, **{'in': 10}),
+    # 새 다섯(hero-prompts.md 의 무기). 전용 시트가 와야 쓰인다. 원래 무기가 덜 지워지거나 몸이 파이면 in·lum·sat·thin 을 그 그림에 맞춘다
+    'ex_': dict(kind='greataxe', side=1, top=.55, bot=.85, lum=105, haft=[(66, 57, 52), (90, 78, 68), (50, 43, 40)], sh=0, shy=25, arm=8, head=19, sleeve=(115, 23, 45), hand=(90, 78, 68),
+                pal=dict(hi=(218, 224, 234), mid=(139, 147, 175), lo=(109, 117, 141), grip=(66, 57, 52)), **{'in': 12}),
+    'pd_': dict(kind='saw', side=1, left=14, top=.5, bot=.88, lum=105, sat=45, grow=3, sh=0, shy=24, arm=9, head=24, sleeve=(66, 57, 52), hand=(90, 78, 68), pal={**STEEL, 'grip': (50, 43, 40)}, **{'in': 11}),
+    'dl_': dict(kind='hand', side=1, top=.6, lum=999, thin=3, grow=1, sh=0, shy=24, arm=9, head=22, sleeve=(199, 176, 139), hand=(254, 243, 192),
+                pal=dict(hi=(254, 243, 192), mid=(255, 213, 65), lo=(187, 117, 71), gold=(219, 164, 99), grip=(121, 103, 85)), **{'in': 12}),
+    'gb_': dict(kind='sabre', side=1, top=.6, lum=105, sat=45, thin=3, sh=0, shy=24, arm=9, head=22, sleeve=(71, 125, 133), hand=(240, 190, 160),
+                pal=dict(hi=(255, 213, 65), mid=(158, 166, 190), lo=(96, 102, 128), gold=(219, 164, 99), grip=(92, 56, 40), cord=(180, 32, 42), dice=(254, 243, 192)), **{'in': 11}),
+    'wt_': dict(kind='staff', side=1, top=.5, lum=999, thin=3, grow=1, sh=0, shy=24, arm=9, head=24, sleeve=(51, 57, 65), hand=(250, 214, 184),
+                pal=dict(hi=(250, 214, 184), mid=(223, 62, 35), lo=(180, 32, 42), grip=(90, 78, 68)), **{'in': 11}),
 }

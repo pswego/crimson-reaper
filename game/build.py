@@ -782,14 +782,92 @@ def clean_slot(sub):
     return out
 
 
-def char_sheet(prefix, fname, layout, cols=6, fix=()):
-    """layout: 줄마다 애니메이션 이름. 'dash+hurt' 는 앞 4칸 대시, 뒤 2칸 피격. 줄마다 cols 칸(기본 6).
+def open_sheet(path, teal=False):
+    """시트를 열어 배경을 지운다. 녹색 배경이면 가장자리에 남은 초록 번짐도 뺀다. teal: 청록 천을 두른 캐릭터는 파랑보다 초록이 센 곳만"""
+    raw = np.array(Image.open(path).convert('RGBA'))
+    G = strip_bg(raw)
+    if (raw[..., 3] < 10).mean() > 0.3:
+        return G
+    near = dilate(G[..., 3] < 100, 4)                  # 흰 머리·칼날 가장자리에 남는 초록 번짐(청록 점)
+    rg = G[..., :3].astype(int)
+    if teal:
+        near &= rg[..., 1] > rg[..., 2] * 1.12
+    G[..., 1] = np.where(near, np.minimum(rg[..., 1], (rg[..., 0] + rg[..., 2]) // 2 + 4), rg[..., 1])
+    return G
+
+
+def body_of(m, r):
+    """굵은 몸(머리·몸통·다리)만 남긴 마스크: r 번 깎아 가장 큰 덩어리를 고르고, 원래 모양 안에서 2r 번 되불린다.
+    자루나 팔로 가늘게 이어진 무기는 떨어져 나가고, 신발과 모자 끝은 되살아난다"""
+    e = m
+    for _ in range(r):
+        e = _erode4(e)
+    if not e.any():
+        return m
+    lab, sizes = components(e)
+    e = lab == 1 + int(np.argmax(sizes[1:]))
+    for _ in range(r * 2):
+        e = _dilate4(e) & m
+    return e
+
+
+def body_rows(sub, r):
+    """몸의 (꼭대기 줄, 발끝 줄 + 1)"""
+    v = np.where(body_of(np.asarray(sub)[..., 3] > 100, r).any(1))[0]
+    return int(v.min()), int(v.max()) + 1
+
+
+def body_fit(subs, refs):
+    """원본 조각 subs 의 몸이 텍셀 그림 refs 의 몸과 같은 키가 되는 배율(텍셀 하나에 드는 원본 px). 치켜든 무기는 재지 않는다"""
+    tall = lambda s, r: float(np.subtract(*body_rows(s, r)[::-1]))
+    want, f = float(np.median([tall(i, 2) for i in refs])), 2.0
+    for _ in range(3):
+        f = float(np.median([tall(s, max(1, round(2 * f))) for s in subs])) / want
+    return f
+
+
+def whole_slots(G, rows, cuts):
+    """줄 rows [(y0, y1)] 와 줄마다의 칸 경계 cuts 로 나눈다. 이웃 칸으로 넘어간 무기 끝을 자르지 않게, 이어진 덩어리는 통째로
+    가장 많이 들어 있는 칸에 준다. 몸끼리 붙어 버린 덩어리만 경계에서 자른다. 같은 줄의 조각은 세로 범위가 같다"""
+    m = G[..., 3] > 100
+    n, own = len(cuts[0]) - 1, np.full(m.shape, -1, np.int32)
+    for r, ((y0, y1), c) in enumerate(zip(rows, cuts)):
+        for i in range(n):
+            own[y0:y1, c[i]:c[i + 1]] = r * n + i
+    lab, sizes = components(m)
+    cnt = np.zeros((len(sizes), len(rows) * n))
+    ok = m & (own >= 0)
+    np.add.at(cnt, (lab[ok], own[ok]), 1)
+    body = float(np.median(cnt.max(0)))
+    to = np.where(np.sort(cnt, 1)[:, -2] < body * 0.25, cnt.argmax(1), -1)
+    to[np.array(sizes) < body * 0.003] = -2             # 부스러기는 버린다
+    own = np.where(to[lab] == -1, own, to[lab])
+    own[~m] = -2
+    out = []
+    for r in range(len(rows)):
+        ys = np.where(((own >= r * n) & (own < (r + 1) * n)).any(1))[0]
+        row = []
+        for i in range(n):
+            k = own == r * n + i
+            xs = np.where(k.any(0))[0]
+            if not len(xs):
+                row.append(np.zeros((1, 1, 4), np.uint8)); continue
+            box = np.s_[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+            s = G[box].copy(); s[..., 3] = np.where(k[box], 255, 0)
+            row.append(s)
+        out.append(row)
+    return out
+
+
+def char_sheet(prefix, fname, layout, cols=6, fix=(), like=None, teal=True):
+    """layout: 줄마다 애니메이션 이름. 'dash+hurt' 는 앞 4칸 대시, 뒤 2칸 피격, '-' 는 버리는 줄. 줄마다 cols 칸(기본 6).
     칸이 6보다 많은 시트: 대기·달리기는 모두 쓰고, 공격은 앞 6칸, 사망은 앞 5칸 + 마지막 칸(누운 자세)을 쓴다
-    fix: [줄, 칸, 대신 쓸 칸] 목록(0부터). 그림이 틀린 칸을 같은 줄의 다른 칸으로 바꾼다"""
+    fix: [줄, 칸, 대신 쓸 칸] 목록(0부터). 그림이 틀린 칸을 같은 줄의 다른 칸으로 바꾼다
+    like: 몸집을 맞출 텍셀 그림들. 주면 키와 발 자리를 무기 빼고 몸으로만 재고, 칸을 넘어간 무기도 자르지 않는다. teal 은 open_sheet"""
     path = os.path.join(SRC, fname)
     if not os.path.exists(path):
         return False
-    G = strip_bg(np.array(Image.open(path).convert('RGBA')))
+    G = open_sheet(path, teal) if like else strip_bg(np.array(Image.open(path).convert('RGBA')))
     m = G[..., 3] > 100
     prof = m.sum(1).astype(float)
     # 확실히 떨어진 띠부터 찾고, 붙어버린 띠는 줄 높이로 몇 줄인지 어림해서 나눈다
@@ -805,21 +883,31 @@ def char_sheet(prefix, fname, layout, cols=6, fix=()):
     for (a, b), k in zip(bands, cnt):
         c = grid_cuts(prof, a, b, k)
         rowsY += [(c[i], c[i + 1]) for i in range(k)]
-    slots = []
+    slots, cuts = [], []
     for r in range(len(layout)):
         y0, y1 = rowsY[r]
         xs = np.where(m[y0:y1].any(0))[0]
         cc = grid_cuts(m[y0:y1].sum(0).astype(float), xs.min(), xs.max() + 1, cols)
-        slots.append([clean_slot(G[y0:y1, cc[i]:cc[i + 1]]) for i in range(cols)])
+        cuts.append(cc)
+        if not like:
+            slots.append([clean_slot(G[y0:y1, cc[i]:cc[i + 1]]) for i in range(cols)])
+    if like:
+        slots = whole_slots(G, rowsY, cuts)
     for row, bad, good in fix:
         slots[row][bad] = slots[row][good]
+    thick = 0
     def bbox(sub):
-        yy, xx = np.where(sub[..., 3] > 100)
-        return yy, xx
+        a = sub[..., 3] > 100
+        return np.where(body_of(a, thick) if thick else a)
     hs = [np.ptp(bbox(s)[0]) for s in slots[0]]
     sc = OLD_H * 1.05 / float(np.median(hs))
-    def frames(subs, reg=False, lying=False):
+    if like:
+        sc = PX / body_fit(slots[0], like)
+        thick = max(1, round(2 * PX / sc))
+    def frames(subs, reg=False, lying=False, swing=False):
         base = max(bbox(s)[0].max() + 1 for s in subs)
+        if swing:                                      # 땅을 찍은 무기가 발보다 낮은 칸에 끌려 몸이 뜨지 않게
+            base = int(np.median([bbox(s)[0].max() + 1 for s in subs]))
         axs, ays = [], []
         for sub in subs:
             yy, xx = bbox(sub)
@@ -836,12 +924,14 @@ def char_sheet(prefix, fname, layout, cols=6, fix=()):
             out.append((img, tx * PX, ty * PX, PX))
         return out
     for nm, row in zip(layout, slots):
+        if nm == '-':
+            continue
         if nm == 'dash+hurt':
             add(f'{prefix}_dash', frames(row[:4], lying=True)); add(f'{prefix}_hurt', frames(row[-2:], True))
         else:
             if len(row) > 6 and nm not in ('idle', 'run'):
                 row = row[:5] + [row[-1] if nm == 'death' else row[5]]
-            add(f'{prefix}_{nm}', frames(row, nm in ('idle', 'run')))
+            add(f'{prefix}_{nm}', frames(row, nm in ('idle', 'run'), swing=bool(like) and nm in ('atk1', 'atk2', 'atk3', 'spc')))
     print(' ', fname, '->', prefix, len(layout), 'rows', f'scale {sc:.3f}')
     return True
 
@@ -876,15 +966,12 @@ def _breathe(img):
     a[1:cut + 1] = a[:cut].copy(); a[0] = 0
     return Image.fromarray(a)
 
-def dir_sheet(prefix, fname, stand):
-    """stand: s, se, ne, n 선 자세로 쓸 다섯째 줄 칸 번호(0부터)"""
+def dir_sheet(prefix, fname, stand, body=False):
+    """stand: s, se, ne, n 선 자세로 쓸 다섯째 줄 칸 번호(0부터). body: 선 키를 무기 빼고 몸으로만 잰다(전용 시트를 받은 새 캐릭터)"""
     path = os.path.join(SRC, fname)
     if not os.path.exists(path):
         return
-    G = strip_bg(np.array(Image.open(path).convert('RGBA')))
-    near = dilate(G[..., 3] < 100, 4)                  # 흰 머리·칼날 가장자리에 남는 초록 번짐(청록 점)
-    rg = G[..., :3].astype(int)
-    G[..., 1] = np.where(near, np.minimum(rg[..., 1], (rg[..., 0] + rg[..., 2]) // 2 + 4), rg[..., 1])
+    G = open_sheet(path, body)
     m = G[..., 3] > 100
     ys = np.where(m.sum(1) > 4)[0]
     cy = grid_cuts(m.sum(1).astype(float), ys.min(), ys.max() + 1, 5)
@@ -900,8 +987,12 @@ def dir_sheet(prefix, fname, stand):
     # 크기: 선 키를 이 캐릭터의 옆모습 대기 자세와 같게
     want = float(np.median([f[0].height for f in A[prefix + 'idle']]))
     sc = float(np.median([ext(s)[1] - ext(s)[0] for s in rows[4]])) / want          # 텍셀 하나에 드는 원본 px
+    if body:
+        sc = body_fit(rows[4], [f[0] for f in A[prefix + 'idle']])
     def cut(s, base):
         img, tx, ty = pixelate(s, s.shape[1] / 2, base, sc)
+        if body and 'left' in DIRATK.SPECS.get(prefix, ()):
+            img = _to_pal(DIRATK.drop_left(img, round(_core_x(img)), DIRATK.SPECS[prefix]))
         return img, ty
     for r, d in enumerate(('s', 'se', 'ne', 'n')):
         base = max(ext(s)[1] for s in rows[r])
@@ -914,6 +1005,89 @@ def dir_sheet(prefix, fname, stand):
         x = round(_core_x(i)) * PX
         add(f'{prefix}idle_{d}', [(i, x, ty * PX, PX), (_breathe(i), x, ty * PX, PX)])
     print(' ', fname, '->', prefix or 'reaper', '8방향', f'{sc:.2f}px/텍셀')
+
+# 방향별 공격 시트 두 장(sprites.json 의 dirs 의 atk: 가로 베기, 내려찍기). 줄은 s, se, ne, n, 줄마다 6칸
+# (준비, 뒤로 뺌, 휘두름, 힘껏 뻗음, 지나침, 돌아옴 / 준비, 치켜듦, 가장 높이, 내려옴, 땅을 침, 거둠).
+# 04_combat.js COMBO 는 1·2타를 셋째 칸에서, 3타를 셋째와 넷째 칸에서 맞힌다. 그 순간에 힘껏 뻗은 그림이 나오게 준비 칸을 앞에서 뺀다
+ATK_TAKE = {'atk1': (1, 2, 3, 4, 5, 0), 'atk2': (5, 4, 3, 2, 1, 0), 'atk3': (7, 8, 9, 10, 10, 11)}
+def _trunk(sub, f):
+    """머리와 몸통처럼 13텍셀 넘게 굵은 곳의 가운데 (x, y) px. 도끼날이나 삽날은 깎여 없어진다"""
+    m = np.asarray(sub)[..., 3] > 100
+    for _ in range(round(6 * f)):
+        if not _erode4(m).any():
+            break
+        m = _erode4(m)
+    y, x = np.where(m)
+    return float(x.mean()) + 0.5, float(y.mean()) + 0.5
+
+def _lay_over(sub, ref, f0, zoom=range(-10, 11, 2)):
+    """선 자세 조각 sub 를 같은 방향의 텍셀 그림 ref 위에 겹쳐, 색이 가장 잘 맞는 (텍셀 하나에 드는 px, ref 왼쪽 위 모서리의 sub 속 x, y).
+    키로 재면 옆에 세운 무기만큼 틀어진다. 겹쳐 보면 무기는 어디에 있든 머리와 몸이 맞는 자리가 이긴다. zoom: f0 에서 볼 배율(%)"""
+    R = np.asarray(ref).astype(int); h, w = R.shape[:2]; ro = R[..., 3] > 0
+    cx, cy = _trunk(ref, 1); sx, sy = _trunk(sub, f0)
+    H, W = sub.shape[:2]; S, best = sub.astype(int), None
+    def look(zs, ys, xs):
+        nonlocal best
+        for z, dy, dx in ((z, dy, dx) for z in zs for dy in ys for dx in xs):
+            f = f0 * (1 + z / 100)
+            x0, y0 = sx - (cx + dx) * f, sy - (cy + dy) * f
+            yy = np.floor(y0 + (np.arange(-12, h + 12) + 0.5) * f).astype(int); xx = np.floor(x0 + (np.arange(-12, w + 12) + 0.5) * f).astype(int)
+            q = S[np.clip(yy, 0, H - 1)][:, np.clip(xx, 0, W - 1)]
+            so = (q[..., 3] > 100) & ((yy >= 0) & (yy < H))[:, None] & ((xx >= 0) & (xx < W))
+            both = so[12:-12, 12:-12] & ro
+            far = np.minimum(np.abs(q[12:-12, 12:-12, :3] - R[..., :3]).sum(-1) / 200, 1)[both].sum()
+            union = so.sum() + ro.sum() - both.sum()
+            e = (union - both.sum() + far) / union
+            if best is None or e < best[0]:
+                best = (e, f, x0, y0, z, dy, dx)
+    look(zoom, range(-5, 6), range(-5, 6))
+    if len(zoom) > 1:
+        z, dy, dx = best[4:]
+        look((z - 1, z + 1), range(dy - 1, dy + 2), range(dx - 1, dx + 2))
+    return best[1:4]
+
+def atk_sheets(prefix, files, take={}):
+    """두 장이 다 있어야 atk1~3_<방향> 을 바꾸고 True. 하나라도 없거나 칸이 비면 그대로 두고 False.
+    크기와 기준점은 첫 칸(선 자세)을 그 방향의 idle_* 에 겹쳐 맞추고, 다른 칸은 굵은 몸통과 발끝 줄로 첫 칸을 따라간다
+    take: 칸을 다르게 고를 동작 {'atk3_n': [여섯 칸]}. 첫째 장이 0~5, 둘째 장이 6~11"""
+    paths = [os.path.join(SRC, f) for f in files]
+    if len(paths) != 2 or not all(map(os.path.exists, paths)) or f'{prefix}idle_n' not in A:
+        return False
+    dirs, cells = ('s', 'se', 'ne', 'n'), {}
+    for nm, path in zip(('atk1', 'atk3'), paths):
+        G = open_sheet(path, prefix[:-1] in HERO_SHEET)
+        m = G[..., 3] > 100
+        ys = np.where(m.sum(1) > 4)[0]
+        cy = grid_cuts(m.sum(1).astype(float), ys.min(), ys.max() + 1, 4)
+        rows, cuts = [(cy[r], cy[r + 1]) for r in range(4)], []
+        for y0, y1 in rows:
+            xs = np.where(m[y0:y1].any(0))[0]
+            cuts.append(grid_cuts(m[y0:y1].sum(0).astype(float), xs.min(), xs.max() + 1, 6))
+        slots = whole_slots(G, rows, cuts)
+        if min(s.size for row in slots for s in row) < 400:
+            print('  !', os.path.basename(path), '빈 칸이 있어 쓰지 않는다'); return False
+        idle = [A[f'{prefix}idle_{d}'][0] for d in dirs]
+        f0 = min(body_fit(row[:1], [i[0]]) for row, i in zip(slots, idle))      # 무기는 몸을 커 보이게만 하니 가장 작은 값에서 찾는다
+        fits = [_lay_over(row[0], i[0], f0) for row, i in zip(slots, idle)]
+        mid = float(np.median([f for f, _, _ in fits]))
+        for d, row, i, (f, x0, y0) in zip(dirs, slots, idle, fits):
+            if abs(f / mid - 1) > 0.06:                            # 한 줄만 크게 다르면 잘못 잰 것이다
+                f, x0, y0 = _lay_over(row[0], i[0], mid, (0,))
+            bots, base, fr = [body_rows(s, max(1, round(2 * f)))[1] for s in row], y0 + i[2] / PX * f, []
+            base = float(np.median([base] + [b for b in bots if abs(b - base) <= 2 * f]))      # 발끝 줄. 무기가 발보다 낮은 칸은 뺀다
+            lag = x0 + i[1] / PX * f - _trunk(row[0], f)[0]        # 몸통에서 기준점까지
+            for s, b in zip(row, bots):
+                img, tx, ty = pixelate(s, _trunk(s, f)[0] + lag, b if abs(b - base) <= 1.5 * f else base, f)
+                fr.append((img, tx * PX, ty * PX, PX))
+            cells[d] = cells.get(d, []) + fr
+        print(' ', os.path.basename(path), '->', prefix or 'reaper', '방향 공격', ' '.join(f'{f:.2f}' for f, _, _ in fits), 'px/텍셀')
+    for d, fr in cells.items():
+        pick = lambda nm: [fr[k] for k in take.get(f'{nm}_{d}', ATK_TAKE[nm])]
+        add(f'{prefix}atk1_{d}', pick('atk1'))
+        # 2타: 앞과 뒤는 1타를 좌우로 뒤집고, 대각은 거꾸로 되감는다(되감으면 힘껏 뻗은 칸이 셋째)
+        add(f'{prefix}atk2_{d}', [(t[0].transpose(Image.FLIP_LEFT_RIGHT), t[0].width * PX - t[1]) + t[2:] for t in pick('atk1')] if d in ('s', 'n') else pick('atk2'))
+        add(f'{prefix}atk3_{d}', pick('atk3'))
+    return True
 
 # 방향별 공격 1~3타: 방향 시트의 몸에 팔과 무기를 휘두르는 각도로 찍는다(dir_attack.py)
 _sp = importlib.util.spec_from_file_location('dir_attack', os.path.join(HERE, 'dir_attack.py'))
@@ -940,18 +1114,41 @@ for pre in [''] + [c['prefix'] + '_' for c in MANIFEST['characters']]:
     if pre + 'run' in A:
         center_run(pre + 'run', pre + 'idle')
 
+# ---------------- 나중에 받은 그림(다시 그린 옆모습 v3, 방향별 공격 시트)은 여기서 위에 덮는다. 파일이 없으면 지금까지 만든 그림 그대로다.
+# BASE: 덮기 전의 그림. 아래 임시 캐릭터 다섯의 색 표는 이 그림의 색으로 짰으니 새 시트가 와도 여기서 만든다
+BASE = dict(A)
+HERO_SHEET = {h['prefix']: h for h in MANIFEST.get('heroes', [])}
+for c in MANIFEST['characters']:
+    p = c['prefix'] + '_'
+    if 'v3' in c and char_sheet(c['prefix'], c['v3'], c['layout'], c.get('v3cols', 6), c.get('v3fix', ()), [f[0] for f in BASE[p + 'idle']], False):
+        center_run(p + 'run', p + 'idle')
+for pre, d in MANIFEST.get('dirs', {}).items():
+    atk_sheets(pre, d.get('atk', ()), d.get('take', {}))
+
 # ---------------- 새 캐릭터 다섯(hero_art.py): 있는 캐릭터를 다시 칠하고 장식을 덧그린다. 전용 시트가 있으면 그쪽을 쓴다.
 # 캐릭터마다 제 장(hero_<이름>.png)에 담는다: 큰 장에 섞으면 쓰지 않는 캐릭터까지 흰색·붉은색 사본이 생겨 아이패드 메모리를 먹는다
 _sp = importlib.util.spec_from_file_location('hero_art', os.path.join(HERE, 'hero_art.py'))
 HART = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(HART)
 OWN_PAGE = {}
+def hero_sheet(dst, src):
+    """옆모습과 방향 시트가 둘 다 온 캐릭터: 전용 시트를 쓴다. 몸집은 임시본과 같게. 하나만 왔으면 False(임시본 그대로)"""
+    h = HERO_SHEET.get(dst)
+    if not h or not all(os.path.exists(os.path.join(SRC, h[k])) for k in ('file', 'dir')):
+        return False
+    char_sheet(dst, h['file'], h['layout'], fix=h.get('fix', ()), like=[HART.make('idle', BASE[src + 'idle'][0], dst)[0]])
+    dir_sheet(dst + '_', h['dir'], h['stand'], True)
+    if not atk_sheets(dst + '_', h['atk'], h.get('take', {})):
+        dir_attacks(dst + '_')
+    center_run(dst + '_run', dst + '_idle')
+    OWN_PAGE.update({nm: dst for nm in A if nm.startswith(dst + '_')})
+    return True
 for dst, spec in HART.HEROES.items():
-    if dst + '_idle' in A:
+    if hero_sheet(dst, spec[0]):
         continue
     src, base = spec[0], ['idle', 'run', 'dash', 'hurt', 'death', 'atk1', 'atk2', 'atk3', 'spc']
     for nm in base + [f'{b}_{d}' for b in ('run', 'idle', 'atk1', 'atk2', 'atk3') for d in ('s', 'se', 'ne', 'n')]:
-        if src + nm in A:
-            add(f'{dst}_{nm}', [HART.make(nm, fr, dst) for fr in A[src + nm]]); OWN_PAGE[f'{dst}_{nm}'] = dst
+        if src + nm in BASE:
+            add(f'{dst}_{nm}', [HART.make(nm, fr, dst) for fr in BASE[src + nm]]); OWN_PAGE[f'{dst}_{nm}'] = dst
 
 # ---------------- 아이콘 시트 (스탯 카드 + 기술, 가운데 기준점)
 ICON_LIFT = 0.55   # 아이콘 원본이 검붉은 색 위주라 작게 줄이면 형체가 묻힌다. 감마로 중간톤을 올린다(0.7 보다 방패·장화·단두대가 읽힘)

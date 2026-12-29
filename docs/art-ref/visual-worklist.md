@@ -196,7 +196,7 @@ Generate one image: a 2D game sprite sheet, portrait 1024x1536, genuine transpar
 | dancer | `ref_atk_dancer.png` | `char_dancer_atk1.png`, `char_dancer_atk2.png` | a girl with long black hair, a crimson bow at the back of the head, white face mask below red eyes, dark clothes with a crimson sash, holding TWO short curved knives, one in each hand, in every frame |
 | knight | `ref_atk_knight.png` | `char_knight_atk1.png`, `char_knight_atk2.png` | a small stocky knight in blue-grey plate armour, round helmet with two black horns and one red eye, crimson cape, holding ONE broad sword with a gold crossguard |
 
-- [ ] 주인공 - [ ] 광전사 - [ ] 묘지기 - [ ] 칼춤꾼 - [ ] 흑기사
+- [x] 주인공 - [ ] 광전사 - [ ] 묘지기 - [ ] 칼춤꾼 - [ ] 흑기사
 
 주인공 두 장은 지금보다 확실히 나아서(2026-12-29) 나머지 넷도 받는다. 주인공 그림에서 앞·뒤 줄의 칼이 옆으로 누워, 아래 두 프롬프트에 무기 방향 문장을 더했다.
 
@@ -212,10 +212,8 @@ Generate one image: a 2D game sprite sheet, landscape 1536x1024, background one 
 Generate one image: a 2D game sprite sheet, landscape 1536x1024, background one flat pure green #00FF00. REFERENCE: the attached image is my game hero. TOP row: side view, standing and attacking. BOTTOM row: the same hero standing, seen from the front, three-quarter front, three-quarter back and back. Draw THE SAME HERO, same proportions, same colours, same chunky pixel size, 1-pixel near-black outline, 3 flat tones per material. HERO: (캐릭터 설명). ACTION in every row: one heavy OVERHEAD CHOP: frame 1 standing upright and ready, frame 2 weapon raised high above the head with both hands, frame 3 leaning back at the highest point, frame 4 weapon coming down in the facing direction, frame 5 weapon hitting the ground, knees bent; in frames 4 and 5 the weapon points the way the hero is attacking: Row 1 straight DOWN, Row 2 down-right, Row 3 up-right, Row 4 straight UP, never sideways; frame 6 pulling it back up. LAYOUT: exactly 4 rows and exactly 6 frames in every row, evenly spaced on an invisible grid of 6 equal columns and 4 equal rows, wide empty gaps, nothing touching or crossing into a neighbour. Row 1: attacking TOWARD THE CAMERA (front view, face visible). Row 2: attacking DIAGONALLY DOWN-RIGHT (three-quarter front view). Row 3: attacking DIAGONALLY UP-RIGHT (three-quarter BACK view, no face). Row 4: attacking AWAY FROM THE CAMERA (full BACK view, no face). IMPORTANT: both arms and hands are clearly drawn and really hold the weapon in every frame; the weapon never covers the face; the weapon keeps the same length and shape in all 24 frames. Same character size in every frame, feet on the same baseline within each row, body centred in its cell. Do NOT draw side views, slash trails, motion effects, dust, shadows, ground, text, arrows, numbers, frame lines or a checkerboard.
 ```
 
-넣는 법
-1. `sprites.json` 의 `dirs` 에 `"atk": ["<첫째>.png", "<둘째>.png"]` 를 더하고, `build.py` 에 네 줄(`s`, `se`, `ne`, `n`) 6칸을 자르는 함수를 `dir_sheet` 를 본떠 만든다. 크기는 첫 칸의 선 키를 그 방향의 `idle_*` 키에 맞춘다.
-2. 첫째 장은 `atk1_*`, 둘째 장은 `atk3_*` 다. `atk2_*` 는 첫째 장에서 만든다: `s` 와 `n` 은 좌우로 뒤집고, `se` 와 `ne` 는 칸 순서를 거꾸로 한다.
-3. 시트가 있는 캐릭터는 `dir_attacks` 를 건너뛴다. 공격 판정 시각은 코드(`04_combat.js`)에 있으니 그대로 두고, 넷째 칸이 맞는 순간에 나오는지만 본다.
+넣는 법: 다섯 캐릭터의 파일 이름이 `sprites.json` 의 `dirs` 에 `atk` 로 이미 적혀 있다. 두 장을 저장소 루트에 두고 전체 빌드만 하면 된다. 한 장만 있으면 예전 방식 그대로다.
+둘째 타는 첫째 장에서 만든다(앞과 뒤는 좌우로 뒤집고, 대각은 칸 순서를 거꾸로). 판정은 1·2타가 셋째 칸, 3타가 셋째와 넷째 칸이다. 그 순간에 칼을 뻗은 그림이 오지 않으면 `take` 로 칸을 바꾼다(주인공의 `take` 참고).
 
 ### B7 새 캐릭터 다섯의 옆모습
 
@@ -225,7 +223,7 @@ Generate one image: a 2D game sprite sheet, landscape 1536x1024, background one 
 
 ### B8 새 캐릭터 다섯의 방향
 
-옆모습이 정해지면 그 시트의 선 자세 1칸과 달리기 2칸으로 `ref_dir_<이름>.png` 를 만들고(지금 있는 `ref_dir_*.png` 와 같은 모양) `dir-prompt.md` 로 받는다. 옆모습과 방향이 둘 다 온 캐릭터부터 게임에 넣는다. `characters` 에 새 줄을 더하면 공용 장으로 들어가니, `build.py` 의 `OWN_PAGE` 에 올려 지금처럼 캐릭터마다 제 장(`hero_*.png`)에 담는다. 앞·뒤 공격은 `dir_attack.py` 의 `SPECS` 에 그 캐릭터의 무기를 적어 우선 만들고, B6 이 좋았으면 나중에 같은 방식으로 받는다.
+옆모습이 정해지면 그 시트의 선 자세 1칸과 달리기 2칸으로 `ref_dir_<이름>.png` 를 만들고(지금 있는 `ref_dir_*.png` 와 같은 모양) `dir-prompt.md` 로 받는다. 옆모습과 방향이 둘 다 온 캐릭터부터 게임에 넣는다. `game/sprites.json` 의 `heroes` 에 다섯이 이미 적혀 있어서, 두 파일을 루트에 두고 전체 빌드만 하면 캐릭터마다 제 장(`hero_*.png`)에 담긴다. 앞·뒤 공격은 `dir_attack.py` 의 `SPECS` 에 그 캐릭터의 무기를 적어 우선 만들고, B6 이 좋았으면 나중에 같은 방식으로 받는다.
 
 - [ ] 집행인 - [ ] 역병의 - [ ] 태엽 인형 - [ ] 여우 도박꾼 - [ ] 마녀
 
