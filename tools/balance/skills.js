@@ -1,9 +1,9 @@
 // what one skill adds: damage per second of the first scythe with that skill alone, minus the scythe with none, in the crowd and
 // boss scenes of damage.js (the crowd at 90 health: the bare scythe has to kill, or corpse explosions and pools never start). Then sets of skills together against the sum of their parts (x sum above 1 = they feed each other).
-// node skills.js [extra js]; env PORT, SEEDS (6), HP (90), WITH="scythe+bolt+wave" (skills at Lv5 that are always there), SETS="wound+spat,wound+spat+brand", LV (which columns, e.g. 5)
+// node skills.js [extra js]; env PORT, SEEDS (6), HP (90), WITH="scythe+bolt+wave" (skills at Lv5 that are always there), SETS="wound+spat,wound+spat+brand", LV (which columns, e.g. 5), IDS (only these skills; every part of a set must be in it)
 const {chromium}=require('playwright');const L=require('./lib');(async()=>{const b=await chromium.launch(),E=process.env,seeds=+E.SEEDS||6;
 const ps=await Promise.all([0,1,2].map(()=>L.open(b,E.PORT||8765)));if(process.argv[2])for(const p of ps)await p.addScriptTag({content:process.argv[2]});
-const ids=await ps[0].evaluate(()=>SKILLS.map(s=>s.id)),sets=(E.SETS||'wound+spat,spat+brand,wound+brand,wound+spat+brand').split(','),LV=(E.LV||'1,3,5,6').split(',').map(Number);
+const ids=E.IDS?E.IDS.split(','):await ps[0].evaluate(()=>SKILLS.map(s=>s.id)),sets=(E.SETS||'wound+spat,spat+brand,wound+brand,wound+spat+brand').split(','),LV=(E.LV||'1,3,5,6').split(',').map(Number);
 const jobs=[['',0],...ids.flatMap(i=>LV.map(l=>[i,l])),...sets.flatMap(s=>LV.map(l=>[s,l]))],out={};let next=0;
 await Promise.all(ps.map(async p=>{while(next<jobs.length){const [set,lv]=jobs[next++];out[set+lv]=await p.evaluate(([set,lv,seeds,HP,base])=>{persist=()=>{};const r=[],T=15,dt=1/30;
 for(const mode of ['crowd','boss']){let sum=0;for(let sd=1;sd<=seeds;sd++){__seed(sd*991);SAVE=defSave();SIM=true;resetGame();state='play';wave=12;enemies=[];boss=null;P.lv=30;for(const k of set?set.split('+'):[])P.sk[k]={lv:Math.min(5,lv),evo:lv>5};for(const k of base)P.sk[k]={lv:5,evo:false};

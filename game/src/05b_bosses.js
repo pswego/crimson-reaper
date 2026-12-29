@@ -101,7 +101,6 @@ function strike(h) {
 function updateHaz(dt) {
   if (boss && dt > 0) { const p = P, k = Math.min(1, dt * 12); if (p.lx0 != null) { p.vx0 += ((p.x - p.lx0) / dt - p.vx0) * k; p.vy0 += ((p.y - p.ly0) / dt - p.vy0) * k; } else p.vx0 = p.vy0 = 0; p.lx0 = p.x; p.ly0 = p.y; }   // where the player is running to (marks)
   if (!haz.length) return;
-  if (rageT() > 0) dt *= 1 + END.spd;   // the endless waves' frenzy speeds the boss up, its shapes keep step with it
   for (const h of haz) HAZ[h.k](h, dt);
   haz = haz.filter(h => !h.gone);
 }
@@ -282,7 +281,7 @@ function bossStop(e, soft) {
 }
 // a heavy blow stops the boss only in a plain attack, not before KNIGHT.poise seconds after the last time, and never from
 // its 3rd phase on: it used to stop every wind-up, so a fast weapon never saw an attack finish
-function bossHolds(e) { return rageT() > 0 || time < (e.poiseT || 0) || e.busy > 0 && ((e.phase || 0) >= KNIGHT.holdPh || !haz.some(h => h.own === e && h.soft && !h.done)); }
+function bossHolds(e) { return time < (e.poiseT || 0) || e.busy > 0 && ((e.phase || 0) >= KNIGHT.holdPh || !haz.some(h => h.own === e && h.soft && !h.done)); }
 function bossStagger(e) { if (e.z <= e.baseZ && !bossHolds(e)) { bossStop(e, true); e.stun = Math.max(e.stun, 0.3); e.poiseT = time + 0.3 + KNIGHT.poise; } }
 // the first move of a phase is a special, one that is new in it if there is one: a strong weapon ends a phase in two or
 // three seconds and would only ever meet the plain attack

@@ -9,7 +9,7 @@ function wpnFxReset() { wFx = []; wLate = []; wMails = []; wSoulN = 0; }
 
 // ---- pixel pictures: rows of letters, or a function (x, y) -> colour around the centre. Turned in 1/32 steps, cached
 const PIX_COL = { o: PAL.ink, w: '#ffffff', v: '#b8c8cc', r: '#ff3a5a', s: '#ffcf9f', d: '#c9885c', h: '#ffe9cf', g: '#d9a63a', G: '#8a5f1c', y: '#ffe98a', b: '#8a5a34', B: '#5c3a20',
-  i: '#7fd0ff', I: '#dff6ff', f: '#ff7a1c', F: '#ffd84a', p: '#ff9fd0', P: '#ffd7ea', R: '#c8262e', m: '#4ff0d0', k: '#3a2c20', n: '#e8dcc0' };
+  i: '#7fd0ff', I: '#dff6ff', f: '#ff7a1c', F: '#ffd84a', p: '#ff9fd0', P: '#ffd7ea', R: '#c8262e', m: '#4ff0d0', k: '#3a2c20', n: '#e8dcc0', L: '#8fdc3c', l: '#d9ff9a', K: '#1f4a1a' };
 // a hot iron's ring with a cross in it, c = how hot
 const brandPix = (c, c2) => (x, y) => { const d = Math.hypot(x, y), a = Math.abs(x), b = Math.abs(y); return d > 8.2 ? null : d > 7 ? PAL.ink : d > 5.2 ? c : Math.abs(a - b) < 1 && a < 3.6 ? c2 : d > 4.2 ? PAL.ink : 'rgba(6,6,8,0.55)'; };
 const PIX = {
@@ -29,6 +29,7 @@ const PIX = {
   soul: ['...m', '..mm', '.mmmm', 'mmwwmm', 'mwwwwm', '.mwwm'], drop: ['..r', '.rr', 'rwrr', 'rrrr', '.rr'],
   // on-hit skills (07_skills.js drawOnHit): a falling drop, a splash, the brand in its three heats
   gore: ['..R.', '..R.', '.RR.', 'RRRR', 'RrRR', '.RR.'], splat: ['R...R..', '..R...R', '.RrR...', 'RrrRR.R', '.RRr...', 'R..R..R'],
+  slime: ['K...L..', '..L...K', '.LlLK..', 'LllLL.L', '.KLlL..', 'L..K..L'], bub: ['.KK.', 'KlLK', 'KLLK', '.KK.'],
   brand2: brandPix('#73172d', '#b4202a'), brand1: brandPix('#df3e23', '#f9a31b'), brand0: brandPix('#ffd541', '#ffffff'),
   // crescent of light, bulging the way it flies
   moon: (x, y) => { const a = Math.hypot(x, y), b = Math.hypot(x + 9, y); return a > 17 || b < 15 ? null : a > 15.4 ? PAL.ink : a > 13 ? '#ffffff' : b > 18 ? '#ffe98a' : '#f2b134'; },
@@ -177,7 +178,7 @@ function drawWFx() {
       else if (q.k === 'arc') drawArc(q);
       else if (q.k === 'blood') {   // thrown blood: a short streak that flies over, then a splash on whoever it reached
         const f = Math.min(1, q.t / 0.1), e = q.e, x1 = e.dead ? q.x1 : q.x1 = e.x, y1 = e.dead ? q.y1 : q.y1 = hitY(e), at = v => [q.x0 + (x1 - q.x0) * v, q.y0 + (y1 - q.y0) * v - Math.sin(v * Math.PI) * 22];
-        if (f < 1) { const [xa, ya] = at(Math.max(0, f - 0.45)), [xb, yb] = at(f); neonLine(xa, ya, xb, yb, 9, '#73172d', 'head'); neonLine(xa, ya, xb, yb, 5, '#df3e23', 'head'); } else drawPix('splat', x1, y1, q.x0, 3);
+        if (f < 1) { const [xa, ya] = at(Math.max(0, f - 0.45)), [xb, yb] = at(f); neonLine(xa, ya, xb, yb, 9, q.c0 || '#73172d', 'head'); neonLine(xa, ya, xb, yb, 5, q.c1 || '#df3e23', 'head'); } else drawPix(q.sp || 'splat', x1, y1, q.x0, 3);
       }
       else if (q.k === 'pix') { if (k < 0.75 || (q.t * 40 | 0) % 2) drawPix(q.n, q.x, q.y, q.ang + q.va * q.t, q.s, 1, q.flip); }
       else if (q.k === 'drop') { const f = Math.min(1, q.t / q.fall); drawPix(q.n, q.x, q.y - (1 - f * f) * 420 - q.up, f < 1 ? 0 : Math.sin((q.t - q.fall) * 38) * 0.22 * (1 - k), q.s); }

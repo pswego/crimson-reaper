@@ -87,6 +87,7 @@ const SOUND = {
   bolt:     { g: 0.75, pj: 0.8, gj: 1.5, max: 2, cd: 80, pr: 2 },
   orb:      { g: 0.8, pj: 0.3, gj: 0, max: 2, cd: 60, pr: 2 },
   gem:      { g: 0.55, pj: 0.15, gj: 1, max: 4, cd: 28, pr: 1 },
+  chain:    { of: 'gem', g: 0.6, pj: 0, gj: 0, max: 3, cd: 35, pr: 2 },   // of: plays another sound's file
   wave:     { g: 0.9, pj: 0, gj: 0, max: 1, cd: 500, pr: 4 },
   clear:    { g: 0.85, pj: 0, gj: 0, max: 1, cd: 300, pr: 4 },
   lvl:      { g: 0.8, pj: 0, gj: 0, max: 1, cd: 300, pr: 4, bus: 'ui' },
@@ -171,7 +172,7 @@ function panOf(x) {
 function play(name, o = {}) {
   if (!AC || SIM || AC.state !== 'running') return;
   const d = SOUND[name], st = AUD.stats;
-  if (!d || !AUD.buf[name]) return;
+  if (!d || !AUD.buf[d.of || name]) return;
   const now = AC.currentTime * 1000;
   if (AUD.last[name] && now - AUD.last[name] < d.cd) { st.dropped++; return; }
   AUD.voices = AUD.voices.filter(v => !v.dead);
@@ -189,7 +190,7 @@ function play(name, o = {}) {
       stopVoice(w); st.stolen++;
     }
   }
-  const buf = pickBuf(name);
+  const buf = pickBuf(d.of || name);
   if (!buf) return;
   AUD.last[name] = now;
   const src = AC.createBufferSource(); src.buffer = buf;
@@ -284,6 +285,8 @@ const SFX = {
   clear() { play('clear'); },
   // n: crystals picked up in a row; the pitch climbs up to a fifth
   gem(n) { play('gem', { rate: Math.pow(2, Math.min(n, 14) * 0.5 / 12) }); },
+  // k-th leap of one poison chain: starts low, a semitone up each time
+  chain(k) { play('chain', { rate: 0.55 * Math.pow(2, Math.min(k, 20) / 12) }); },
   lvl() { play('lvl'); },
   card(r) { play(r >= 3 ? 'cardEpic' : r >= 2 ? 'cardRare' : 'card'); if (r >= 4) play('clear'); },
   pick() { play('pick'); },

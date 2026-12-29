@@ -140,7 +140,7 @@ function render() {
     if (nm && !n.ev && (n.word || n.v != null && !n.heal && !n.hurt && (nm === 2 || !n.crit))) continue;
     ctx.globalAlpha = a;
     if (n.word) { drawWord(n.word, sx, sy, n.wh || 18, 'center'); ctx.globalAlpha = 1; continue; }
-    if (n.txt) { koWord(n.txt, sx, sy, Math.min(48, (n.size || 30) * 0.8), 'center', 1, n.col === '#ffcc33' || !n.col); ctx.globalAlpha = 1; continue; }
+    if (n.txt) { koWord(n.txt, sx, sy, Math.min(48, (n.size || 30) * 0.8), 'center', 1, n.col === '#ffcc33' || !n.col, n.c && n.col); ctx.globalAlpha = 1; continue; }
     const col = n.heal ? PAL.moss : n.hurt || n.crit === 3 ? PAL.blood2 : n.crit === 2 ? PAL.ember : n.crit ? PAL.flame : PAL.bone2;
     // a merged hit (popT) steps up 2px for two frames instead of scaling
     const bump = n.popT != null && time - n.popT < 0.05 ? 2 : 0;

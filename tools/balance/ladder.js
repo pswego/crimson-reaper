@@ -4,7 +4,7 @@
 // FIX=<purchases>: every grade with the same shop and nothing else owned
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const [,,SEC='45',GR='0-14',X='']=process.argv,E=process.env;
 // [run, grade, shop purchases by then]
-const PACE=E.FIX?[...Array(15).keys()].map(g=>[g,g,+E.FIX]):[[1,1,0],[2,3,14],[3,4,22],[4,5,28],[6,6,36],[9,7,47],[12,8,56],[16,9,65],[20,10,74],[23,11,81],[26,12,87],[29,13,92],[33,14,96]];
+const PACE=E.FIX?[...Array(15).keys()].map(g=>[g,g,+E.FIX]):[[1,1,0],[2,3,13],[3,4,27],[4,5,36],[5,6,43],[7,7,54],[9,8,63],[12,9,75],[15,10,85],[17,11,92],[19,12,96],[20,13,96],[22,14,96]];
 const want=GR.includes('-')?(([a,z])=>PACE.filter(p=>p[1]>=a&&p[1]<=z))(GR.split('-').map(Number)):PACE.filter(p=>GR.split(',').map(Number).includes(p[1]));
 const R=await Promise.all([...Array(+E.PAGES||3).keys()].map(async k=>{const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('http://localhost:'+(E.PORT||8765)+'/index.html');await p.waitForFunction(()=>ready);if(X)await p.addScriptTag({content:X});
 return p.evaluate(([PACE,want,sec,k,fix])=>{simWpn=true;simRun.cont=true;persist=()=>{};const gOf=r=>PACE.filter(p=>p[0]<=r).at(-1)[1],o=[],t0=Date.now();

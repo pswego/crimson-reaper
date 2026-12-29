@@ -195,10 +195,10 @@ const WORD_KO = {
 // h = height of the letters above the baseline y (as with the sprite words); it picks the nearest pixel size, at most 36px.
 const WORD_FONT = 'Galmuri11';
 const wordPx = h => h < 16 ? 15 : h < 30 ? 24 : 36;
-function koWord(str, x, y, h, align = 'center', alpha = 1, hot = false) {
+function koWord(str, x, y, h, align = 'center', alpha = 1, hot = false, col = null) {
   ctx.save(); ctx.globalAlpha *= alpha;
   setFont(wordPx(h), 700);
-  ptext(str, x, y, hot ? PAL.candle : PAL.bone2, { align, out: PAL.ink });
+  ptext(str, x, y, col || (hot ? PAL.candle : PAL.bone2), { align, out: PAL.ink });
   ctx.restore();
 }
 function drawWord(name, x, y, h, align = 'center', alpha = 1) {

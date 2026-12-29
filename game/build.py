@@ -54,6 +54,8 @@ PX = 1.6        # 텍셀 하나 = 월드 1.6 단위. 게임 카메라가 1.25배
 PAL_DOC = json.load(open(os.path.join(HERE, 'assets', 'palette.json'), encoding='utf-8'))
 PAL_HEX = [h for r in PAL_DOC['ramps'].values() for h in r]
 PAL = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in PAL_HEX], np.uint8)
+ICON_HEX = PAL_HEX + PAL_DOC['icon_only']      # 손으로 찍는 아이콘만 쓰는 색(독의 녹색). PAL 에 넣으면 모든 시트의 색 맞춤이 바뀐다
+ICON_PAL = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in ICON_HEX], np.uint8)
 
 
 def oklab(rgb):
@@ -1028,7 +1030,7 @@ def world_cell(y0, y1, n, i):
 
 
 def _ci(h):
-    return PAL_HEX.index(h)
+    return ICON_HEX.index(h)
 
 
 class _Can:
@@ -1307,6 +1309,25 @@ def _hand_brand(c, n):                         # 사형수 낙인: 달군 쇠고
                 c.px(x, y, 'fef3c0' if o < (0.9 if big else 0.6) else 'ffd541' if o < 1.7 else 'df3e23')
 
 
+def _hand_venom(c, n):                         # 번지는 독: 해골 얼굴을 한 독방울과 튀어 나간 작은 방울 둘
+    big = n > 16
+    cx, cy, R = n * 0.46, n * 0.6, n * 0.31
+    for y in range(n):
+        for x in range(n):
+            dx, dy = x + 0.5 - cx, y + 0.5 - cy
+            tip = -dy > R * 0.35 and abs(dx) < R * 0.94 * (1 - (-dy - R * 0.35) / (n * 0.45))        # 위로 뾰족하게 모이는 꼭지
+            if np.hypot(dx, dy) < R or tip and -dy < n * 0.55:
+                s = dx * 0.8 + dy * 0.6
+                c.px(x, y, 'e4ff9a' if s < -R * 0.62 else '8fdc3c' if s < R * 0.42 else '3f8a24')
+    e = 3 if big else 2
+    for ex in (round(cx - R * 0.55 - e / 2), round(cx + R * 0.5 - e / 2)):
+        c.rect(ex, round(cy - e / 2), ex + e - 1, round(cy - e / 2) + e - (0 if big else 1), '122020')
+    if big:
+        c.rect(round(cx) - 2, round(cy + R * 0.62), round(cx) + 1, round(cy + R * 0.62), '122020')
+    for x, y, w in (((18, 3, 3), (19, 11, 2)) if big else ((12, 2, 2), (13, 8, 1))):
+        c.rect(x, y, x + w - 1, y + w - 1, '8fdc3c'); c.px(x, y, 'e4ff9a')
+
+
 def hand_icon(nm, paint, size=96):
     for pre, T in (('ic_', 24), ('ics_', 16)):
         c = _Can(T - 2)
@@ -1315,7 +1336,7 @@ def hand_icon(nm, paint, size=96):
         m = idx >= 0
         idx[_dilate4(m) & ~m] = OUT_I                 # 1텍셀 외곽선
         out = np.zeros(idx.shape + (4,), np.uint8)
-        out[idx >= 0, :3] = PAL[idx[idx >= 0]]; out[idx >= 0, 3] = 255
+        out[idx >= 0, :3] = ICON_PAL[idx[idx >= 0]]; out[idx >= 0, 3] = 255
         k = size / T
         add(pre + nm, [(Image.fromarray(out, 'RGBA'), T / 2 * k, T / 2 * k, k)])
 
@@ -1337,8 +1358,8 @@ for nm, (sub, lut) in SHOP_ICONS.items():
                   shift=WINE if nm == 'curse' else None)
 for nm, paint in _HAND.items():
     hand_icon('u_' + nm, paint)
-# 적중 기술 셋(벌어진 상처, 튀는 피, 사형수 낙인): 시트에 없는 그림이라 손으로 찍는다
-for nm, paint in {'wound': _hand_wound, 'spat': _hand_spat, 'brand': _hand_brand}.items():
+# 적중 기술 넷(벌어진 상처, 튀는 피, 사형수 낙인, 번지는 독): 시트에 없는 그림이라 손으로 찍는다
+for nm, paint in {'wound': _hand_wound, 'spat': _hand_spat, 'brand': _hand_brand, 'venom': _hand_venom}.items():
     hand_icon(nm, paint)
 
 # ---------------- 기술 이펙트 시트 (검은 배경 → 밝기를 알파로, 가산 합성용). 줄마다 6프레임

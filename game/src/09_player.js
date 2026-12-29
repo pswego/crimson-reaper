@@ -206,15 +206,17 @@ function gameOver() {
   addShake(16); SFX.die();
   buildTally();
 }
-// blood = (1.2·√score + 5·wave + 30·bosses + min(combo, 500)/10 + WIN.bonus if won) × (1+greed) × (1+0.15·curse); skipped (start-wave) waves pay half
+// blood = (score·√score + wave·wave + boss·bosses + min(combo, 500)·combo + WIN.bonus if won) × (1+greed) × (1+0.15·curse); skipped (start-wave) waves pay half
+// doubled and more on 2026-12-28 (user: more blood): the shop took over 30 runs, long after the last weapon; now about 18
+const BLOOD = { score: 2.4, wave: 12, boss: 80, combo: 0.2 };
 function buildTally() {
   const items = [
     // square root: combo multipliers make late scores explode, so score blood grows slower than score
-    ['점수', score.toLocaleString(), Math.floor(1.2 * Math.sqrt(score))],
-    ['도달 웨이브', run.skipped ? `${wave}, 생략 ${run.skipped}웨이브 ${run.free ? 0 : 50}%` : `${wave}`, Math.round(5 * (wave - run.skipped * (run.free ? 1 : 0.5)))],
-    ['보스 처치', `${run.bossKills}`, 30 * run.bossKills],
+    ['점수', score.toLocaleString(), Math.floor(BLOOD.score * Math.sqrt(score))],
+    ['도달 웨이브', run.skipped ? `${wave}, 생략 ${run.skipped}웨이브 ${run.free ? 0 : 50}%` : `${wave}`, Math.round(BLOOD.wave * (wave - run.skipped * (run.free ? 1 : 0.5)))],
+    ['보스 처치', `${run.bossKills}`, BLOOD.boss * run.bossKills],
     ...(run.win ? [['승리', fmtClock(run.winT), WIN.bonus]] : []),
-    ['최고 콤보', `${bestCombo}`, Math.floor(Math.min(bestCombo, 500) / 10)],
+    ['최고 콤보', `${bestCombo}`, Math.floor(Math.min(bestCombo, 500) * BLOOD.combo)],
   ];
   const base = items.reduce((s, i) => s + i[2], 0), greed = M('greed'), curse = run.curse;
   const mults = [];

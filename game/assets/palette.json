@@ -1,6 +1,7 @@
 {
   "_comment": "마스터 팔레트 48색. build.py 가 모든 스프라이트(캐릭터·몬스터·보스·소품·아이템·아이콘·이펙트)를 이 색으로만 다시 칠한다. UI 색도 여기서 고른다. 줄 순서는 어두운 색 → 밝은 색. 출처: AAP-64 (Adigun A. Polack, https://lospec.com/palette-list/aap-64) 에서 우리 그림에 쓰이는 42색 + 무채색 회색 6색은 Endesga 64 (ENDESGA, https://lospec.com/palette-list/endesga-64). AAP-64 의 채도 높은 보라(793a80, bc4a9b)와 남보라(403353)는 뺐다(U-01).",
   "outline": "060608",
+  "icon_only": ["3f8a24", "8fdc3c", "e4ff9a"],
   "ramps": {
     "dark":  ["060608", "141013", "221c1a", "322b28", "242234", "3b1725"],
     "ash":   ["1b1b1b", "272727", "3d3d3d", "5d5d5d", "858585", "b4b4b4"],

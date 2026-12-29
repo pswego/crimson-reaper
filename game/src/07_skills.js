@@ -16,11 +16,17 @@ const SKL = {
   pool:   { ch: [0.25, 0.35, 0.35, 0.40, 0.45], dmg: [5, 5, 7, 8, 9], r: [55, 60, 70, 70, 90] },   // dmg every 0.4s
   ring:   { dmg: [30, 35, 50, 60, 70] },
   hunter: { pct: [0.15, 0.25, 0.30, 0.40, 0.50] },
-  // the three on-hit skills (user, 2026-12-28): each works alone, each feeds the next. See onHitSkills
+  // the on-hit skills (user, 2026-12-28): each works alone, each feeds the next. See onHitSkills
   wound:  { ch: [0.25, 0.30, 0.30, 0.35, 0.45], dps: [4, 5, 6, 7, 9], max: [3, 3, 5, 5, 6], evoMax: 8 },
   spat:   { ch: [0.15, 0.20, 0.20, 0.25, 0.30], n: [2, 2, 3, 3, 4], dmg: [12, 14, 16, 20, 26], r: 190 },
   brand:  { hits: [9, 8, 8, 7, 6], evoHits: 4, dmg: [22, 26, 26, 32, 38], r: 90, evoR: 125 },
+  // hop = how many times one poison may leap on, n = to how many at once, dps = per layer. Most of it is in the leaps: with 5 a layer
+  // the poison sitting on a crowd did twice what any other skill does
+  venom:  { max: [3, 5, 6, 7, 8], dps: 2, ch: [0.35, 0.40, 0.45, 0.50, 0.60], n: [1, 1, 2, 2, 2], dmg: [8, 9, 9, 10, 12], hop: [2, 3, 3, 4, 5], r: 170, evoMax: 10, evoHop: 8 },
 };
+// one chain = everything a single blow's poison goes on to set off: seconds between two chains, most leaps in one (evo), seconds a
+// leap takes, and from which leap the count is shown
+const CHAIN = { cd: 0.35, n: 12, evoN: 20, gap: 0.07, say: 5 };
 const WOUND_UP = 0.2;   // a brand bursts this much harder for every wound on its bearer
 const pctS = v => Math.round(v * 100);
 const SKILLS = [
@@ -50,6 +56,8 @@ const SKILLS = [
     desc: lv => `때리면 ${pctS(SKL.spat.ch[lv - 1])}% 확률로 피가 ${SKL.spat.n[lv - 1]}명에게 튀어 ${SKL.spat.dmg[lv - 1]} 피해. 상처도 옮긴다.` },
   { id: 'brand', name: '사형수 낙인', ic: '⊗', evoCard: 'kb', evoName: '집행일', evoDesc: `낙인이 ${SKL.brand.evoHits}대 만에 터지고 두 배로 넓게 덮친다.`,
     desc: lv => `${SKL.brand.hits[lv - 1]}대 맞은 적은 낙인이 터져 주변에 ${SKL.brand.dmg[lv - 1]} 피해. 상처 하나마다 ${pctS(WOUND_UP)}% 더 아프다.` },
+  { id: 'venom', name: '번지는 독', ic: '☣', evoCard: 'hp', evoName: '흑사병', evoDesc: `중독된 적을 때리면 독이 반드시 튀고 ${SKL.venom.evoHop}번 더 튄다.`,
+    desc: lv => `공격과 무기 능력이 독을 묻힌다. ${pctS(SKL.venom.ch[lv - 1])}% 확률로 튀고 ${SKL.venom.hop[lv - 1]}번 더 튄다.` },
 ];
 const SK_BY = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 const lvAt = (arr, id) => { const s = P.sk[id]; return s ? arr[s.lv - 1] : 0; };
@@ -88,26 +96,27 @@ function addWound(e, n = 1) {
   e.wnd = Math.min(woundMax(s), (e.wnd || 0) + n); e.wndT = 4;
 }
 function onHitSkills(e, h) {
-  const p = P, w = p.sk.wound, s = p.sk.spat, b = p.sk.brand;
-  if (h.dot || !(w || s || b)) return;
+  const p = P, w = p.sk.wound, s = p.sk.spat, b = p.sk.brand, v = p.sk.venom;
+  if (h.dot || !(w || s || b || v)) return;
+  if (v) venomHit(e, h, v);
   if (w && (w.evo || Math.random() < SKL.wound.ch[w.lv - 1])) addWound(e);
   if (h.src === 'brand') return;
-  if (s && p.spatCd <= 0 && h.src !== 'spat' && Math.random() < (s.evo && e.wnd > 0 ? 1 : SKL.spat.ch[s.lv - 1])) spatter(e, 0);
+  if (s && p.spatCd <= 0 && h.src !== 'spat' && Math.random() < (s.evo && e.wnd > 0 ? 1 : SKL.spat.ch[s.lv - 1])) spatter(e, 0, h);
   if (b && !e.dead) {
     e.brand = (e.brand || 0) + 1;
-    if (e.brand >= brandHits(b) && p.brandCd <= 0) burstBrand(e, b);
+    if (e.brand >= brandHits(b) && p.brandCd <= 0) burstBrand(e, b, h);
   }
 }
 const brandHits = b => b.evo ? SKL.brand.evoHits : SKL.brand.hits[b.lv - 1];
-function burstBrand(e, b) {
+function burstBrand(e, b, h) {
   e.brand = 0; P.brandCd = BRAND_CD;
   const r = b.evo ? SKL.brand.evoR : SKL.brand.r;
-  booms.push({ x: e.x, y: e.y, t: 0.06, gen: 9, r, dmg: SKL.brand.dmg[b.lv - 1] * (1 + WOUND_UP * (e.wnd || 0)), src: 'brand', from: e });
+  booms.push({ x: e.x, y: e.y, t: 0.06, gen: 9, r, dmg: SKL.brand.dmg[b.lv - 1] * (1 + WOUND_UP * (e.wnd || 0)), src: 'brand', from: e, chain: h.chain, hop: h.hop });
   fxStar(e.x, hitY(e), 60, '#ffb13a');
-  if (P.sk.spat) spatter(e, 1);
+  if (P.sk.spat) spatter(e, 1, h);
 }
 // blood flies from e to the nearest others in reach; evolved, the first one it lands on throws it once more (gen 1)
-function spatter(e, gen) {
+function spatter(e, gen, h0) {
   const lv = P.sk.spat.lv - 1, x = e.x, y = e.y, z = hitY(e), carry = e.wnd > 0;
   P.spatCd = SPAT_CD;
   const near = wpnNear(SKL.spat.n[lv] + 1, e, SKL.spat.r * areaMul()).filter(o => o !== e).slice(0, SKL.spat.n[lv]);
@@ -117,10 +126,66 @@ function spatter(e, gen) {
     later(0.1, () => {
       if (o.dead || !P.sk.spat) return;
       if (carry) addWound(o);
-      damageEnemy(o, { dmg: SKL.spat.dmg[lv], kb: 90, radius: 1, stop: 0, gauge: 0.2, skill: true, src: 'spat', gen }, { x, y, ax: 0, ay: 0 });
-      if (!i && !gen && P.sk.spat.evo && o !== e) spatter(o, 1);
+      damageEnemy(o, { dmg: SKL.spat.dmg[lv], kb: 90, radius: 1, stop: 0, gauge: 0.2, skill: true, src: 'spat', gen, chain: h0.chain, hop: h0.hop }, { x, y, ax: 0, ay: 0 });
+      if (!i && !gen && P.sk.spat.evo && o !== e) spatter(o, 1, h0);
     });
   });
+}
+// ---- poison (user, 2026-12-28): an on-hit that sets off on-hits that set off on-hits. Swings and weapon abilities leave a layer of it.
+// Any blow on the poisoned may throw it to the nearest others, and that leap is a blow too: it poisons, rolls for wounds, blood and
+// brands, and may leap again. Blood and brand bursts it sets off carry the same chain. What ends a chain (c): its leaps are
+// counted, it is only so many hops deep, it takes nobody twice, and the next one starts CHAIN.cd later
+const chainMax = v => v.evo ? CHAIN.evoN : CHAIN.n;
+function addVenom(e, n) {
+  const v = P.sk.venom; if (!v || e.dead || n <= 0) return;
+  if (!(e.ven > 0)) e.venTick = 0.5;
+  e.ven = Math.min(v.evo ? SKL.venom.evoMax : SKL.venom.max[v.lv - 1], (e.ven || 0) + n); e.venT = 4;
+}
+function venomHit(e, h, v) {
+  if (!h.skill || h.src === 'wpn') addVenom(e, 1);
+  const c = h.chain, hop = h.hop || 0;
+  if (!(e.ven > 0) || (c ? c.n >= chainMax(v) || hop >= (v.evo ? SKL.venom.evoHop : SKL.venom.hop[v.lv - 1]) : P.venCd > 0)) return;
+  if (v.evo || Math.random() < SKL.venom.ch[v.lv - 1]) throwVenom(e, c || { n: 0, hit: new Set() }, hop, v);
+}
+function throwVenom(e, c, hop, v) {
+  const L = SKL.venom, lv = v.lv - 1, x = e.x, y = e.y, z = hitY(e), r = L.r * areaMul(), give = Math.ceil(e.ven / 2), d2 = o => (o.x - x) ** 2 + ((o.y - y) * 1.4) ** 2;
+  if (!c.n) P.venCd = CHAIN.cd;
+  c.hit.add(e);
+  const near = enemies.filter(o => !o.dead && !o.gold && o.spawnT <= 0.2 && !c.hit.has(o) && d2(o) < r * r).sort((a, b) => d2(a) - d2(b)).slice(0, L.n[lv]);
+  if (!near.length && e.hp > 0) { near.push(e); hop++; }   // nobody left to go to (a lone boss): it eats into the same one again, for two hops
+  for (const o of near) {
+    if (c.n >= chainMax(v)) return;
+    const k = ++c.n; c.hit.add(o);
+    fxAdd({ k: 'blood', x0: x, y0: z, e: o, x1: o.x, y1: hitY(o), d: 0.24, c0: '#1f4a1a', c1: '#8fdc3c', sp: 'slime' });
+    later(CHAIN.gap, () => {
+      if (o.dead || !P.sk.venom) return;
+      addVenom(o, give); chainSay(c, k, o);
+      damageEnemy(o, { dmg: L.dmg[lv], kb: 50, radius: 1, stop: 0, gauge: 0.2, skill: true, src: 'venom', chain: c, hop: hop + 1 }, { x, y, ax: 0, ay: 0 });
+    });
+  }
+}
+// one count on screen at a time, following the longest chain; the note climbs with every leap
+let chainW = null;
+function chainSay(c, k, o) {
+  if (SIM) return;
+  SFX.chain(k);
+  if (k === chainMax(P.sk.venom)) { fxRing(o.x, o.y, 150, '#8fdc3c', { w: 6 }); burstPix(['slime', 'bub'], 8, o.x, hitY(o), { g: 500 }); addShake(4); }
+  if (k < CHAIN.say) return;
+  const w = chainW && chainW.life > 0 && nums.includes(chainW) ? chainW : null;
+  if (w && w.c !== c && w.k > k) return;
+  if (w && w.c === c) { if (k > w.k) { w.k = k; w.txt = `독 ${k}연쇄`; w.size = 18 + k; w.life = w.max; w.x = lerp(w.x, o.x, 0.35); w.y = lerp(w.y, hitY(o) - 70, 0.35); } return; }
+  if (w) w.life = 0;
+  nums.push(chainW = { c, k, x: o.x, y: hitY(o) - 70, txt: `독 ${k}연쇄`, size: 18 + k, col: '#b6f05a', life: 0.7, max: 0.7, vy: -20 });
+}
+function tickVenom(dt) {
+  const v = P.sk.venom; if (!v) return;
+  for (const e of enemies) {
+    if (e.dead || !(e.ven > 0)) continue;
+    if ((e.venT -= dt) <= 0) { e.ven = 0; continue; }
+    if ((e.venTick -= dt) > 0) continue;
+    e.venTick += 0.5;
+    damageEnemy(e, { dmg: SKL.venom.dps * e.ven * 0.5, kb: 0, radius: 1, stop: 0, gauge: 0.1, skill: true, src: 'venom', dot: true, soft: true }, { x: e.x, y: e.y - 1, ax: 0, ay: 0 });
+  }
 }
 function tickWounds(dt) {
   const s = P.sk.wound; if (!s) return;
@@ -134,14 +199,19 @@ function tickWounds(dt) {
 }
 // on the enemies: a drop falling from the wounded, bigger from three wounds, two from six; a brand glowing over whoever is three hits from it
 function drawOnHit(x0, x1, y0, y1) {
-  const w = P.sk.wound, b = P.sk.brand; if (!w && !b) return;
+  const w = P.sk.wound, b = P.sk.brand, v = P.sk.venom; if (!w && !b && !v) return;
   const need = b ? brandHits(b) : 0; let n = 0;
   for (const e of enemies) {
-    if (e.dead || e.x < x0 || e.x > x1 || e.y < y0 || e.y > y1 || n > 50) continue;
+    if (e.dead || e.x < x0 || e.x > x1 || e.y < y0 || e.y > y1 || n > 40) continue;
     if (w && e.wnd > 0) {
       n++; e.wob0 = e.wob0 || Math.random();
       const L = e.fly ? 60 : e.hgt * 0.45, y = hitY(e) + 2;
       for (let i = 0; i < (e.wnd >= 6 ? 2 : 1); i++) { const f = (time * 1.6 + e.wob0 + i * 0.5) % 1; drawPix('gore', e.x + (i ? 9 : -5), y + f * f * L, 0, e.wnd >= 3 && !i ? 2 : 1); }
+    }
+    if (v && e.ven > 0) {   // bubbles rising off the poisoned, more of them the deeper it is
+      n++; e.wob0 = e.wob0 || Math.random();
+      const N = e.ven >= 4 ? 2 : 1, L = e.fly ? 40 : e.hgt * 0.7;
+      for (let i = 0; i < N; i++) { const f = (time * 0.9 + e.wob0 + i / N) % 1; drawPix('bub', e.x + (i ? 8 : -8), hitY(e) + 14 - f * L, 0, i ? 1 : 2); }
     }
     const left = need - (e.brand || 0);
     if (b && e.brand > 0 && left <= (b.evo ? 2 : 3)) { n++; drawPix(left <= 1 ? blink(8) ? 'brand0' : 'brand1' : left === 2 ? 'brand1' : 'brand2', e.x, e.y - e.z - e.hgt - 16, 0, left <= 1 && e.mass > 2 ? 2 : 1); }
@@ -198,8 +268,8 @@ function updateSkills(dt) {
     }
   }
   shots = shots.filter(s => s.life > 0);
-  p.spatCd -= dt; p.brandCd -= dt;
-  tickWounds(dt);
+  p.spatCd -= dt; p.brandCd -= dt; p.venCd -= dt;
+  tickWounds(dt); tickVenom(dt);
   // orbiting scythes
   const n = scytheCount();
   if (n) {
@@ -247,7 +317,7 @@ function updateSkills(dt) {
       parts.push({ t: 'glow', x: b.x, y: b.y - 30, r: R * 1.2, life: 0.25, max: 0.25, c: '255,120,60' });
     }
     addShake(brand ? 3 : 5); SFX.slam();
-    const h = { dmg: b.dmg, kb: brand ? 140 : 450, radius: 1, stop: 0, gauge: 0.5, skill: true, gen: b.gen, src: b.src || 'boom' };
+    const h = { dmg: b.dmg, kb: brand ? 140 : 450, radius: 1, stop: 0, gauge: 0.5, skill: true, gen: b.gen, src: b.src || 'boom', chain: b.chain, hop: b.hop };
     for (const e of enemies) if (!e.dead && Math.hypot(e.x - b.x, (e.y - b.y) * 1.4) < R + e.r) damageEnemy(e, h, { x: b.x, y: b.y, ax: 0, ay: 0 });
   }
   // blood pools
