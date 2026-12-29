@@ -96,7 +96,7 @@ Generate one image: a 2D game sprite sheet, square 1024x1024, genuine transparen
 
 받은 `weapons_1.png` 의 1번(녹슨 괭이)이 도끼처럼 생겼다. 괭이만 따로 받는다. 파일을 루트에 두고 빌드하면 그 칸만 바뀐다.
 
-- [ ] 첨부: `ref_style_items.png`. 받은 파일 이름: `weapon_hoe.png`
+- [x] 첨부: `ref_style_items.png`. 받은 파일 이름: `weapon_hoe.png`
 
 ```text
 Generate one image: ONE single game icon, square 1024x1024, background one flat pure green #00FF00. REFERENCE: the attached image shows three heroes and four icons of my game. Match exactly that style: the chunky pixels, the near-black outline, the flat colours. SUBJECT: an old farmer's hoe, a garden tool and NOT an axe: one long thin straight wooden handle on a diagonal from the lower left to the upper right, and at its top a FLAT narrow rectangular iron plate that bends back at a right angle to the handle like the digit 7, the plate pointing down to the right, rusty orange-brown with chipped lower edge. STYLE RULES: true chunky low-resolution pixel art that still reads at 24x24 pixels, 1-pixel near-black outline all around, large flat areas of colour with only 3 tones per material, one clear light from the upper right, no texture, no scratches, no dithering, no glow. The hoe is centred and fills about 75% of the image. Do NOT draw text, a frame, shadows, ground or a second object.
@@ -196,7 +196,7 @@ Generate one image: a 2D game sprite sheet, portrait 1024x1536, genuine transpar
 | dancer | `ref_atk_dancer.png` | `char_dancer_atk1.png`, `char_dancer_atk2.png` | a girl with long black hair, a crimson bow at the back of the head, white face mask below red eyes, dark clothes with a crimson sash, holding TWO short curved knives, one in each hand, in every frame |
 | knight | `ref_atk_knight.png` | `char_knight_atk1.png`, `char_knight_atk2.png` | a small stocky knight in blue-grey plate armour, round helmet with two black horns and one red eye, crimson cape, holding ONE broad sword with a gold crossguard |
 
-- [x] 주인공 - [ ] 광전사 - [ ] 묘지기 - [ ] 칼춤꾼 - [ ] 흑기사
+- [x] 주인공 - [x] 광전사 - [ ] 묘지기 - [ ] 칼춤꾼 - [ ] 흑기사
 
 주인공 두 장은 지금보다 확실히 나아서(2026-12-29) 나머지 넷도 받는다. 주인공 그림에서 앞·뒤 줄의 칼이 옆으로 누워, 아래 두 프롬프트에 무기 방향 문장을 더했다.
 
