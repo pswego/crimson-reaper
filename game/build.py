@@ -955,19 +955,81 @@ for dst, spec in HART.HEROES.items():
 
 # ---------------- 아이콘 시트 (스탯 카드 + 기술, 가운데 기준점)
 ICON_LIFT = 0.55   # 아이콘 원본이 검붉은 색 위주라 작게 줄이면 형체가 묻힌다. 감마로 중간톤을 올린다(0.7 보다 방패·장화·단두대가 읽힘)
-def icon_sheet(fname, ids, n_rows, n_cols, size=96):
+# 같은 id 가 여러 줄에 있으면 뒤에 온 줄이 이기고, 파일이 없는 줄은 건너뛴다. 그래서 새 시트가 오면 저절로 바뀌고, 새 시트에 빠진 그림은 예전 것이 남는다.
+# flat: 새 화풍 시트(밝고 납작한 색, 굵은 검은 테두리). 감마로 올리면 금색이 크림색으로 바래니 색은 그대로 두고, 가는 부분을 지키고(thin), 조각째로 자른다(piece_cells)
+FLAT = {'lift': 1.0, 'thin': True}
+def piece_cells(G, cols):
+    """떨어진 조각(연결 성분)을 칸에 나눠 담아 차례대로 돌려준다(빈 칸은 None). cols: 줄마다 칸 수. 큰 조각은 한가운데가 놓인 칸으로 가고,
+    작은 조각(핏방울, 속도선)은 가장 가까운 큰 조각을 따라간다. 세로로 자르면 자리가 겹친 이웃끼리 서로 잘린다"""
+    H, W = G.shape[:2]
+    lab, sizes = components(G[..., 3] > 100)
+    box = {}
+    for k in range(1, len(sizes)):
+        if sizes[k] >= 40:
+            ys, xs = np.nonzero(lab == k)
+            box[k] = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
+    order = sorted(box, key=lambda k: -sizes[k])
+    big = sizes[order[min(len(order), sum(cols)) // 2]] * 0.15
+    cell = {}
+    for k in order:
+        x0, y0, x1, y1 = box[k]
+        if sizes[k] >= big:
+            r = int((y0 + y1) * len(cols) // (2 * H))
+            cell[k] = r, int((x0 + x1) * cols[r] // (2 * W))
+        else:
+            def far(j):
+                a, b, c, d = box[j]
+                return max(a - x1, x0 - c, 0) + max(b - y1, y0 - d, 0), abs(a + c - x0 - x1) + abs(b + d - y0 - y1)
+            cell[k] = cell[min((j for j in cell if sizes[j] >= big), key=far)]
+    out = []
+    for at in [(r, c) for r, n in enumerate(cols) for c in range(n)]:
+        sub = G.copy()
+        sub[~np.isin(lab, [k for k in cell if cell[k] == at]), 3] = 0
+        out.append(trim(sub) if at in cell.values() else None)
+    return out
+
+
+def vivid_teal(G):
+    """팔레트의 청록은 넷뿐이라 옅은 청록(얼음, 바람, 망토)이 회색이나 살색으로 떨어진다. 색을 맞추기 전에 채도를 올린다"""
+    a = G[..., :3].astype(float)
+    m = a.mean(-1, keepdims=True)
+    teal = (a[..., 1] > a[..., 0] * 1.12)[..., None]
+    return np.dstack([np.where(teal, np.clip(m + (a - m) * 1.6, 0, 255), a).astype(np.uint8), G[..., 3]])
+
+
+def side_by_side(front, back):
+    """한 아이콘에 두 사람(분신): 뒤 사람을 오른쪽 위로 비껴 깔고 앞사람을 겹친다"""
+    h, w = front.shape[:2]
+    bh, bw = back.shape[:2]
+    dx, dy = round(w * 0.75), round(h * 0.25)          # 이보다 많이 겹치면 16텍셀에서 한 사람으로 보인다
+    o = np.zeros((max(h + dy, bh), max(w, dx + bw), 4), np.uint8)
+    o[:bh, dx:dx + bw] = back
+    at = o[dy:dy + h, :w]
+    at[front[..., 3] > 100] = front[front[..., 3] > 100]
+    return o
+
+
+def icon_sheet(fname, ids, n_rows, n_cols, flat=False, lift={}, size=96):
     path = os.path.join(SRC, fname)
     if not os.path.exists(path):
         return
     G = strip_bg(np.array(Image.open(path).convert('RGBA')))
-    rows = sheet_rows(G, n_rows)
-    got = [b for r in rows for b in r]
-    if len(rows) != n_rows or any(len(r) != n_cols for r in rows):
-        print('  !', fname, 'icon grid', [len(r) for r in rows], '- skipped'); return
-    for nm, (x0, y0, x1, y1) in zip(ids, got):
-        sub = trim(G[y0:y1, x0:x1])
+    if flat:
+        got = {}
+        for nm, sub in zip(ids, piece_cells(vivid_teal(G), n_cols if isinstance(n_cols, list) else [n_cols] * n_rows)):
+            if sub is None:
+                print('  !', fname, nm, 'empty cell')
+            else:
+                got[nm] = side_by_side(got[nm], sub) if nm in got else sub      # 한 id 가 두 번 적힌 칸은 한 아이콘으로 겹친다
+    else:
+        rows = sheet_rows(G, n_rows)
+        if len(rows) != n_rows or any(len(r) != n_cols for r in rows):
+            print('  !', fname, 'icon grid', [len(r) for r in rows], '- skipped'); return
+        got = {nm: trim(G[y0:y1, x0:x1]) for nm, (x0, y0, x1, y1) in zip(ids, [b for r in rows for b in r])}
+    for nm, sub in got.items():
         ICON_SRC[nm] = sub
-        make_icon(nm, sub, size)
+        ICON_PIX[nm] = {**FLAT, 'lift': lift.get(nm, 1.0)} if flat else {'lift': ICON_LIFT}
+        make_icon(nm, sub, size, **ICON_PIX[nm])
     print(' ', fname, '-> icons', len(got))
 
 
@@ -976,13 +1038,40 @@ def trim(sub, a=60):
     return sub[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
-def make_icon(nm, sub, size=96, lut=None, **pix):
+def thicken_thin(sub, f):
+    """칸(텍셀)보다 가는 자루·사슬은 줄이면 검은 테두리에 져서 끊긴다. 줄이기 전에 가는 부분만 테두리 자리까지 넓힌다.
+    밝은 색이 이기고, 그림의 바깥 윤곽은 넘지 않는다(고리 구멍이 메워지지 않게)"""
+    a = np.pad(sub, ((2, 2), (2, 2), (0, 0)))
+    op = a[..., 3] >= 128
+    L = oklab(a[..., :3].reshape(-1, 3)).reshape(op.shape + (3,))[..., 0]
+    rim = ~op
+    for _ in range(12):                                # 바깥에서부터 이어진 검은 테두리
+        rim |= _dilate4(rim) & op & (L < 0.24)
+    core = fill = op & ~rim
+    r = max(1, round(f * 0.4))
+    for _ in range(r): core = _erode4(core)
+    for _ in range(r + 2): core = _dilate4(core)
+    thin = fill & ~core
+    V, free = np.where(thin, L, -1.0), thin | rim & op
+    for _ in range(r):
+        nV, nA = V, a
+        for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            v = np.roll(V, d, (0, 1))
+            put = free & (v > nV + 1e-6)
+            nV = np.where(put, v, nV); nA = np.where(put[..., None], np.roll(a, d, (0, 1)), nA)
+        V, a = nV, nA
+    return a[2:-2, 2:-2]
+
+
+def make_icon(nm, sub, size=96, lut=None, thin=False, **pix):
     """픽셀 아이콘 두 벌: ic_ = 24텍셀(상점·레벨업 카드), ics_ = 16텍셀(HUD 기술 칸처럼 작은 자리). 프레임 크기는 둘 다 월드 size.
-    lut: 찍은 뒤 다시 칠할 색표(ramp_lut). pix: pixelate 옵션(기본 lift=ICON_LIFT)"""
+    무기(w_)는 등급 연출에서 크게 뜨니 48텍셀판 icb_ 를 하나 더 만든다.
+    lut: 찍은 뒤 다시 칠할 색표(ramp_lut). thin: 24·16텍셀판에서 가는 부분을 지킨다. pix: pixelate 옵션(기본 lift=ICON_LIFT)"""
     pix.setdefault('lift', ICON_LIFT)
     h, w = sub.shape[:2]
-    for pre, T in (('ic_', 24), ('ics_', 16)):
-        img, tx, ty = pixelate(sub, w / 2, h / 2, max(w, h) / (T - 2), **pix)
+    for pre, T in (('ic_', 24), ('ics_', 16), ('icb_', 48))[:3 if nm.startswith('w_') else 2]:
+        f = max(w, h) / (T - 2)
+        img, tx, ty = pixelate(thicken_thin(sub, f), w / 2, h / 2, f, cov=0.4, **pix) if thin and T < 48 else pixelate(sub, w / 2, h / 2, f, **pix)
         k = size / T
         add(pre + nm, [(recolor(img, lut) if lut else img, tx * k, ty * k, k)])
 
@@ -1000,9 +1089,9 @@ def face_icon(pre):
 for pre in [c['prefix'] for c in MANIFEST['characters']] + [h for h in HART.HEROES if h + '_idle' in OWN_PAGE]:
     face_icon(pre)
 
-ICON_SRC, ITEM_SRC = {}, {}
+ICON_SRC, ICON_PIX, ITEM_SRC = {}, {}, {}
 for c in MANIFEST['icons']:
-    icon_sheet(c['file'], c['ids'], c['rows'], c['cols'])
+    icon_sheet(c['file'], c['ids'], c['rows'], c['cols'], c.get('flat', False), c.get('lift', {}))
 
 # ---------------- 아이템 시트 (2x2: 닫힌 상자, 열린 상자, 회복 구슬, 피의 자석) — 상자는 바닥 기준, 나머지는 가운데
 def thicken_gold(sub, f):
@@ -1028,24 +1117,31 @@ def thicken_gold(sub, f):
     return a
 
 
-def item_sheet(fname):
+def item_sheet(fname, flat=False):
     path = os.path.join(SRC, fname)
     if not os.path.exists(path):
         return
     G = strip_bg(np.array(Image.open(path).convert('RGBA')))
-    rows = sheet_rows(G, 2)
-    if len(rows) != 2 or any(len(r) != 2 for r in rows):
-        print('  !', fname, 'item grid', [len(r) for r in rows], '- skipped'); return
+    if flat:
+        got = piece_cells(G, [2, 2])
+    else:
+        rows = sheet_rows(G, 2)
+        if len(rows) != 2 or any(len(r) != 2 for r in rows):
+            print('  !', fname, 'item grid', [len(r) for r in rows], '- skipped'); return
+        got = [trim(G[y0:y1, x0:x1]) for r in rows for x0, y0, x1, y1 in r]
     spec = [('it_chest', 92, 'bottom'), ('it_chest_open', 92, 'bottom'), ('it_orb', 40, 'center'), ('it_magnet', 38, 'center')]
-    for (nm, size, anc), (x0, y0, x1, y1) in zip(spec, [b for r in rows for b in r]):
-        sub = ITEM_SRC[nm] = trim(G[y0:y1, x0:x1])
+    for (nm, size, anc), sub in zip(spec, got):
+        if sub is None:
+            print('  !', fname, nm, 'empty cell'); continue
+        ITEM_SRC[nm] = sub
+        ICON_PIX[nm] = FLAT if flat else {'lift': 0.8}
         h, w = sub.shape[:2]
         k = size / w if anc == 'bottom' else size / max(w, h)       # 원본 px → 월드
-        img, tx, ty = pixelate(thicken_gold(sub, PX / k) if nm.startswith('it_chest') else sub, w / 2, h if anc == 'bottom' else h / 2, PX / k)
+        img, tx, ty = pixelate(thicken_gold(sub, PX / k) if nm.startswith('it_chest') and not flat else sub, w / 2, h if anc == 'bottom' else h / 2, PX / k)
         add(nm, [(img, tx * PX, ty * PX, PX)])
     print(' ', fname, '-> items')
 for c in MANIFEST['items']:
-    item_sheet(c['file'])
+    item_sheet(c['file'], c.get('flat', False))
 
 # ---------------- 상점 아이콘 ic_u_<상점 id> (블라인드 감사 29번: 상점 '행운' 이 카드 '가시 화관' 그림을 쓰는 식의 돌려쓰기)
 # 규칙: 레벨 업 카드와 뜻이 같은 상점 항목은 같은 물건을 금빛으로 다시 칠한다(상점 = 영구 강화라는 표시, 카드는 은빛 그대로).
@@ -1053,7 +1149,7 @@ for c in MANIFEST['items']:
 # 없는 카드 조작 항목(선택지·다시 뽑기·지우기·건너뛰기)과 깃발·이중 조준선은 텍셀을 직접 찍는다(_HAND)
 GOLD_TONES = [(0.3, '322b28'), (0.4, '423934'), (0.5, '71413b'), (0.62, 'bb7547'), (0.75, 'dba463'), (9, 'f4d29c')]
 GILD = ramp_lut(0.2, GOLD_TONES, keep_red=True)                                         # 붉은 눈·피는 그대로
-GILD_ALL = ramp_lut(0.2, GOLD_TONES, accent=[(0.45, '71413b'), (0.58, 'dba463'), (9, 'f4d29c')])   # 거의 붉은 그림(조준선)
+GILD_ALL = ramp_lut(0.2, GOLD_TONES, accent=[(0.45, '71413b'), (0.58, 'dba463'), (9, 'f4d29c')])   # 거의 붉은 그림(조준선, 새 시트의 심장)
 
 
 def world_cell(y0, y1, n, i):
@@ -1430,7 +1526,7 @@ def hand_icon(nm, paint, size=96):
 SHOP_ICONS = {
     'dmg': (ICON_SRC.get('dmg'), GILD), 'crit': (ICON_SRC.get('crit'), GILD_ALL), 'critDmg': (ICON_SRC.get('critDmg'), GILD),
     'aspd': (ICON_SRC.get('aspd'), GILD), 'heat': (ICON_SRC.get('heat'), GILD), 'spc': (ICON_SRC.get('rage'), GILD),
-    'boss': (ICON_SRC.get('hunter'), GILD), 'hp': (ICON_SRC.get('hp'), GILD), 'armor': (ICON_SRC.get('armor'), GILD),
+    'boss': (ICON_SRC.get('hunter'), GILD), 'hp': (ICON_SRC.get('hp'), GILD_ALL if ICON_PIX.get('hp', {}).get('thin') else GILD), 'armor': (ICON_SRC.get('armor'), GILD),
     'dashHit': (ICON_SRC.get('dash'), GILD), 'comboKeep': (ICON_SRC.get('comboT'), GILD), 'xp': (ICON_SRC.get('xp'), GILD),
     'regen': (ITEM_SRC.get('it_orb'), None),              # 심장 모양 피 물약
     'revive': (world_cell(290, 560, 8, 1), None),         # 십자가 새긴 묘비
@@ -1439,8 +1535,8 @@ SHOP_ICONS = {
 for nm, (sub, lut) in SHOP_ICONS.items():
     if sub is not None:
         # 아이콘 시트(검붉은 그림)는 아이콘과 같은 감마, 타일셋·아이템 그림은 원래 밝아서 조금만 올린다
-        make_icon('u_' + nm, sub, lut=lut, lift=ICON_LIFT if any(sub is v for v in ICON_SRC.values()) else 0.8,
-                  shift=WINE if nm == 'curse' else None)
+        make_icon('u_' + nm, sub, lut=lut, shift=WINE if nm == 'curse' else None,
+                  **next((ICON_PIX[k] for k, v in {**ICON_SRC, **ITEM_SRC}.items() if v is sub), {'lift': 0.8}))
 for nm, paint in _HAND.items():
     hand_icon('u_' + nm, paint)
 # 적중 기술 일곱(벌어진 상처, 튀는 피, 사형수 낙인, 독 위에 독, 연좌제, 한 놈만 팬다, 살생부): 시트에 없는 그림이라 손으로 찍는다

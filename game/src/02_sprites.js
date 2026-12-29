@@ -147,12 +147,12 @@ function drawFace(name, x, y) {
 }
 // card / skill icon: the pixel icon sheet when present, else a text glyph. Two sizes of the same icon:
 // ics_<id> 16 texels for small slots (HUD), ic_<id> 24 texels; drawn at a whole number of pixels per texel
-// (16 -> 32, 24 -> 48 / 72), never more than a few pixels over the requested size.
+// (16 -> 32, 24 -> 48 / 72), never more than a few pixels over the requested size. Weapons also have icb_<id>, 48 texels, for 96 and up
 function drawIcon(id, glyph, x, y, size, col) {
   if (typeof PIX !== 'undefined' && PIX[id]) return drawPix(id, x, y, 0, Math.max(1, Math.round(size / 26)) * (size > 40 ? 1.5 : 1));   // drawn in 10d_weaponfx.js
-  const small = size <= 40 && ATLAS['ics_' + id], nm = (small ? 'ics_' : 'ic_') + id, f = ATLAS[nm] && ATLAS[nm][0];
+  const small = size <= 40 && ATLAS['ics_' + id], big = size >= 96 && ATLAS['icb_' + id], nm = (small ? 'ics_' : big ? 'icb_' : 'ic_') + id, f = ATLAS[nm] && ATLAS[nm][0];
   if (f && ready) {
-    const T = small ? 16 : 24, sc = ctx.getTransform().a / SC;   // logical size of one canvas unit here
+    const T = small ? 16 : big ? 48 : 24, sc = ctx.getTransform().a / SC;   // logical size of one canvas unit here
     let n = Math.max(1, Math.round(size * sc / T));
     while (n > 1 && n * T > (size + 6) * sc) n--;
     drawA(atlasImg, nm, 0, x, y, 1, { s: n / sc / texOf(f) });

@@ -156,6 +156,8 @@ const WEAPONS = [
   { id: 'cqc', name: 'CQC', g: 13, fit: 'fast crit', mul: 19, boss: 0.635, ic: 'rage', c: '#c4d0ff', spd: 1.6, reach: 1.45, kb: 0.8, crit: 0.2, cdm: 0.9, trait: { k: 'cqc', stun: 0.3, dmg: 65, r: 260, slam: 95 }, desc: '맞은 적은 0.3초 동안 굳는다. 때릴 때마다 가장 가까운 적을 메쳐 {dmg} 피해, 3타는 반경 260을 내려찍어 {slam} 피해.' },
   { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, fit: 'crit fast fin', mul: 31.7, boss: 0.3, ic: 'u_aspd', c: 'neon', spd: 1.7, reach: 1.8, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, over: 24, dmg: 200, again: 140, slow: 2 }, desc: '잔상이 두 번 더 벤다. 3타마다 14명 사이를 내달려 한꺼번에 {dmg} 피해. 한 명 벨 때마다 가진 기술이 차례로 터진다. 기술로 적을 때리면 과부하가 차고 가득 차면 다음 공격에 24명을 벤다.' },
 ];
+// a weapon's own picture (weapons_1.png, weapons_2.png) once the atlas has it; until then the icon it borrows above
+for (const w of WEAPONS) if (ATLAS['ic_w_' + w.id]) w.ic = 'w_' + w.id;
 // trait numbers in a description ({dmg}) are filled with what the weapon deals now, refinement included
 const wMul = w => w.mul * (1 + REFINE_PER * refineOf(w.id)) * (1 + ownAll() / 100);
 const ownLv = id => { const n = (SAVE.gacha && SAVE.gacha.got && SAVE.gacha.got[id]) || 0; return n ? Math.min(OWN_MAX, 1 + Math.floor(Math.log2(n))) : 0; };
