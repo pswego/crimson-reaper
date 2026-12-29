@@ -1,9 +1,9 @@
 "use strict";
 // ================================================================ test setup (owner's account, user 2026-12-29)
 // Starting past wave 1 with the owner's account (OPEN_ALL, 10i_cloud.js) goes through this screen: any skill at any level or evolved, any
-// number of stat cards of any rarity, any level, wave, hero and weapon. It is kept in the save (SAVE.test), three setups side by side,
+// number of stat cards of any rarity, any level, wave, hero and weapon, and on its second page the place, relics and fusions. It is kept in the save (SAVE.test), three setups side by side,
 // so '다시 출격' after a death starts the same thing at once. Such a run sets no records (run.free, 03_state.js resetGame)
-const TEST = { from: 'title', foc: 'start', rows: [], cx: {}, view: null };
+const TEST = { from: 'title', foc: 'start', rows: [], cx: {}, view: null, page: 0 };
 const TEST_LV = 999, TEST_N = [1, 5, 10], EVO = 6;                 // a skill's step here: 1-5 = its level, 6 = evolved
 const NAMES_MAX = 2000;                                           // 살생부 names to begin with: about 800 is a full run to wave 150
 const isTest = () => OPEN_ALL && startWaveOf() > 1;
@@ -22,12 +22,17 @@ function testSlot(n) {
 }
 // lv 0 = the level a player would have at that wave
 const testFit = () => rk('startLv') + estLevel(startWaveOf()), testLv = () => testB().lv || testFit();
+// ar: a place, 'none' for the plain crypt, nothing for one drawn at every start (as in a run). rel, fus: ids switched on
+const testArea = () => { const a = testB().ar; return a === 'none' ? '' : AREA_BY[a] ? a : pick(AREAS).id; };
+const testOn = k => Object.keys(testB()[k] || {});
 const testNames = () => clamp(testB().nm | 0, 0, NAMES_MAX);
 // onto the hero just made (resetGame). A skill the hero starts with stays unless the setup says more
 function testApply() {
   const b = testB(); P.lv = testLv(); pendingLv = 0;
   for (const c of CARDS) (b.st[c.id] || []).forEach((n, r) => { for (let i = 0; i < n; i++) applyCard({ c, kind: 'stat', r }); });
   for (const s of SKILLS) if (b.sk[s.id]) { addSkill(s.id, 1); P.sk[s.id] = { lv: Math.min(5, b.sk[s.id]), evo: b.sk[s.id] === EVO }; }
+  for (const id of testOn('rel')) if (KEEP_BY[id]) { P.rel[id] = 1; P.relOrder.push(id); }
+  for (const f of FUSIONS) if (b.fus && b.fus[f.id]) { for (const id of [f.a, f.b]) { addSkill(id, 1); P.sk[id] = { lv: 5, evo: true }; } P.fus[f.id] = 1; P.skOrder = P.skOrder.filter(id => id !== f.b); }   // both evolved with it
   P.hp = P.hpLag = P.maxHp;
 }
 // runs f with a hero of the setup in place of P: the run behind the screen (from the pause menu) is not touched
@@ -58,7 +63,7 @@ function testFill() {
     for (const id in P.sk) b.sk[id] = P.sk[id].lv;
   });
 }
-function openTest(from) { TEST.from = from; TEST.foc = 'start'; state = 'test'; testLook(); }
+function openTest(from) { TEST.from = from; TEST.page = 0; TEST.foc = 'start'; state = 'test'; testLook(); }
 function testStat(id, d) {
   const t = testSave(), a = testB().st[id] = testB().st[id] || [0, 0, 0, 0, 0];
   if (d > 0) { if (!TEST.view.st[id].full) a[t.r] = Math.min(999, a[t.r] + t.n); return; }
@@ -83,7 +88,14 @@ function testGo(id) {
   if (k === 'evoAll') for (const s of SKILLS) b.sk[s.id] = EVO;
   if (k === 'skNone') b.sk = {};
   if (k === 'stNone') b.st = {};
-  if (k === 'none') { b.sk = {}; b.st = {}; b.lv = 0; b.nm = 0; }
+  if (k === 'none') { b.sk = {}; b.st = {}; b.lv = 0; b.nm = 0; b.ar = ''; b.rel = {}; b.fus = {}; }
+  if (k === 'page') TEST.page = n;
+  if (k === 'ar') b.ar = x;
+  if (k === 'rel' || k === 'fus') { const o = b[k] = b[k] || {}; if (o[x]) delete o[x]; else o[x] = 1; }
+  if (k === 'relAll') b.rel = Object.fromEntries([...RELICS, ...HABITS].map(q => [q.id, 1]));
+  if (k === 'relNone') b.rel = {};
+  if (k === 'fusAll') b.fus = Object.fromEntries(FUSIONS.map(q => [q.id, 1]));
+  if (k === 'fusNone') b.fus = {};
   if (k === 'fill') testFill();
   if (k === 'sk') { if (b.sk[x] === EVO) delete b.sk[x]; else b.sk[x] = EVO; }        // the cell itself: all or nothing
   if (k === 'sk+') b.sk[x] = Math.min(EVO, Math.max(b.sk[x] || 0, TEST.view.sk[x] ? TEST.view.sk[x].lv : 0) + 1);
@@ -134,6 +146,7 @@ function drawTest() {
   btn('wpn:-1', 704, 72, 34, 34, '<'); val(wd.name, 814, 95); btn('wpn:1', 890, 72, 34, 34, '>');
   setFont(12, 700); ptext(`${GRADES[wd.g].id} 등급`, 936, 94, PAL.bone0, { sh: PAL.ink });
   [0, 1, 2].forEach(i => chip('slot:' + i, 1108 + i * 44, 76, 40, String(i + 1), t.slot === i));
+  if (TEST.page) drawTestKeep(line, btn, chip, lab, reg, kb); else {
   // ---- skills: a press on the cell evolves it or takes it out, - and + go one level at a time
   line(); lab(`기술 ${V.n}개`, 44, 142); setFont(12, 400); ptext(TOUCH.on || PTR.on ? '칸을 누르면 진화, 다시 누르면 빼기' : '', 150, 141, PAL.bone0);
   // what a run from wave 1 would have in the ledger by now: without it a hero put into wave 150 kills half as
@@ -172,7 +185,27 @@ function drawTest() {
       setFont(12, 400); ptext(o.lab, tx, iy + 5, PAL.bone0, { sh: PAL.ink }); ptext(o.full ? `${o.val} 최대` : o.val, tx, iy + 23, n ? PAL.bone2 : PAL.bone0, { sh: PAL.ink });
     });
   });
-  line(); btn('back', 44, 650, 130, 44, '뒤로'); btn('fill', 186, 650, 160, 44, '알아서 채우기'); btn('none', 358, 650, 140, 44, '모두 비우기', skN + stN > 0 || !!b.lv || nm > 0); btn('start', W - 244, 650, 200, 44, '출격');
+  }
+  const more = testOn('rel').length + testOn('fus').length, any = skN + stN + more > 0 || !!b.lv || !!b.ar || testNames() > 0;
+  line(); btn('back', 44, 650, 110, 44, '뒤로'); btn('fill', 164, 650, 140, 44, '알아서 채우기'); btn('none', 314, 650, 124, 44, '모두 비우기', any);
+  btn('page:' + (1 - TEST.page), W - 484, 650, 230, 44, TEST.page ? '기술과 능력치' : `장소, 유품, 합체${more ? ` ${more}` : ''}`); btn('start', W - 244, 650, 200, 44, '출격');
   TEST.rows = rows;
-  hintRow([['WASD', '이동'], ['Enter', '선택, 더하기'], ['X', '빼기'], ['Esc', '뒤로']], 768, 674, 11);
+  hintRow([['WASD', '이동'], ['Enter', '선택, 더하기'], ['X', '빼기'], ['Esc', '뒤로']], 617, 674, 11);
+}
+// ---- the second page: where, what is carried, what is fused. A press switches one on or off
+function drawTestKeep(line, btn, chip, lab, reg, kb) {
+  const b = testB(), ar = b.ar || '';
+  line(); lab('장소', 44, 142); [['', '아무 데나'], ...AREAS.map(a => [a.id, a.name]), ['none', '없음']].forEach(([id, s], i) => chip('ar:' + id, 100 + i * 138, 122, 130, s, ar === id));
+  const cell = (id, x, y, w, h, on, name, txt, draw) => {
+    const f = kb && TEST.foc === id || PTR.on && inRect([x, y, w, h], mx, my); reg(id, x, w);
+    pframe(x, y, w, h, { edge: on ? PAL.candle : f ? PAL.candle0 : PAL.iron, hi: on ? PAL.candle : PAL.iron2, fill: on || f ? PAL.stone3 : PAL.ink2 });
+    well(x + 8, y + px2(h / 2) - 20, 40, 40); ctx.globalAlpha = on ? 1 : 0.5; draw(x + 28, y + px2(h / 2)); ctx.globalAlpha = 1;
+    setFont(12, 700); ptext(name, x + 56, y + 19, on ? PAL.bone2 : PAL.bone0, { sh: PAL.ink }); setFont(12, 400); plines(wrapLines(txt, w - 64).slice(0, 2), x + 56, y + 37, on ? PAL.bone : PAL.bone0, 17, { sh: PAL.ink });
+    uiBtns.push({ id, x, y, w, h, on: true });
+  };
+  const rel = b.rel || {}, fus = b.fus || {};
+  line(); lab(`유품과 버릇 ${testOn('rel').length}개`, 44, 184); btn('relAll', 1018, 164, 110, 28, '전부 챙기기'); btn('relNone', 1136, 164, 100, 28, '전부 빼기', !!testOn('rel').length);
+  [...RELICS, ...HABITS].forEach((k, i) => { if (i % 5 === 0) line(); cell('rel:' + k.id, 44 + i % 5 * 240, 200 + (i / 5 | 0) * 70, 232, 62, !!rel[k.id], k.name, k.txt, (x, y) => drawIcon(k.ic, '', x, y, 32, '#fff')); });
+  line(); lab(`합체 ${testOn('fus').length}개`, 44, 508); setFont(12, 400); ptext('두 기술도 진화한 채로 같이 들어온다.', 130, 507, PAL.bone0); btn('fusAll', 1018, 488, 110, 28, '전부 합체'); btn('fusNone', 1136, 488, 100, 28, '전부 빼기', !!testOn('fus').length);
+  FUSIONS.forEach((q, i) => { if (i % 3 === 0) line(); cell('fus:' + q.id, 44 + i % 3 * 400, 524 + (i / 3 | 0) * 60, 392, 54, !!fus[q.id], `${q.name} (${SK_BY[q.a].name} + ${SK_BY[q.b].name})`, q.desc, (x, y) => { drawIcon(q.a, SK_BY[q.a].ic, x - 6, y, 26, '#fff'); drawIcon(q.b, SK_BY[q.b].ic, x + 9, y + 6, 20, '#fff'); }); });
 }
