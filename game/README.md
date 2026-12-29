@@ -77,6 +77,7 @@ sprites/game/
 - 새 시트는 `*_v2.png` 로 따로 두고 예전 원본은 지우지 않는다. 몬스터는 `build.py` 의 `mon`·`big`(monsters_v2, bosses_v2), 캐릭터는 `sprites.json`(한 줄이 6칸이 아니면 `cols`, 그림이 틀린 칸은 `fix` 로 같은 줄의 다른 칸을 쓴다)
 - 방향(2026-12-28): 주인공은 8방향으로 움직인다. 옆모습은 원래 시트, 앞(s)·앞대각(se)·뒤대각(ne)·뒤(n)는 `char_*_dir.png`(`sprites.json` 의 `dirs`)이고 왼쪽은 뒤집는다. 달리기·대기·대시·공격에 쓰이고 피격·사망은 옆모습뿐이다. 방향별 공격 1~3타는 시트가 아니라 `dir_attack.py` 가 방향 시트의 몸에 팔과 무기를 각도대로 찍어 만든다(각도·몸 기울기는 `SWING`, 캐릭터별 무기·색은 `SPECS`). 필살기는 방향이 있으면 3타 그림을 쓴다. 새 캐릭터에 방향 시트가 없으면 옆모습으로 돌아간다. 방향은 `09_player.js` 의 `moveDir`, 이름은 `dirAnim`
 - 달리기 기준점은 `build.py` 의 `center_run` 이 몸통 한가운데로 잡는다(발·머리 기준은 멈췄다 달릴 때 몸이 튄다). 한 바퀴는 프레임 수와 상관없이 `RUN_CYCLE` 초
+- 새 캐릭터 다섯의 옆모습 시트를 받을 프롬프트와 참고 그림: `docs/art-ref/hero-prompts.md`
 - 방향 시트를 ChatGPT 로 만들 때: `docs/art-ref/ref_dir_*.png` 를 첨부하고 `docs/art-ref/dir-prompt.md` 를 보낸다
 
 ### 픽셀아트 규칙 (2026-12-22)
