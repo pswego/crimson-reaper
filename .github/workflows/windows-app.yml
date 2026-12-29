@@ -37,6 +37,8 @@ jobs:
         shell: pwsh
         run: |
           $env:NODE_PATH = "$env:RUNNER_TEMP/pw/node_modules"
+          # an open browser takes the next address as a tab, where the test cannot see it
+          Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
           node tools/desktop-smoke.js desktop/dist/CrimsonReaper.exe shots/portable.png
       - uses: actions/upload-artifact@v4
         if: always()
