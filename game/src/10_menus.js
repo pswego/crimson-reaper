@@ -303,7 +303,7 @@ function drawChars() {
     const fi = on && c.portrait ? ((titleT * 6) | 0) % NF(pa) : c.portrait ? 0 : pf;
     const fy = y + CHH - 24, hx = cx + slotDx(pa);
     box(px2(hx - 44), fy - 2, 88, 4, PAL.ink2);
-    ctx.save(); ctx.beginPath(); ctx.rect(x + 4, y + 4, CHW - 8, CHH - 8); ctx.clip();
+    ctx.save(); ctx.beginPath(); ctx.rect(x + 4, y - 20, CHW - 8, CHH + 16); ctx.clip();   // a tall hood stands out over the frame instead of losing its tip
     ctx.imageSmoothingEnabled = false;
     if (closed) {
       if (st !== 'soon' && atlasDark) drawA(atlasDark, pa, 0, hx, fy, 1, { s: ps });
