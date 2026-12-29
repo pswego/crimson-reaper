@@ -290,7 +290,7 @@ ChatGPT 시트는 가짜 픽셀(격자가 없는 그림, 수만 색, 반투명 �
 
 ## 배포
 
-Artifact 는 여러 파일로 올린다: `index.html` + `assets/atlas.js` + `assets/atlas*.png` + `assets/hero_*.png` + `assets/title_bg.png`(있으면) + `assets/sfx.js` + `assets/SFX_CREDITS.txt` + `assets/fonts/*` + `assets/music/*` + `src/*.js`. (마지막 배포 2026-12-28)
+Artifact 는 여러 파일로 올린다: `index.html` + `firebase-config.js` + `assets/icon.png` + `assets/atlas.js` + `assets/atlas*.png` + `assets/hero_*.png` + `assets/title_bg.png`(있으면) + `assets/sfx.js` + `assets/SFX_CREDITS.txt` + `assets/fonts/*` + `assets/music/*` + `src/*.js`. (마지막 배포 2026-12-29)
 파일당 한도 15MB(그림), 16MB(텍스트), 한 버전 전체 256MB. 아틀라스는 페이지로 나뉘므로 그림이 늘어도 파일당 한도에 걸리지 않는다.
 아틀라스 장 수가 바뀌면 없어진 장은 배포에서도 지운다.
 
