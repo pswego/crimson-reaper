@@ -63,7 +63,7 @@ const SKILLS = [
   { id: 'grudge', name: '한 놈만 팬다', ic: '✊', evoCard: 'critDmg', evoName: '죽을 때까지 팬다', evoDesc: `한 대마다 그 적이 받는 피해가 ${(SKL.grudge.evo * 100).toFixed(1)}%씩 곱으로 불어난다.`,
     desc: lv => `맞은 적은 한 대마다 받는 피해가 ${(SKL.grudge.up[lv - 1] * 100).toFixed(1)}% 늘어난다. 끝없이 쌓인다.` },
   { id: 'ledger', name: '살생부', ic: '✎', evoCard: 'xp', evoName: '저승 명부', evoDesc: `적힌 이름마다 모든 피해가 ${pctS(SKL.ledger.evo)}%씩 곱으로 불어난다.`,
-    desc: lv => `적을 ${SKL.ledger.need}번 때리면 이름을 적는다. 이름마다 이번 판 피해 +${(SKL.ledger.up[lv - 1] * 100).toFixed(1).replace('.0', '')}%.` },
+    desc: lv => `${[0, 1, 2].map(i => SKL.ledger.need + SKL.ledger.more * i + '번').join(', ')} 때릴 때마다 이름을 적고 이번 판 피해 +${(SKL.ledger.up[lv - 1] * 100).toFixed(1).replace('.0', '')}%.` },
 ];
 const SK_BY = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 const lvAt = (arr, id) => { const s = P.sk[id]; return s ? arr[s.lv - 1] : 0; };

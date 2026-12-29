@@ -243,7 +243,7 @@ function resetGame() {
   let bonus = rk('startLv');
   if (sw > 1) { wave = sw - 1; run.skipped = sw - 1; bonus += estLevel(sw) - 1; }
   P.lv += bonus; pendingLv = bonus;
-  if (run.test) testApply();   // the owner's account: level and cards as set up (10j_test.js), no card screens before the fight
+  if (run.test) { testApply(); run.names = testNames(); }   // the owner's account: level and cards as set up (10j_test.js), no card screens before the fight
   freeze = 0; slowT = 0; flashT = 0; hurtFlash = 0; overT = 0;
   banner = null; boss = null;
   if (dctx) dctx.clearRect(0, 0, decal.width, decal.height);

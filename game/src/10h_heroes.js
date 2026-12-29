@@ -13,7 +13,7 @@ const HERO = {
   berserker:   { tag: 'fast', spd: 0.4, rage: 4, rageSpd: 0.35 },
   gravekeeper: { tag: 'heavy', air: 0.6, r: 130, dmg: 55, cd: 0.12 },
   dancer:      { tag: 'crit', t: 2.2, back: 0.4 },
-  knight:      { tag: 'heavy', max: 2, cd: 12, r: 230, dmg: 60, t: 3, up: 0.15 },
+  knight:      { tag: 'heavy', max: 2, cd: 12, slow: 0.05, r: 230, dmg: 60, t: 3, up: 0.15 },
   headsman:    { tag: 'crit', start: 'exec', cull: 0.1, grow: 0.0015 },
   plague:      { tag: 'fast', start: 'venom', dot: 0.15, atk: 0.75, r: 130, spill: 0.05 },
   doll:        { tag: 'fin', start: 'clone', again: 0.4, need: 120, t: 5, spd: 0.4 },
@@ -26,7 +26,7 @@ const HTXT = {
   berserker: (H, v) => [`잃은 체력 10%당 피해 +10%, 공격 속도 +${pctS(H.spd / 10)}%. 최대 체력 -30%.`, `죽을 피해를 웨이브마다 한 번 버티고 ${pc1(H.rage * v)}초 동안 폭주한다.`, `폭주하면 ${pctS(H.rageSpd)}% 더 빨리 때리고 때릴 때마다 체력이 찬다.`],
   gravekeeper: (H, v) => ['3타가 땅을 내리쳐 둘레의 적을 띄운다. 넉백 거리 +100%.', `공중에 뜬 적은 피해를 ${pctS(H.air * v)}% 더 받는다.`, '공중에서 죽은 적은 관이 되어 떨어지고 둘레의 적을 또 띄운다.'],
   dancer: (H, v) => ['대시를 2회까지 충전한다. 치명타 확률 30%.', `대시하고 ${pc1(H.t * v)}초 동안은 공격과 무기 능력이 모두 치명타다.`, `치명타로 쓰러뜨리면 대시가 ${H.back}초 빨리 돌아온다.`],
-  knight: (H, v) => [`방패 ${H.max}장. 한 장이 피해 한 번을 통째로 막고 ${pc1(H.cd / v)}초 뒤에 돌아온다.`, `막는 순간 충격파가 터지고 ${H.t}초 동안 피해가 ${pctS(H.up)}% 늘어난다.`, '받는 피해 -25%. 대시로 스친 적에게 피해 20.'],
+  knight: (H, v) => [`방패 ${H.max}장. 한 장이 피해 한 번을 통째로 막고 ${pc1(H.cd / v)}초 뒤에 돌아온다. ${FINAL_WAVE}웨이브가 지나면 점점 늦어진다.`, `막는 순간 충격파가 터지고 ${H.t}초 동안 피해가 ${pctS(H.up)}% 늘어난다.`, '받는 피해 -25%. 대시로 스친 적에게 피해 20.'],
   headsman: (H, v) => [`체력이 ${pc1(H.cull * (0.6 + 0.4 * v) * 100)}% 아래로 떨어진 적은 무엇에 맞든 목이 떨어진다. 치명타로 죽여도 떨어진다.`, `목 하나마다 이번 판 치명타 피해가 ${(H.grow * v * 100).toFixed(2)}%씩 끝없이 늘어난다.`, '단두대를 들고 시작한다.'],
   plague: (H, v) => [`독, 출혈, 화상 피해 +${pctS(H.dot * v)}%. 칼은 서툴러서 기본 공격 -${pctS(1 - H.atk)}%.`, '중독된 채 죽은 적이 터지며 둘레에 독을 퍼뜨린다.', '독 위에 독을 들고 시작한다. 한 대에 독이 한 번씩 더 쌓인다.'],
   doll: (H, v) => [`분신이 3타를 따라 할 때 무기 능력도 ${pctS(H.again * v)}%의 힘으로 따라 한다.`, `${H.need}번 때리면 태엽이 풀려 ${pc1(H.t * v)}초 동안 ${pctS(H.spd)}% 더 빨리 때린다.`, '도플갱어를 들고 시작한다.'],
@@ -89,9 +89,11 @@ const HACT = {
     kill(e, H, crit) { const p = P; if (!crit) return; p.dashCd -= H.back; p.dashCd2 -= H.back; },
     meter: H => ['신들린 칼', P.ht / (H.t * P.hv), P.ht > 0 ? '모두 치명타' : '대시하면 발동'],
   },
-  // 흑기사: a shield that swallows a blow whole and gives it back to everyone near
+  // 흑기사: a shield that swallows a blow whole and gives it back to everyone near. In the endless waves each wave makes it 'slow'
+  // slower to come back: with the full set only 3 to 5 blows a minute get through at all, the shield swallowed every one of them and
+  // a run went on for two hours to wave 150, where the others end at 80 to 110
   knight: {
-    tick(dt, H) { const p = P; if (p.hm < H.max) p.hm = Math.min(H.max, p.hm + dt * p.hv / H.cd); },
+    tick(dt, H) { const p = P; if (p.hm < H.max) p.hm = Math.min(H.max, p.hm + dt * p.hv / H.cd / (1 + H.slow * Math.max(0, wave - FINAL_WAVE))); },
     block(sx, H) {
       const p = P; if (p.hm < 1) return false;
       p.hm--; p.ht = H.t; p.inv = Math.max(p.inv, 0.7); const r = H.r * areaMul();

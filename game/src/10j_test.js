@@ -5,6 +5,7 @@
 // so '다시 출격' after a death starts the same thing at once. Such a run sets no records (run.free, 03_state.js resetGame)
 const TEST = { from: 'title', foc: 'start', rows: [], cx: {}, view: null };
 const TEST_LV = 999, TEST_N = [1, 5, 10], EVO = 6;                 // a skill's step here: 1-5 = its level, 6 = evolved
+const NAMES_MAX = 2000;                                           // 살생부 names to begin with: about 800 is a full run to wave 150
 const isTest = () => OPEN_ALL && startWaveOf() > 1;
 function testSave() {
   const t = SAVE.test = SAVE.test || {};
@@ -16,6 +17,7 @@ function testSave() {
 const testB = () => { const t = testSave(); return t.b[t.slot]; };
 // lv 0 = the level a player would have at that wave
 const testFit = () => rk('startLv') + estLevel(startWaveOf()), testLv = () => testB().lv || testFit();
+const testNames = () => clamp(testB().nm | 0, 0, NAMES_MAX);
 // onto the hero just made (resetGame). A skill the hero starts with stays unless the setup says more
 function testApply() {
   const b = testB(); P.lv = testLv(); pendingLv = 0;
@@ -66,6 +68,7 @@ function testGo(id) {
   if (k === 'wave') { const s = Math.max(2, startWaveOf()); SAVE.startWave = clamp(Math.abs(n) > 1 ? (n > 0 ? s - s % 10 : Math.ceil(s / 10) * 10) + n : s + n, 2, START_MAX); }
   if (k === 'lv') b.lv = clamp(testLv() + n, 1, TEST_LV);
   if (k === 'fit') b.lv = 0;
+  if (k === 'nm') b.nm = clamp(testNames() + n, 0, NAMES_MAX);
   if (k === 'hero') { const l = CHARS.filter(c => c.ready && SAVE.chars[c.id]); SAVE.char = testStep(l, l.indexOf(curChar()), n).id; }
   if (k === 'wpn') { const s = gachaSave(), l = WEAPONS.filter(w => s.owned[w.id]); s.eq = testStep(l, l.findIndex(w => w.id === s.eq), n).id; }
   if (k === 'slot') t.slot = n;
@@ -74,7 +77,7 @@ function testGo(id) {
   if (k === 'evoAll') for (const s of SKILLS) b.sk[s.id] = EVO;
   if (k === 'skNone') b.sk = {};
   if (k === 'stNone') b.st = {};
-  if (k === 'none') { b.sk = {}; b.st = {}; b.lv = 0; }
+  if (k === 'none') { b.sk = {}; b.st = {}; b.lv = 0; b.nm = 0; }
   if (k === 'fill') testFill();
   if (k === 'sk') { if (b.sk[x] === EVO) delete b.sk[x]; else b.sk[x] = EVO; }        // the cell itself: all or nothing
   if (k === 'sk+') b.sk[x] = Math.min(EVO, Math.max(b.sk[x] || 0, TEST.view.sk[x] ? TEST.view.sk[x].lv : 0) + 1);
@@ -127,6 +130,11 @@ function drawTest() {
   [0, 1, 2].forEach(i => chip('slot:' + i, 1108 + i * 44, 76, 40, String(i + 1), t.slot === i));
   // ---- skills: a press on the cell evolves it or takes it out, - and + go one level at a time
   line(); lab(`기술 ${V.n}개`, 44, 142); setFont(12, 400); ptext(TOUCH.on || PTR.on ? '칸을 누르면 진화, 다시 누르면 빼기' : '', 150, 141, PAL.bone0);
+  // what a run from wave 1 would have in the ledger by now: without it a hero put into wave 150 kills half as
+  // much in the same time (the biggest hit is no smaller: what does not die piles up more poison)
+  const nm = testNames(), led = V.sk.ledger; lab('살생부 이름', 470, 142);
+  btn('nm:-100', 562, 122, 48, 28, '-100', !!led && nm > 0); btn('nm:-10', 614, 122, 40, 28, '-10', !!led && nm > 0); val(led ? nm + '명' : '-', 696, 142); btn('nm:10', 738, 122, 40, 28, '+10', !!led && nm < NAMES_MAX); btn('nm:100', 782, 122, 48, 28, '+100', !!led && nm < NAMES_MAX);
+  setFont(12, 700); ptext(led ? '피해 ' + mulTxt(ledgerMul(led, nm)) : '', 842, 141, PAL.bone0, { sh: PAL.ink });
   btn('evoAll', 1018, 122, 110, 28, '전부 진화'); btn('skNone', 1136, 122, 100, 28, '전부 빼기', !!Object.keys(b.sk).length);
   const cell = (id, x, y, w, h, on, minus, plus, draw) => {
     const f = kb && TEST.foc === id; reg(id, x, w);
@@ -158,7 +166,7 @@ function drawTest() {
       setFont(12, 400); ptext(o.lab, tx, iy + 5, PAL.bone0, { sh: PAL.ink }); ptext(o.full ? `${o.val} 최대` : o.val, tx, iy + 23, n ? PAL.bone2 : PAL.bone0, { sh: PAL.ink });
     });
   });
-  line(); btn('back', 44, 650, 130, 44, '뒤로'); btn('fill', 186, 650, 160, 44, '알아서 채우기'); btn('none', 358, 650, 140, 44, '모두 비우기', skN + stN > 0 || !!b.lv); btn('start', W - 244, 650, 200, 44, '출격');
+  line(); btn('back', 44, 650, 130, 44, '뒤로'); btn('fill', 186, 650, 160, 44, '알아서 채우기'); btn('none', 358, 650, 140, 44, '모두 비우기', skN + stN > 0 || !!b.lv || nm > 0); btn('start', W - 244, 650, 200, 44, '출격');
   TEST.rows = rows;
   hintRow([['WASD', '이동'], ['Enter', '선택, 더하기'], ['X', '빼기'], ['Esc', '뒤로']], 768, 674, 11);
 }

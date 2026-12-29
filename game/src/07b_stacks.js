@@ -28,7 +28,7 @@ const grudgeUp = () => SKL.grudge.up[P.sk.grudge.lv - 1];
 // evolved, never less than what Lv5 gave: the straight line is ahead for the first few dozen
 const grudgeMul = e => { const s = P.sk.grudge; return !s || !(e.grd > 0) ? 1 : s.evo ? Math.max(1 + grudgeUp() * e.grd, Math.min(PILE_MAX, (1 + SKL.grudge.evo) ** e.grd)) : 1 + grudgeUp() * e.grd; };
 const ledgerNeed = () => SKL.ledger.need + SKL.ledger.more * (run.names || 0);
-const ledgerMul = () => { const s = P.sk.ledger, n = run.names || 0; return !s || !n ? 1 : s.evo ? Math.max(1 + SKL.ledger.up[4] * n, Math.min(PILE_MAX, (1 + SKL.ledger.evo) ** n)) : 1 + SKL.ledger.up[s.lv - 1] * n; };
+const ledgerMul = (s = P.sk.ledger, n = run.names || 0) => { return !s || !n ? 1 : s.evo ? Math.max(1 + SKL.ledger.up[4] * n, Math.min(PILE_MAX, (1 + SKL.ledger.evo) ** n)) : 1 + SKL.ledger.up[s.lv - 1] * n; };
 // every blow that is not damage over time (07_skills.js onHitSkills). dmg = what it did
 function pileOn(e, h, dmg) {
   const s = P.sk, k = h.n || 1;   // a blow passed on may stand for several (kinQ)

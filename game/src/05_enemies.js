@@ -283,13 +283,13 @@ function updateEnemy(e, dt) {
           spawnFx('fx_ring', sx, e.y, 1, 0.4, 1.8, { rt: true });
           spawnFx('fx_dust', sx + 30, e.y, 1, 0.45, 0.8, { add: false });
           spawnFx('fx_dust', sx - 30, e.y, -1, 0.45, 0.8, { add: false });
-          if (Math.hypot(P.x - sx, (P.y - e.y) * 1.5) < 135) hurtPlayer(Math.round(e.dmg * (wave <= BRUTE_EARLY.to ? BRUTE_EARLY.dmg : 1)), e.x);
+          if (Math.hypot(P.x - sx, (P.y - e.y) * 1.5) < 135) hurtPlayer(Math.round(e.dmg * (1 - (1 - BRUTE_EARLY.dmg) * bruteSoft(wave))), e.x);
           startRec(e, 0.5);
         }
       } else {
         const hs = e.hunt ? HUNT.brute : 1;
         e.x += nx * e.speed * hs * dt; e.y += ny * e.speed * hs * 0.8 * dt;
-        if (dist < 145 && e.atkCd <= 0) startWindup(e, 'slam', wave <= BRUTE_EARLY.to ? BRUTE_EARLY.wind : 0.75);
+        if (dist < 145 && e.atkCd <= 0) startWindup(e, 'slam', 0.75 + (BRUTE_EARLY.wind - 0.75) * bruteSoft(wave));
       }
       break;
     case 'knight': bossTick(e, dt, nx, ny); break;   // 05b_bosses.js
@@ -398,6 +398,7 @@ function nextWave() {
     haz = []; const bt = boss.bt = bossTier(wave);
     boss.r *= bt.scale; boss.hgt *= bt.scale;
     if (bt.final) { boss.hp *= FINAL.hp; boss.maxHp *= FINAL.hp; boss.dmg *= FINAL.dmg; run.fbT0 = runClock; }
+    if (wave === 5 && SAVE.best.wave < 6 && !run.free) boss.dmg = Math.round(boss.dmg * ROOKIE_BOSS);
     run.bossHit = false; if (!SIM) teleAhead(fixedShapes(bt));
     SFX.boss(sx);
   } else SFX.wave();
@@ -428,7 +429,12 @@ let waveKills0 = 0, clearHold = 0, huntT = 0;
 const HUNT = { n: 3, after: 4, brute: 1.6, far: 640 };
 // the first meetings with a brute (waves 3-4): a lighter slam with a longer wind-up, and it always drops a heal orb.
 // Before, the first brute came at the end of wave 2 and hit for 28 of 110 HP; 5 of 7 first-player runs broke there
-const BRUTE_EARLY = { to: 4, dmg: 0.65, wind: 1.05, orb: 20 };
+// full help up to wave 'to', none from wave 'end' on, evenly less between. It used to stop at once: in a first run brutes took
+// 4 HP in wave 4 and 36 in wave 6, and more people died there than at the first boss
+const BRUTE_EARLY = { to: 4, end: 11, dmg: 0.65, wind: 1.05, orb: 20 };
+const bruteSoft = w => clamp((BRUTE_EARLY.end - w) / (BRUTE_EARLY.end - BRUTE_EARLY.to), 0, 1);
+// the wave-5 boss hits this much softer until someone has once got past him: every first run used to end there (30%)
+const ROOKIE_BOSS = 0.75;
 // the first run of a new save: no enemy before the first key press (the first player died reading the key hints)
 const FIRST_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyJ', 'KeyK', 'KeyL', 'KeyZ', 'KeyX', 'Space', 'Mouse0'];
 // one line under the wave banner, the most useful thing first: the boss, what is new, a horde wave, else how far the boss is
