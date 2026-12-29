@@ -82,8 +82,13 @@ const CASTS = {
   wound(sk, e) { for (const o of wpnNear(4, e, 150 * areaMul())) addWound(o, 2); burstPix(['gore'], 4, e.x, hitY(e), { g: 900 }); },
   spat(sk, e) { spatter(e, 0, {}); },
   brand(sk, e) { burstBrand(e, sk, {}); },
-  venom(sk, e) { addVenom(e, 3); throwVenom(e, { n: 0, hit: new Set() }, 0, sk); },
+  // the piles: a hit on everyone close by, each of them a blow that counts, and more of what the skill lays down
+  venom(sk, e, at) { for (const o of wpnNear(6, e, 150 * areaMul())) addVenom(o, venomAdd(sk) * 3); castArea(at, 90 * areaMul(), pileCast('venom', 30)); burstPix(['slime', 'bub'], 4, e.x, hitY(e), { g: 700 }); },
+  kin(sk, e, at) { castArea(at, 130 * areaMul(), pileCast('kin', 40)); fxRing(at.x, at.y, 130 * areaMul(), '#ff5a3a', { w: 5 }); },
+  grudge(sk, e, at) { for (const o of wpnNear(4, e, 120 * areaMul())) { o.grd = (o.grd || 0) + 5; o.grdT = SKL.grudge.t; } castArea(at, 80 * areaMul(), pileCast('grudge', 45)); },
+  ledger(sk, e, at) { run.led = (run.led || 0) + 6; castArea(at, 90 * areaMul(), pileCast('ledger', 40)); },
 };
+const pileCast = (src, dmg) => ({ dmg, kb: 120, radius: 1, stop: 0, gauge: 0.3, skill: true, src });
 function castArea(at, R, h) {
   for (const o of enemies) if (!o.dead && Math.hypot(o.x - at.x, (o.y - at.y) * 1.4) < R + o.r) damageEnemy(o, h, { x: at.x, y: at.y, ax: 0, ay: 0 });
 }
@@ -94,7 +99,7 @@ function sandeCast(r, s) {
   sumSay(r.i);
 }
 // '14연참' climbs over his head with a note a step higher each time; when the cuts open, the damage of the whole run counts up beside it
-const manTxt = v => v >= 1e8 ? `${(v / 1e8).toFixed(1)}억` : v >= 1e4 ? `${Math.round(v / 1e4).toLocaleString()}만` : Math.round(v).toLocaleString();
+const manTxt = v => v >= 1e20 ? `${(v / 1e20).toFixed(1)}해` : v >= 1e16 ? `${(v / 1e16).toFixed(1)}경` : v >= 1e12 ? `${(v / 1e12).toFixed(1)}조` : v >= 1e8 ? `${(v / 1e8).toFixed(1)}억` : v >= 1e4 ? `${Math.round(v / 1e4).toLocaleString()}만` : Math.round(v).toLocaleString();
 function sumSay(n) {
   const w = wSum; if (!w || SIM) return;
   w.n = n; SFX.chain(n);

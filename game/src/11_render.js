@@ -106,6 +106,7 @@ function render() {
     // the next wave waits for this chest: an arrow right above it, bobbing 4px in steps
     pixArrow(lx, ly - 30 + (blink(3) ? 0 : 4), 2, PAL.candle);
   }
+  if (state === 'play') drawPiles();
   // damage numbers: small (digits 1.5% of the screen height) and short (0.5s); crits differ by colour, and the big ones
   // by one size step. Each starts 0-2 frames late so a burst of hits doesn't pop up on the same frame.
   // Numbers that would land on the HUD are not drawn, and they fade out under a window (level-up, pause, chest, result).
@@ -151,10 +152,11 @@ function render() {
       if (y != null) ptext(s, sx, y, PAL.blood2, { align: 'center', out: PAL.ink });
       ctx.globalAlpha = 1; continue;
     }
-    const fs = n.crit >= 2 ? 20 : 12;
-    setFont(fs, n.crit >= 2 ? 400 : 700);
-    const s = String(n.v), y = place(sx, sy - bump, ctx.measureText(s).width + 4, fs);
-    if (y != null) ptext(s, sx, y, col, { align: 'center', out: PAL.ink });
+    // past a hundred thousand it is written in 만; past a million it grows a step at each ten times (a run that got its piles going)
+    const fs = n.v >= 1e8 ? 36 : n.v >= 1e7 ? 24 : n.crit >= 2 || n.v >= 1e6 ? 20 : 12;
+    setFont(fs, fs === 20 ? 400 : 700);
+    const s = n.v >= 1e5 ? manTxt(n.v) : String(n.v), y = place(sx, sy - bump, ctx.measureText(s).width + 4, fs);
+    if (y != null) ptext(s, sx, y, n.dcol || (n.v >= 1e8 ? PAL.blood3 : n.v >= 1e6 ? PAL.flame : col), { align: 'center', out: PAL.ink });
     ctx.globalAlpha = 1;
   }
   ctx.globalAlpha = 1;
@@ -525,6 +527,7 @@ function drawHUD() {
     box(x + 2, y + 2, 40, 40, PAL.ink2);
     drawIcon(id, SK_BY[id].ic, x + 22, y + 21, 32, sk.evo ? GOLD : '#fff');
     setFont(10, 400); ptext(sk.evo ? '진화' : `Lv${sk.lv}`, x + 41, y + 41, sk.evo ? PAL.flame : PAL.bone2, { align: 'right', out: PAL.ink });
+    const pt = pileTxt(id); if (pt) { setFont(12, 700); ptext(pt, x + 22, y + 4, time - (run.namesT || -9) < 0.25 && id === 'ledger' ? PAL.bone2 : PAL.flame, { align: 'center', out: PAL.ink }); }
   }
   if (time < 14 && state === 'play' && time > 0.3) {
     hintRow([['WASD', '이동'], ['J', '공격'], ['K', '대시'], ['L', '필살기'], ['P/Esc', '일시정지']], W / 2, H - 26, 11);

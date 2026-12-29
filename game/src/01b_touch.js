@@ -79,7 +79,7 @@ function touchTick(dt) {
 // drawn last, over everything (12_main.js frame)
 function drawTouch() {
   // iPhone Safari cannot be asked for full screen by a page; opened from the home screen it has no bars
-  if (HAND && !FS.can && !FS.app && state === 'title') { ctx.setTransform(SC, 0, 0, SC, 0, 0); setFont(12, 400); ptext('공유 버튼에서 홈 화면에 추가하면 전체 화면으로 열린다.', W - 24, H - 24, PAL.bone0, { align: 'right', sh: PAL.ink }); }
+  if (HAND && !FS.can && !FS.app && state === 'title') { ctx.setTransform(SC, 0, 0, SC, 0, 0); setFont(12, 400); ptext('공유 버튼에서 홈 화면에 추가하면 전체 화면으로 열립니다.', W - 24, H - 24, PAL.bone0, { align: 'right', sh: PAL.ink }); }
   if (!TOUCH.on) return;
   ctx.setTransform(SC, 0, 0, SC, 0, 0);
   if (!touchFight()) return;

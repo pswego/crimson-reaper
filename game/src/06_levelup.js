@@ -193,7 +193,7 @@ function cardView(k) {
     if (nums.length) w.extra.push({ t: nums.join(', '), col: '#d9c4cb', keep: 2 });
     if (c.note) w.extra.push({ t: c.note, col: '#a8949c', keep: 1 });
     // material for an owned skill's evolution: same form as the skill cards' line, with the count it moves to
-    const ev = SKILLS.find(s => s.evoCard === c.id && P.sk[s.id] && !P.sk[s.id].evo);
+    const ev = SKILLS.filter(s => s.evoCard === c.id && P.sk[s.id] && !P.sk[s.id].evo).sort((a, b) => P.sk[b.id].lv - P.sk[a.id].lv)[0];   // two skills may share a card
     if (ev) { const n0 = Math.min(3, P.cnt[c.id] || 0); w.extra.push({ pre: '', ic: ev, t: `${ev.name} 진화 재료`, col: '#e8c27a', keep: 3 }, { t: `이 카드 ${n0}/3장`, col: '#e8c27a', keep: 3 }); }
   }
   return w;

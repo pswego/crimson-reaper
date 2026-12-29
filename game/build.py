@@ -1309,7 +1309,7 @@ def _hand_brand(c, n):                         # 사형수 낙인: 달군 쇠고
                 c.px(x, y, 'fef3c0' if o < (0.9 if big else 0.6) else 'ffd541' if o < 1.7 else 'df3e23')
 
 
-def _hand_venom(c, n):                         # 번지는 독: 해골 얼굴을 한 독방울과 튀어 나간 작은 방울 둘
+def _hand_venom(c, n):                         # 독 위에 독: 해골 얼굴을 한 독방울과 튀어 나간 작은 방울 둘
     big = n > 16
     cx, cy, R = n * 0.46, n * 0.6, n * 0.31
     for y in range(n):
@@ -1326,6 +1326,59 @@ def _hand_venom(c, n):                         # 번지는 독: 해골 얼굴을
         c.rect(round(cx) - 2, round(cy + R * 0.62), round(cx) + 1, round(cy + R * 0.62), '122020')
     for x, y, w in (((18, 3, 3), (19, 11, 2)) if big else ((12, 2, 2), (13, 8, 1))):
         c.rect(x, y, x + w - 1, y + w - 1, '8fdc3c'); c.px(x, y, 'e4ff9a')
+
+
+def _hand_kin(c, n):                           # 연좌제: 비스듬히 이어진 쇠사슬 고리 셋, 가운데 고리는 달아올라 있다
+    big = n > 16
+    R, r = n * 0.225, n * 0.115
+    for i, (k, hi, md, lo) in enumerate(((0.21, 'dae0ea', '8b93af', '4a5462'), (0.79, 'dae0ea', '8b93af', '4a5462'), (0.5, 'ffd541', 'df3e23', '73172d'))):
+        cx, cy = n * k, n * (1 - k)
+        for y in range(n):
+            for x in range(n):
+                dx, dy = x + 0.5 - cx, y + 0.5 - cy
+                u, v = (dx - dy) * 0.7071, (dx + dy) * 0.7071      # 사슬 방향, 그 옆 방향
+                d = np.hypot(u * 0.72, v)
+                if r < d < R:
+                    s = dx + dy
+                    c.px(x, y, hi if s < -R * 0.5 else md if s < R * 0.55 else lo)
+
+
+def _hand_grudge(c, n):                        # 한 놈만 팬다: 정면으로 내지른 주먹과 맞은 자리의 금
+    big = n > 16
+    x0, x1, y0, y1 = round(n * 0.2), round(n * 0.8) - 1, round(n * 0.3), round(n * 0.74)
+    c.rect(x0, y0, x1, y1, 'df3e23'); c.rect(x0, y1 - (2 if big else 1), x1, y1, '73172d')
+    w = (x1 - x0 + 1) / 4
+    for i in range(4):                                             # 손가락 넷
+        a, b = round(x0 + i * w), round(x0 + (i + 1) * w) - 1
+        top = y0 - (2 if big else 1) * (1 if i in (1, 2) else 0) - (1 if big else 0)
+        c.rect(a, top, b, y0 + (5 if big else 3), 'e86a73'); c.rect(a, top, b, top + (1 if big else 0), 'fef3c0')
+        if i:
+            c.rect(a, top + 1, a, y0 + (6 if big else 3), '73172d')
+    c.rect(x0 + 1, y0 + (8 if big else 5), x1 - (5 if big else 3), y0 + (11 if big else 6), 'e86a73')      # 접은 엄지
+    c.rect(x0 + 1, y0 + (12 if big else 7), x1 - (5 if big else 3), y0 + (12 if big else 7), '73172d')
+    for x, y, dx, dy in ((1, 1, 1, 1), (n - 2, 1, -1, 1), (1, n - 2, 1, -1), (n - 2, n - 2, -1, -1)):      # 네 귀퉁이로 튀는 금
+        for k in range(3 if big else 2):
+            c.px(x + dx * k, y + dy * k, 'ffd541')
+
+
+def _hand_ledger(c, n):                        # 살생부: 펼친 두루마리에 먹으로 적은 이름, 그중 한 줄은 붉게 그었다
+    big = n > 16
+    x0, x1 = round(n * 0.16), round(n * 0.84) - 1
+    c.rect(x0 + 1, 2 if big else 1, x1 - 1, n - 3 if big else n - 2, 'fef3c0'); c.rect(x1 - (2 if big else 1), 2, x1 - 1, n - 3, 'dba463')
+    for y in ((0, n - 3) if big else (0, n - 2)):                  # 위아래 축
+        c.rect(x0 - 1, y, x1 + 1, y + (2 if big else 1), '73172d'); c.rect(x0 - 1, y, x1 + 1, y, 'b4202a')
+    cols = (0.28, 0.44, 0.60) if big else (0.28, 0.5)
+    for i, k in enumerate(cols):                                   # 세로로 쓴 이름
+        x = round(n * k)
+        for y in range(5 if big else 3, n - (5 if big else 3)):
+            if (y * 7 + i * 3) % 5:
+                c.rect(x, y, x + (1 if big else 0), y, '122020')
+            elif big:
+                c.rect(x - 1, y, x + 2, y, '122020')
+    x = round(n * cols[-1])
+    for y in range(3, n - 3):
+        q = x + round((y - n / 2) * 0.22)
+        c.rect(q, y, q + (1 if big else 0), y, 'df3e23')
 
 
 def hand_icon(nm, paint, size=96):
@@ -1358,8 +1411,9 @@ for nm, (sub, lut) in SHOP_ICONS.items():
                   shift=WINE if nm == 'curse' else None)
 for nm, paint in _HAND.items():
     hand_icon('u_' + nm, paint)
-# 적중 기술 넷(벌어진 상처, 튀는 피, 사형수 낙인, 번지는 독): 시트에 없는 그림이라 손으로 찍는다
-for nm, paint in {'wound': _hand_wound, 'spat': _hand_spat, 'brand': _hand_brand, 'venom': _hand_venom}.items():
+# 적중 기술 일곱(벌어진 상처, 튀는 피, 사형수 낙인, 독 위에 독, 연좌제, 한 놈만 팬다, 살생부): 시트에 없는 그림이라 손으로 찍는다
+for nm, paint in {'wound': _hand_wound, 'spat': _hand_spat, 'brand': _hand_brand, 'venom': _hand_venom, 'kin': _hand_kin, 'grudge': _hand_grudge,
+                  'ledger': _hand_ledger}.items():
     hand_icon(nm, paint)
 
 # ---------------- 기술 이펙트 시트 (검은 배경 → 밝기를 알파로, 가산 합성용). 줄마다 6프레임

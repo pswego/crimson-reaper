@@ -174,6 +174,7 @@ function drawWFx() {
       if (q.t < 0) continue;
       const k = q.t / q.d;
       if (q.k === 'ring') pxRing(q.x, q.y, q.r * (0.25 + 0.75 * Math.sqrt(k)), q.w * (1 - k) + 1, q.col);
+      else if (q.k === 'cut') { neonLine(q.x0, q.y0, q.x1, q.y1, 10 * (1 - k), '#ff5a3a', true); neonLine(q.x0, q.y0, q.x1, q.y1, 4 * (1 - k), '#fff2d8', true); }   // a blow passed on
       else if (q.k === 'star') drawStar(q.x, q.y, q.r / ATLAS_PX * (k < 0.4 ? 1 : 1.3 - k * 0.75), q.col);
       else if (q.k === 'arc') drawArc(q);
       else if (q.k === 'blood') {   // thrown blood: a short streak that flies over, then a splash on whoever it reached

@@ -239,9 +239,9 @@ function damageEnemy(e, h, o = P, m0 = 1) {
     crit = 2;
     if (cc > 2 && Math.random() < cc - 2) crit = 3;   // crit 3 = MEGA
   }
-  const mul = m0 * WPN.own * (wp && !ult ? WPN.mul : h.src === 'wpn' ? 1 : WPN.sk) * (e.boss && !ult && (wp || h.src === 'wpn') ? WPN.boss : 1) * (h.src === 'wpn' ? traitUp() : 1) * (1 + S.dmg) * (1 + Math.min(0.6, Math.floor(combo / 10) * S.heat)) * cm ** crit
-    * (1 + P.lowHpDmg * (1 - P.hp / P.maxHp)) * (P.state === 'special' && !h.skill ? 1 + P.spc : 1) * (h.fin ? 1 + P.third : 1) * (e.boss || e.armor || e.elite ? (1 + P.bossDmg) * (1 + skVal('hunter')) : 1);
-  const dmg = Math.max(1, Math.round(h.dmg * mul * rand(0.9, 1.1)));
+  const mul = grudgeMul(e) * (h.raw ? m0 : ledgerMul() * m0 * WPN.own * (wp && !ult ? WPN.mul : h.src === 'wpn' ? 1 : WPN.sk) * (e.boss && !ult && (wp || h.src === 'wpn') ? WPN.boss : 1) * (h.src === 'wpn' ? traitUp() : 1) * (1 + S.dmg) * (1 + Math.min(0.6, Math.floor(combo / 10) * S.heat)) * cm ** crit
+    * (1 + P.lowHpDmg * (1 - P.hp / P.maxHp)) * (P.state === 'special' && !h.skill ? 1 + P.spc : 1) * (h.fin ? 1 + P.third : 1) * (e.boss || e.armor || e.elite ? (1 + P.bossDmg) * (1 + skVal('hunter')) : 1));
+  const dmg = Math.max(1, Math.min(1e30, Math.round(h.dmg * mul * rand(0.9, 1.1))));
   dmgTally(h, o, Math.min(dmg, Math.max(0, e.hp)));
   e.hp -= dmg; DBG.acc += dmg; run.dealt = (run.dealt || 0) + dmg;
   if (!h.soft) { e.flash = 0.12; e.sq = 1; }
@@ -264,9 +264,9 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   const dir = h.radius || Math.abs(o.ax) < 0.3 ? (Math.sign(e.x - o.x) || P.face) : Math.sign(o.ax);
   const kb = h.kb * (1 + S.kb) * (wp ? WPN.kb : 1) / e.mass;
   if (wp) wpnOnHit(e, h);
-  onHitSkills(e, h);
+  onHitSkills(e, h, dmg);
   if ((h.skill || o !== P) && h.src !== 'wpn') overFeed(h);   // david's weapon charges on skill hits, a clone's too (10g_sande.js)
-  if (h.soft) { if (e.hp <= 0) killEnemy(e, dir, h, o); else pushDmgNum(e, dmg, 0, hitY(e) - 30, true); return; }
+  if (h.soft) { if (e.hp <= 0) killEnemy(e, dir, h, o); else pushDmgNum(e, dmg, 0, hitY(e) - 30, !h.col && dmg < Math.max(1e5, e.maxHp * 0.04), h.col); return; }
   if (h.radius) { e.kx = dir * kb; e.ky = clamp((e.y - o.y) * 3, -200, 200) / Math.sqrt(e.mass) + rand(-60, 60); }
   else { e.kx = o.ax * kb; e.ky = o.ay * kb * 0.8 + rand(-40, 40); }
   if (h.lift && !e.fly && !e.armor) e.vz = Math.max(e.vz, h.lift / Math.sqrt(e.mass));
@@ -293,7 +293,7 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   }
   pushDmgNum(e, dmg, crit, hy - 30, lite);
   if (crit === 3) nums.push({ x: e.x, y: hy - 80, word: 'w_mega', wh: 22, ev: true, life: 0.7, max: 0.7, vy: -120 });
-  if (dmg >= 1000) addShake(Math.min(14, 4 + dmg / 500));
+  if (dmg >= 1000 && !h.raw) addShake(Math.min(14, 4 + dmg / 500));
   combo++; comboT = comboMax(); comboPop = 1; bestCombo = Math.max(bestCombo, combo); stoneCombo();
   addGauge((h.gauge || 0) * GAUGE_HIT);
   if (e.hp <= 0 && !e.dead) killEnemy(e, dir, h, o);
@@ -301,12 +301,12 @@ function damageEnemy(e, h, o = P, m0 = 1) {
 // damage numbers: hits on the same enemy within a short window add up into one number (no '2626' stacks),
 // crits are told apart by colour and size only, and the count on screen is capped
 const NUM_CAP = 14, NUM_MERGE = 0.45;
-function pushDmgNum(e, dmg, crit, y, minor) {
+function pushDmgNum(e, dmg, crit, y, minor, dcol) {
   let cnt = 0, oldest = -1;
   for (let i = 0; i < nums.length; i++) {
     const n = nums[i];
     if (!n.e) continue;
-    if (n.e === e && time - n.t0 < NUM_MERGE) {
+    if (n.e === e && n.dcol === dcol && time - n.t0 < NUM_MERGE) {
       n.v += dmg; n.crit = Math.max(n.crit, crit); n.life = n.max; n.popT = time;
       if (!e.dead) n.x = lerp(n.x, e.x, 0.3);
       return;
@@ -321,7 +321,7 @@ function pushDmgNum(e, dmg, crit, y, minor) {
   // nudge the new number up until it does not sit on another one
   let nx = e.x + rand(-16, 16), ny = y + rand(-6, 6);
   for (let k = 0; k < 4 && nums.some(n => n.e && Math.abs(n.x - nx) < 36 && Math.abs(n.y - ny) < 22); k++) { ny -= 22; nx += rand(-8, 8); }
-  nums.push({ e, x: nx, y: ny, v: dmg, crit, t0: time, popT: time, life: 0.5, max: 0.5, vy: -150 });
+  nums.push({ e, x: nx, y: ny, v: dmg, dcol, crit, t0: time, popT: time, life: 0.5, max: 0.5, vy: -150 });
 }
 function killEnemy(e, dir, h, o = P) {
   e.dead = true; e.deathT = 0; e.baseZ = 0;
