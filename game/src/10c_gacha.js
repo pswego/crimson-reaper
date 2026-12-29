@@ -135,10 +135,10 @@ const gradeCol = g => ANIM_COL[GRADES[g].col] ? ANIM_COL[GRADES[g].col]() : GRAD
 // c: the weapon's colour (slash, rings, sparks). trait k: its entry in TRAITS (10d_weaponfx.js); g sorts the damage too
 const WEAPONS = [
   { id: 'rustyHoe', name: '녹슨 괭이', g: 0, mul: 0.612, boss: 1.09, ic: 'dmg', c: '#b98a5a', spd: 0.92, reach: 0.9, kb: 1, trait: { k: 'dirt', r: 95, dmg: 8, slow: 0.8 }, desc: '3타가 흙을 퍼 올린다. 반경 95 안의 적은 {dmg} 피해를 받고 0.8초 동안 느려진다.' },
-  { id: 'boneClub', name: '정강이뼈 몽둥이', g: 0, mul: 0.87, boss: 0.565, ic: 'kb', c: '#e8dcc0', spd: 1.05, reach: 0.82, kb: 1.5, trait: { k: 'shard', dmg: 9 }, desc: '맞은 놈이 멀리 날아간다. 3타마다 뼛조각 3개가 부채꼴로 튀어 2명까지 꿰뚫고 {dmg} 피해를 준다.' },
+  { id: 'boneClub', name: '정강이뼈 몽둥이', g: 0, mul: 0.87, boss: 0.46, ic: 'kb', c: '#e8dcc0', spd: 1.05, reach: 0.82, kb: 1.5, trait: { k: 'shard', dmg: 9 }, desc: '맞은 놈이 멀리 날아간다. 3타마다 뼛조각 3개가 부채꼴로 튀어 2명까지 꿰뚫고 {dmg} 피해를 준다.' },
   { id: 'reaper', name: '사신의 낫', g: 1, mul: 1, boss: 1, ic: 'scythe', spd: 1, reach: 1, kb: 1, trait: { k: 'soul', n: 25 }, desc: '처음부터 들고 있던 낫이다. 쓰러진 적의 혼이 낫으로 빨려 든다. 25명을 거둘 때마다 체력을 1 회복한다.' },
   { id: 'twinSickle', name: '쌍낫', g: 1, mul: 0.952, boss: 0.767, ic: 'clone', c: '#9fe07a', spd: 1.2, reach: 0.85, kb: 0.8, crit: 0.05, trait: { k: 'twin', mul: 0.2 }, desc: '한 번 휘두르면 왼손 낫이 따라 벤다. 왼손 피해는 20%, 공격 속도 1.2배.' },
-  { id: 'longScythe', name: '장대 낫', g: 1, mul: 0.701, boss: 1.55, ic: 'area', c: '#a8d0c0', spd: 0.85, reach: 1.35, kb: 1.1, trait: { k: 'tip', min: 130, dmg: 5 }, desc: '멀리 닿는 대신 느리다. 낫 끝에 걸린 적은 {dmg} 피해를 더 받는다.' },
+  { id: 'longScythe', name: '장대 낫', g: 1, mul: 0.77, boss: 1.55, ic: 'area', c: '#a8d0c0', spd: 0.85, reach: 1.35, kb: 1.1, trait: { k: 'tip', min: 130, dmg: 5 }, desc: '멀리 닿는 대신 느리다. 낫 끝에 걸린 적은 {dmg} 피해를 더 받는다.' },
   { id: 'frostHook', name: '서리 갈고리', g: 2, mul: 0.981, boss: 1.05, ic: 'comboT', c: '#7fd0ff', spd: 1, reach: 1.05, kb: 0.9, trait: { k: 'frost', t: 0.7, dmg: 22 }, desc: '3타마다 가까운 5명의 발밑에서 얼음이 솟구쳐 {dmg} 피해를 준다. 얼음에 맞은 적은 0.7초 동안 느려진다.' },
   { id: 'leechBlade', name: '거머리 칼', g: 2, mul: 1.03, boss: 0.941, ic: 'steal', c: '#e0314f', spd: 1.1, reach: 0.95, kb: 1, trait: { k: 'leech', p: 0.06, v: 1, dmg: 26 }, desc: '때릴 때 6% 확률로 체력을 1 회복한다. 3타는 가까운 4명의 피를 빨아 끌어당기며 {dmg} 피해를 준다.' },
   { id: 'emberAxe', name: '불씨 도끼', g: 3, mul: 0.794, boss: 1.51, ic: 'heat', c: '#ff8a2a', spd: 1, reach: 1.05, kb: 1.3, trait: { k: 'burn', dps: 6, t: 3, dmg: 18 }, desc: '맞은 적은 3초 동안 불타며 초당 {dps} 피해를 입는다. 3타는 앞으로 불기둥 4개를 세워 {dmg} 피해를 준다.' },

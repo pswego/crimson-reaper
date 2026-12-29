@@ -250,7 +250,7 @@ function damageEnemy(e, h, o = P, m0 = 1) {
     for (let i = 0; i < 10; i++) parts.push({ t: 'blood', x: e.x, y: e.y, z: e.hgt * 0.6, vx: rand(-260, 260), vy: rand(-80, 80), vz: rand(300, 650), r: rand(2.5, 5), life: 2, max: 2, c: e.blood });
     if (nums.filter(n => n.word === 'w_execute').length < 3) nums.push({ x: e.x, y: hitY(e) - 70, word: 'w_execute', wh: 18, ev: true, life: 0.6, max: 0.6, vy: -110 });
     score += e.score;
-    if (P.sk.exec.evo) booms.push({ x: e.x, y: e.y, t: 0.04, gen: 9, r: 150, dmg: 40, src: 'exec' });
+    if (P.sk.exec.evo) booms.push({ x: e.x, y: e.y, t: 0.04, gen: 9, r: 150, dmg: 28, src: 'exec' });
   }
   if (S.steal > 0 && P.stealCd <= 0 && Math.random() < S.steal && P.hp < P.maxHp) {
     P.hp = Math.min(P.maxHp, P.hp + 1); P.stealCd = 0.1;

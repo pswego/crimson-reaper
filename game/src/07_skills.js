@@ -30,7 +30,7 @@ const SKILLS = [
     desc: lv => `낫 ${SKL.scythe.n[lv - 1]}개가 ${lv >= 3 ? '넓게 ' : ''}몸 주위를 돌며 닿는 적을 ${SKL.scythe.dmg[lv - 1]}씩 벤다.` },
   { id: 'bolt', name: '붉은 번개', ic: 'ϟ', evoCard: 'crit', evoName: '심판의 번개', evoDesc: '0.7초마다 적 5명에게 번개가 꽂히고 모든 번개가 치명타로 터진다.',
     desc: lv => `${SKL.bolt.iv[lv - 1]}초마다 적 ${SKL.bolt.n[lv - 1]}명을 붉은 번개로 내리쳐 ${SKL.bolt.dmg[lv - 1]}의 피해를 입힌다.` },
-  { id: 'exec', name: '단두대', ic: '☠', evoCard: 'critDmg', evoName: '공개 처형', evoDesc: '목이 떨어진 적이 터지며 주변에 40의 피해를 흩뿌린다.',
+  { id: 'exec', name: '단두대', ic: '☠', evoCard: 'critDmg', evoName: '공개 처형', evoDesc: '목이 떨어진 적이 터지며 주변에 28의 피해를 흩뿌린다.',
     desc: lv => `보스가 아닌 적은 체력이 ${pctS(SKL.exec.pct[lv - 1])}% 이하로 떨어지면 바로 목을 친다.` },
   { id: 'boom', name: '시체 폭발', ic: '✹', evoCard: 'heat', evoName: '화약고', evoDesc: '콤보가 50을 넘으면 쓰러뜨린 적이 하나도 빠짐없이 터진다.',
     desc: lv => `쓰러뜨린 적이 ${pctS(SKL.boom.ch[lv - 1])}% 확률로 ${lv >= 5 ? '연달아 ' : ''}터져 주변을 ${SKL.boom.dmg[lv - 1]}의 피해로 덮친다.` },
