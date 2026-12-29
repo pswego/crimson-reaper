@@ -56,7 +56,7 @@ function updateDuty() {
 }
 function drawDuty() {
   const d = dutyOf(dayNo()), c = CHAR_BY[d.hero], w = WPN_BY[d.wpn], n = SAVE.totals.duty | 0, best = dutyBest();
-  menuBackdrop(0.8); screenHeader('대타', n ? `지금까지 ${n}일` : '남의 자리에서 빌린 무기로');
+  menuBackdrop(0.8); screenHeader('대타', n ? `지금까지 ${n}일` : '하루만 대신 서는 자리');
   // the one who is not here
   const x = 44, y = 114, lw = 380, h = 510, rx = x + lw + 20, rw = W - 44 - rx; pframe(x, y, lw, h); well(x + 28, y + 28, lw - 56, 300);
   const pa = (c.pre || '') + 'idle', fi = (time * 6 | 0) % NF(pa);
@@ -71,7 +71,7 @@ function drawDuty() {
   setFont(15, 400); ptext('빌린 무기', L + 92, y + 150, PAL.bone0, { sh: PAL.ink }); setFont(24, 700); ptext(w.name, L + 92, y + 184, PAL.bone2, { sh: PAL.ink });
   if (heroFit(c.id, w)) { setFont(12, 700); ptext('잘 맞는 무기', R, y + 182, PAL.moss, { align: 'right', sh: PAL.ink }); }
   setFont(15, 400); let ty = y + 230; const txt = wrapLines(w.desc.replace(/\{(\w+)\}/g, (_, k) => Math.round(w.trait[k] * w.mul * dutyMul(w)).toLocaleString()), tw); plines(txt, L, ty, PAL.bone, 24, { sh: PAL.ink }); ty += txt.length * 24;
-  setFont(12, 400); ptext(`어떤 무기든 ${dutyG().name} 등급의 힘으로 맞춰 나온다.`, L, ty + 4, PAL.bone0);
+  setFont(12, 400); ptext('무기가 무엇이든 세기는 똑같이 맞춰 준다.', L, ty + 4, PAL.bone0);
   divider(rx + rw / 2, y + h - 170, tw);
   setFont(15, 400); heroTraits(c.id, heroLv(c.id)).forEach((t, k) => ptext(t, L, y + h - 138 + k * 24, PAL.bone, { sh: PAL.ink }));
   const paid = dutyPaid(); setFont(15, 700); ptext(paid ? '오늘 몫은 받았다.' : `처음 끝내면 혼석 ${dutyPay().toLocaleString()}`, R, y + h - 28, paid ? PAL.bone0 : PAL.teal2, { align: 'right', sh: PAL.ink });

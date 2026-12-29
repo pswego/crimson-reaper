@@ -49,7 +49,7 @@ function titleItems() {
     { id: 'chars', label: '캐릭터', sub: `보유 ${owned}/${total}`, badge: unlock ? '해금 가능' : dutyOpen() && !dutyPaid() ? '대타 구함' : null },
     { id: 'shop', label: '혈정 상점', sub: '영구 강화', badge: af ? `구매 가능한 강화 ${af}개` : null },
     { id: 'gacha', label: '무기 소환', sub: `장착: ${WPN_BY[gachaSave().eq].name}`, badge: !gachaSave().gift ? '첫 소환 선물' : dayReady() ? '출석 보상' : rewardReady() ? `받을 보상 ${rewardReady()}개` : !freeLeft() ? `무료 소환 ${freeN()}회` : gachaSave().gems >= PULL10_COST ? '10+1회 소환 가능' : null },
-    { id: 'ledger', label: '인수인계', sub: `적힌 장 ${ledOpen()}/${LED.length}, 도전 과제 ${ACH.filter(a => achDone(a)).length}/${ACH.length}`, badge: achClaimable().length ? `미수령 보상 ${achClaimable().length}개` : ledNews() ? `새로 적힌 장 ${ledNews()}개` : null },
+    { id: 'ledger', label: '인수인계', sub: `적힌 장 ${ledOpen()}/${LED.length}, 도전 과제 ${ACH.filter(a => achDone(a)).length}/${ACH.length}`, badge: achClaimable().length ? `받을 보상 ${achClaimable().length}개` : ledNews() ? `새로 적힌 ${ledNews()}장` : null },
     ...(CLOUD.on ? [{ id: 'acct', label: '계정', sub: cloudSub() }] : []),
     { id: 'options', label: '설정' },
     ...(PC ? [{ id: 'quit', label: '게임 종료' }] : []),
@@ -166,7 +166,7 @@ function winItems() {
 }
 function openWin() {
   if (run.duty) { run.winAt = 0; return winGo('settle'); }   // 10n_duty.js: he goes home
-  run.winAt = 0; state = 'win'; winUI.t = 0; winUI.sel = 0; winUI.click = null;
+  run.winAt = 0; state = 'win'; winUI.t = 0; winUI.st = 0; winUI.sel = 0; winUI.click = null;
   nums = nums.filter(n => !n.txt && !n.word);
   SFX.clear(); gateInput(0.6);
 }
@@ -318,8 +318,8 @@ function tick(dt) {
     updateArea(dt);
     updateFx(dt, 0);
   } else {
-    if (state === 'play' && run.areaDue && !run.winAt && !(P.hp <= 0)) openArea();   // the place comes before the cards: they depend on it
-    if (state === 'play' && pendingLv > 0 && !lvUI) { lvT -= dt; if (lvT <= 0) openLevelUp(); }
+    if (state === 'play' && run.areaDue && !(waveState === 'fight' && run.bossDown) && !(banner && banner.clear) && !run.winAt && !(P.hp <= 0)) openArea();   // the place comes before the cards: they depend on it
+    if (state === 'play' && pendingLv > 0 && !lvUI && !(run.areaDue && waveState === 'clear')) { lvT -= dt; if (lvT <= 0) openLevelUp(); }
     if (state === 'play' && hit('KeyP', 'Escape')) openPause();
     if (state === 'play' && run.winAt && time >= run.winAt) openWin();
     if (state === 'over') { overT += dt; P.deathT += dt; updateOver(dt); }

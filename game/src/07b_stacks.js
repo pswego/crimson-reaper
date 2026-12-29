@@ -121,6 +121,8 @@ function drawPiles() {
   const [x, y] = toScreen(e.x, e.y - e.z - e.hgt - 26), rows = [];
   if (e.ven >= 5) rows.push([`독 ${manTxt(e.ven)}겹`, '#a6ec4c']);
   if (e.grd >= 5) rows.push([`${e.grd.toLocaleString()}대째`, '#ffb13a']);
+  // a boss: on his bar, under nobody's feet. The numbers and what he says already share the room over his head
+  if (e === boss) { let rx = W / 2 + 280; for (const [t, c] of rows) { setFont(15, 400); rx -= ptext(t, rx, H - 72, c, { align: 'right', out: PAL.ink }) + 14; } return; }
   if (inRects(hudRects(), x, y, 14)) return;
   rows.forEach(([t, c], i) => { setFont(15, 400); ptext(t, x, y - i * 18, c, { align: 'center', out: PAL.ink }); });
 }

@@ -9,9 +9,9 @@ const KNACK = {
   ghoul: { n: 1000, txt: '구울이 1.5배 오래 휘청인다.' }, bat: { n: 1500, txt: '박쥐를 잡으면 필살기 게이지가 두 배로 찬다.' },
   skull: { n: 1000, txt: '베어 낸 불덩이가 해골에게 되돌아간다.' }, ghoulC: { n: 1500, txt: '돌진 구울에 치인 적은 최대 체력의 20%를 잃는다.' },
   batX: { n: 500, txt: '자폭 박쥐가 터지면 둘레의 적도 최대 체력의 30%를 잃는다.' }, brute: { n: 1000, txt: '거한이 회복 구슬을 떨굴 확률이 50%로 오른다.' },
-  elite: { n: 1500, txt: '엘리트가 혼석을 1.5배 떨군다.' }, gold: { n: 50, txt: '황금 구울이 가끔 둘씩 나온다.' },
+  elite: { n: 1500, txt: '엘리트가 혼석을 4분의 1 더 떨군다.' }, gold: { n: 50, txt: '황금 구울이 가끔 둘씩 나온다.' },
 };
-const KN = { stun: 1.5, gauge: 2, ram: 0.2, blast: 0.3, shot: 0.5, elite: 0.5, orb: 0.5, stone: 1.5, pair: 0.25 };   // elite: the share of ram, blast and shot an elite takes. A boss takes none
+const KN = { stun: 1.5, gauge: 2, ram: 0.2, blast: 0.3, shot: 0.5, elite: 0.5, orb: 0.5, stone: 1.25, pair: 0.25 };   // elite: the share of ram, blast and shot an elite takes. A boss takes none
 const T_KEY = { ghoulC: 'ghoulC', batX: 'batX', brute: 'brutes' }, tKey = id => T_KEY[id] || 'k_' + id;
 // saves from before the ledger only knew one number of kills: what no kind accounts for is split the way the waves are
 const OLD_SHARE = { ghoul: 0.6, bat: 0.25, skull: 0.15, elite: 0.06 };
@@ -44,15 +44,15 @@ function shotHome(pr, dt) {
 // ---- the unfinished jobs, one for each hero, each within a single run. up: what gets better, in HERO (10h_heroes.js); n: how far this run is.
 // Goals: about half of the bot's runs that got past wave 20 with a jjangu weapon reach them (tools/balance/dues.js)
 const DUE = {
-  reaper: { goal: 50, txt: '한 판에 수확 50번', gain: '수확에 드는 혼 30개에서 24개로', up: { need: 24 }, n: () => run.reaps },
+  reaper: { goal: 50, txt: '한 판에 수확 50번', gain: '혼 24개만 모아도 수확', up: { need: 24 }, n: () => run.reaps },
   gravekeeper: { goal: 75, txt: '한 판에 관 75짝', gain: '관이 터지는 반경 30% 증가', up: { r: 170 }, n: () => run.graves },
   headsman: { goal: 2000, txt: '한 판에 목 2,000개', gain: '참수하는 체력 10%에서 13%로', up: { cull: 0.13 }, n: () => run.heads },
   knight: { goal: 20, txt: '한 판에 방패로 20번 막기', gain: '막은 뒤 피해 증가 3초에서 5초로', up: { t: 5 }, n: () => run.blocks },
-  plague: { goal: 80, txt: '한꺼번에 80명 감염', gain: '시체가 터지며 옮기는 독 두 배', up: { spill: 0.1 }, n: () => { let n = 0; for (const e of enemies) if (!e.dead && e.ven > 0) n++; return n; } },
+  plague: { goal: 80, txt: '한꺼번에 80마리 감염', gain: '시체가 터지며 옮기는 독 두 배', up: { spill: 0.1 }, n: () => { let n = 0; for (const e of enemies) if (!e.dead && e.ven > 0) n++; return n; } },
   berserker: { goal: 15, txt: '한 번 폭주해서 15마리', gain: '폭주 4초에서 6초로', up: { rage: 6 }, n: () => run.rageBest },
   dancer: { goal: 80, txt: '대시 한 번으로 80마리', gain: '신들린 칼 2.2초에서 3초로', up: { t: 3 }, n: () => run.dashBest },
   witch: { goal: 400, txt: '한 판에 별똥별 400개', gain: '별똥별 6개에서 8개로', up: { n: 8 }, n: () => run.stars },
-  doll: { goal: 25, txt: '한 판에 태엽 25번', gain: '태엽에 드는 타격 120번에서 90번으로', up: { need: 90 }, n: () => run.springs },
+  doll: { goal: 25, txt: '한 판에 태엽 25번', gain: '90번만 때려도 태엽', up: { need: 90 }, n: () => run.springs },
   gambler: { goal: 1, txt: '잭팟 666', gain: '잭팟 5배에서 7배로', up: { jack: 7 }, n: () => run.six },
 };
 const dueBest = id => (SAVE.best.job || {})[id] | 0, dueDone = id => dueBest(id) >= DUE[id].goal;
@@ -81,7 +81,7 @@ const LED = [
   mobPage('ghoulC', 'berserker', '얘는 마음에 든다. 앞만 본다.', '비키면 자기들끼리 박는다. 안 비켜도 되는데 비키는 쪽이 웃기다.'),
   mobPage('batX', 'witch', '내가 만든 거 아니다. 다들 나부터 쳐다보는데 아니다.', '구울 사이에서 터지게 두면 청소가 빨리 끝난다. 내가 만든 건 여전히 아니다.'),
   mobPage('brute', 'headsman', '목이 없다. 그래서 오래 걸린다.', '허리띠 버클 뒤에 약을 넣고 다닌다.'),
-  mobPage('elite', 'knight', '금테는 기사단에서 준 적이 없습니다. 자기들이 칠하고 다닙니다.', '긁어 보니 진짜 금입니다. 앞의 말은 취소합니다.'),
+  mobPage('elite', 'knight', '빨간 테는 기사단에서 준 적이 없습니다. 자기들이 칠하고 다닙니다.', '긁어 보니 물감이 아니었습니다. 앞의 말은 취소합니다.'),
   mobPage('gold', 'gambler', '돈이 걸어 다닌다. 더 적을 게 없다.', '네 번에 한 번은 친구를 데려온다. 내가 세어 봤다.'),
   knPage('b5', BOSS_NAME, '성기사단에서 쫓겨난 기사. 그 뒤로도 매일 정문에 나와 근무를 선다. 시킨 사람은 없다.', '왜 쫓겨났는지 물어봤다. 단장 말을 잘랐다고 한다. 내 말도 자른다.'),
   knPage('b10', '성기사단장', '오스발트를 쫓아낸 사람. 도망친 단원을 잡으러 다녀서 발이 빠르다.', '찌르기는 세 번이 한 세트다. 네 번째가 나오면 화가 난 것이다.'),
@@ -167,7 +167,7 @@ function ledPic(p, cx, cy, w, h, px, shut, live) {
 function drawLedger() {
   const u = ledUI; if (!u) return; menuBackdrop(0.8);
   const n = ledOpen(), fresh = ledNews(), cl = achClaimable().length;
-  screenHeader('인수인계', `적힌 장 ${n}/${LED.length}${fresh ? `, 새로 적힌 장 ${fresh}개` : ''}`);
+  screenHeader('인수인계', `적힌 장 ${n}/${LED.length}${fresh ? `, 새로 적힌 ${fresh}장` : ''}`);
   for (const [t, r, c] of LED_G) { setFont(12, 700); ptext(t, LEDX + c * LEDPX, LEDY + r * LEDPY - 8, PAL.bone, { sh: PAL.ink }); }
   LED.forEach((p, i) => {
     const [x, y] = ledXY(i), l = linesOf(p), on = u.sel === i && u.bar < 0;
@@ -195,7 +195,7 @@ function drawPage(p) {
   const nx = L + 168; setFont(24, 700); let ny = y + 54; for (const t of wrapLines(l ? p.name : '아직 못 만남', R - nx)) { ptext(t, nx, ny, l ? PAL.bone2 : PAL.bone0, { sh: PAL.ink }); ny += 30; }
   setFont(15, 400);
   if (l && p.n) ptext(p.g ? `이긴 횟수 ${p.n().toLocaleString()}` : `처치 ${p.n().toLocaleString()}`, nx, ny, PAL.bone, { sh: PAL.ink });
-  if (l && p.hero) ptext(beaten(p.hero) ? `보스로 이긴 횟수 ${beaten(p.hero)}` : SAVE.chars[p.hero] ? `숙련 ${heroLv(p.hero)}` : '', nx, ny, PAL.bone, { sh: PAL.ink });
+  if (l && p.hero) ptext(beaten(p.hero) ? `보스로 만나 이긴 횟수 ${beaten(p.hero)}` : SAVE.chars[p.hero] ? `숙련 ${heroLv(p.hero)}` : '', nx, ny, PAL.bone, { sh: PAL.ink });
   if (!l) { plines(wrapLines(whereIs(p), R - nx), nx, ny, PAL.bone0, 24, { sh: PAL.ink }); return; }
   // the note, in the hand of whoever left it
   let ty = y + 226; setFont(15, 400);
@@ -208,7 +208,7 @@ function drawPage(p) {
   };
   if (p.g === 0) { const K = KNACK[p.id], on = l > 1, c = p.n(); foot('요령', on ? '' : `${Math.max(1, K.n - c).toLocaleString()}마리 더`, on ? K.txt : '더 잡아 보면 알 것 같다.', on ? null : c / K.n, on); }
   else if (p.hero) { const D = DUE[p.hero], on = l > 1, b = dueBest(p.hero); foot(on ? '밀린 일 끝' : `밀린 일: ${D.txt}`, on || D.goal < 2 ? '' : `최고 ${b.toLocaleString()}`, D.gain, on || D.goal < 2 ? null : b / D.goal, on); }
-  else if (l < 2 && p.need) { setFont(12, 400); ptext(p.need > 1 ? `다음 줄까지 ${p.need - p.n()}번` : '', L, y + h - 24, PAL.bone0); }
+  else if (l < 2 && p.need) { setFont(12, 400); ptext(p.need > 1 ? `${p.need - p.n()}번 더 이기면 다음 줄` : '', L, y + h - 24, PAL.bone0); }
 }
 // pause screen: the unfinished job under the window, while there is one
 function drawDueLine(x, y, w) {

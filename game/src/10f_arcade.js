@@ -191,5 +191,5 @@ function drawArcade() {
   uiButton('tear1', KX, 548, 316, 48, '1장 뜯기  메달 1개', s.medal > 0); uiButton('tear10', KX + 328, 548, 316, 48, `${clamp(s.medal || 0, 1, 10)}장 뜯기`, s.medal > 1);
   if (u.msgT > 0) { setFont(24, 700); ptext(u.msg, W / 2, 640, PAL.flame, { align: 'center', sh: PAL.ink }); }
   uiButton('back', 44, H - 58, 160, 40, '뒤로', true);
-  hintRow([['1/2/3', '가위 바위 보'], ['F', '1장'], ['R', '10장'], ['Esc', '뒤로']], W / 2, H - 22, 11);
+  hintRow([['1/2/3', '가위 바위 보'], ['F', '1장'], ['R', `${clamp(s.medal || 0, 1, 10)}장`], ['Esc', '뒤로']], W / 2, H - 22, 11);
 }

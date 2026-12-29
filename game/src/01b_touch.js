@@ -36,6 +36,10 @@ function releaseTouch(id) {
   if (b) { delete TOUCH.btn[id]; if (!Object.values(TOUCH.btn).some(o => o.key === b.key)) keys[b.key] = false; }
   if (TOUCH.stick && TOUCH.stick.id === id) { TOUCH.stick = null; TOUCH.ax = TOUCH.ay = 0; stickKeys(false); }
 }
+// the cards and the places open in the middle of a fight: a thumb that reaches for the stick again must not pick what lies under it.
+// There a tap counts when the finger comes up again where it went down, and soon (tablet test, 2026-12-29)
+const tapOnly = () => state === 'levelup' || state === 'area';
+function tapUp(t, x, y) { if (tapOnly() && Math.hypot(x - t.x, y - t.y) < 28 && performance.now() - t.t < 700) { mx = t.x; my = t.y; mouseMoved = true; pressed.Mouse0 = true; } }
 addEventListener('touchstart', e => {
   e.preventDefault();
   TOUCH.on = true;
@@ -48,7 +52,8 @@ addEventListener('touchstart', e => {
       // the empty right half is a second attack button
       if (x >= W * 0.5) { TOUCH.btn[t.identifier] = TBTN[0]; keys.KeyJ = true; pressed.KeyJ = true; }
     } else {
-      mx = x; my = y; mouseMoved = true; pressed.Mouse0 = true;
+      mx = x; my = y; mouseMoved = true;
+      if (tapOnly() && confirmReady()) TOUCH.tap = { id: t.identifier, x, y, t: performance.now() }; else pressed.Mouse0 = true;
     }
   }
 }, { passive: false });
@@ -59,7 +64,7 @@ addEventListener('touchmove', e => {
 }, { passive: false });
 function touchEnd(e) {
   e.preventDefault();
-  for (const t of e.changedTouches) releaseTouch(t.identifier);
+  for (const t of e.changedTouches) { releaseTouch(t.identifier); if (TOUCH.tap && TOUCH.tap.id === t.identifier) { if (e.type === 'touchend') tapUp(TOUCH.tap, ...tpos(t)); TOUCH.tap = null; } }
   // touchend is a user gesture (touchstart is not): sound and full screen may start here. Full screen comes back on its own:
   // iPad Safari drops it at a swipe from the top, and asking only once left the bars there for the rest of the game.
   // Turned off in the settings it stays off; where it is refused (a page inside another page) it stops asking
@@ -92,8 +97,8 @@ function drawTouch() {
   for (const b of tbtns()) {
     const on = held(b.id);
     let rim = PAL.iron, fill = on ? PAL.stone3 : PAL.stone2, txt = PAL.bone2;
-    if (b.id === 'spc' && P) { const ready = P.gauge >= 100 && !(P.spcCd > 0); rim = ready ? PAL.blood : PAL.iron; if (!ready) txt = PAL.iron2; }
-    if (b.id === 'dash' && P && P.dashCd > 0 && !(P.dashCd2 <= 0 && typeof twoDash === 'function' && twoDash(P))) txt = PAL.iron2;
+    if (b.id === 'spc' && P) { const ready = P.gauge >= 100 && !(P.spcCd > 0); rim = ready ? PAL.blood : PAL.iron; if (!ready) txt = PAL.bone0; }
+    if (b.id === 'dash' && P && P.dashCd > 0 && !(P.dashCd2 <= 0 && typeof twoDash === 'function' && twoDash(P))) txt = PAL.bone0;
     if (b.id === 'fin3') { if (fin3On()) rim = PAL.teal; else txt = PAL.iron2; }
     pxEllipse(b.x, b.y, b.r + 4, b.r + 4, PAL.ink);
     pxEllipse(b.x, b.y, b.r, b.r, rim);

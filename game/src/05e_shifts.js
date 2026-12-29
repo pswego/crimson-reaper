@@ -12,7 +12,7 @@ const MIXES = [
   { id: 'feast', name: '거한 회식', sub: '거한 여덟에 구울 서른', n: 0, hp: 2.5, type: () => run.mix.b < 8 && Math.random() < 0.3 ? (run.mix.b++, 'brute') : 'ghoul' },
 ];
 const JOBS = [
-  { id: 'help', name: '옆 부서 지원', sub: '더 많이 잡으면 혼석과 회복' },
+  { id: 'help', name: '옆 부서 지원', sub: '더 많이 잡으면 혼석과 체력 지급' },
   { id: 'altar', name: '현장 보존', sub: '제단 둘레를 12초 지키면 끝' },
   { id: 'gold', name: '황금 구울 단속', sub: '차례로 나오는 세 마리' },
   { id: 'chief', name: '담당자 한 명', sub: '구울 마흔과 덩치 하나', from: 23 },

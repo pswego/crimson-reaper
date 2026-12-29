@@ -70,7 +70,7 @@ function achTick(dt) {
 const ACH_NOTE_T = 3.4;
 function drawAchNote() {
   const n = achNote[0];
-  if (!n) return;
+  if (!n || n.t <= 0 && banner && state === 'play' && banner.t < banner.dur) return;   // one thing at a time
   n.t += uiDt;
   if (n.a.unlock) return drawUnlockNote(n);
   const T = n.a.title && n.a.reward != null ? 7 : ACH_NOTE_T;
@@ -94,12 +94,12 @@ function drawAchNote() {
 // portrait, held longer, and the rare-card sound.
 function drawUnlockNote(n) {
   const T = 4.6, c = CHAR_BY[n.a.unlock];
-  if (n.t > T || !c) { achNote.shift(); return; }
+  if (n.t > T || !c || SAVE.chars[c.id]) { achNote.shift(); return; }
   if (n.t - uiDt <= 0) SFX.card(4);
   const k = clamp01(Math.min(n.t, T - n.t) / 0.2), off = Math.ceil((1 - k) * 4) / 4;
   // over a window (level-up, chest, pause) it sits at the bottom so the window's title stays readable; on the menus it
-  // slides in at the bottom right, above the button bar, off the shop rows and the hero slots
-  const w = 460, h = 96, menu = onMenu();
+  // and after a run it slides in at the bottom right, above the button bar, off the shop rows, the hero slots and the cause of death
+  const w = 460, h = 96, menu = onMenu() || state === 'over' || state === 'win';
   const low = state === 'levelup' || state === 'chest' || state === 'area' || state === 'paused';
   const x = menu ? px2(W - 16 - w + off * (w + 24)) : px2(W / 2 - w / 2), y = menu ? H - 68 - h : low ? px2(H - 108 + off * (h + 40)) : px2(70 - off * (h + 90));
   pframe(x, y, w, h, { edge: PAL.candle0, hi: PAL.candle, fill: PAL.stone });
@@ -114,7 +114,7 @@ function drawUnlockNote(n) {
 
 // ---------------------------------------------------------------- list screen
 // two framed columns of ten rows, in table order (rows never move); bottom bar: back, claim all
-const ACH_ROWS = 10, ACH_X = [44, 652], ACH_W = 584, ACH_TOP = 120, ACH_RH = 50, ACH_BAR = [['back', '뒤로'], ['claimAll', '모두 수령']];
+const ACH_ROWS = 10, ACH_X = [44, 652], ACH_W = 584, ACH_TOP = 120, ACH_RH = 50, ACH_BAR = [['back', '뒤로'], ['claimAll', '모두 받기']];
 let achUI = null;
 function openAch() { achUI = { sel: 0, bar: -1, fly: [], msg: '', msgT: 0, t: 0 }; state = 'ach'; }
 function achClaim(a) {
@@ -138,7 +138,7 @@ function updateAch(dt) {
   u.fly = u.fly.filter(f => f.t < 0.9);
   const claimAll = () => {
     const list = achClaimable();
-    if (!list.length) { SFX.deny(); achMsg('수령할 보상 없음'); return; }
+    if (!list.length) { SFX.deny(); achMsg('받을 보상 없음'); return; }
     let sum = 0, st = 0; for (const a of list) { achClaim(a); sum += a.reward; st += achStone(a); }
     SFX.pick(); achMsg(`혈정 +${sum.toLocaleString()}, 혼석 +${st.toLocaleString()} 획득`, true);
   };
@@ -148,7 +148,7 @@ function updateAch(dt) {
     const a = ACH[i];
     if (achClaim(a)) { SFX.pick(); achMsg(`혈정 +${a.reward.toLocaleString()}, 혼석 +${achStone(a).toLocaleString()} 획득`, true); }
     else if (a.unlock && achDone(a)) achMsg(`${josa(CHAR_BY[a.unlock].name, '은', '는')} 캐릭터 화면에서 해금`, true);
-    else if (SAVE.ach[a.id]) achMsg('이미 수령한 보상');
+    else if (SAVE.ach[a.id]) achMsg('이미 받은 보상');
     else { SFX.deny(); achMsg('아직 미달성'); }
   };
   const c = u.sel < ACH_ROWS ? 0 : 1, r = u.sel % ACH_ROWS, colN = cc => Math.min(ACH_ROWS, ACH.length - cc * ACH_ROWS);
@@ -185,7 +185,7 @@ function drawAch() {
   u.t += uiDt;
   menuBackdrop(0.8);
   const L = achLive(), done = ACH.filter(a => achDone(a, L)).length, open = achClaimable().length;
-  screenHeader('도전 과제', `달성 ${done}/${ACH.length}` + (open ? `, 미수령 보상 ${open}개` : ''));
+  screenHeader('도전 과제', `달성 ${done}/${ACH.length}` + (open ? `, 받을 보상 ${open}개` : ''));
   bloodReadout(W - 48, 76, 32);
   for (let c = 0; c < 2; c++) {
     const n = Math.min(ACH_ROWS, ACH.length - c * ACH_ROWS), x0 = ACH_X[c];
@@ -211,8 +211,8 @@ function drawAch() {
       // character conditions pay no blood: the character's name stands where the reward would
       if (a.unlock) ptext(`${CHAR_BY[a.unlock].name} 해금`, w - 10, 19, ok ? PAL.iron2 : PAL.teal2, { align: 'right' });
       else { const rw = ptext('+' + a.reward.toLocaleString(), w - 10, 19, got ? PAL.iron2 : PAL.bone2, { align: 'right' }); drawBloodIcon(w - 20 - rw, 14, 0.6); ptext(`혼석 +${achStone(a).toLocaleString()}`, w - 38 - rw, 19, got ? PAL.iron2 : PAL.teal2, { align: 'right' }); }
-      if (got || a.unlock && ok) { setFont(12, 400); ptext(got ? '수령 완료' : '달성', w - 10, 37, PAL.iron2, { align: 'right' }); }
-      else if (ok) pill('수령', w - 30, 32, sel ? PAL.blood2 : PAL.blood, 12);
+      if (got || a.unlock && ok) { setFont(12, 400); ptext(got ? '받음' : '달성', w - 10, 37, PAL.iron2, { align: 'right' }); }
+      else if (ok) pill('받기', w - 30, 32, sel ? PAL.blood2 : PAL.blood, 12);
       else if (a.goal > 1) {   // a one-step goal (0/1) gets no bar, only the check once it is done
         const ps = `${num.toLocaleString()}/${a.goal.toLocaleString()}`;
         setFont(12, 400); const pw = ptext(ps, w - 10, 37, PAL.bone0, { align: 'right' });
@@ -225,14 +225,14 @@ function drawAch() {
   }
   // the claimed amount rises into the blood counter at the top right, one line per claim (rising off the row put it on
   // the row above: final player test, item 12)
-  // several claims at once ('모두 수령') show as one sum
+  // several claims at once ('모두 받기') show as one sum
   const live = u.fly.filter(f => f.t < 0.9 * 0.85);
   if (live.length) {
     const k = Math.min(...live.map(f => f.t)) / 0.9, sum = live.reduce((a, f) => a + (parseInt(String(f.txt).replace(/[^0-9]/g, '')) || 0), 0);
     setFont(15, 700); ptext('+' + sum.toLocaleString(), W - 48, 112 - px2(ease.out(k) * 8), PAL.candle, { align: 'right', out: PAL.ink });
   }
   uiButton('back', 44, H - 58, 160, 40, '인수인계로', true, null, u.bar === 0);
-  uiButton('claimAll', W - 244, H - 58, 200, 40, open ? `모두 수령 (${open})` : '모두 수령', open > 0, null, u.bar === 1);
+  uiButton('claimAll', W - 244, H - 58, 200, 40, open ? `모두 받기 (${open})` : '모두 받기', open > 0, null, u.bar === 1);
   if (u.msgT > 0) { setFont(12, 700); ptext(u.msg, W / 2, H - 32, u.good ? PAL.candle : PAL.blood2, { align: 'center', sh: PAL.ink }); }
-  else hintRow([['WASD', '이동'], ['Enter', '수령'], ['Esc', '뒤로']], W / 2, H - 38, 11);
+  else hintRow([['WASD', '이동'], ['Enter', '받기'], ['Esc', '뒤로']], W / 2, H - 38, 11);
 }

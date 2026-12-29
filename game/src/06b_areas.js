@@ -13,13 +13,13 @@ const AREAS = [
   { id: 'meat', name: '푸줏간 뒷마당', mat: '푸줏간', cards: ['dmg', 'hp', 'steal'], floor: 2, props: [8, 9, 8],
     rule: '적이 질긴 대신 회복 구슬이 자주 나온다.', num: '적 체력 +12%, 회복 구슬 2.5배', set: { hp: 1.12, boss: 1.12, orb: 0.1 } },
   { id: 'forge', name: '대장간 휴게실', mat: '대장간', cards: ['heat', 'armor', 'kb'], floor: 0, props: [4, 1, 4],
-    rule: '맞으면 더 아프고 3타도 더 아프다.', num: '받는 피해 +15%, 내 3타 피해 +25%', set: { hurt: 1.15, fin: 1.25 } },
+    rule: '맞으면 더 아프다. 대신 3타가 더 세다.', num: '받는 피해 +15%, 내 3타 피해 +25%', set: { hurt: 1.15, fin: 1.25 } },
   { id: 'clock', name: '고장 난 시계방', mat: '시계방', cards: ['aspd', 'spd', 'comboT'], floor: 1, props: [5, 6, 4],
     rule: '적의 걸음이 빨라지고 대시가 일찍 돌아온다.', num: '적 이동 속도 +12%, 대시 대기 -25%', set: { spd: 1.12, dash: 0.75 } },
   { id: 'gallows', name: '처형장 대기실', mat: '처형장', cards: ['crit', 'critDmg', 'rage'], floor: 2, props: [10, 9, 10],
     rule: '엘리트가 두 배로 줄을 선다.', num: '엘리트 2배, 한 마리가 주는 경험치와 혼석은 3분의 2', set: { elite: 2, eliteTo: 0.2, drop: 2 / 3, stE: 2 / 3 } },
   { id: 'files', name: '명부 창고', mat: '명부 창고', cards: ['area', 'magnet', 'xp'], floor: 3, props: [12, 13, 14],
-    rule: '불 뿜는 해골이 많이 산다. 배울 것도 많다.', num: '해골 비율 12%에서 20%, 경험치 +20%', set: { skull: 0.2, xp: 1.2 } },
+    rule: '불 뿜는 해골이 많이 산다. 배울 것도 많다.', num: '해골이 더 자주 나온다. 경험치 +20%', set: { skull: 0.2, xp: 1.2 } },
 ];
 const AREA_BY = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const RULES = [
@@ -114,7 +114,7 @@ function drawAreaCard(o, i, n) {
   setFont(15, 400); ptext(o.r ? `사규: ${o.r.name}` : a.rule, cx, y + 218, o.r ? PAL.candle : PAL.bone2, { align: 'center', sh: PAL.ink });
   setFont(12, 400); const nl = descLines(r.num, PLW - 28); nl.forEach((t, j) => ptext(t, cx, y + 238 + j * 16, PAL.bone, { align: 'center' }));
   divider(cx, y + 264, PLW - 48);
-  setFont(12, 700); ptext('레벨 업마다 셋 중 한 장', cx, y + 286, PAL.bone0, { align: 'center' });
+  setFont(12, 700); ptext('레벨 업마다 이 중 하나는 확정', cx, y + 286, PAL.bone0, { align: 'center' });
   a.cards.forEach((id, j) => {
     const c = CARDS.find(c => c.id === id), k = areaFor(id)[0], cnt = Math.min(3, P.cnt[id] || 0), bx = px2(cx + (j - 1) * 110 - 26), by = y + 298;
     if (k) pframe(bx - 4, by - 4, 60, 60, { edge: PAL.candle, hi: PAL.flame, fill: PAL.stone3 });
@@ -126,7 +126,7 @@ function drawAreaCard(o, i, n) {
   });
   // what the named elite of its fourth wave carries (05d_nicks.js, 07c_relics.js)
   const who = NICKS.find(k => k.area === a.id), ry = y + 408; divider(cx, ry - 6, PLW - 48);
-  setFont(12, 700); ptext(`넷째 웨이브: ${who.name}`, x + 76, ry + 20, PAL.candle, { sh: PAL.ink });
+  setFont(12, 700); ptext(`${who.name}의 소지품, 넷째 웨이브`, x + 76, ry + 20, PAL.candle, { sh: PAL.ink });
   well(x + 24, ry + 8, 44, 44);
   if (o.k) { keepIcon(o.k, x + 46, ry + 30, 32); setFont(15, 700); ptext(o.k.name, x + 76, ry + 38, PAL.bone2, { sh: PAL.ink }); setFont(12, 400); ptext(o.k.txt, x + 76, ry + 55, PAL.bone); }
   else { drawIcon('xp', '', x + 46, ry + 30, 32, '#fff'); setFont(15, 700); ptext('전설 재료 카드', x + 76, ry + 38, RAR[4].col, { sh: PAL.ink }); }

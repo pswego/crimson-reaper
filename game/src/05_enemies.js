@@ -151,9 +151,9 @@ function bossRoar(e, ph) {
   e.phase = ph; e.roar = 1.1; e.stun = 0; e.atkCd = 0.4;
   addShake(14); SFX.roar(e.x);
   spawnFx('fx_ring', e.x, e.y, 1, 0.6, 3.2, { rt: true, alpha: 0.8 });
-  nums.push({ x: e.x, y: e.y - e.hgt - 40, txt: '분노', size: 34, life: 1.2, max: 1.2, vy: -40 });
+  nums.push({ x: e.x, y: e.y - e.hgt * 0.45, txt: '분노', size: 34, life: 1.2, max: 1.2, vy: -40 });
   // what the phase step means (player test: the two marks on the boss bar were never explained)
-  nums.push({ x: e.x, y: e.y - e.hgt - 8, txt: '공격 속도 증가', size: 15, life: 1.6, max: 1.6, vy: -40 });
+  nums.push({ x: e.x, y: e.y - e.hgt * 0.45 + 32, txt: '공격 속도 증가', size: 15, life: 1.6, max: 1.6, vy: -40 });
   // the roar shoves the player out of reach (no damage), so the next phase starts with room to read its attacks
   const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
   if (d < 300) { P.kx = dx / d * 900; P.ky = dy / d * 500; }
@@ -439,7 +439,7 @@ let waveKills0 = 0, clearHold = 0, huntT = 0;
 // the last few enemies (n or fewer, none left to spawn): after 'after' seconds they come at the player, brutes walk
 // 'brute' times faster, and any farther than 'far' is moved in to that distance (still off screen), so the end of a
 // wave is never a search of the whole arena (first-player test, 2026-12-22: a minute spent looking for the last two)
-const HUNT = { n: 3, after: 4, brute: 1.6, far: 640 };
+const HUNT = { n: 4, after: 3, brute: 1.6, far: 640 };
 // the first meetings with a brute (waves 3-4): a lighter slam with a longer wind-up, and it always drops a heal orb.
 // Before, the first brute came at the end of wave 2 and hit for 28 of 110 HP; 5 of 7 first-player runs broke there
 // full help up to wave 'to', none from wave 'end' on, evenly less between. It used to stop at once: in a first run brutes took

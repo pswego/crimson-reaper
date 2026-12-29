@@ -188,7 +188,7 @@ function drawTest() {
   }
   const more = testOn('rel').length + testOn('fus').length, any = skN + stN + more > 0 || !!b.lv || !!b.ar || testNames() > 0;
   line(); btn('back', 44, 650, 110, 44, '뒤로'); btn('fill', 164, 650, 140, 44, '알아서 채우기'); btn('none', 314, 650, 124, 44, '모두 비우기', any);
-  btn('page:' + (1 - TEST.page), W - 484, 650, 230, 44, TEST.page ? '기술과 능력치' : `장소, 유품, 합체${more ? ` ${more}` : ''}`); btn('start', W - 244, 650, 200, 44, '출격');
+  btn('page:' + (1 - TEST.page), W - 484, 650, 230, 44, TEST.page ? '기술과 능력치' : `장소와 유품${more ? ` ${more}` : ''}`); btn('start', W - 244, 650, 200, 44, '출격');
   TEST.rows = rows;
   hintRow([['WASD', '이동'], ['Enter', '선택, 더하기'], ['X', '빼기'], ['Esc', '뒤로']], 617, 674, 11);
 }
@@ -206,6 +206,6 @@ function drawTestKeep(line, btn, chip, lab, reg, kb) {
   const rel = b.rel || {}, fus = b.fus || {};
   line(); lab(`유품과 버릇 ${testOn('rel').length}개`, 44, 184); btn('relAll', 1018, 164, 110, 28, '전부 챙기기'); btn('relNone', 1136, 164, 100, 28, '전부 빼기', !!testOn('rel').length);
   [...RELICS, ...HABITS].forEach((k, i) => { if (i % 5 === 0) line(); cell('rel:' + k.id, 44 + i % 5 * 240, 200 + (i / 5 | 0) * 70, 232, 62, !!rel[k.id], k.name, k.txt, (x, y) => drawIcon(k.ic, '', x, y, 32, '#fff')); });
-  line(); lab(`합체 ${testOn('fus').length}개`, 44, 508); setFont(12, 400); ptext('두 기술도 진화한 채로 같이 들어온다.', 130, 507, PAL.bone0); btn('fusAll', 1018, 488, 110, 28, '전부 합체'); btn('fusNone', 1136, 488, 100, 28, '전부 빼기', !!testOn('fus').length);
+  line(); lab(`합체 ${testOn('fus').length}개`, 44, 508); setFont(12, 400); ptext('진화한 두 기술도 같이', 130, 507, PAL.bone0); btn('fusAll', 1018, 488, 110, 28, '전부 합체'); btn('fusNone', 1136, 488, 100, 28, '전부 빼기', !!testOn('fus').length);
   FUSIONS.forEach((q, i) => { if (i % 3 === 0) line(); cell('fus:' + q.id, 44 + i % 3 * 400, 524 + (i / 3 | 0) * 60, 392, 54, !!fus[q.id], `${q.name} (${SK_BY[q.a].name} + ${SK_BY[q.b].name})`, q.desc, (x, y) => { drawIcon(q.a, SK_BY[q.a].ic, x - 6, y, 26, '#fff'); drawIcon(q.b, SK_BY[q.b].ic, x + 9, y + 6, 20, '#fff'); }); });
 }

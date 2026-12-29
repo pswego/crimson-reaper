@@ -227,7 +227,7 @@ function buildTally() {
     ['보스 처치', `${run.bossKills}`, BLOOD.boss * run.bossKills],
     ...(run.win ? [['승리', fmtClock(run.winT), WIN.bonus]] : []),
     ...(run.extra || []),
-    ['최고 콤보', `${bestCombo}`, Math.floor(Math.min(bestCombo, 500) * BLOOD.combo)],
+    ['최고 콤보', bestCombo.toLocaleString(), Math.floor(Math.min(bestCombo, 500) * BLOOD.combo)],
   ];
   const base = items.reduce((s, i) => s + i[2], 0), greed = M('greed'), curse = run.curse;
   const mults = [];

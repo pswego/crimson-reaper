@@ -30,7 +30,7 @@ const DIED = {
   ghoul: ['한 마리면 괜찮다고 했다.', '머리만 보다가 손톱에 당했다.'], bat: ['박쥐한테 졌다고 어디 가서 말하지 않기로 했다.', '모기인 줄 알았다고 한다.'],
   skull: ['불덩이는 천천히 온다. 천천히 맞았다.', '피한 자리에 하나 더 있었다.'], ghoulC: ['바닥에 길이 보였을 텐데 거기 서 있었다.', '길을 비켜 주는 것도 실력이다.'],
   batX: ['동그라미 안에 서 있었다.', '색이 예뻐서 가까이 갔다고 한다.'], brute: ['제일 느린 놈한테 잡혔다.', '손을 든 건 인사가 아니었다.'],
-  elite: ['같은 일을 해도 월급이 다른 놈이다.', '금테 구경하다가 갔다.'], rage: ['25초를 넘기니 다들 화가 났다.', '야근시키면 이렇게 된다.'],
+  elite: ['같은 일을 해도 월급이 다른 놈이다.', '빨간 테 구경하다가 갔다.'], rage: ['25초를 넘기니 다들 화가 났다.', '야근시키면 이렇게 된다.'],
   b5: ['출입증이 없었다.'], b10: ['세 번 다 맞았다.'], b15: ['이쪽은 무효로 안 해 준다.'], b20: ['명부에서 지워졌다.'],
   audit: ['셋이 번갈아 물어보는데 대답을 못 했다.'], elder: ['선배한테 졌다. 인수인계가 덜 끝났다.'], heir: ['후임이 일을 너무 잘한다.'], me: ['지난번의 나한테 졌다. 그때는 어떻게 죽었는지 모르겠다.'],
 };
@@ -45,7 +45,7 @@ function causeOf(e) {
 }
 // once, before the tally is built: P.by is whoever landed the last blow (05_enemies.js hurtPlayer). how: 'dead', 'quit', 'home'
 function writeCause(how) {
-  if (how !== 'dead') { run.cause = how === 'home' ? { txt: '정시에 퇴근했다.' } : { txt: '조퇴했다.' }; return; }
+  if (how !== 'dead') { run.cause = how === 'home' ? { txt: '정시에 퇴근했다.' } : { txt: run.win ? `${wave}웨이브까지 야근했다.` : '조퇴했다.' }; return; }
   const [id, name] = causeOf(P.by), T = SAVE.totals, b = SAVE.best, first = !T.runs, odd = [];
   if (!run.test) { T['d_' + id] = (T['d_' + id] | 0) + 1; const l = SAVE.last || []; SAVE.last = l[0] === id ? [id, l[1] + 1] : [id, 1]; }
   if (wave <= 3) odd.push('수습 기간에 그만뒀다.');
@@ -60,7 +60,7 @@ function writeCause(how) {
 }
 // above the word on the result screen (11_render.js drawOver)
 function drawCause(y) {
-  const c = run.cause; if (!c) return; setFont(15, 700); const a = c.name ? `사인 ${c.name}` : '', aw = a ? ctx.measureText(a).width + 14 : 0;
+  const c = run.cause; if (!c) return; setFont(15, 700); const a = c.name ? `${run.win ? `${wave}웨이브까지 야근. ` : ''}사인 ${c.name}` : '', aw = a ? ctx.measureText(a).width + 14 : 0;
   setFont(15, 400); const x = W / 2 - (aw + ctx.measureText(c.txt).width) / 2;
   if (a) { setFont(15, 700); ptext(a, x, y, PAL.bone2, { sh: PAL.ink }); setFont(15, 400); } ptext(c.txt, x + aw, y, PAL.bone0, { sh: PAL.ink });
 }

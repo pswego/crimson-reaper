@@ -305,9 +305,9 @@ function guestTick(dt) {
   if (g.did && g.t > g.end) { bossPuff(g); guest = null; }
 }
 // ---- what the endless waves pay. Every 25 waves the books are closed: a bonus, and the way home (12_main.js openWin)
-const QUARTER = { 25: 6000, 75: 30000 }, QUIT = { 50: 1500 };
-const quarterPay = w => w % 50 === 0 && w < 100 ? 0 : QUARTER[w] || 60000, quitPay = w => w % 50 ? 0 : QUIT[w] || 5000;
-const ELDER_PAY = { stone: 3000, blood: 150 };
+const QUARTER = { 25: 6000, 75: 25000 }, QUIT = { 50: 1500 };
+const quarterPay = w => w % 50 === 0 && w < 100 ? 0 : QUARTER[w] || 45000, quitPay = w => w % 50 ? 0 : QUIT[w] || 5000;
+const ELDER_PAY = { stone: 2500, blood: 150 };
 const runBlood = (label, txt, n) => { (run.extra || (run.extra = [])).push([label, txt, n]); };
 function endPay(e) {
   const bt = e.bt, T = SAVE.totals, solo = bt.hero && !bt.relay && !bt.rim;

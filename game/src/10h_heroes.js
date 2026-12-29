@@ -28,7 +28,7 @@ const HTXT = {
   dancer: (H, v) => ['대시를 2회까지 충전한다. 치명타 확률 30%.', `대시하고 ${pc1(H.t * v)}초 동안은 공격과 무기 능력이 모두 치명타다.`, `치명타로 쓰러뜨리면 대시가 ${H.back}초 빨리 돌아온다.`],
   knight: (H, v) => [`방패 ${H.max}장. 한 장이 피해 한 번을 통째로 막고 ${pc1(H.cd / v)}초 뒤에 돌아온다. ${FINAL_WAVE}웨이브가 지나면 점점 늦어진다.`, `막는 순간 충격파가 터지고 ${H.t}초 동안 피해가 ${pctS(H.up)}% 늘어난다.`, '받는 피해 -25%. 대시로 스친 적에게 피해 20.'],
   headsman: (H, v) => [`체력이 ${pc1(H.cull * (0.6 + 0.4 * v) * 100)}% 아래로 떨어진 적은 무엇에 맞든 목이 떨어진다. 치명타로 죽여도 떨어진다.`, `목 하나마다 이번 판 치명타 피해가 ${(H.grow * v * 100).toFixed(2)}%씩 끝없이 늘어난다.`, '단두대를 들고 시작한다.'],
-  plague: (H, v) => [`독, 출혈, 화상 피해 +${pctS(H.dot * v)}%. 칼은 서툴러서 기본 공격 -${pctS(1 - H.atk)}%.`, '중독된 채 죽은 적이 터지며 둘레에 독을 퍼뜨린다.', '독 위에 독을 들고 시작한다. 한 대에 독이 한 번씩 더 쌓인다.'],
+  plague: (H, v) => [`독, 출혈, 화상 피해 +${pctS(H.dot * v)}%. 칼은 서툴러서 기본 공격 -${pctS(1 - H.atk)}%.`, '중독된 채 죽은 적이 터지며 둘레에 독을 퍼뜨린다.', `'독 위에 독' 기술로 시작한다. 한 대에 독이 한 번씩 더 쌓인다.`],
   doll: (H, v) => [`분신이 3타를 따라 할 때 무기 능력도 ${pctS(H.again * v)}%의 힘으로 따라 한다.`, `${H.need}번 때리면 태엽이 풀려 ${pc1(H.t * v)}초 동안 ${pctS(H.spd)}% 더 빨리 때린다.`, '도플갱어를 들고 시작한다.'],
   gambler: (H, v) => [`휘두를 때마다 주사위를 굴려 1이면 ${H.face[0]}배, 6이면 ${H.face[5]}배로 때린다.`, `셋이 다 같으면 잭팟. 3타가 ${pc1(H.jack * v)}배로 터지고 무기 능력이 두 번 더 나간다.`, `셋이 이어지면 ${pc1(H.row * v)}배. 잭팟은 체력과 필살기도 채운다.`],
   witch: (H, v) => [`무기 능력 피해 +${pctS(H.wpn * v)}%. 기본 공격은 ${pctS(1 - H.atk)}% 약하다.`, `${H.need}번 맞히면 마력이 차서 별똥별 ${H.n}개가 떨어진다.`, '붉은 번개를 들고 시작한다.'],
@@ -112,7 +112,7 @@ const HACT = {
     head(e) { run.heads = (run.heads || 0) + 1; if (!SIM && wFx.length < 40) { const d = Math.random() < 0.5 ? -1 : 1; fxPix('skullp', e.x, hitY(e) - 20, { vx: d * rand(60, 170), vy: rand(-420, -300), g: 1100, va: d * 9, s: 2, d: 0.6 }); } },
     kill(e, H, crit) { if (crit && !e.boss) this.head(e); },   // a critical kill counts too, or a blade that kills in one blow would never take a head
     cdm: H => (run.heads || 0) * H.grow * P.hv,
-    meter: H => ['참수', null, `${(run.heads || 0).toLocaleString()}명`],
+    meter: H => ['참수', null, `${(run.heads || 0).toLocaleString()}마리`],
   },
   // 역병의: poor with a blade, but what bleeds, burns or rots under him does so half as much again, and the dead burst
   plague: {
@@ -123,7 +123,7 @@ const HACT = {
       for (const o of wpnNear(8, e, r)) if (o !== e) addVenom(o, n);
       if (!SIM && wFx.length < 44) { fxRing(e.x, e.y, r, '#8fdc3c', { w: 6 }); burstPix(['slime', 'bub'], 5, e.x, hitY(e), { g: 500 }); }
     },
-    meter: () => { let n = 0; for (const e of enemies) if (!e.dead && e.ven > 0) n++; return ['감염', null, `${n}명`]; },
+    meter: () => { let n = 0; for (const e of enemies) if (!e.dead && e.ven > 0) n++; return ['감염', null, `${n}마리`]; },
   },
   // 태엽 인형: its doubles use the weapon's ability too; blows wind the spring, and a wound spring lets go
   doll: {

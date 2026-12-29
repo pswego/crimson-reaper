@@ -122,12 +122,12 @@ const { chromium } = require('playwright');
       const out = [], step = (n, d = 1 / 30) => { for (let q = 0; q < n; q++) { P.hp = P.maxHp; pendingLv = 0; tick(d); for (const k in pressed) delete pressed[k]; if (q % 30 === 0) render(); } };
       SAVE.gacha = null; startRun(); run.go = true; wave = 4; nextWave(); toSpawn = 0; damageEnemy(boss, { dmg: 1, kb: 0, radius: 1, skill: true }); for (let q = 0; q < 9 && boss; q++) { const e = boss; e.roar = 0; e.open = 0; e.busy = 9; e.opened = 9; damageEnemy(e, { dmg: e.maxHp * 9, kb: 0, radius: 1, skill: true, raw: true }); step(40); }
       if (boss) out.push('the first boss stands'); enemies = []; step(60); P.x = chests[0] ? chests[0].x : 0; P.y = chests[0] ? chests[0].y : 0; step(30); if (state !== 'chest') out.push('no chest: ' + state);
-      for (let q = 0; q < 400 && state === 'chest'; q++) { GATE.t = 0; GATE.held = {}; if (q % 20 === 19) pressed.Enter = true; step(1); } step(1); if (state !== 'area') return [...out, 'no place to pick: ' + state];
+      for (let q = 0; q < 400 && state === 'chest'; q++) { GATE.t = 0; GATE.held = {}; if (q % 20 === 19) pressed.Enter = true; step(1); } for (let q = 0; q < 150 && state !== 'area'; q++) step(1); if (state !== 'area') return [...out, 'no place to pick: ' + state];
       if (areaUI.opts.length !== 2 || areaUI.opts[0].a === areaUI.opts[1].a) out.push('not two places'); const want = areaUI.opts[1].a.id; step(20); pressed.Digit2 = true; step(1); step(30);
       if (state !== 'play' || run.area !== want) out.push(`picked ${want}, in ${run.area}, ${state}`); if (wave !== 5 || enemies.some(e => !e.dead)) out.push('the wave went on without waiting');
       for (let i = 0; i < 60; i++) { const c = rollCards(3); if (c.filter(k => k.here).length !== 1 || new Set(c.map(k => k.c.id)).size !== 3) { out.push('no card of the place'); break; } }
       for (const r of [...AREAS.map(a => [a.id, '']), ...RULES.map(r => ['files', r.id])]) { areaSet(...r); wave = r[1] ? 21 : 8; enemies = []; nextWave(); waveT = r[1] ? 30 : 0; for (let q = 0; q < 12; q++) spawnCluster(); for (const v of Object.values(AR)) if (!(v >= 0)) out.push('rule ' + r); step(60); enemies.forEach(e => damageEnemy(e, { dmg: 1e12, kb: 0, radius: 1, skill: true })); step(40); }
-      wave = 25; run.areaDue = 1; state = 'play'; step(1); if (state !== 'area' || !areaUI.opts.every(o => o.r)) out.push('no house rule'); step(3); resetGame(); if (AR !== AR0 && JSON.stringify(AR) !== JSON.stringify(AR0) || run.area) out.push('the rule outlives the run');
+      wave = 25; waveState = 'clear'; banner = null; run.areaDue = 1; state = 'play'; step(1); if (state !== 'area' || !areaUI.opts.every(o => o.r)) out.push('no house rule'); step(3); resetGame(); if (AR !== AR0 && JSON.stringify(AR) !== JSON.stringify(AR0) || run.area) out.push('the rule outlives the run');
       return out;
     });
     for (const m of err) errs.push('areas: ' + m); await alive(p);

@@ -499,7 +499,7 @@ function drawHUD() {
   if (boss && !boss.dead) {
     const bw2 = 560, bx2 = W / 2 - bw2 / 2, by = H - 62;   // clear of the key hints at the bottom
     const held = bossHeld(boss);
-    setFont(15, 400); ptext(held ? `${bossName(boss)}  /  결재 대기` : bossName(boss), W / 2, by - 10, held && blink(3) ? PAL.candle : PAL.bone2, { align: 'center', out: PAL.ink });
+    setFont(15, 400); ptext(held ? `${bossName(boss)}, 결재 중이라 무적` : bossName(boss), W / 2, by - 10, held && blink(3) ? PAL.candle : PAL.bone2, { align: 'center', out: PAL.ink });
     boss.lag = boss.lag == null ? boss.hp : boss.lag > boss.hp ? Math.max(boss.hp, boss.lag - boss.maxHp * 0.25 * (1 / 60)) : boss.hp;
     bar(bx2, by, bw2, 12, boss.hp / boss.maxHp, boss.lag / boss.maxHp, PAL.blood2, PAL.blood0);
     // phase marks: the boss roars and changes pace when the bar crosses them
@@ -512,7 +512,7 @@ function drawHUD() {
     const cx = W - 20, cy = (TOUCH.on ? 176 : 150) - (comboPop > 0.5 ? 2 : 0), hot = combo >= 50;
     setFont(36, 700); ptext(String(combo), cx, cy, hot ? PAL.flame : PAL.bone2, { align: 'right', out: PAL.ink, k: 3 });
     koWord('콤보', cx, cy + 22, 12, 'right');
-        const rk = combo >= 150 ? '학살' : combo >= 100 ? '광란' : combo >= 50 ? '잔혹' : combo >= 20 ? '맹공' : null;
+        const rk = combo >= 150 ? '학살' : combo >= 100 ? '난도질' : combo >= 50 ? '잔혹' : combo >= 20 ? '맹공' : null;
     if (rk) koWord(rk, cx, cy + 50, 24, 'right', 1, hot);
     ctx.restore();
     // time left on the combo: a 2px line under the last word, shrinking toward the right edge
@@ -522,7 +522,7 @@ function drawHUD() {
   // ---- wave banner: above the player (not across the screen centre), hidden behind level-up / chest screens
   if (banner && banner.thin && state === 'play') {
     // something that walks in during the fight: one line at the top, so the fight under it stays in view
-    const k = Math.min(banner.t, banner.dur - banner.t), hh = k < 0.04 ? 6 : k < 0.08 ? 10 : 16, [bx, by, bw] = THIN;
+    const k = Math.min(banner.t, banner.dur - banner.t), hh = k < 0.04 ? 6 : k < 0.08 ? 10 : 16, [bx, by, bw] = thinBox();
     ctx.save(); ctx.globalAlpha = hudA;
     box(bx, by - hh, bw, hh * 2, PAL.candle0); box(bx + 2, by - hh + 2, bw - 4, hh * 2 - 4, PAL.ink);
     if (hh === 16) { setFont(15, 700); ptext(banner.text, bx + 20, by + 6, PAL.candle, { sh: PAL.ink }); setFont(12, 400); ptext(banner.sub, bx + bw - 20, by + 5, PAL.bone, { align: 'right', sh: PAL.ink }); }
@@ -534,14 +534,16 @@ function drawHUD() {
     const k = Math.min(t, d - t), hk = k < 0.04 ? 0.33 : k < 0.08 ? 0.66 : 1;
     ctx.save(); ctx.globalAlpha = hudA;
     const big = banner.boss || banner.clear && run.bossDown && run.bossDown.w === wave;
-    const bx = px2(W * 0.2), bw = px2(W * 0.6), hh = px2(43 * hk), mid = cy - 7;
+    const bx = px2(W * 0.2), bw = px2(W * 0.6), hh = px2(33 * hk), mid = cy - 7;
     box(bx, mid - hh - 2, bw, hh * 2 + 4, big ? PAL.blood : PAL.iron);
     box(bx + 2, mid - hh, bw - 4, hh * 2, big ? PAL.blood0 : PAL.ink);
     // the clear after a boss kill names the boss instead of the plain 'wave N cleared'
     const bk = banner.clear && run.bossDown && run.bossDown.w === wave;
     if (hk === 1) {
-      koWord(bk ? `${run.bossDown.name} 처치` : banner.text, W / 2, cy + 6, 44, 'center', 1, banner.boss || bk);
-      setFont(15, 400); ptext(bk ? `웨이브 ${wave} 완료, ${banner.sub}` : banner.sub, W / 2, cy + 26, PAL.bone, { align: 'center', out: PAL.ink });
+      const nm = bk ? run.bossDown.name : '', long = nm.includes(',');   // '성기사단장, 두 번째 목숨' does not go on into '처치'
+      const who = banner.boss && / 등장$/.test(banner.sub) ? banner.sub.slice(0, -3) : '';   // a boss wave: his name is the big word
+      koWord(bk ? long ? '보스 처치' : `${nm} 처치` : who || banner.text, W / 2, cy + 2, 32, 'center', 1, banner.boss || bk);
+      setFont(15, 400); ptext(bk ? `${long ? nm : `웨이브 ${wave} 완료`}. ${banner.sub}` : who ? banner.text : banner.sub, W / 2, cy + 21, PAL.bone, { align: 'center', out: PAL.ink });
     }
     ctx.restore();
   }
@@ -575,22 +577,25 @@ function hudRects() {
   if (nSk) { const k = Math.ceil(nSk / 6) * 48; r.push([12, TOUCH.on ? 108 : H - 14 - k, Math.min(6, nSk) * 48 + 4, k + 2]); }
   if (combo >= 3 && comboT > 0) r.push([W - 150, TOUCH.on ? 130 : 104, 140, 118]);
   if (boss && !boss.dead) r.push([W / 2 - 290, H - 86, 580, 44]);
+  if (time < 28 && wave <= 2) r.push([W / 2 - 300, H - 44, 600, 44]);   // the key hints and the hero's line of the first seconds
   // the wave banner while it shows: numbers and floating words used to sit on its lines
-  if (banner && state === 'play' && banner.t < banner.dur) r.push(banner.thin ? [THIN[0], THIN[1] - 16, THIN[2], 32] : [W * 0.2, bannerY() - 52, W * 0.6, 90]);
+  if (banner && state === 'play' && banner.t < banner.dur) r.push(banner.thin ? (([x, y, w]) => [x, y - 16, w, 32])(thinBox()) : [W * 0.2, bannerY() - 42, W * 0.6, 72]);
   return r;
 }
 const inRect = (r, x, y, pad = 0) => x > r[0] - pad && x < r[0] + r[2] + pad && y > r[1] - pad && y < r[1] + r[3] + pad;
 const inRects = (rs, x, y, pad = 0) => rs.some(r => inRect(r, x, y, pad));
 const toScreen = (x, y) => [(x - cam.x) * cam.zoom + W / 2, (y - cam.y) * cam.zoom + H / 2];
 // the wave banner sits above the player; if a boss chest (and its name tag) is under that band, it moves below the player
-const THIN = [W / 2 - 170, 78, 340];   // the one-line band: x, middle y, width
+// the one-line band: x, middle y, width. As wide as its two texts need (a relic's name used to run into what it does)
+function thinBox() { setFont(15, 700); let w = ctx.measureText(banner.text).width + 60; setFont(12, 400); w = px2(Math.max(340, w + ctx.measureText(banner.sub || '').width)); return [px2(W / 2 - w / 2), 78, w]; }
+const BANNER_Y = 104;   // was 196: a boss walking in from above, his line and the hero stood behind it (blind test 2026-12-29)
 function bannerY() {
   for (const c of chests) {
     const [sx, sy] = toScreen(c.x, c.y);
     const top = sy - (c.z + 110) * cam.zoom;
-    if (sx > W * 0.12 && sx < W * 0.88 && sy > 196 - 70 && top < 196 + 50) return H - 176;
+    if (sx > W * 0.12 && sx < W * 0.88 && sy > 40 && top < BANNER_Y + 34) return H - 176;
   }
-  return 196;
+  return BANNER_Y;
 }
 // arrows: the last few enemies, a boss chest. Off screen they sit on the screen border; an enemy hidden behind
 // a HUD box gets an arrow right outside that box. Arrows never sit on a HUD box.
@@ -834,7 +839,7 @@ function drawSay() {
   const s = run.say; if (!s) return;
   const q = time - s.t0; if (q > s.d || q < 0) { if (q > s.d) run.say = null; return; }
   if (s.of) { if (s.of.dead) { run.say = null; return; } s.x = s.of.x; s.y = s.of.y - s.of.hgt - 34; }
-  setFont(15, 400); const w = px2(ctx.measureText(s.txt).width + 24), p = toScreen(s.x, s.y), x = px2(clamp(p[0] - w / 2, 12, W - w - 12)), y = px2(clamp(p[1] - 30, 120, H - 150));
+  setFont(15, 400); const w = px2(ctx.measureText(s.txt).width + 24), p = toScreen(s.x, s.y), x = px2(clamp(p[0] - w / 2, 12, W - w - 12)), y = px2(clamp(p[1] - 30, 136, H - 150));
   pframe(x, y, w, 30, { fill: PAL.ink2 }); ptext(s.txt, x + w / 2, y + 21, PAL.bone2, { align: 'center' });
 }
 function drawPlayerRing() {
@@ -927,9 +932,10 @@ const DMG_SRC = { atk: ['dmg', '기본 공격'], relic: ['w_frostHook', '유품�
 function dmgRows(n) {
   const d = run.dmg || {}, list = Object.entries(d).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
   const tot = list.reduce((s, e) => s + e[1], 0);
-  return { tot, rows: list.slice(0, n).map(([k, v]) => {
+  if (list.length > n && n > 1) { const rest = list.splice(n - 1); list.push(['etc', rest.reduce((s, e) => s + e[1], 0), '그 밖에']); }   // the rows add up to the total
+  return { tot, rows: list.slice(0, n).map(([k, v, nm]) => {
     const evo = k.endsWith('_evo'), id = evo ? k.slice(0, -4) : k, sk = SK_BY[id], src = DMG_SRC[k] || DMG_SRC.etc;
-    return { id: sk ? id : src[0], glyph: sk ? sk.ic : '', name: sk ? (evo ? sk.evoName : sk.name) : src[1], v, pct: v / tot, evo };
+    return { id: sk ? id : src[0], glyph: sk ? sk.ic : '', name: nm || (sk ? (evo ? sk.evoName : sk.name) : src[1]), v, pct: v / tot, evo };
   }) };
 }
 const pctTxt = p => p >= 0.01 ? Math.round(p * 100) + '%' : '1% 미만';
@@ -955,7 +961,7 @@ function drawDmgTable(x, y, w, n, small, more = []) {
     // share bar, scaled to the top row so the order reads at a glance; the exact share is written beside it
     const bw = R - nx - (small ? 44 : 64), by = ry + (small ? 16 : 22);
     box(nx, by, px2(bw), 4, PAL.ink2);
-    box(nx, by, Math.max(2, px2(bw * r.v / max)), 4, r.evo ? PAL.candle : PAL.blood2);
+    box(nx, by, Math.max(2, px2(bw * Math.min(1, r.v / max))), 4, r.evo ? PAL.candle : PAL.blood2);
     setFont(small ? 10 : 12, 400); ptext(pctTxt(r.pct), R, by + (small ? 6 : 8), PAL.bone0, { align: 'right' });
   });
   if (!small) {
@@ -978,12 +984,12 @@ function drawOver() {
   const headW = ptext(head, W / 2, 96, win ? PAL.flame : quit ? PAL.bone : PAL.blood2, { align: 'center', out: PAL.ink, sh: win ? PAL.candle0 : quit ? PAL.iron : PAL.blood0, k: 3 });
   drawCause(122);   // 05f_words.js
   // run summary in cells side by side (the wave is in the tally below)
-  const sumCells = `레벨 ${P.lv}\n처치 ${kills.toLocaleString()}\n시간 ${fmtClock(runClock)}${tally && tally.hlv ? `\n숙련 ${tally.hlv}` : ''}`.split('\n');   // the hero's level only when it went up
+  const sumCells = `레벨 ${P.lv}\n처치 ${kills.toLocaleString()}\n시간 ${fmtClock(run.win && !run.cont && !run.winKind && run.winT || runClock)}${tally && tally.hlv ? `\n숙련 ${tally.hlv}` : ''}`.split('\n');   // the hero's level only when it went up
   setFont(15, 400); sumCells.forEach((t, i) => ptext(t, W / 2 + (i - (sumCells.length - 1) / 2) * 120, 150, i === 3 ? PAL.candle : PAL.bone, { align: 'center', sh: PAL.ink }));
   // record stamp: only when the best wave or the best score of earlier runs was beaten (never on the very first run),
   // with the record that was beaten under it
   const b0 = run.best0, recW = b0 && b0.wave > 0 && wave > b0.wave, recS = b0 && b0.score > 0 && score > b0.score;
-  if ((recW || recS) && tl.t > tl.rowsEnd + 0.8) {
+  if ((recW || recS) && !run.duty && !run.free && tl.t > tl.rowsEnd + 0.8) {
     const sx = px2(W / 2 + headW / 2 + 28);
     setFont(24, 700); const sw = px2(ctx.measureText('신기록!').width + 24);
     box(sx, 54, sw, 40, PAL.ink); box(sx + 2, 56, sw - 4, 36, PAL.candle); box(sx + 4, 58, sw - 8, 32, PAL.stone);
@@ -1010,7 +1016,7 @@ function drawOver() {
   // with a damage table the two windows sit side by side, the pair centred
   const side = !!dmgRows(1).rows.length, TW = 380, GAP = 20;
   // rows close up a little when there are many (a won run with greed and curse has 7), so the buttons keep their place
-  const RH = rows.length > 5 ? 30 : 34, pw = 560, ph = 70 + rows.length * RH + 116, px = px2(W / 2 - (side ? pw + GAP + TW : pw) / 2), cx = px + pw / 2;
+  const RH = Math.max(20, Math.min(34, (208 / rows.length | 0) & ~1)), pw = 560, ph = 70 + rows.length * RH + 116, px = px2(W / 2 - (side ? pw + GAP + TW : pw) / 2), cx = px + pw / 2;
   const shown = clamp(Math.ceil((tl.t + 0.05) / 0.35), 0, rows.length);
   const phNow = px2(anim('overPanelH', tl.t >= tl.rowsEnd ? ph : 70 + shown * RH + 20, 12));
   panel(px, py, pw, phNow, { title: '정산', titleSize: 15 });
@@ -1019,7 +1025,7 @@ function drawOver() {
     const t = tl.t - i * 0.35;
     if (t < 0) return;
     const k = clamp01(t / 0.25), y = py + 74 + i * RH;
-    if (i % 2 === 0) box(px + 20, y - 22, pw - 40, RH - 2, PAL.stone2);
+    if (i % 2 === 0) box(px + 20, y - 5 - RH / 2, pw - 40, RH - 2, PAL.stone2);
     setFont(15, 400); ptext(r[0], L, y, PAL.bone2, { sh: PAL.ink });
     setFont(12, 400); ptext(r[1], L + 150, y, PAL.bone0);
     // one number face for the whole window (no formula column: just what each line earned)
@@ -1064,21 +1070,36 @@ function propA(pr) {
 // after the last boss: the same window as the pause menu, two choices (12_main.js winItems)
 // victory (wave 20's last boss): the word in gold, the run in four cells, the two choices in a window and, beside it,
 // the damage table, so the build can be looked over before deciding (Brotato's end screen offers the same two ways on)
+// the run as a time card: who, from where to where, how long, how much was done. The stamp comes down half a second later
+function drawTimeCard(x, y, w, word) {
+  const h = 158, t = winUI.t, c = curChar(), an = (c.pre || '') + 'idle', L = x + 150;
+  pframe(x, y, w, h, { edge: PAL.bone0, hi: PAL.bone2, fill: PAL.bone });
+  box(x + 16, y + 10, 112, h - 20, PAL.stone2);
+  ctx.save(); ctx.beginPath(); ctx.rect(x + 16, y + 10, 112, h - 20); ctx.clip(); ctx.imageSmoothingEnabled = false; pxEllipse(x + 72, y + h - 18, 40, 7, 'rgba(0,0,0,0.5)'); drawA(atlasImg, an, (titleT * 6 | 0) % NF(an), x + 72 + slotDx(an), y + h - 18, 1, { s: PORTRAIT_S }); ctx.restore();
+  setFont(15, 700); ptext('근무표', L, y + 32, PAL.ink);
+  [['이름', c.name], ['출근', `웨이브 ${(run.skipped || 0) + 1}`], ['퇴근', `웨이브 ${wave}, 레벨 ${P.lv}`], ['근무', fmtClock(run.winKind ? runClock : run.winT || runClock)], ['처리', `${kills.toLocaleString()}건`]].forEach(([k, v], i) => {
+    const ry = y + 54 + i * 21; setFont(12, 400); ptext(k, L, ry, PAL.iron2); setFont(12, 700); ptext(v, L + 48, ry, PAL.ink); box(L, ry + 5, 190, 2, PAL.bone0);
+  });
+  if (t < 0.55) return;
+  if (!winUI.st) { winUI.st = 1; SFX.hit(true); addShake(5); }
+  const d = t < 0.61 ? 10 : 0, sw = 104 + d * 2, sh = 60 + d * 2, sx = px2(x + w - 128 - d), sy = px2(y + 48 - d);   // two steps: held over the paper, then down
+  box(sx, sy, sw, sh, PAL.blood); box(sx + 4, sy + 4, sw - 8, sh - 8, PAL.bone); box(sx + 6, sy + 6, sw - 12, sh - 12, PAL.blood); box(sx + 8, sy + 8, sw - 16, sh - 16, PAL.bone);
+  setFont(36, 700); ptext(word, sx + sw / 2, sy + sh / 2 + 13, PAL.blood, { align: 'center' });
+}
 function drawWin() {
   ctx.fillStyle = 'rgba(6,6,8,0.7)'; ctx.fillRect(0, 0, W, H);
   const end = run.winKind === 'out', q = run.winKind === 'quarter';
   setFont(36, 700); ptext(end ? '인수인계 끝' : q ? `${wave / 25}분기 마감` : '승리', W / 2, 118, PAL.flame, { align: 'center', out: PAL.ink, sh: PAL.candle0, k: 3 });
-  const cells = [`웨이브 ${wave}`, `레벨 ${P.lv}`, `처치 ${kills.toLocaleString()}`, `시간 ${fmtClock(run.winKind ? runClock : run.winT || runClock)}`];
-  setFont(15, 400); cells.forEach((t, i) => ptext(t, W / 2 + (i - (cells.length - 1) / 2) * 120, 152, PAL.bone, { align: 'center', sh: PAL.ink }));
   const note = end ? `자리는 후임이 맡았습니다. 퇴직금 혈정 +${quitPay(wave).toLocaleString()}` : q ? `상여 혼석 +${quarterPay(wave).toLocaleString()}` : '';
-  if (note) ptext(note, W / 2, 176, PAL.candle, { align: 'center', sh: PAL.ink });
+  if (note) { setFont(15, 400); ptext(note, W / 2, 152, PAL.candle, { align: 'center', sh: PAL.ink }); }
   const side = !!dmgRows(1).rows.length, pw = 500, TW = 360, GAP = 20, ph = 182;
-  const px = px2(W / 2 - (side ? pw + GAP + TW : pw) / 2), py = note ? 204 : 188;
+  const px = px2(W / 2 - (side ? pw + GAP + TW : pw) / 2), py = 180;
   panel(px, py, pw, ph);
   const act = vMenu('win', winItems(), px + 60, py + 34, pw - 90, 70, winUI.sel, { size: 22,
     onHover: i => { if (winUI.sel !== i) { winUI.sel = i; SFX.hover(); } } });
   if (act) winUI.click = act;
   if (side) drawDmgTable(px + pw + GAP, py, TW, 6);
+  drawTimeCard(px, py + ph + 14, pw, end ? '퇴직' : q ? '마감' : '퇴근');
   hintRow([['W/S', '이동'], ['Enter', '선택']], W / 2, H - 30, 11);
 }
 function drawPaused() {

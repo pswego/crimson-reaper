@@ -135,17 +135,17 @@ const gradeCol = g => ANIM_COL[GRADES[g].col] ? ANIM_COL[GRADES[g].col]() : GRAD
 // c: the weapon's colour (slash, rings, sparks). trait k: its entry in TRAITS (10d_weaponfx.js); g sorts the damage too
 const WEAPONS = [
   { id: 'rustyHoe', name: '녹슨 괭이', g: 0, fit: 'fin heavy', mul: 0.612, boss: 1.09, ic: 'dmg', c: '#b98a5a', spd: 0.92, reach: 0.9, kb: 1, trait: { k: 'dirt', r: 95, dmg: 8, slow: 0.8 }, desc: '3타가 흙을 퍼 올린다. 반경 95 안의 적은 {dmg} 피해를 받고 0.8초 동안 느려진다.' },
-  { id: 'boneClub', name: '정강이뼈 몽둥이', g: 0, fit: 'heavy fin', mul: 0.87, boss: 0.46, ic: 'kb', c: '#e8dcc0', spd: 1.05, reach: 0.82, kb: 1.5, trait: { k: 'shard', dmg: 9 }, desc: '맞은 놈이 멀리 날아간다. 3타마다 뼛조각 3개가 부채꼴로 튀어 2명까지 꿰뚫고 {dmg} 피해를 준다.' },
-  { id: 'reaper', name: '사신의 낫', g: 1, fit: 'far', mul: 1, boss: 1, ic: 'scythe', spd: 1, reach: 1, kb: 1, trait: { k: 'soul', n: 25 }, desc: '처음부터 들고 있던 낫이다. 쓰러진 적의 혼이 낫으로 빨려 든다. 25명을 거둘 때마다 체력을 1 회복한다.' },
+  { id: 'boneClub', name: '정강이뼈 몽둥이', g: 0, fit: 'heavy fin', mul: 0.87, boss: 0.46, ic: 'kb', c: '#e8dcc0', spd: 1.05, reach: 0.82, kb: 1.5, trait: { k: 'shard', dmg: 9 }, desc: '맞은 놈이 멀리 날아간다. 3타마다 뼛조각 3개가 부채꼴로 튀어 2마리까지 꿰뚫고 {dmg} 피해를 준다.' },
+  { id: 'reaper', name: '사신의 낫', g: 1, fit: 'far', mul: 1, boss: 1, ic: 'scythe', spd: 1, reach: 1, kb: 1, trait: { k: 'soul', n: 25 }, desc: '처음부터 들고 있던 낫이다. 쓰러진 적의 혼이 낫으로 빨려 든다. 25마리를 거둘 때마다 체력을 1 회복한다.' },
   { id: 'twinSickle', name: '쌍낫', g: 1, fit: 'fast crit', mul: 0.952, boss: 0.767, ic: 'clone', c: '#9fe07a', spd: 1.2, reach: 0.85, kb: 0.8, crit: 0.05, trait: { k: 'twin', mul: 0.2 }, desc: '한 번 휘두르면 왼손 낫이 따라 벤다. 왼손 피해는 20%, 공격 속도 1.2배.' },
   { id: 'longScythe', name: '장대 낫', g: 1, fit: 'far heavy', mul: 0.77, boss: 1.55, ic: 'area', c: '#a8d0c0', spd: 0.85, reach: 1.35, kb: 1.1, trait: { k: 'tip', min: 130, dmg: 5 }, desc: '멀리 닿는 대신 느리다. 낫 끝에 걸린 적은 {dmg} 피해를 더 받는다.' },
-  { id: 'frostHook', name: '서리 갈고리', g: 2, fit: 'fin', mul: 0.981, boss: 1.05, ic: 'comboT', c: '#7fd0ff', spd: 1, reach: 1.05, kb: 0.9, trait: { k: 'frost', t: 0.7, dmg: 22 }, desc: '3타마다 가까운 5명의 발밑에서 얼음이 솟구쳐 {dmg} 피해를 준다. 얼음에 맞은 적은 0.7초 동안 느려진다.' },
-  { id: 'leechBlade', name: '거머리 칼', g: 2, fit: 'fast fin', mul: 1.03, boss: 0.941, ic: 'steal', c: '#e0314f', spd: 1.1, reach: 0.95, kb: 1, trait: { k: 'leech', p: 0.06, v: 1, dmg: 26 }, desc: '때릴 때 6% 확률로 체력을 1 회복한다. 3타는 가까운 4명의 피를 빨아 끌어당기며 {dmg} 피해를 준다.' },
+  { id: 'frostHook', name: '서리 갈고리', g: 2, fit: 'fin', mul: 0.981, boss: 1.05, ic: 'comboT', c: '#7fd0ff', spd: 1, reach: 1.05, kb: 0.9, trait: { k: 'frost', t: 0.7, dmg: 22 }, desc: '3타마다 가까운 5마리의 발밑에서 얼음이 솟구쳐 {dmg} 피해를 준다. 얼음에 맞은 적은 0.7초 동안 느려진다.' },
+  { id: 'leechBlade', name: '거머리 칼', g: 2, fit: 'fast fin', mul: 1.03, boss: 0.941, ic: 'steal', c: '#e0314f', spd: 1.1, reach: 0.95, kb: 1, trait: { k: 'leech', p: 0.06, v: 1, dmg: 26 }, desc: '때릴 때 6% 확률로 체력을 1 회복한다. 3타는 가까운 4마리의 피를 빨아 끌어당기며 {dmg} 피해를 준다.' },
   { id: 'emberAxe', name: '불씨 도끼', g: 3, fit: 'heavy fin', mul: 0.794, boss: 1.51, ic: 'heat', c: '#ff8a2a', spd: 1, reach: 1.05, kb: 1.3, trait: { k: 'burn', dps: 6, t: 3, dmg: 18 }, desc: '맞은 적은 3초 동안 불타며 초당 {dps} 피해를 입는다. 3타는 앞으로 불기둥 4개를 세워 {dmg} 피해를 준다.' },
-  { id: 'chainFlail', name: '사슬 도리깨', g: 3, fit: 'fin far', mul: 1.13, boss: 1.2, ic: 'ring', c: '#a9b8ff', spd: 1.1, reach: 1.2, kb: 1, trait: { k: 'chain', n: 6, dmg: 28 }, desc: '3타의 전류가 적에서 적으로 옮겨 붙는다. 6명까지 이어지고 피해는 {dmg}.' },
-  { id: 'moonCleaver', name: '월식 대낫', g: 4, fit: 'fin crit far', mul: 1.38, boss: 0.712, ic: 'wave', c: '#f2c044', spd: 1.15, reach: 1.15, kb: 1.1, cdm: 0.3, trait: { k: 'wave', n: 5, dmg: 22, pierce: 8 }, desc: '3타마다 초승달 5개가 날아가 8명까지 꿰뚫는다. 초승달 피해 {dmg}, 치명타 피해 +30%.' },
+  { id: 'chainFlail', name: '사슬 도리깨', g: 3, fit: 'fin far', mul: 1.13, boss: 1.2, ic: 'ring', c: '#a9b8ff', spd: 1.1, reach: 1.2, kb: 1, trait: { k: 'chain', n: 6, dmg: 28 }, desc: '3타의 전류가 적에서 적으로 옮겨 붙는다. 6마리까지 이어지고 피해는 {dmg}.' },
+  { id: 'moonCleaver', name: '월식 대낫', g: 4, fit: 'fin crit far', mul: 1.38, boss: 0.712, ic: 'wave', c: '#f2c044', spd: 1.15, reach: 1.15, kb: 1.1, cdm: 0.3, trait: { k: 'wave', n: 5, dmg: 22, pierce: 8 }, desc: '3타마다 초승달 5개가 날아가 8마리까지 꿰뚫는다. 초승달 피해 {dmg}, 치명타 피해 +30%.' },
   { id: 'gravebell', name: '조종 망치', g: 4, fit: 'heavy fin', mul: 1.41, boss: 1.09, ic: 'boom', c: '#d9a63a', spd: 1.1, reach: 1, kb: 1.6, trait: { k: 'bell', r: 170, dmg: 32, echo: 13 }, desc: '3타마다 커다란 종이 떨어져 {dmg} 피해를 준다. 종소리가 두 번 더 퍼지며 {echo}씩 더 때린다.' },
-  { id: 'millionVolt', name: '백만 볼트 낫', g: 5, fit: 'fast crit', mul: 1.82, boss: 1.02, ic: 'bolt', c: '#ffe03a', spd: 1.15, reach: 1.05, kb: 0.9, crit: 0.1, trait: { k: 'volt', n: 4, dmg: 18, finN: 10 }, desc: '때릴 때마다 벼락이 4명에게 떨어지고 서로 이어진다. 3타는 10명까지, 피해 {dmg}.' },
+  { id: 'millionVolt', name: '백만 볼트 낫', g: 5, fit: 'fast crit', mul: 1.82, boss: 1.02, ic: 'bolt', c: '#ffe03a', spd: 1.15, reach: 1.05, kb: 0.9, crit: 0.1, trait: { k: 'volt', n: 4, dmg: 18, finN: 10 }, desc: '때릴 때마다 벼락이 4마리에게 떨어지고 서로 이어진다. 3타는 10마리까지, 피해 {dmg}.' },
   { id: 'moonPestle', name: '우나야하', g: 6, fit: 'heavy fin', mul: 2.55, boss: 1.19, ic: 'u_curse', c: '#ff9fd0', spd: 1.15, reach: 1, kb: 1.4, trait: { k: 'quake', r: 240, dmg: 45, slow: 0.8 }, desc: '3타마다 떡메가 떨어져 두 번 찧는다. 처음은 반경 240에 {dmg} 피해, 다음은 더 넓게 절반. 맞으면 0.8초 동안 느려진다.' },
   { id: 'wiggleHammer', name: '씰룩씰룩 엉덩이 망치', g: 7, fit: 'heavy fin', mul: 3.23, boss: 1.98, ic: 'hunter', c: '#ff5a3a', spd: 1.05, reach: 1.15, kb: 1.2, trait: { k: 'vortex', r: 420, dmg: 35, slow: 1.5 }, desc: '망치가 씰룩거리며 반경 420 안의 적을 한데 끌어모은다. 다 모이면 내려찍어 {dmg} 피해를 주고 1.5초 동안 느려지게 한다. 3타마다 나간다.' },
   { id: 'dawnUmbrella', name: '현우', g: 8, fit: 'fast far', mul: 4.2, boss: 0.688, ic: 'letter', c: '#4ff0d0', spd: 1.2, reach: 1.2, kb: 1, crit: 0.08, trait: { k: 'mail', n: 2, finN: 9, r: 75, dmg: 14, push: 210 }, desc: '휘두를 때마다 편지 2통을 날린다. 3타는 9통을 한꺼번에 부치며 둘레의 적을 밀쳐 낸다. 편지는 적을 끝까지 쫓아가 뜯기면서 반경 75에 {dmg} 피해를 준다. 3타는 전투 중에 켜고 끈다.' },
@@ -154,7 +154,7 @@ const WEAPONS = [
   { id: 'miranHorn', name: '미란이의 뿔', g: 11, fit: 'crit heavy fin', mul: 10, boss: 0.696, ic: 'u_crit', c: '#7dff5a', spd: 1.25, reach: 1.8, kb: 1.4, crit: 0.15, cdm: 0.6, trait: { k: 'horn', len: 640, w: 74, dmg: 100, side: 50, slow: 1.2 }, desc: '3타마다 거대한 뿔이 앞으로 솟아 한 줄에 선 적을 들이받는다. 반드시 치명타, 피해 {dmg}. 양옆으로 작은 뿔이 하나씩 더 솟아 {side} 피해를 준다. 받힌 적은 1.2초 동안 느려진다.' },
   { id: 'rasengan', name: '나선환', g: 12, fit: 'fin fast', mul: 12.9, boss: 1.2, ic: 'xp', c: '#4fb4ff', spd: 1.3, reach: 1.6, kb: 1.2, crit: 0.15, cdm: 0.8, trait: { k: 'spiral', r: 120, tick: 14, dmg: 130, palm: 30, slow: 1 }, desc: '1타와 2타는 손바닥의 회오리로 {palm} 피해를 더 준다. 3타는 소용돌이치는 구슬을 밀어 보낸다. 닿는 동안 {tick}씩 갈아 버리다가 터지면서 {dmg} 피해. 맞은 적은 1초 동안 느려진다.' },
   { id: 'cqc', name: 'CQC', g: 13, fit: 'fast crit', mul: 19, boss: 0.635, ic: 'rage', c: '#c4d0ff', spd: 1.6, reach: 1.45, kb: 0.8, crit: 0.2, cdm: 0.9, trait: { k: 'cqc', stun: 0.3, dmg: 65, r: 260, slam: 95 }, desc: '맞은 적은 0.3초 동안 굳는다. 때릴 때마다 가장 가까운 적을 메쳐 {dmg} 피해, 3타는 반경 260을 내려찍어 {slam} 피해.' },
-  { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, fit: 'crit fast fin', mul: 31.7, boss: 0.3, ic: 'u_aspd', c: 'neon', spd: 1.7, reach: 1.8, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, over: 24, dmg: 200, again: 140, slow: 2 }, desc: '잔상이 두 번 더 벤다. 3타마다 14명 사이를 내달려 한꺼번에 {dmg} 피해. 한 명 벨 때마다 가진 기술이 차례로 터진다. 기술로 적을 때리면 과부하가 차고 가득 차면 다음 공격에 24명을 벤다.' },
+  { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, fit: 'crit fast fin', mul: 31.7, boss: 0.3, ic: 'u_aspd', c: 'neon', spd: 1.7, reach: 1.8, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, over: 24, dmg: 200, again: 140, slow: 2 }, desc: '잔상이 두 번 더 벤다. 3타마다 14마리 사이를 내달려 한꺼번에 {dmg} 피해. 한 마리 벨 때마다 가진 기술이 차례로 터진다. 기술로 적을 때리면 과부하가 차고 가득 차면 다음 공격에 24마리를 벤다.' },
 ];
 // a weapon's own picture (weapons_1.png, weapons_2.png) once the atlas has it; until then the icon it borrows above
 for (const w of WEAPONS) if (ATLAS['ic_w_' + w.id]) w.ic = 'w_' + w.id;
@@ -815,14 +815,14 @@ function wCard(r, x, y, w, h, up, k = 1) {
   pframe(x, y, w, h, { edge: col, hi: col, fill: PAL.ink2 });
   if (r.g >= G_S) { ctx.save(); ctx.globalAlpha = 0.18 + 0.1 * Math.sin(time * 6); ctx.fillStyle = col; ctx.fillRect(x + 3, y + 3, w - 6, h - 6); ctx.restore(); }
   setFont(12, 700); ptext(GRADES[r.g].name, x + w / 2, y + 18, col, { align: 'center', sh: PAL.ink });
-  drawIcon(r.w.ic === 'chest' ? 'scythe' : r.w.ic, '⚔', x + w / 2, y + h / 2, Math.min(64, w - 20) * k, col);
-  setFont(10, 400);
-  const nm = r.w.name, cut = nm.lastIndexOf(' '), one = fitLine([nm], w - 4, 10);   // a long name takes two lines
-  if (one !== nm && cut > 0) { ptext(nm.slice(0, cut), x + w / 2, y + h - 21, PAL.bone2, { align: 'center' }); ptext(nm.slice(cut + 1), x + w / 2, y + h - 9, PAL.bone2, { align: 'center' }); }
+  drawIcon(r.w.ic === 'chest' ? 'scythe' : r.w.ic, '⚔', x + w / 2, y + h / 2, (w >= 130 ? 96 : Math.min(64, w - 20) * k), col);   // a big card shows the icon three pixels to the texel
+  const nf = w >= 130 ? 15 : 10; setFont(nf, 400);
+  const nm = r.w.name, cut = nm.lastIndexOf(' '), one = fitLine([nm], w - 8, nf);   // a long name takes two lines
+  if (one !== nm && cut > 0) { ptext(nm.slice(0, cut), x + w / 2, y + h - 10 - nf, PAL.bone2, { align: 'center' }); ptext(nm.slice(cut + 1), x + w / 2, y + h - 9, PAL.bone2, { align: 'center' }); }
   else ptext(one, x + w / 2, y + h - 12, PAL.bone2, { align: 'center' });
   if (r.isNew) tag('NEW', x + 6, y + h - 40, PAL.blood);
-  else if (r.back) { setFont(10, 400); ptext(`${w > 90 ? '혼석 ' : ''}+${r.back}`, x + w - 6, y + h - 28, PAL.candle, { align: 'right' }); }
-  else { setFont(10, 400); ptext(`+${r.ref}`, x + w - 6, y + h - 28, PAL.candle, { align: 'right' }); }
+  else if (r.back) { setFont(10, 400); ptext(`${w > 90 ? '혼석 ' : ''}+${r.back}`, x + w - 6, y + h - 36, PAL.candle, { align: 'right' }); }
+  else { setFont(10, 400); ptext(`+${r.ref}`, x + w - 8, y + h - 36, PAL.candle, { align: 'right' }); }
 }
 function gemReadout(x, y) {
   const s = gachaSave();
@@ -1158,14 +1158,14 @@ function armFuse(g) {
   if (g >= FUSE.length) { SFX.deny(); aUI.msg = '최고 등급은 합성 불가'; aUI.msgT = 1.8; return; }
   const n = fuseCount(g);
   if (!fuseOpen(g)) { SFX.deny(); aUI.msg = `${GRADES[g + 1].name} 합성은 소환 레벨 ${fuseLv(g)}부터`; aUI.msgT = 1.8; return; }
-  if (!n) { SFX.deny(); aUI.msg = `${GRADES[g].name} 사본 ${FUSE[g] - spareOf(g) % FUSE[g]}개 부족`; aUI.msgT = 1.8; return; }
+  if (!n) { SFX.deny(); aUI.msg = `${GRADES[g].name} 무기 ${FUSE[g] - spareOf(g) % FUSE[g]}개 부족`; aUI.msgT = 1.8; return; }
   startReveal(doFuse(g, n), 'armory');
 }
 function armFuseAll() {
   const res = fuseAll();
   if (!res.length) {
     const g = FUSE.findIndex((n, i) => !fuseOpen(i) && spareOf(i) >= n);
-    SFX.deny(); aUI.msg = g < 0 ? '합성할 사본 부족' : `${GRADES[g + 1].name} 합성은 소환 레벨 ${fuseLv(g)}부터`; aUI.msgT = 1.8; return;
+    SFX.deny(); aUI.msg = g < 0 ? '합성할 무기 부족' : `${GRADES[g + 1].name} 합성은 소환 레벨 ${fuseLv(g)}부터`; aUI.msgT = 1.8; return;
   }
   startReveal(res, 'armory');
 }
@@ -1180,14 +1180,14 @@ function drawArmory() {
     const own = s.owned[w.id];
     if (own) wCard({ w, g: w.g, isNew: false, ref: refineOf(w.id), back: 0 }, x, y, ARM_CW, ARM_CH, true, 0.8);
     else { pframe(x, y, ARM_CW, ARM_CH, { edge: PAL.ink, hi: PAL.iron, fill: PAL.ink }); setFont(12, 700); ptext(GRADES[w.g].name, x + ARM_CW / 2, y + 18, PAL.iron2, { align: 'center' }); setFont(24, 700); ptext('?', x + ARM_CW / 2, y + ARM_CH / 2 + 10, PAL.iron, { align: 'center' }); }
-    if (s.eq === w.id) tag('장착', x + 3, y + ARM_CH - 29, PAL.candle);
+    if (s.eq === w.id) tag('장착', x + 8, y + ARM_CH - 41, PAL.candle);
     if (i === u.sel) { ctx.fillStyle = PAL.bone2; const b = 4; ctx.fillRect(x - b, y - b, ARM_CW + b * 2, 2); ctx.fillRect(x - b, y + ARM_CH + b - 2, ARM_CW + b * 2, 2); ctx.fillRect(x - b, y - b, 2, ARM_CH + b * 2); ctx.fillRect(x + ARM_CW + b - 2, y - b, 2, ARM_CH + b * 2); }
   });
   // detail panel
   const w = WEAPONS[u.sel], own = s.owned[w.id], px = 800, py = 140, pw = 432, ph = 400;
   pframe(px, py, pw, ph, { fill: PAL.ink2 });
   const col = gradeCol(w.g);
-  setFont(15, 700); ptext(GRADES[w.g].name, px + 20, py + 34, col, { sh: PAL.ink });
+  setFont(15, 700); const gw = ptext(GRADES[w.g].name, px + 20, py + 34, col, { sh: PAL.ink }); setFont(12, 400); ptext(`${GRADES.length}등급 중 ${w.g + 1}번째`, px + 32 + gw, py + 34, PAL.bone0);
   setFont(w.name.length > 9 ? 15 : 24, 700); ptext(w.name, px + 20, py + 66, own ? PAL.bone2 : PAL.bone0, { sh: PAL.ink });
   if (!own) tag('미보유', px + pw - 74, py + 20, PAL.iron2);
   else if (s.eq === w.id) tag('장착', px + pw - 62, py + 20, PAL.candle);
@@ -1200,7 +1200,7 @@ function drawArmory() {
   const rows = [
     ['전투력', pwr.toLocaleString()], ['공격 속도', `×${w.spd.toFixed(2)}`], ['사거리', `×${w.reach.toFixed(2)}`], ['받는 피해', GRADES[w.g].guard ? `-${GRADES[w.g].guard}%` : '-'],
     ['치명타 확률', w.crit ? `+${Math.round(w.crit * 100)}%` : '-'], ['치명타 피해', w.cdm ? `+${Math.round(w.cdm * 100)}%` : '-'],
-    ['강화', own ? `+${ref}, 최대 +${REFINE_MAX}` : '-'], ['보유 사본', own ? `${own}개` : '-'], ['보유 효과', ol ? `공격력 +${pc1(ownOf(w))}%` : `공격력 +${OWN[w.g]}%`], ['효과 레벨', ol >= OWN_MAX ? '최대' : ol ? `${ol}, ${2 ** ol - s.got[w.id]}개 더` : '-'],
+    ['강화', own ? `+${ref}, 최대 +${REFINE_MAX}` : '-'], ['같은 무기', own ? `${own}개` : '-'], ['보유 효과', ol ? `공격력 +${pc1(ownOf(w))}%` : `공격력 +${OWN[w.g]}%`], ['보유 효과 레벨', ol >= OWN_MAX ? '최대' : ol ? `${ol}, 다음까지 ${2 ** ol - s.got[w.id]}개` : '-'],
   ];
   rows.forEach(([k, v], i) => {
     const cx = px + 20 + (i % 2) * 206, y = py + 276 + (i >> 1) * 26;
@@ -1210,7 +1210,7 @@ function drawArmory() {
   const g = w.g, fy = py + ph + 16;
   if (g < FUSE.length) {
     const sp = spareOf(g), nx = GRADES[g + 1];
-    setFont(12, 400); ptext(`${GRADES[g].name} 사본 ${sp}개, ${FUSE[g]}개마다 ${nx.name} 1개`, px + 20, fy + 14, PAL.bone);
+    setFont(12, 400); ptext(`남는 ${GRADES[g].name} 무기 ${sp}개. ${FUSE[g]}개를 합치면 ${nx.name} 1개`, px + 20, fy + 14, PAL.bone);
     uiButton('fuse', px, fy + 26, 210, 44, fuseCount(g) ? `합성 ×${fuseCount(g)}` : fuseOpen(g) ? '합성' : `레벨 ${fuseLv(g)}부터 합성`, fuseCount(g) > 0, null);
   } else { setFont(12, 400); ptext('최고 등급', px + 20, fy + 14, PAL.bone0); }
   const anyF = FUSE.some((_, i) => fuseCount(i) > 0);

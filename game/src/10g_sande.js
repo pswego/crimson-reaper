@@ -23,7 +23,7 @@ function sandeMore() {
   const p = P, r = wRun; if (r.dash-- <= 0) return;
   startDash(0, 0); p.state = 'sande';
   r.n += OVER.more; r.min += 2;
-  if (!SIM) neonWord(`${OVER.more}명 더`, 60, NEON[0], 24);
+  if (!SIM) neonWord(`${OVER.more}마리 더`, 60, NEON[0], 24);
 }
 // a word near the hero in its own colour, kept on the screen when he stands at the edge of the field
 const seenX = (x, pad = 170) => clamp(x, cam.x - W / 2 / cam.zoom + pad, cam.x + W / 2 / cam.zoom - pad), seenY = y => Math.max(y, cam.y - H / 2 / cam.zoom + 120);

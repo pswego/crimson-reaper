@@ -320,12 +320,14 @@ function drawChars() {
     // the picked one is marked in words beside its name; the gold frame is only the cursor (a ▼ here looked like a second cursor)
     if (!closed) { setFont(12, 400); ptext(`숙련 ${heroLv(c.id)}`, x + CHW - 12, y + CHH - 9, on ? PAL.bone : PAL.bone0, { align: 'right', sh: PAL.ink }); }
     if (st === 'picked') { setFont(12, 700); ptext('선택됨', x + 22 + nw, y + CHH - 9, PAL.candle, { sh: PAL.ink }); }
+    // handed the post over at wave 50 (05c_elders.js): stamped like a closed file
+    if (!closed && (SAVE.best.out || {})[c.id]) { box(x + CHW - 50, y + 10, 40, 22, PAL.blood2); box(x + CHW - 48, y + 12, 36, 18, PAL.stone); setFont(12, 700); ptext('퇴직', x + CHW - 30, y + 26, PAL.blood2, { align: 'center' }); }
   });
   // details of the selected character
   const c = CHARS[u.sel], st = charStatus(c), dx = CHX, dy = CHY + CHH * 2 + CHR + 10, dw = CHW * 5 + CHG * 4, dh = 174, lv = heroLv(c.id);
   pframe(dx, dy, dw, dh);
   setFont(24, 700); const nw = ptext(c.name, dx + 32, dy + 42, PAL.bone2, { sh: PAL.ink });
-  const stt = statusTxt(c, st);
+  const stt = statusTxt(c, st), closed = st !== 'picked' && st !== 'owned';
   if (stt) tag(stt, dx + 32 + nw + 16, dy + 34, st === 'picked' ? PAL.candle : st === 'buyable' ? PAL.moss : PAL.bone0);
   setFont(15, 400);
   heroTraits(c.id, lv).forEach((t, k) => ptext(t, dx + 32, dy + 74 + k * 24, PAL.bone, { sh: PAL.ink }));
@@ -353,7 +355,7 @@ function drawChars() {
   if (u.msgT > 0) { setFont(12, 700); ptext(u.msg, W / 2, dy + dh - 18, PAL.candle, { align: 'center', sh: PAL.ink }); }
   uiButton('back', 44, H - 58, 160, 40, '뒤로', true, null, u.bar === 0);
   if (dutyOpen()) uiButton('duty', W - 440, H - 58, 180, 40, dutyPaid() ? '대타' : '대타 구함', true, null, u.bar === 1);
-  uiButton('start', W - 244, H - 58, 200, 40, '출격', true, null, u.bar === charBar().length - 1);
+  uiButton('start', W - 244, H - 58, 200, 40, closed ? `${josa(curChar().name, '으로', '로')} 출격` : '출격', true, null, u.bar === charBar().length - 1);   // looking at one still locked: say who goes
   hintRow(u.bar >= 0 ? [['A/D', '이동'], ['W', '캐릭터 목록'], ['Enter', '선택'], ['Esc', '뒤로']]
     : [['A/D', '이동'], ['Enter', '선택'], ['S', '출격 버튼'], ['Esc', '뒤로']], W / 2, H - 38, 11);
 }

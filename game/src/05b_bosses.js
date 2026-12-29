@@ -300,7 +300,7 @@ const bossFloor = e => { if (e.open > 0 || e.bt && e.bt.stand && e.phase >= KNIG
 function bossTick(e, dt, nx, ny) {
   // each step down in HP starts with a short roar: no damage taken, the player is pushed back, the floor is cleared
   const bt = e.bt || (e.bt = BOSS_TIERS[0]), ph = (bt.ph || KNIGHT.ph).filter(k => e.hp < e.maxHp * k).length;
-  if (!e.steps) { e.steps = []; e.cds = {}; for (const m in bt.kit) e.cds[m] = bt.kit[m][3] ? rand(1, 3.5) : 0; bossOpen(e, 0); }
+  if (!e.cds) { e.steps = []; e.cds = {}; for (const m in bt.kit) e.cds[m] = bt.kit[m][3] ? rand(1, 3.5) : 0; bossOpen(e, 0); }
   if (ph > (e.phase || 0)) { bossStop(e); bossRoar(e, ph); bossOpen(e, ph); }
   if (e.roar > 0) { e.roar -= dt; return; }
   if (elderTick(e, dt)) return;

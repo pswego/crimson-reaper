@@ -248,11 +248,11 @@ function updateLevelUp(dt) {
     if (!k.shown && u.t > k.at + 0.15) { k.shown = true; SFX.card(k.r); if (k.r >= 3) flashT = Math.max(flashT, 0.15); }
   });
   if (u.picked >= 0) {
-    u.pickT += dt;
+    u.pickT += dt; if (hit('KeyL', 'KeyC', 'Mouse2')) u.spc = true;   // the ultimate pressed while the card flies off goes out with the first frame of play
     if (u.pickT > PICK_T) {
       if (pendingLv > 0) { lvUI = { cards: rollCards(), t: 0.15, sel: 1, picked: -1, pickT: 0, left: pendingLv, arm: -1, armSkip: false }; if (typeof gateInput === 'function') gateInput(0.45); }
       else {
-        lvUI = null; state = 'play'; P.inv = Math.max(P.inv, afterWindowInv()); P.buf = 0; P.sbuf = 0;
+        lvUI = null; state = 'play'; P.inv = Math.max(P.inv, afterWindowInv()); P.buf = 0; P.sbuf = u.spc ? 0.3 : 0;
         if (lvHealShow > 0) { nums.push({ x: P.x, y: P.y - 130, v: '+' + Math.round(lvHealShow), heal: true, life: 0.9, max: 0.9, vy: -120 }); lvHealShow = 0; }
       }
     }
@@ -370,9 +370,10 @@ function drawLevelUp() {
   if (u.picked < 0 && !u.gift && (P.rerolls || P.banishes || P.skips || rk('reroll') + rk('banish') + rk('skip') > 0)) {
     const on = u.t > 0.5, bw = 250, by = cardRect(0, n)[1] + CH + 26;
     const armed = u.arm >= 0 && u.arm === u.sel, full = P.hp >= P.maxHp - 0.5;
-    uiButton('reroll', W / 2 - bw * 1.5 - 14, by, bw, 36, `R  다시 뽑기 ${P.rerolls}회`, on && P.rerolls > 0);
-    uiButton('banish', W / 2 - bw / 2, by, bw, 36, armed ? 'Q  지우기 확인' : `Q  지우기 ${P.banishes}회`, on && P.banishes > 0 && n > 1, null, armed);
-    uiButton('skip', W / 2 + bw / 2 + 14, by, bw, 36, u.armSkip ? 'E  건너뛰기 확인' : `E  건너뛰기 ${P.skips}회`, on && P.skips > 0, null, u.armSkip);
+    const K = k => TOUCH.on ? '' : k + '  ';
+    uiButton('reroll', W / 2 - bw * 1.5 - 14, by, bw, 36, `${K('R')}다시 뽑기 ${P.rerolls}회`, on && P.rerolls > 0);
+    uiButton('banish', W / 2 - bw / 2, by, bw, 36, armed ? `${K('Q')}지우기 확인` : `${K('Q')}지우기 ${P.banishes}회`, on && P.banishes > 0 && n > 1, null, armed);
+    uiButton('skip', W / 2 + bw / 2 + 14, by, bw, 36, u.armSkip ? `${K('E')}건너뛰기 확인` : `${K('E')}건너뛰기 ${P.skips}회`, on && P.skips > 0, null, u.armSkip);
     // what the armed skip will do, under the buttons
     if (u.armSkip) { setFont(12, 700); ptext(full ? '체력이 이미 가득' : `카드 대신 체력 +${Math.round(Math.min(20, P.maxHp - P.hp))}`, W / 2, by + 58, full ? PAL.blood3 : PAL.moss, { align: 'center', sh: PAL.ink }); }
   }
@@ -449,13 +450,12 @@ function cardRows(k, w) {
   return rows.concat(extra.map(e => ({ ...e, size: 13, weight: 600 })));
 }
 function cardBody(k, w, R) {
-  const rows = cardRows(k, w);
+  const rows = cardRows(k, w), mains = rows.filter(r => r.main); setFont(15, 400); const FS = mains.some(r => ctx.measureText(r.t).width > BODY_W) ? 12 : 15;   // one size for all lines of the effect
   let y = 50;
   rows.forEach((r, j) => {
     if (j && !r.main && rows[j - 1].main) y += 4;   // small gap between the effect and the small lines
-    let fs = r.main ? 15 : 12; setFont(fs, r.main ? 400 : 400);
+    const fs = r.main ? FS : 12; setFont(fs, r.main ? 400 : 400);
     const icS = r.ic ? 24 : 0, widthOf = () => ctx.measureText((r.pre || '') + r.t).width + (icS ? icS + 4 : 0);
-    if (r.main && widthOf() > BODY_W) setFont(fs = 12, 400);
     const col = r.main ? (k.r >= 3 ? R.col : PAL.bone2) : r.col;
     if (!r.ic) ptext(r.t, 0, y, col, { align: 'center', sh: PAL.ink });
     else {
