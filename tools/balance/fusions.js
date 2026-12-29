@@ -1,0 +1,11 @@
+// what a fusion (07d_fusions.js) adds over the same two evolved skills side by side, in % of the whole damage per second, against a crowd and one boss
+// node fusions.js; env PORT, SEEDS (6), HP (400: of one enemy in the crowd), WPN (a weapon id, HP times its grade's pow). Target: under +35% / +20%
+const {chromium}=require('playwright');const L=require('./lib');(async()=>{const b=await chromium.launch(),E=process.env,seeds=+E.SEEDS||6;
+const ps=await Promise.all([0,1,2].map(()=>L.open(b,E.PORT||8765))),ids=await ps[0].evaluate(()=>FUSIONS.map(f=>[f.id,f.name])),jobs=ids.flatMap(([i])=>[[i,0],[i,1]]),out={};let next=0;
+await Promise.all(ps.map(async p=>{while(next<jobs.length){const [id,on]=jobs[next++];out[id+on]=await p.evaluate(([id,on,seeds,HP,wpn])=>{persist=()=>{};if(wpn)HP*=GRADES[WPN_BY[wpn].g].pow;const r=[],T=20,dt=1/30,F=FUSIONS.find(f=>f.id===id);
+for(const mode of ['crowd','boss']){let sum=0;for(let sd=1;sd<=seeds;sd++){__seed(sd*991);SAVE=defSave();if(wpn){simWpn=true;SAVE.gacha={gems:0,gift:1,owned:{reaper:1,[wpn]:1},got:{reaper:1,[wpn]:1},eq:wpn}}SIM=true;resetGame();state='play';run.go=true;wave=16;enemies=[];boss=null;P.lv=30;P.st.heat=0.2;for(const k of [F.a,F.b]){P.sk[k]={lv:5,evo:true};P.skOrder.push(k)}if(on)fuse(F);
+const cap=mode==='boss'?1:sd&1?20:40;for(let t=0;t<T;t+=dt){enemies=enemies.filter(e=>!e.gold);let n=enemies.reduce((a,e)=>a+(e.dead?0:1),0);while(n++<cap){const a=Math.random()*6.28,q=Math.random(),e=spawnEnemy(mode==='boss'?'knight':q<.65?'ghoul':q<.88?'bat':'skull',clamp(P.x+Math.cos(a)*420,40,ARENA.w-40),clamp(P.y+Math.sin(a)*300,60,ARENA.h-20));e.spawnT=0;e.hp=e.maxHp=mode==='boss'?1e9:HP}
+P.hp=P.maxHp;P.inv=9;P.xp=0;pendingLv=0;waveState='fight';toSpawn=5;spawnTimer=9;run.nickDue=false;state='play';botInput(dt);tick(dt);for(const q in pressed)delete pressed[q]}
+sum+=Object.values(run.dmg).reduce((a,b)=>a+b,0)/T}r.push(sum/seeds)}return r},[id,on,seeds,+E.HP||400,E.WPN||''])}}));
+for(const [i,n] of ids)console.log(i.padEnd(10),[0,1].map(k=>`${Math.round(out[i+0][k])} -> ${Math.round(out[i+1][k])} (${((out[i+1][k]/out[i+0][k]-1)*100).toFixed(0)}%)`.padStart(30)).join(''),' ',n);
+const errs=ps.flatMap(p=>p.errs);if(errs.length)console.log('ERR',errs);await b.close()})()

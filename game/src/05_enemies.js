@@ -30,7 +30,8 @@ const dmgCurve = w => w > FINAL_WAVE ? dmgCurve(FINAL_WAVE) * END.dmg ** (w - FI
 // rest: seconds between waves. After 'rage' seconds what is left of the wave stops flinching, moves 'spd' faster and hits harder by
 // 'dmgS' more every second. Without it a weapon that holds a crowd still fought one wave for 5 minutes and a run took 50
 // 2026-12-28: only wave 20 and later (and the short rest, QUICK) changed, so the first scythe's 8 / 12 / 14-15 waves stay
-const END = { hp: 1.32, dmg: 1.05, jump: 2.18, n: 120, nW: 1, boss: 50, rest: 3, rage: 25, spd: 0.5, dmgS: 0.2 };
+// 2026-12-29 (places, relics, habits, fusions): hp 1.32 -> 1.38, jump 2.18 -> 2.35
+const END = { hp: 1.38, dmg: 1.05, jump: 2.35, n: 120, nW: 1, boss: 50, rest: 3, rage: 25, spd: 0.5, dmgS: 0.2 };
 let waveT = 0;
 const rageT = () => wave > FINAL_WAVE && wave % 5 && waveState === 'fight' ? Math.max(0, waveT - END.rage + AR.rage) : 0;   // never in a boss wave (user, 2026-12-28)
 

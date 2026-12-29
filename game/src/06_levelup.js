@@ -180,6 +180,7 @@ function cardView(k) {
     // owned: both levels ('Lv3' alone read as 'needs Lv3'); a small pointer between them, not an arrow (C-32)
     w.tag = own ? `Lv${from} ▸ Lv${to}` : to > 1 ? `새 기술 Lv${to}` : '새 기술';
     w.tagCol = own ? PAL.blood : PAL.teal;
+    const mate = !own && fusMate(c.id); if (mate) { w.tag = `${mate.name}의 짝`; w.tagCol = PAL.candle0; }   // evolved, the two fuse (07d_fusions.js)
     w.head = k.plain ? '' : R.name;
     w.desc = c.desc(to);
     const card = CARDS.find(x => x.id === c.evoCard), cnt = Math.min(3, P.cnt[c.evoCard] || 0);

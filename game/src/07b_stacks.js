@@ -74,6 +74,7 @@ function tickKin(dt) {
     if (!SIM && a !== o && wFx.length < 46) fxAdd({ k: 'cut', x0: a.x, y0: hitY(a), x1: o.x, y1: hitY(o), d: 0.13 });
     if (!SIM && fxRoom('fx_slashH', 6)) spawnFx('fx_slashH', o.x, hitY(o), o.x < a.x ? -1 : 1, 0.14, 0.55, { rt: true, rot: rand(-0.7, 0.7) });
     kinSay(o, k);
+    kinVenom(a, o);
     damageEnemy(o, { dmg: v, n: k, raw: true, kb: 90, radius: 1, stop: 0, gauge: 0.1, skill: true, src: 'kin' }, { x: a.x, y: a.y - 1, ax: 0, ay: 0 });
   }
   kinQ = wait;

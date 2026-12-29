@@ -546,8 +546,8 @@ function drawHUD() {
     const x = 16 + si % 6 * 48, sy = (si++ / 6 | 0) * 48, y = TOUCH.on ? 112 + sy : H - 58 - sy, ev = canEvolve(SK_BY[id]);
     box(x, y, 44, 44, sk.evo ? PAL.candle : ev && blink(3) ? PAL.candle : PAL.ink);
     box(x + 2, y + 2, 40, 40, PAL.ink2);
-    drawIcon(id, SK_BY[id].ic, x + 22, y + 21, 32, sk.evo ? GOLD : '#fff');
-    setFont(10, 400); ptext(sk.evo ? '진화' : `Lv${sk.lv}`, x + 41, y + 41, sk.evo ? PAL.flame : PAL.bone2, { align: 'right', out: PAL.ink });
+    const fu = FUSIONS.some(f => f.a === id && p.fus[f.id]); skIcon(id, x + 22, y + 21, 32, sk.evo ? GOLD : '#fff');
+    setFont(10, 400); ptext(fu ? '합체' : sk.evo ? '진화' : `Lv${sk.lv}`, x + 41, y + 41, sk.evo ? PAL.flame : PAL.bone2, { align: 'right', out: PAL.ink });
     const pt = pileTxt(id); if (pt) { setFont(12, 700); ptext(pt, x + 22, y + 4, time - (run.namesT || -9) < 0.25 && id === 'ledger' ? PAL.bone2 : PAL.flame, { align: 'center', out: PAL.ink }); }
   }
   drawKeeps();
@@ -989,7 +989,7 @@ function drawOver() {
     sks.forEach((id, i) => {
       const sk = P.sk[id], x = x0 + i * iw;
       box(x, 140, 44, 44, sk.evo ? PAL.candle : PAL.ink); box(x + 2, 142, 40, 40, PAL.ink2);
-      drawIcon(id, SK_BY[id].ic, x + 22, 160, 28, sk.evo ? GOLD : '#fff');
+      skIcon(id, x + 22, 160, 28, sk.evo ? GOLD : '#fff');
       for (let k = 0; k < 5; k++) box(x + 4 + k * 8, 176, 6, 4, k < sk.lv ? (sk.evo ? PAL.candle : PAL.blood2) : PAL.stone3);
     });
     py = 196;

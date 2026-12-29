@@ -220,7 +220,7 @@ function newPlayer() {
     // shop upgrades that are not level-up stats
     spc: M('spc'), bossDmg: M('boss'), regen: M('regen'), third: M('third'), dashMul: 1 - M('dashCd'), revives: rk('revive'), overcrit: rk('overcrit') > 0,
     choices: 3 + rk('choices'), rerolls: rk('reroll'), banishes: rk('banish'), skips: rk('skip'), banned: {},
-    sk: {}, skOrder: [], dashCd2: 0, dashHit: null, boltT: 1, spatCd: 0, brandCd: 0, thornT: 3,
+    sk: {}, skOrder: [], fus: {}, dashCd2: 0, dashHit: null, boltT: 1, spatCd: 0, brandCd: 0, thornT: 3,
     char: CHAR_BY[SAVE.char] && CHAR_BY[SAVE.char].ready && SAVE.chars[SAVE.char] ? SAVE.char : 'reaper',
     dashSlash: M('dashHit'), hurtMul: 1, lowHpDmg: 0, dash2: false,
   };

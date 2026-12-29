@@ -148,6 +148,22 @@ const { chromium } = require('playwright');
     });
     for (const m of err) errs.push('named elites: ' + m); await alive(p);
   };
+  // the fusions (07d_fusions.js): the chest evolves, then fuses; the slot is free and both skills go on; every pair in a fight
+  const fusions = async p => {
+    const err = await p.evaluate(() => {
+      const out = [], step = (n, d = 1 / 60) => { for (let q = 0; q < n; q++) { P.hp = P.maxHp; pendingLv = 0; tick(d); for (const k in pressed) delete pressed[k]; if (q % 30 === 0) render(); } };
+      SAVE.gacha = null;
+      for (const f of FUSIONS) {
+        startRun(); run.go = true; wave = 11; nextWave(); run.nickDue = false; P.st.heat = 0; for (const id of [f.a, f.b]) { P.sk[id] = { lv: 5, evo: false }; P.skOrder.push(id); P.cnt[SK_BY[id].evoCard] = 3; }
+        const r = [1, 2, 3].map(chestReward); if (r[0].kind !== 'evo' || r[1].kind !== 'evo' || !r[2].fus || r[2].fus !== f || P.skOrder.join() !== f.a || !P.sk[f.b].evo) { out.push(f.id + ': ' + r.map(x => x.title).join(', ')); continue; }
+        chestUI = { t: 9, n: 5, target: 2, idx: 2, acc: 0, done: true, rows: [...r, chestReward(), chestReward()], shown: 5, wait: 9, miss: null, lastT: 0, gems: 5 }; state = 'chest'; render(); state = 'play'; chestUI = null;
+        if (rollCards(3).some(k => k.c.id === f.b)) out.push(f.id + ': dealt the skill again'); P.maxHp = 1e6; combo = 60; comboT = 9;
+        for (let q = 0; q < 500; q++) { keys.KeyJ = true; P.inv = 1; if (q % 20 === 0) for (let i = 0; i < 5; i++) { const e = spawnEnemy('ghoul', P.x + rand(-160, 160), P.y + rand(-90, 90)); e.spawnT = 0; } step(1); } keys.KeyJ = false;
+      }
+      resetGame(); if (Object.keys(P.fus).length) out.push('a fusion outlived the run'); return out;
+    });
+    for (const m of err) errs.push('fusions: ' + m); await alive(p);
+  };
   // an old page at the real address (this folder in its place) finds the new one and loads it, once
   const newer = async () => {
     const p = await b.newPage(), fs = require('fs'), dir = require('path').join(__dirname, '..', 'game'), at = 'https://pswego.github.io/crimson-reaper/game/'; let pages = 0;
@@ -160,7 +176,7 @@ const { chromium } = require('playwright');
     await p.goto(at + 'index.html'); await p.waitForTimeout(5000); await p.waitForFunction(() => typeof ready !== 'undefined' && ready, null, { timeout: 15000 });
     const o = await p.evaluate(() => ({ stale: /12_main\.js\?v=old/.test(document.documentElement.outerHTML), id: NEWER.id, state })); if (pages !== 2 || o.stale || o.id || o.state !== 'title') errs.push(`newer: ${pages} pages, ${JSON.stringify(o)}`); await p.close();
   };
-  await Promise.all([newer(), (async () => areas(await open('areas')))(), (async () => nicks(await open('nicks')))(), (async () => elders(await open('elders'), 0, 2))(), (async () => elders(await open('elders'), 1, 2))(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const x = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await x.newPage(); p.on('pageerror', e => errs.push('leaving a run: ' + e.message)); await p.goto(url); await keep(p); })(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
+  await Promise.all([newer(), (async () => areas(await open('areas')))(), (async () => nicks(await open('nicks')))(), (async () => fusions(await open('fusions')))(), (async () => elders(await open('elders'), 0, 2))(), (async () => elders(await open('elders'), 1, 2))(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const x = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await x.newPage(); p.on('pageerror', e => errs.push('leaving a run: ' + e.message)); await p.goto(url); await keep(p); })(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
   await b.close();
   console.log(errs.length ? 'FAIL\n' + errs.join('\n') : 'ok'); process.exit(errs.length ? 1 : 0);
 })();

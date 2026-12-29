@@ -125,7 +125,7 @@ function burstBrand(e, b, h) {
 }
 // blood flies from e to the nearest others in reach; evolved, the first one it lands on throws it once more (gen 1)
 function spatter(e, gen, h0) {
-  const lv = P.sk.spat.lv - 1, x = e.x, y = e.y, z = hitY(e), carry = e.wnd > 0;
+  const lv = P.sk.spat.lv - 1, x = e.x, y = e.y, z = hitY(e), carry = e.wnd > 0, wn = e.wnd || 0;
   P.spatCd = SPAT_CD;
   const near = wpnNear(SKL.spat.n[lv] + 1, e, SKL.spat.r * areaMul()).filter(o => o !== e).slice(0, SKL.spat.n[lv]);
   if (!near.length && !e.dead) near.push(e);   // nobody else about (a lone boss): it splashes back
@@ -133,7 +133,7 @@ function spatter(e, gen, h0) {
     fxAdd({ k: 'blood', x0: x, y0: z, e: o, x1: o.x, y1: hitY(o), d: 0.2 });
     later(0.1, () => {
       if (o.dead || !P.sk.spat) return;
-      if (carry) addWound(o);
+      if (carry) addWound(o, o === e ? 1 : woundCarry(wn, o));
       damageEnemy(o, { dmg: SKL.spat.dmg[lv], kb: 90, radius: 1, stop: 0, gauge: 0.2, skill: true, src: 'spat', gen }, { x, y, ax: 0, ay: 0 });
       if (!i && !gen && P.sk.spat.evo && o !== e) spatter(o, 1, h0);
     });
@@ -273,7 +273,7 @@ function updateSkills(dt) {
       parts.push({ t: 'glow', x: b.x, y: b.y - 30, r: R * 1.2, life: 0.25, max: 0.25, c: '255,120,60' });
     }
     addShake(brand ? 3 : 5); SFX.slam();
-    const h = { dmg: b.dmg, kb: brand ? 140 : 450, radius: 1, stop: 0, gauge: 0.5, skill: true, gen: b.gen, src: b.src || 'boom' };
+    const h = { dmg: b.dmg, kb: brand ? 140 : 450, radius: 1, stop: 0, gauge: 0.5, skill: true, gen: b.gen, src: b.src || 'boom', cull: brand && P.fus.purge ? FUS.purge : 0 };
     for (const e of enemies) if (!e.dead && Math.hypot(e.x - b.x, (e.y - b.y) * 1.4) < R + e.r) damageEnemy(e, h, { x: b.x, y: b.y, ax: 0, ay: 0 });
   }
   // blood pools
@@ -289,12 +289,13 @@ function updateSkills(dt) {
       if (p.sk.pool && p.sk.pool.evo && Math.hypot(p.x - pl.x, (p.y - pl.y) * 1.6) < pl.r) healP(1);
     }
   }
+  for (const pl of pools) if (pl.t <= 0) poolEnd(pl);
   pools = pools.filter(pl => pl.t > 0);
   // shadow clones
   for (const c of cloneQ) c.t -= dt;
   for (const c of cloneQ.filter(c => c.t <= 0)) {
     ghosts.push({ anim: c.anim, fi: c.fi, x: c.o.x, y: c.o.y, face: c.face, life: 0.35, max: 0.35 });
-    doHit(c.h, c.o, c.mul);
+    doHit(c.h, c.o, c.mul); if (c.h.src !== 'relic') cloneWave(c.o);
     SFX.swing(1.3);
   }
   cloneQ = cloneQ.filter(c => c.t > 0);
@@ -303,7 +304,7 @@ function updateSkills(dt) {
   for (const r of ringQ) r.t -= dt;
   for (const r of ringQ.filter(r => r.t <= 0)) strikeRing(rg && rg.evo ? 230 : 170, rg ? SKL.ring.dmg[rg.lv - 1] : 30);
   ringQ = ringQ.filter(r => r.t > 0);
-  if (rg && rg.evo && (p.thornT -= dt) <= 0) { p.thornT = 3; strikeRing(200, 50); }
+  if (rg && rg.evo && (p.thornT -= dt) <= 0) { p.thornT = p.fus.door ? FUS.door : 3; strikeRing(200, p.fus.door ? FUS.doorDmg : 50); }
   // executioner (evolved hunter): special fires itself when the gauge is full
   if (p.sk.hunter && p.sk.hunter.evo && p.gauge >= 100 && p.spcCd <= 0 && (p.state === 'idle' || p.state === 'move' || p.state === 'attack')) startSpecial(0, 0);
   // boss chests
@@ -380,6 +381,7 @@ const CHEST = { n: [1, 3, 5], spin: 1.7, gap: 0.32, statR: 2, lock: 0.35 };
 function chestReward() {
   const evo = SKILLS.find(s => canEvolve(s));
   if (evo) { P.sk[evo.id].evo = true; SAVE.totals.evos++; return { kind: 'evo', id: evo.id, ic: evo.ic, title: evo.evoName, sub: evo.evoDesc }; }
+  const fu = FUSIONS.find(canFuse); if (fu) return fuse(fu);   // 07d_fusions.js
   const ups = P.skOrder.filter(id => P.sk[id].lv < 5);
   if (ups.length) {
     const id = pick(ups), s = SK_BY[id]; addSkill(id, 1); const lv = P.sk[id].lv;
@@ -411,7 +413,8 @@ function chestEvoMiss() {
   const card = CARDS.find(c => c.id === best.s.evoCard), lack = [];
   if (best.lv < 5) lack.push(`기술 Lv${best.lv}/5`);
   if (best.n < 3) lack.push(`${card.name} 카드 ${best.n}/3장`);
-  return `${best.s.name} 진화까지: ${lack.join(', ')}`;
+  const mate = fusMate(best.s.id);   // its partner has evolved already: say what the two become
+  return `${best.s.name} 진화까지: ${lack.join(', ')}${mate && P.sk[mate.id].evo ? `, 그다음 ${mate.name}와 합체`.replace(/([가-힣])와 /, (m, c) => c + ((c.charCodeAt(0) - 0xac00) % 28 ? '과 ' : '와 ')) : ''}`;
 }
 function chestShow(u, quiet) {
   const r = u.rows[u.shown++]; u.wait = CHEST.gap; u.lastT = u.t;
@@ -463,10 +466,11 @@ function drawChestUI() {
     const rx = px2(cx - CHEST_ROW.w / 2) + late, y0 = px2(CHEST_ROW.y + i * (CHEST_ROW.h + CHEST_ROW.gap)), y = y0 + CHEST_ROW.h / 2;
     pframe(rx, y0, CHEST_ROW.w, CHEST_ROW.h, { edge: evo ? PAL.candle : col, hi: col, fill: evo ? PAL.stone2 : PAL.stone });
     well(rx + 8, y - 20, 40, 40);
-    drawIcon(o.id, o.ic, rx + 28, y, 32, col);
+    if (o.fus) skIcon(o.id, rx + 28, y, 32, col); else drawIcon(o.id, o.ic, rx + 28, y, 32, col);
     setFont(15, 400); ptext(o.title, rx + 62, y - 3, evo ? PAL.flame : PAL.bone2, { sh: PAL.ink });
     setFont(12, 400); ptext(o.sub, rx + 62, y + 16, PAL.bone);
-    if (evo && ATLAS.w_evolution) drawWord('w_evolution', rx + CHEST_ROW.w - 16, y + 6, 26, 'right');
+    if (o.fus) { setFont(24, 700); ptext('합체', rx + CHEST_ROW.w - 16, y + 9, PAL.flame, { align: 'right', sh: PAL.ink }); }
+    else if (evo && ATLAS.w_evolution) drawWord('w_evolution', rx + CHEST_ROW.w - 16, y + 6, 26, 'right');
     else if (o.kind === 'stat') { setFont(12, 700); ptext(RAR[o.r].name, rx + CHEST_ROW.w - 16, y + 6, RAR[o.r].col, { align: 'right', sh: PAL.ink }); }
   });
   if (u.shown >= u.rows.length) hintRow([['Enter', '계속']], W / 2, H - 20, 11);
