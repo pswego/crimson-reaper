@@ -280,7 +280,27 @@ const FLOORS = [
     slabs: [['#3b1725', '#5b3138', '#141013'], ['#3b1725', '#422433', '#141013'], ['#3b1725', '#5b3138', '#221c1a']] },
 ];
 const floorSeg = w => clamp(Math.floor((w - 1) / 5), 0, FLOORS.length - 1);
-const floorTilesFor = w => floorSets[floorSeg(w)];
+// painted tiles (build.py floor_<stretch>_<n>, only when the sheet is there) take over once the atlas is in. The mix has 29 places
+// because tileHash repeats in straight lines on a length like 16; the patterns seen least sit on 20, 23 and 26, whose tiles never lie side by side
+const FLOOR_MIX = ['01020001020010020100302002010', '00100200100200100001302001000', '01000100001001001000300200210', '00100000010000001000300200201'];
+let floorArt = false;
+function floorTilesFor(w) {
+  if (!floorArt && ready && ATLAS.floor_0_0) {
+    floorArt = true;
+    floorSets = FLOOR_MIX.map((mix, z) => {
+      const t = [0, 1, 2, 3].map(i => { const f = ATLAS[`floor_${z}_${i}`][0], c = document.createElement('canvas'); c.width = c.height = 60; c.getContext('2d').drawImage(atlasImg[pageOf(f)], f[0], f[1], 60, 60, 0, 0, 60, 60); return c; });
+      return [...mix].map(i => t[i]);
+    });
+  }
+  return floorSets[floorSeg(w)];
+}
+// painted scenery (build.py prop2, PROP2): four kinds for each boss stretch, the last of the four carries a flame. propList keeps the
+// kind only, so the same spot changes with the floor
+const PROP_ART = typeof PROP2 !== 'undefined';
+const propPic = k => PROP_ART ? ['prop2', floorSeg(wave) * 4 + k] : ['prop', k];
+// the title's own picture (build.py writes TITLE_BG only when there is one): 640x360 texels, null on every other screen and until it is loaded
+const titleImg = typeof TITLE_BG !== 'undefined' ? new Image() : null; if (titleImg) titleImg.src = TITLE_BG;
+const titleBg = () => state === 'title' && titleImg && titleImg.complete && titleImg.naturalWidth ? titleImg : null;
 function makeFloorTile(seed, FLOOR) {
   const s = 60, h = s / 2, c = document.createElement('canvas'); c.width = c.height = s;
   const g = c.getContext('2d');
@@ -306,7 +326,7 @@ function makeFloorTile(seed, FLOOR) {
   return c;
 }
 function buildWorld() {
-  floorSets = FLOORS.map(f => [0, 1, 2, 3, 4, 5].map(i => makeFloorTile(i, f)));
+  floorArt = false; floorSets = FLOORS.map(f => [0, 1, 2, 3, 4, 5].map(i => makeFloorTile(i, f)));
   // blood stains: one decal pixel = one texel (ATLAS_PX world units), stamped without smoothing
   decal = document.createElement('canvas'); decal.width = Math.ceil(ARENA.w / ATLAS_PX); decal.height = Math.ceil(ARENA.h / ATLAS_PX);
   dctx = decal.getContext('2d'); dctx.imageSmoothingEnabled = false;
@@ -326,11 +346,11 @@ function buildWorld() {
   const far = (x, y) => Math.hypot(x - ARENA.w / 2, y - ARENA.h / 2) > 320;
   for (let i = 0; i < 30; i++) {
     const x = rand(120, ARENA.w - 120), y = rand(140, ARENA.h - 80);
-    if (far(x, y)) propList.push({ k: pick([0, 1, 2, 3, 6, 7]), x, y, f: Math.random() < 0.5 ? 1 : -1 });
+    if (far(x, y)) propList.push({ k: pick(PROP_ART ? [0, 1, 2] : [0, 1, 2, 3, 6, 7]), x, y, f: Math.random() < 0.5 ? 1 : -1 });
   }
   for (let i = 0; i < 12; i++) {
     const x = rand(150, ARENA.w - 150), y = rand(150, ARENA.h - 100);
-    if (far(x, y)) propList.push({ k: pick([4, 5]), x, y, f: 1, ph: rand(0, 6) });
+    if (far(x, y)) propList.push({ k: pick(PROP_ART ? [3] : [4, 5]), x, y, f: 1, ph: rand(0, 6) });
   }
 }
 const tileHash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;

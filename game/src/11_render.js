@@ -21,13 +21,15 @@ function render() {
   // are put together at one pixel per texel (640x360) and laid down in one go, instead of three full-screen layers
   const T = 60, floorTiles = floorTilesFor(wave), L0 = Math.round(cam.x / ATLAS_PX) - (W / 2 + shx) / tp, T0 = Math.round(cam.y / ATLAS_PX) - (H / 2 + shy) / tp;
   bgG.fillStyle = PAL.ink; bgG.fillRect(0, 0, bgCv.width, bgCv.height);
-  for (let ty = Math.max(0, Math.floor(T0 / T)); ty <= Math.min(ARENA.h / ATLAS_PX / T, (T0 + bgCv.height) / T); ty++)
+  const tbg = titleBg();   // the title's picture has the same 640x360 texels and lies in place of the floor
+  if (tbg) bgG.drawImage(tbg, 0, 0);
+  else for (let ty = Math.max(0, Math.floor(T0 / T)); ty <= Math.min(ARENA.h / ATLAS_PX / T, (T0 + bgCv.height) / T); ty++)
     for (let tx = Math.max(0, Math.floor(L0 / T)); tx <= Math.min(ARENA.w / ATLAS_PX / T, (L0 + bgCv.width) / T); tx++)
       bgG.drawImage(floorTiles[tileHash(tx, ty) % floorTiles.length], tx * T - L0, ty * T - T0, T, T);
-  bgG.globalAlpha = 0.85; bgG.drawImage(decal, -L0, -T0); bgG.globalAlpha = 1;
+  if (!tbg) { bgG.globalAlpha = 0.85; bgG.drawImage(decal, -L0, -T0); bgG.globalAlpha = 1; }
   ctx.drawImage(bgCv, L0 * ATLAS_PX, T0 * ATLAS_PX, bgCv.width * ATLAS_PX, bgCv.height * ATLAS_PX);
   // arena edge: three flat steps of darkness (40 units each) instead of a smooth fade
-  if (vx0 + 160 < 120 || vy0 + 150 < 120 || vx1 - 160 > ARENA.w - 120 || vy1 - 260 > ARENA.h - 120 || cam.shake > 0) for (let i = 0; i < 3; i++) {
+  if (!tbg && (vx0 + 160 < 120 || vy0 + 150 < 120 || vx1 - 160 > ARENA.w - 120 || vy1 - 260 > ARENA.h - 120 || cam.shake > 0)) for (let i = 0; i < 3; i++) {
     const d = i * 40, k = 40;
     ctx.fillStyle = `rgba(6,6,8,${[0.9, 0.6, 0.3][i]})`;
     ctx.fillRect(0, d, ARENA.w, k); ctx.fillRect(0, ARENA.h - d - k, ARENA.w, k);
@@ -41,6 +43,7 @@ function render() {
   // shadows
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   const shadow = (x, y, r) => pxEllipse(x, y, r, r * 0.35, 'rgba(0,0,0,0.45)', ATLAS_PX);
+  if (PROP_ART) for (const pr of propList) if (inView(pr.x, pr.y) && propA(pr) === 1) shadow(pr.x, pr.y, PROP2.base[floorSeg(wave) * 4 + pr.k] + 8);
   for (const e of enemies) if (inView(e.x, e.y) && !(e.dead && e.deathT > e.deathDur)) shadow(e.x, e.y, e.r * (e.fly ? 0.8 : 1.1));
   if (P.state !== 'dead' && !onMenu()) { shadow(P.x, P.y, 26); drawPlayerRing(); }
 
@@ -58,7 +61,7 @@ function render() {
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
     const o = it.o;
-    if (it.k === 0) { const al = propA(o); drawA(atlasImg, 'prop', o.k, o.x, o.y, o.f, al < 1 ? { alpha: al } : undefined); }
+    if (it.k === 0) { const al = propA(o); drawA(atlasImg, ...propPic(o.k), o.x, o.y, o.f, al < 1 ? { alpha: al } : undefined); }
     else if (it.k === 1) drawEnemy(o);
     else if (it.k === 2) drawOrb(o);
     else if (it.k === 3) drawProj(o);
@@ -81,16 +84,17 @@ function render() {
   drawScythes(); drawShots();
   // candle light: a small warm pool centred on the flames of the candelabra
   ctx.globalCompositeOperation = 'lighter';
+  const fire = PROP_ART ? PROP2.fire[floorSeg(wave)] : [0, -84, 0];   // where the flame is from the feet, and 1 for a teal one
   for (const c of propList) if (c.ph != null && inView(c.x, c.y) && propA(c) === 1) {
     // dithered bands on the texel grid (no translucent disc). Each candelabrum has its own size, squash, warmth, flicker
     // speed and an off-centre core that leans with the flicker, so they are not one stamped pattern (final audit, item 37)
-    const u = ATLAS_PX, ph = c.ph, gy = c.y - 84;
+    const u = ATLAS_PX, ph = c.ph, gx = c.x + fire[0], gy = c.y + fire[1];
     const rate = 4 + (ph * 1.7) % 4, step = ((time * rate + ph * 3) | 0), fl = step % 3, lean = ((step * 7 + (ph * 5 | 0)) % 3 - 1) * u;
     const r = 54 + (ph * 13) % 18 + fl * 3, sy = 0.72 + (ph % 1) * 0.14;
-    const rgb = [24 + (ph * 3 | 0) % 6, 10 + (ph * 2 | 0) % 3, 1].join(',');
-    pxEllipse(c.x, gy + u, r, r * sy, lightFill('q', rgb), u);
-    pxEllipse(c.x + lean, gy, r * (0.6 + fl * 0.04), r * (0.6 + fl * 0.04) * sy, lightFill('h', rgb), u);
-    pxEllipse(c.x + lean, gy - 2 * u, r * 0.3, r * 0.34 * sy, `rgb(${rgb})`, u);
+    const rgb = (fire[2] ? [2, 13 + (ph * 3 | 0) % 4, 13 + (ph * 2 | 0) % 3] : [24 + (ph * 3 | 0) % 6, 10 + (ph * 2 | 0) % 3, 1]).join(',');
+    pxEllipse(gx, gy + u, r, r * sy, lightFill('q', rgb), u);
+    pxEllipse(gx + lean, gy, r * (0.6 + fl * 0.04), r * (0.6 + fl * 0.04) * sy, lightFill('h', rgb), u);
+    pxEllipse(gx + lean, gy - 2 * u, r * 0.3, r * 0.34 * sy, `rgb(${rgb})`, u);
   }
   ctx.globalCompositeOperation = 'source-over';
   // telegraph outlines and the player marker sit above every effect so they are never buried
@@ -168,7 +172,7 @@ function render() {
   ctx.globalCompositeOperation = 'source-over';
   // the middle of the vignette is empty (02_sprites.js buildWorld: nothing under d 0.62), so only the frame around it is laid down
   const vx = W * 0.28, vy = H * 0.25;
-  for (const [x, y, w, h] of [[0, 0, W, vy], [0, H - vy, W, vy], [0, vy, vx, H - 2 * vy], [W - vx, vy, vx, H - 2 * vy]]) ctx.drawImage(vignette, x, y, w, h, x, y, w, h);
+  if (!tbg) for (const [x, y, w, h] of [[0, 0, W, vy], [0, H - vy, W, vy], [0, vy, vx, H - 2 * vy], [W - vx, vy, vx, H - 2 * vy]]) ctx.drawImage(vignette, x, y, w, h, x, y, w, h);
   // hit taken / low HP: the screen border turns red in two flat bands (not a soft radial glow)
   // '화면 번쩍임' option scales every full-screen flash; off keeps the low-HP border but stops it blinking
   const fm = optVal('flash');
@@ -831,15 +835,18 @@ function drawPlayerMarker() {
   ctx.restore();
 }
 function drawTitle() {
-  const t = titleUI.t, c = curChar();
+  const t = titleUI.t, c = curChar(), bg = titleBg();
   // the menu side is darkened flat, with a dithered edge, the graveyard stays visible on the right
-  ctx.fillStyle = 'rgba(6,6,8,0.4)'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(6,6,8,0.62)'; ctx.fillRect(0, 0, 520, H);
-  dither(520, 0, 64, H, 'rgba(6,6,8,0.62)');
+  // (the title's own picture is painted lighter than the graveyard: only the menu side, darker, and a strip under the key hints)
+  if (!bg) { ctx.fillStyle = 'rgba(6,6,8,0.4)'; ctx.fillRect(0, 0, W, H); }
+  const dk = `rgba(6,6,8,${bg ? 0.84 : 0.62})`;
+  ctx.fillStyle = dk; ctx.fillRect(0, 0, 520, H);
+  dither(520, 0, 64, H, dk);
+  if (bg && !PTR.on && !TOUCH.on) { ctx.fillStyle = dk; ctx.fillRect(520, H - 48, W - 520, 48); dither(520, H - 56, W - 520, 8, dk); }
   // hero showcase
   if (ready) {
     // 2.5x of a world sprite = 4 screen pixels per texel: twice the world and UI grid (2px), so it still matches
-    const hx = TITLE_HX, hy = Math.round(H * 0.86), s = 2.5;
+    const hx = bg ? Math.round(W * 0.7) : TITLE_HX, hy = Math.round(H * 0.86), s = 2.5;   // the picture keeps its floor clear at 70%
     pxEllipse(hx, hy, 110, 20, 'rgba(0,0,0,0.5)');
     ctx.save(); ctx.imageSmoothingEnabled = false;
     charA(atlasImg, 'idle', ((titleT * 8) | 0) % NF('idle'), hx, hy, -1, { s }, c);
@@ -1007,6 +1014,7 @@ function drawOver() {
 const TITLE_HX = Math.round(W * 0.74);
 function propA(pr) {
   if (state !== 'title') return 1;
+  if (titleBg()) return 0;
   const [sx, sy] = toScreen(pr.x, pr.y);
   return sy < H * 0.3 ? 1 : clamp01((Math.abs(sx - TITLE_HX) - 190) / 80);
 }

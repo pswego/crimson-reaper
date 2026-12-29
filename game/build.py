@@ -1489,6 +1489,169 @@ def fx_sheet(fname, names):
 for c in MANIFEST['fx']:
     fx_sheet(c['file'], [tuple(r) for r in c['rows']])
 
+# ---------------- 배경 그림 셋(2026-12-29). 원본이 있을 때만 들어가고, 없으면 게임이 예전 바닥·소품·타이틀을 그린다
+EXTRA_JS = []                                          # atlas.js 뒤에 붙는 줄(그림이 있을 때만)
+def flat_texels(rgb, xs, ys):
+    """불투명한 그림을 텍셀로(외곽선 없음). xs, ys: 텍셀 경계(원본 px). 칸마다 (가운데값 색, 가장 많은 선명한 색 번호 또는 -1).
+    pixelate 의 '가장 많은 색' 은 넓고 어두운 면의 색이 팔레트 두 색 사이에 걸리면 얼룩덜룩해져서, 면은 가운데값으로 고르고 팔레트에는 나중에 맞춘다"""
+    u = 1 if min(xs[1] - xs[0], ys[1] - ys[0]) >= 1.5 else 2                 # 원본이 작으면 최근접으로 키워 빈 텍셀이 없게
+    y0, x0 = int(ys[0]), int(xs[0])
+    sub = np.repeat(np.repeat(rgb[y0:int(np.ceil(ys[-1])), x0:int(np.ceil(xs[-1]))], u, 0), u, 1)
+    nx, ny = len(xs) - 1, len(ys) - 1
+    tx = np.clip(np.searchsorted(xs, x0 + (np.arange(sub.shape[1]) + 0.5) / u, 'right') - 1, 0, nx - 1)
+    ty = np.clip(np.searchsorted(ys, y0 + (np.arange(sub.shape[0]) + 0.5) / u, 'right') - 1, 0, ny - 1)
+    key, px = (ty[:, None] * nx + tx[None]).ravel(), sub.reshape(-1, 3)
+    n = np.bincount(key, minlength=ny * nx)
+    mid = np.cumsum(n) - n + n // 2
+    med = np.stack([px[np.lexsort((px[:, k], key)), k][mid] for k in range(3)], -1)
+    q = nearest(px)
+    hot = np.bincount(key * len(PAL) + q, ACCENT[q] * 1.0, ny * nx * len(PAL)).reshape(ny * nx, -1)
+    return med.reshape(ny, nx, 3), np.where(hot.max(-1) * 2.5 >= n, hot.argmax(-1), -1).reshape(ny, nx)
+
+
+def calm(lab):
+    """한 면 안의 잔 얼룩을 고른다: 텍셀 색(OKLab)을 둘레 8칸 중 거의 같은 색끼리만 평균한다. 금, 모서리, 줄눈은 색 차이가 커서 그대로 남는다"""
+    for _ in range(2):
+        nb = np.stack([np.roll(lab, d, (-3, -2)) for d in [(0, 0)] + _D8]); near = (((nb - lab) ** 2).sum(-1) < 0.015 ** 2)[..., None]
+        lab = (nb * near).sum(0) / near.sum(0)
+    return lab
+
+def hue_near(lab, ok=np.arange(len(PAL))):
+    """가까운 팔레트 색. 어두운 색끼리는 밝기 차이보다 색상 차이를 더 친다: 푸른 돌이 잿빛·녹색으로, 붉은 벽돌이 갈색으로 넘어가지 않게"""
+    d = np.stack([((lab - PAL_LAB[k]) ** 2 * [1, 6, 6]).sum(-1) for k in ok], -1)
+    return ok[d.argmin(-1)]
+
+
+# 바닥: 4×4 칸, 줄 = 보스 구간, 칸 = 무늬. 칸마다 60×60 텍셀
+FLOOR_T = 60
+# 예전 바닥(02_sprites.js makeFloorTile, 구간마다 400장)의 OKLab 밝기 평균, 표준편차, 가장 밝은 색. 캐릭터와 공격 예고가 이 위에서 읽히게 맞춰 둔 값이다
+FLOOR_REF = [(0.219, 0.024, 0.296), (0.250, 0.037, 0.342), (0.280, 0.050, 0.433), (0.246, 0.055, 0.370)]
+FLOOR_W = np.array([20, 5, 3, 1]) / 29                 # 칸이 나오는 비율(02_sprites.js FLOOR_MIX 와 비슷하게): 화면의 평균을 재려고
+def mortar(prof, c, r):
+    """칸 경계 c 근처(±r)에서 가장 가까운 어두운 줄눈의 가운데. 또렷한 줄이 없으면 c 그대로(똑같이 나눈 자리)"""
+    a = int(round(c - r)); seg = np.convolve(prof, np.ones(3) / 3, 'same')[a:int(round(c + r)) + 1]
+    lo, mid = seg.min(), np.median(seg)
+    if mid - lo < 0.02:
+        return c
+    on = np.nonzero(np.diff(np.pad((seg < (lo + mid) / 2).astype(int), 1)))[0].reshape(-1, 2)
+    on = [(s, e) for s, e in on if s > 0 and e < len(seg) and 3 <= e - s <= r]       # 찾는 범위 끝에 걸린 줄은 가운데를 알 수 없다
+    return min((a + (s + e - 1) / 2 for s, e in on), key=lambda m: abs(m - c)) if on else c
+
+def floor_fit(meds, ref):
+    """한 구간의 네 칸을 예전 바닥만큼 어둡고 잔잔하게 팔레트에 맞춘다. 밝기 식 하나(평균 to, 대비 k 배)를 네 칸에 같이 써서 같은 돌은 같은 색으로 남는다.
+    기준보다 밝거나 대비가 큰 답은 버리고(드는 답이 없으면 가장 덜 넘는 것), 남은 것 중 원래 그림에 가장 가까운 것을 고른다. 너무 어두우면 검은 외곽선이 묻히니 기준 가까이 올린다.
+    핏자국·공격 예고와 섞이는 선명한 색과 예전 바닥에 없던 밝은 색은 아예 고르지 않는다. 돌려줌: 텍셀 번호 네 장, (원래 평균, 대비, 맞춘 평균, 대비)"""
+    L = PAL_LAB[:, 0]
+    ok = np.nonzero((np.hypot(PAL_LAB[:, 1], PAL_LAB[:, 2]) < 0.065) & (L <= ref[2] + 0.002))[0]
+    lab = calm(oklab(np.stack(meds).reshape(-1, 3)).reshape(4, FLOOR_T, FLOOR_T, 3))
+    same = [((lab - np.roll(lab, 1, ax)) ** 2).sum(-1) < 0.012 ** 2 for ax in (1, 2)]          # 원래 한 면인 이웃
+    u, inv = np.unique(np.round(lab.reshape(-1, 3) / 0.004) * 0.004, axis=0, return_inverse=True); inv = inv.reshape(4, FLOOR_T, FLOOR_T)
+    def stat(l):                                       # l: 텍셀마다 밝기. 네 칸의 비율을 넣은 평균과 표준편차, 가장 밝은 칸의 평균
+        m = float(l.mean((1, 2)) @ FLOOR_W)
+        return m, float(np.sqrt(((l - m) ** 2).mean((1, 2)) @ FLOOR_W)), float(l.mean((1, 2)).max())
+    m0, s0, _ = stat(lab[..., 0])
+    aim, best = min(max(m0, ref[0] - 0.015), ref[0]), None
+    for k in np.arange(1, 0.14, -0.05):
+        for to in np.arange(ref[0] + 0.03, ref[0] - 0.08, -0.005):
+            l = np.maximum(to + (u[:, 0] - m0) * k, 0.12)
+            idx = hue_near(np.column_stack([l, u[:, 1:] * np.clip(l / np.maximum(u[:, 0], 0.05), 0, 1.5)[:, None]]), ok)[inv]
+            m, s, top = stat(L[idx])
+            over = max(m - ref[0] - 0.0005, 0) + max(s - ref[1] - 0.0005, 0) + max(top - ref[0] - 0.03, 0)
+            if over and best and best[0] < 10:
+                continue
+            split = sum(float((q & (idx != np.roll(idx, 1, ax))).mean()) for q, ax in zip(same, (1, 2)))       # 한 면이 팔레트 두 색으로 갈려 얼룩진 정도
+            cost = abs(m - aim) + abs(s - min(s0, ref[1])) + 0.02 * (1 - k) + 0.3 * split + (10 + 100 * over if over else 0)
+            if best is None or cost < best[0]:
+                best = (cost, idx)
+    return [_despeckle(_denoise(t)) for t in best[1]], (m0, s0, stat)
+
+def floor_sheet(fname):
+    path = os.path.join(SRC, fname)
+    if not os.path.exists(path):
+        return
+    G = np.array(Image.open(path).convert('RGB'))
+    H, W = G.shape[:2]
+    lum = oklab(G.reshape(-1, 3))[:, 0].reshape(H, W)
+    cw, ch = W / 4, H / 4
+    for r in range(4):
+        tiles = []
+        for c in range(4):
+            # 줄눈은 이웃 두 칸의 것이 붙어 한 줄로 보인다. 그 가운데에서 자르면 두 칸이 반씩 갖는다. 줄마다·칸마다 따로 찾는다
+            row, col = lum[int((r + 0.12) * ch):int((r + 0.88) * ch)].mean(0), lum[:, int((c + 0.12) * cw):int((c + 0.88) * cw)].mean(1)
+            x = [mortar(row, i * cw, cw * 0.08) if 0 < i < 4 else i * cw for i in (c, c + 1)]
+            y = [mortar(col, i * ch, ch * 0.08) if 0 < i < 4 else i * ch for i in (r, r + 1)]
+            tiles.append(flat_texels(G, np.linspace(*x, FLOOR_T + 1), np.linspace(*y, FLOOR_T + 1))[0])
+        tiles, (m0, s0, stat) = floor_fit(tiles, FLOOR_REF[r])
+        # 가장자리 한 텍셀은 네 칸이 같은 줄눈 색: 어느 칸이 옆에 와도 줄이 이어진다
+        ring = np.ones((FLOOR_T, FLOOR_T), bool); ring[1:-1, 1:-1] = False
+        e = np.bincount(np.concatenate([t[ring] for t in tiles]), minlength=len(PAL)) * (PAL_LAB[:, 0] < FLOOR_REF[r][0])
+        for c, t in enumerate(tiles):
+            t[ring] = e.argmax()
+            add(f'floor_{r}_{c}', [(Image.fromarray(np.dstack([PAL[t], np.full(t.shape, 255, np.uint8)]), 'RGBA'), 0, 0, PX)])
+        m1, s1, _ = stat(PAL_LAB[np.stack(tiles), 0])
+        print(f'  {fname} -> floor_{r} 밝기 {m0:.3f} -> {m1:.3f} (기준 {FLOOR_REF[r][0]:.3f}), 대비 {s0:.3f} -> {s1:.3f} (기준 {FLOOR_REF[r][1]:.3f}), 색 {len(np.unique(np.stack(tiles)))}')
+floor_sheet('floor_tiles.png')
+
+# 소품: 4×4 칸, 줄 = 보스 구간, 넷째 칸은 불이 있는 것. 키(텍셀)는 물건마다, 누운 관·분수처럼 넓은 것은 폭 PROP_W 에서 멈춘다
+PROP_W = 84
+PROP_H = [60, 74, 60, 76,  70, 78, 64, 78,  60, 60, 78, 70,  78, 62, 74, 68]
+def prop_sheet(fname):
+    path = os.path.join(SRC, fname)
+    if not os.path.exists(path):
+        return
+    G = strip_bg(np.array(Image.open(path).convert('RGBA')))
+    rg = G[..., :3].astype(int)                        # 녹색 배경이 가장자리에 번진 것(청록 불꽃은 파랑도 밝아서 남는다)
+    G[..., 1] = np.where(dilate(G[..., 3] < 100, 4), np.minimum(rg[..., 1], np.maximum(rg[..., 0], rg[..., 2]) + 4), rg[..., 1])
+    m = G[..., 3] > 100
+    ys = grid_cuts(m.sum(1).astype(float), 0, m.shape[0], 4)
+    warm, cold = ([PAL_HEX.index(h) for h in hs] for hs in (('fa6a0a', 'f9a31b', 'ffd541'), ('20d6c7', 'a6fcdb')))
+    out, base, fire = [], [], []
+    for i in range(16):
+        r, c = divmod(i, 4)
+        xs = grid_cuts(m[ys[r]:ys[r + 1]].sum(0).astype(float), 0, m.shape[1], 4)
+        sub = G[ys[r]:ys[r + 1], xs[c]:xs[c + 1]].copy()
+        lab, sizes = components(sub[..., 3] > 100)
+        if len(sizes) < 2:
+            print('  !', fname, '빈 칸', r, c); return
+        edge = set(np.concatenate([lab[:2].ravel(), lab[-2:].ravel(), lab[:, :2].ravel(), lab[:, -2:].ravel()]).tolist())
+        keep = [k for k, n in enumerate(sizes) if k and n >= max(sizes) * (0.35 if k in edge else 0.002)]      # 옆 칸 조각과 점만 버린다(떨어진 작은 불꽃은 남긴다)
+        sub[..., 3] = np.where(np.isin(lab, keep), 255, 0)
+        yy, xx = np.nonzero(sub[..., 3])
+        w, h = np.ptp(xx) + 1, np.ptp(yy) + 1
+        low = xx[yy > yy.max() - h * 0.1]              # 바닥에 닿는 부분: 기준점과 그림자 폭
+        img, tx, ty = pixelate(sub, (low.min() + low.max() + 1) / 2, yy.max() + 1, max(h / (PROP_H[i] - 2), w / (PROP_W - 2)))
+        out.append((img, tx * PX, ty * PX, PX)); base.append(round(np.ptp(low) / w * img.width / 2 * PX))
+        if c == 3:                                     # 불빛의 가운데와 색: 불꽃 색 텍셀이 모인 곳. 못 찾으면 꼭대기 근처의 따뜻한 빛
+            a = np.array(img); q = nearest(a[..., :3].reshape(-1, 3)).reshape(a.shape[:2]); q[a[..., 3] == 0] = -1
+            hot, ice = np.isin(q, warm), np.isin(q, cold)
+            f = ice if ice.sum() > hot.sum() else hot
+            fy, fx = np.nonzero(f) if f.sum() > 3 else (np.array([img.height * 0.15]), np.array([tx]))
+            fire.append([round((fx.mean() - tx) * PX), round((fy.mean() - ty) * PX), int(f is ice)])
+    add('prop2', out); A.pop('prop', None)             # 옛 소품은 자리를 비운다(원본 PNG 는 그대로)
+    EXTRA_JS.append('const PROP2 = ' + json.dumps({'base': base, 'fire': fire}, separators=(',', ':')) + ';   // 그림자 반폭, 넷째 칸의 불빛 [x, y, 청록이면 1]\n')
+    print(' ', fname, '-> prop2', [t[0].size for t in out], fire)
+prop_sheet('props_v2.png')
+
+# 타이틀 배경: 가운데 16:9 를 640×360 텍셀로. 공용 장에 넣지 않고, 있는지는 atlas.js 의 TITLE_BG 가 알려 준다
+def title_bg(fname):
+    import hashlib
+    path, png = os.path.join(SRC, fname), os.path.join(HERE, 'assets', 'title_bg.png')
+    if os.path.exists(png):
+        os.remove(png)
+    if not os.path.exists(path):
+        return
+    G = np.array(Image.open(path).convert('RGB'))
+    H, W = G.shape[:2]
+    f = min(W / 640, H / 360); x, y = (W - 640 * f) / 2, (H - 360 * f) / 2
+    med, hot = flat_texels(G, x + np.arange(641) * f, y + np.arange(361) * f)
+    lab = calm(oklab(med.reshape(-1, 3)).reshape(med.shape))
+    idx = _despeckle(_denoise(np.where(hot >= 0, hot, hue_near(lab))))       # 촛불·핏빛처럼 선명한 점은 반이 안 돼도 살린다
+    im = Image.fromarray(idx.astype(np.uint8), 'P')
+    im.putpalette(PAL.ravel().tolist()); im.save(png, 'PNG', optimize=True)
+    EXTRA_JS.append(f"const TITLE_BG = 'assets/title_bg.png?v={hashlib.sha1(open(png, 'rb').read()).hexdigest()[:10]}';\n")
+    print(' ', fname, '-> title_bg.png', os.path.getsize(png) // 1024, 'KB')
+title_bg('title_bg_src.png')
+
 for c in MANIFEST['words']:
     p = os.path.join(SRC, c['file'])
     if os.path.exists(p):
@@ -1550,7 +1713,7 @@ for pg, im in enumerate(pages):
 js = ('// build.py 가 생성한다. 직접 고치지 말 것\n"use strict";\n'
       f'const ATLAS_PX = {PX};   // 월드 스프라이트 텍셀 하나의 월드 크기\n'
       'const ATLAS_SRC = ' + json.dumps(srcs) + ';\n'
-      'const ATLAS = ' + json.dumps(meta, separators=(',', ':')) + ';\n')
+      'const ATLAS = ' + json.dumps(meta, separators=(',', ':')) + ';\n' + ''.join(EXTRA_JS))
 open(os.path.join(HERE, 'assets', 'atlas.js'), 'w', encoding='utf-8', newline='\n').write(js)
 print('ok', len(pages), 'page(s)', [p.size for p in pages], f'{total // 1024} KB', {k: len(v) for k, v in meta.items()})
 stamp_index()
