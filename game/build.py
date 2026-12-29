@@ -204,7 +204,30 @@ def _despeckle(idx, rounds=3):
     return idx
 
 
-def pixelate(sub, ax, ay, f, outline=True, add=False, shift=None, cov=0.5, lift=1.0):
+HALO = [False]                                                              # 지금 자르는 시트에서 바깥 테두리를 지울지(sprites.json 의 halo)
+def _unhalo(idx):
+    """굵은 검은 외곽선 바깥에 한 텍셀 두께로 남은 밝은 줄(원본의 번진 가장자리)을 지운다. 모든 텍셀이 바깥에 닿은 덩어리만 지우므로 몸과 무기는 남는다"""
+    m = idx >= 0
+    lit = m & (PAL_LAB[np.maximum(idx, 0), 0] >= 0.2)
+    ext = (_nb8(idx, -1) < 0).any(-1)
+    seen = np.zeros_like(m); out = idx.copy(); H, W = m.shape
+    for y, x in zip(*np.nonzero(lit & ext)):
+        if seen[y, x]:
+            continue
+        seen[y, x] = True; st, got = [(y, x)], []
+        while st:
+            a, b = st.pop(); got.append((a, b))
+            for dy, dx in _D8:
+                i, j = a + dy, b + dx
+                if 0 <= i < H and 0 <= j < W and lit[i, j] and not seen[i, j]:
+                    seen[i, j] = True; st.append((i, j))
+        if all(ext[p] for p in got):
+            for p in got:
+                out[p] = -1
+    return out
+
+
+def pixelate(sub, ax, ay, f, outline=True, add=False, shift=None, cov=0.5, lift=1.0, dull=False):
     """sub: RGBA 원본 조각, (ax, ay): 기준점(원본 px), f: 텍셀 하나에 드는 원본 px 수.
     add: 가산 합성 이펙트(밝기 = 빛). 알파를 색에 곱해 불투명한 어두운~밝은 색으로 만든다(검정 = 안 보임).
     돌려줌: (텍셀 그림, 기준점 텍셀 x, y) — 기준점은 정수 텍셀"""
@@ -212,8 +235,10 @@ def pixelate(sub, ax, ay, f, outline=True, add=False, shift=None, cov=0.5, lift=
     if shift:
         sub = hue_shift(sub, *shift)
     if lift != 1.0:                                    # 어두운 그림(아이콘)의 중간톤 끌어올리기: 감마
-        sub = sub.copy()
-        sub[..., :3] = np.round(255 * (sub[..., :3] / 255.0) ** lift).astype(np.uint8)
+        up = np.round(255 * (sub[..., :3] / 255.0) ** lift).astype(np.uint8)
+        mx, mn = sub[..., :3].max(-1).astype(int), sub[..., :3].min(-1).astype(int)
+        sub = sub.copy()                               # dull: 칙칙한 색만 올린다. 붉은 망토와 눈은 바래지 않게 그대로
+        sub[..., :3] = np.where(((mx - mn) * 2 > mx + 8)[..., None], sub[..., :3], up) if dull else up
     if add:
         a = sub[..., 3:4].astype(float) / 255
         rgb = sub[..., :3] * a
@@ -246,6 +271,8 @@ def pixelate(sub, ax, ay, f, outline=True, add=False, shift=None, cov=0.5, lift=
     idx = _denoise(idx)
     if outline and not add:                            # 얼룩 정리는 외곽선을 두르는 그림만(빛 이펙트의 낱개 점은 불티라 둔다)
         idx = _despeckle(idx)
+        if HALO[0]:
+            idx = _unhalo(idx)
     m = idx >= 0
     p = np.pad(m, 1)
     m &= (p[:-2, :-2] | p[:-2, 1:-1] | p[:-2, 2:] | p[1:-1, :-2] | p[1:-1, 2:] | p[2:, :-2] | p[2:, 1:-1] | p[2:, 2:])  # 외톨이 텍셀
@@ -422,8 +449,8 @@ GHOST, WINE = (245, 320, 180, 0.12), (245, 320, 345, 0.10)
 A6, D6 = [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 6]
 def mon(name, y0, y1, mode, sc, take=None, reg=False):
     add(name, anim('mon', y0, y1, 11, 1005, 7, mode, sc, take=take, reg=reg))
-def big(name, y0, y1, sc, take=None, reg=False):
-    add(name, anim('boss', y0, y1, 0, 1254, 6, 'feet', sc, take=take, reg=reg))
+def big(name, y0, y1, sc, take=None, reg=False, **pix):
+    add(name, anim('boss', y0, y1, 0, 1254, 6, 'feet', sc, take=take, reg=reg, **pix))
 GS, BS, SS = 0.70, 0.65, 0.72
 mon('ghoul_walk', 15, 150, 'bottom', GS, reg=True)
 # 걷기 줄의 다리 움직임이 작아서, 두 걸음마다 몸을 1텍셀씩 들어 절뚝이는 느낌을 준다
@@ -446,10 +473,20 @@ big('brute_walk', 5, 158, RS, reg=True)
 big('brute_atk', 160, 322, RS)
 big('brute_hurt', 325, 488, RS, [0, 1])
 big('brute_death', 492, 626, RS)
-big('knight_walk', 630, 781, KS, reg=True)
-big('knight_atk', 783, 955, KS)
-big('knight_dash', 960, 1093, KS)
-big('knight_death', 1096, 1240, KS)
+KL = dict(lift=0.78, dull=True)                                    # 거의 검은 갑옷이라 어두운 바닥에 묻힌다: 중간톤을 올린다
+big('knight_walk', 630, 781, KS, reg=True, **KL)
+big('knight_atk', 783, 955, KS, **KL)
+big('knight_dash', 960, 1093, KS, **KL)
+big('knight_death', 1096, 1240, KS, **KL)
+def thick_ring(fr):
+    """외곽선을 한 텍셀 더 두른다: 새로 그린 두 보스(테두리 두 텍셀)와 나란히 서게"""
+    im, ax, ay, k = fr
+    a = np.pad(np.asarray(im), ((1, 1), (1, 1), (0, 0))).copy()
+    m = a[..., 3] > 0
+    a[_dilate4(m) & ~m] = (*PAL[OUT_I], 255)
+    return Image.fromarray(a), ax + PX, ay + PX, k
+for nm in ('walk', 'atk', 'dash', 'death'):
+    A['knight_' + nm] = [thick_ring(f) for f in A['knight_' + nm]]
 
 # ---------------- 색 바꾼 변종(palette swap): 같은 그림을 다른 램프로 다시 칠한다. 48색 팔레트 안의 색만 쓴다.
 # 원래 색을 밝기(OKLab L) 단계로 나눠, 단계마다 새 램프의 색 하나로 바꾼다. keep 보다 어두운 색(외곽선·가장 깊은 그림자)은 그대로.
@@ -1125,8 +1162,22 @@ for c in MANIFEST['characters']:
     p = c['prefix'] + '_'
     if 'v3' in c and char_sheet(c['prefix'], c['v3'], c['layout'], c.get('v3cols', 6), c.get('v3fix', ()), [f[0] for f in BASE[p + 'idle']], False):
         center_run(p + 'run', p + 'idle')
+r = MANIFEST.get('reaper')                                                  # 주인공 옆모습도 새 시트가 오면 그쪽을 쓴다(이름에 접두사가 없다)
+if r and char_sheet('rp', r['file'], r['layout'], r.get('cols', 6), r.get('fix', ()), [f[0] for f in BASE['idle']], False):
+    for nm in [k for k in A if k.startswith('rp_')]:
+        A[nm[3:]] = A.pop(nm)
+    A['death'] += [A['death'][-1]] * (len(BASE['death']) - len(A['death']))   # 쓰러짐 시간은 주인공 칸 수로 나눈다(09_player.js)
+    center_run('run', 'idle')
 for pre, d in MANIFEST.get('dirs', {}).items():
     atk_sheets(pre, d.get('atk', ()), d.get('take', {}))
+    if d.get('swap'):                                  # 옆모습과 색이 다르게 온 방향 시트: 옆모습의 색으로 바꾼다
+        to = {bytes.fromhex(x): bytes.fromhex(y) for x, y in d['swap'].items()}
+        for nm in [k for k in A if k.startswith(pre) and k.rsplit('_', 1)[-1] in ('s', 'se', 'ne', 'n')]:
+            for i, (im, *at) in enumerate(A[nm]):
+                a, b = np.array(im), np.array(im)
+                for x, y in to.items():
+                    b[(a[..., :3] == tuple(x)).all(-1) & (a[..., 3] > 0), :3] = tuple(y)
+                A[nm][i] = (Image.fromarray(b), *at)
 
 # ---------------- 새 캐릭터 다섯(hero_art.py): 있는 캐릭터를 다시 칠하고 장식을 덧그린다. 전용 시트가 있으면 그쪽을 쓴다.
 # 캐릭터마다 제 장(hero_<이름>.png)에 담는다: 큰 장에 섞으면 쓰지 않는 캐릭터까지 흰색·붉은색 사본이 생겨 아이패드 메모리를 먹는다
@@ -1138,7 +1189,9 @@ def hero_sheet(dst, src):
     h = HERO_SHEET.get(dst)
     if not h or not all(os.path.exists(os.path.join(SRC, h[k])) for k in ('file', 'dir')):
         return False
+    HALO[0] = bool(h.get('halo'))
     char_sheet(dst, h['file'], h['layout'], fix=h.get('fix', ()), like=[HART.make('idle', BASE[src + 'idle'][0], dst)[0]])
+    HALO[0] = False
     dir_sheet(dst + '_', h['dir'], h['stand'], True)
     if not atk_sheets(dst + '_', h['atk'], h.get('take', {})):
         dir_attacks(dst + '_')

@@ -343,7 +343,7 @@ function buildWorld() {
   const tmp = document.createElement('canvas'); tmp.width = cw; tmp.height = ch; tmp.getContext('2d').putImageData(id, 0, 0);
   vg.imageSmoothingEnabled = false; vg.drawImage(tmp, 0, 0, W, H);
   propList = [];
-  const far = (x, y) => Math.hypot(x - ARENA.w / 2, y - ARENA.h / 2) > 320;
+  const far = (x, y) => Math.hypot(x - ARENA.w / 2, y - ARENA.h / 2) > 320 && !propList.some(p => Math.abs(p.x - x) < 130 && Math.abs(p.y - y) < 120);   // nor one statue on another
   for (let i = 0; i < 30; i++) {
     const x = rand(120, ARENA.w - 120), y = rand(140, ARENA.h - 80);
     if (far(x, y)) propList.push({ k: pick(PROP_ART ? [0, 1, 2] : [0, 1, 2, 3, 6, 7]), x, y, f: Math.random() < 0.5 ? 1 : -1 });

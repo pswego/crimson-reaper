@@ -6,6 +6,7 @@
     { "prefix": "dn", "file": "char_dancer_v2.png",   "v3": "char_dancer_v3.png", "v3fix": [[3, 3, 4]], "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] },
     { "prefix": "kn", "file": "char_knight_v2.png",   "fix": [[5, 0, 1]], "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] }
   ],
+  "reaper": { "file": "char_reaper_v3.png", "layout": ["idle", "run", "atk1", "atk2", "atk3", "spc", "dash+hurt", "death"] },
   "dirs": {
     "":    { "file": "char_reaper_dir.png",      "stand": [0, 2, 3, 5], "atk": ["char_reaper_atk1.png", "char_reaper_atk2.png"],
       "take": { "atk1_s": [1, 3, 2, 2, 4, 0], "atk1_se": [1, 2, 3, 3, 4, 0], "atk1_ne": [1, 2, 3, 3, 4, 0], "atk1_n": [0, 2, 1, 1, 3, 0],
@@ -14,19 +15,19 @@
     "bz_": { "file": "char_berserker_dir.png",   "stand": [0, 2, 3, 5], "atk": ["char_berserker_atk1.png", "char_berserker_atk2.png"] },
     "gk_": { "file": "char_gravekeeper_dir.png", "stand": [0, 2, 4, 5], "atk": ["char_gravekeeper_atk1.png", "char_gravekeeper_atk2.png"],
       "take": { "atk3_s": [7, 8, 10, 10, 10, 11], "atk3_ne": [10, 9, 3, 3, 4, 6], "atk3_n": [10, 9, 3, 3, 4, 6] } },
-    "dn_": { "file": "char_dancer_dir.png",      "stand": [0, 2, 3, 5], "atk": ["char_dancer_atk1.png", "char_dancer_atk2.png"],
+    "dn_": { "file": "char_dancer_dir.png", "swap": { "5b3138": "73172d", "422433": "3b1725", "322b28": "272727", "423934": "333941", "5a4e44": "4a5462" },      "stand": [0, 2, 3, 5], "atk": ["char_dancer_atk1.png", "char_dancer_atk2.png"],
       "take": { "atk3_ne": [10, 9, 3, 3, 4, 6], "atk3_n": [10, 9, 3, 3, 4, 6] } },
     "kn_": { "file": "char_knight_dir.png",      "stand": [0, 2, 4, 5], "atk": ["char_knight_atk1.png", "char_knight_atk2.png"] }
   },
   "heroes": [
-    { "prefix": "ex", "file": "char_headsman.png", "dir": "char_headsman_dir.png", "stand": [0, 2, 3, 5], "atk": ["char_headsman_atk1.png"],
+    { "prefix": "ex", "file": "char_headsman.png", "halo": true, "dir": "char_headsman_dir.png", "stand": [0, 2, 3, 5], "atk": ["char_headsman_atk1.png"],
       "take": { "row": { "n": "ne" }, "atk1_s": [1, 1, 2, 2, 5, 0], "atk1_ne": [1, 1, 2, 3, 4, 0], "atk1_n": [1, 2, 3, 3, 4, 0],
                 "atk3_s": [1, 3, 2, 2, 2, 5], "atk3_se": [1, 4, 3, 3, 3, 5], "atk3_ne": [1, 3, 2, 2, 4, 0], "atk3_n": [1, 2, 3, 3, 4, 0] },
       "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] },
     { "prefix": "pd", "file": "char_plague.png", "dir": "char_plague_dir.png", "stand": [0, 2, 3, 5], "atk": ["char_plague_atk1.png"],
       "take": { "atk3_s": [1, 1, 3, 3, 3, 5], "atk3_se": [1, 1, 3, 3, 3, 5], "atk3_ne": [1, 2, 3, 3, 4, 0], "atk3_n": [1, 2, 3, 3, 4, 0] }, "fix": [[2, 0, 1], [2, 5, 1], [3, 0, 1]],
       "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] },
-    { "prefix": "dl", "file": "char_doll.png", "dir": "char_doll_dir.png", "stand": [0, 2, 3, 5], "atk": ["char_doll_atk1.png", "char_doll_atk2.png"],
+    { "prefix": "dl", "file": "char_doll.png", "halo": true, "dir": "char_doll_dir.png", "stand": [0, 2, 3, 5], "atk": ["char_doll_atk1.png", "char_doll_atk2.png"],
       "take": { "atk1_ne": [1, 1, 3, 4, 5, 0], "atk1_n": [1, 1, 3, 4, 5, 0], "atk2_ne": [5, 4, 3, 3, 1, 0], "atk3_s": [7, 8, 10, 10, 10, 11] },
       "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] },
     { "prefix": "gb", "file": "char_gambler.png", "dir": "char_gambler_dir.png", "stand": [0, 2, 3, 5], "atk": ["char_gambler_atk1.png", "char_gambler_atk2.png"], "take": { "atk1_n": [1, 2, 4, 4, 2, 0] }, "fix": [[1, 2, 3], [2, 1, 0], [4, 2, 3], [5, 0, 1], [5, 4, 5]],
@@ -49,6 +50,8 @@
   ],
   "items": [ { "file": "items.png" }, { "file": "items_v2.png", "flat": true } ],
   "mobs": [
+    { "prefix": "knight", "files": ["boss_oswald_1.png", "boss_oswald_2.png"], "rows": 3, "tall": 118, "plant": true,
+      "layout": [["walk", 6], ["atk", 6], ["dash", 6], ["death", 6]] },
     { "prefix": "knightF", "files": ["boss_final_1.png", "boss_final_2.png"], "rows": 3, "tall": 150, "plant": true, "drops": ["knightP"], "shift": [4, 29, 40, 0.08],
       "layout": [["walk", 6], ["atk", 6], ["dash", 6], ["death", 6]] },
     { "prefix": "knightC", "files": ["boss_commander_1.png", "boss_commander_2.png"], "rows": 3, "tall": 125, "plant": true,

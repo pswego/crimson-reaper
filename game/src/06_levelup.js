@@ -217,7 +217,8 @@ function afterWindowInv() {
 }
 function openLevelUp() {
   state = 'levelup';
-  lvUI = { cards: rollCards(), t: 0, sel: 1, picked: -1, pickT: 0, left: pendingLv, arm: -1, armSkip: false };
+  lvUI = { cards: rollCards(), t: 0, sel: 1, picked: -1, pickT: 0, left: pendingLv, arm: -1, armSkip: false,
+    lock: TOUCH.stick || Object.keys(TOUCH.btn).length ? 0.9 : 0.5 };   // a thumb that was on the stick comes down again where the first card is
 }
 // health from E skips, shown as '+20' over the player once the cards are gone (not on top of the level-up screen)
 let lvHealShow = 0;
@@ -256,17 +257,18 @@ function updateLevelUp(dt) {
   const n = u.cards.length, hv = cardAt(mx, my), prevSel = u.sel;
   if (mouseMoved && hv >= 0) u.sel = hv;
   // short lock so mashing attack through a level-up doesn't pick a card blind
-  if (u.t < 0.5) return;
+  // (a number key says which card: nobody mashes those)
+  if (u.t < (u.lock || 0.5) && !(u.t > 0.2 && u.cards.some((k, i) => keys['Digit' + (i + 1)] || keys['Numpad' + (i + 1)]))) return;
   if (hit('KeyA', 'ArrowLeft')) u.sel = (u.sel + n - 1) % n;
   if (hit('KeyD', 'ArrowRight')) u.sel = (u.sel + 1) % n;
   if (u.sel !== prevSel) { u.cards[u.sel].shine = 0; SFX.hover(); u.arm = -1; u.armSkip = false; }
   let pick = -1;
-  for (let i = 0; i < n; i++) if (lvHit('Digit' + (i + 1), 'Numpad' + (i + 1))) pick = i;
+  for (let i = 0; i < n; i++) if (hit('Digit' + (i + 1), 'Numpad' + (i + 1))) pick = i;
   if (lvHit('Enter', 'NumpadEnter', 'Space')) pick = u.sel;
   const b = clickedBtn();
   if (!b && hv >= 0 && lvHit('Mouse0')) pick = hv;
   if ((hit('KeyR') || b === 'reroll') && P.rerolls > 0) {
-    P.rerolls--; u.cards = rollCards(); u.t = 0.12; u.arm = -1; u.armSkip = false; u.cards.forEach(k => k.at += 0.12); SFX.whoosh(); SFX.card(1);
+    P.rerolls--; u.cards = rollCards(); u.t = 0.12; u.lock = 0.5; u.arm = -1; u.armSkip = false; u.cards.forEach(k => k.at += 0.12); SFX.whoosh(); SFX.card(1);
     return;
   }
   // erase takes two presses on the same card: the first marks it, the second removes it from this run

@@ -35,6 +35,8 @@ function render() {
     ctx.fillRect(0, d, ARENA.w, k); ctx.fillRect(0, ARENA.h - d - k, ARENA.w, k);
     ctx.fillRect(d, 0, k, ARENA.h); ctx.fillRect(ARENA.w - d - k, 0, k, ARENA.h);
   }
+  // the last tiles reach past the walls; seen since the view goes on there on touch screens (12_main.js pad)
+  if (!tbg && TOUCH.on) { ctx.fillStyle = PAL.ink; ctx.fillRect(ARENA.w, -200, 700, ARENA.h + 700); ctx.fillRect(-200, ARENA.h, ARENA.w + 200, 500); }
 
   // telegraphs, ground half: the area fills up as the attack charges (drawn under everything)
   wpnUnder(vx0, vy0, vx1, vy1);
@@ -55,7 +57,7 @@ function render() {
   for (const g of gems) if (inView(g.x, g.y)) list.push({ y: g.y - 1, k: 6, o: g });
   for (const c of chests) list.push({ y: c.y, k: 7, o: c });
   for (const pr of projs) list.push({ y: pr.y, k: 3, o: pr });
-  list.push({ y: P.y, k: 4, o: P });
+  list.push({ y: P.state === 'dead' ? 1e6 : P.y, k: 4, o: P });   // the fall is seen: over whoever stands there
   for (const gh of ghosts) list.push({ y: gh.y - 0.1, k: 5, o: gh });
   for (const h of haz) if (h.k === 'run' && h.on && !h.body) list.push({ y: shadePos(h)[1], k: 8, o: h });
   list.sort((a, b) => a.y - b.y);
@@ -248,12 +250,6 @@ function drawEnemy(e) {
   drawA(atlasImg, an, fi, x, y, e.face, o);
   if (gilt) drawA(atlasGold, an, fi, x, y, e.face, { sx, sy, alpha: (blink(4) ? 0.6 : 0.45) * alpha });
   if (e.gold && !e.dead) goldenBar(e, e.x, y - e.hgt - 14);
-  // later bosses (BOSS_TIERS): a crimson sheen; the last one also gets a thin gold rim. A sheet of its own needs no sheen
-  if (e.bt && e.bt.tint && !e.bt.own && !e.dead) {
-    ctx.globalCompositeOperation = 'lighter';
-    drawA(atlasRed, an, fi, x, y, e.face, { sx, sy, alpha: (blink(1) ? 0.15 : 0.1) * alpha });
-    ctx.globalCompositeOperation = 'source-over';
-  }
   // hit flash: a solid white silhouette for the first two frames only (a long half-strength white tint made the boss look
   // see-through: final AI-tell audit, item 13)
   // Small enemies share a budget of 4 white silhouettes per frame, so a crowd hit by the ultimate does not turn into a
@@ -488,7 +484,7 @@ function drawHUD() {
   ptext(score.toLocaleString(), W - 16, 51, PAL.candle, { align: 'right', out: PAL.ink });
   if (boss && !boss.dead) {
     const bw2 = 560, bx2 = W / 2 - bw2 / 2, by = H - 62;   // clear of the key hints at the bottom
-    setFont(15, 400); ptext(bossName(boss), W / 2, by - 10, PAL.blood3, { align: 'center', out: PAL.ink });
+    setFont(15, 400); ptext(bossName(boss), W / 2, by - 10, PAL.bone2, { align: 'center', out: PAL.ink });
     boss.lag = boss.lag == null ? boss.hp : boss.lag > boss.hp ? Math.max(boss.hp, boss.lag - boss.maxHp * 0.25 * (1 / 60)) : boss.hp;
     bar(bx2, by, bw2, 12, boss.hp / boss.maxHp, boss.lag / boss.maxHp, PAL.blood2, PAL.blood0);
     // phase marks: the boss roars and changes pace when the bar crosses them
@@ -498,7 +494,7 @@ function drawHUD() {
   const comboA = Math.min(1, comboT / 0.5) * (1 - modalCover());
   if (combo >= 3 && comboT > 0 && !over && comboA > 0.01) {
     ctx.save(); ctx.globalAlpha = hudA * (comboA > 0.5 ? 1 : 0.5);
-    const cx = W - 20, cy = 150 - (comboPop > 0.5 ? 2 : 0), hot = combo >= 50;
+    const cx = W - 20, cy = (TOUCH.on ? 176 : 150) - (comboPop > 0.5 ? 2 : 0), hot = combo >= 50;
     setFont(36, 700); ptext(String(combo), cx, cy, hot ? PAL.flame : PAL.bone2, { align: 'right', out: PAL.ink, k: 3 });
     koWord('콤보', cx, cy + 22, 12, 'right');
         const rk = combo >= 150 ? '학살' : combo >= 100 ? '광란' : combo >= 50 ? '잔혹' : combo >= 20 ? '맹공' : null;
@@ -547,7 +543,8 @@ function drawHUD() {
     setFont(10, 400); ptext(sk.evo ? '진화' : `Lv${sk.lv}`, x + 41, y + 41, sk.evo ? PAL.flame : PAL.bone2, { align: 'right', out: PAL.ink });
     const pt = pileTxt(id); if (pt) { setFont(12, 700); ptext(pt, x + 22, y + 4, time - (run.namesT || -9) < 0.25 && id === 'ledger' ? PAL.bone2 : PAL.flame, { align: 'center', out: PAL.ink }); }
   }
-  if (time < 14 && state === 'play' && time > 0.3) {
+  const first = wave === 1 && !SAVE.totals.runs && !run.go;   // nothing comes before the first key: say which keys until then
+  if ((time < 14 || first) && state === 'play' && time > 0.3) {
     hintRow([['WASD', '이동'], ['J', '공격'], ['K', '대시'], ['L', '필살기'], ['P/Esc', '일시정지']], W / 2, H - 26, 11);
   }
   ctx.restore();
@@ -558,7 +555,7 @@ function hudRects() {
   const r = [[10, 10, 340, isMail() ? 102 : 82], [W / 2 - 110, 12, 220, 46], [W - 160, 12, 150, 46]];
   const nSk = P.skOrder.filter(id => id && P.sk[id]).length;
   if (nSk) { const k = Math.ceil(nSk / 6) * 48; r.push([12, TOUCH.on ? 108 : H - 14 - k, Math.min(6, nSk) * 48 + 4, k + 2]); }
-  if (combo >= 3 && comboT > 0) r.push([W - 150, 104, 140, 118]);
+  if (combo >= 3 && comboT > 0) r.push([W - 150, TOUCH.on ? 130 : 104, 140, 118]);
   if (boss && !boss.dead) r.push([W / 2 - 290, H - 86, 580, 44]);
   // the wave banner while it shows: numbers and floating words used to sit on its lines
   if (banner && state === 'play' && banner.t < banner.dur) r.push(banner.thin ? [THIN[0], THIN[1] - 16, THIN[2], 32] : [W * 0.2, bannerY() - 52, W * 0.6, 90]);

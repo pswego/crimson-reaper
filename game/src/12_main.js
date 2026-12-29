@@ -110,7 +110,7 @@ function updateTitle() {
   const sw = { swPrev10: -10, swPrev: -1, swNext: 1, swNext10: 10 }[b]; if (sw) stepStartWave(sw);
 }
 function pauseItems() {
-  if (pauseUI.confirm) return [{ id: 'quitYes', label: '포기하고 정산', sub: `획득 혈정의 ${Math.round(GIVE_UP_RATE * 100)}%만 정산` }, { id: 'quitNo', label: '뒤로', sub: '전투 재개' }];
+  if (pauseUI.confirm) return [{ id: 'quitYes', label: '포기하고 정산', sub: `획득 혈정의 ${Math.round(GIVE_UP_RATE * 100)}%만 정산` }, { id: 'quitNo', label: '뒤로', sub: '일시정지 메뉴로' }];
   return [{ id: 'resume', label: '계속하기' }, ...(run.test ? [{ id: 'test', label: '구성 바꾸기', sub: '출격하면 이 판은 정산 없이 끝' }] : []), { id: 'options', label: '설정' }, { id: 'quit', label: '포기하고 정산', sub: `지금 끝내면 혈정 ${Math.round(GIVE_UP_RATE * 100)}%만 정산` }];
 }
 function openPause() {
@@ -339,8 +339,10 @@ function tick(dt) {
   const hw = W / 2 / cam.zoom, hh = H / 2 / cam.zoom;
   // menu screens: the camera drifts slowly over the graveyard behind the UI
   const menu = state === 'title' || state === 'shop' || state === 'chars' || state === 'ach' || state === 'acct' || state === 'test' && TEST.from === 'title' || state === 'gacha' || state === 'armory' || state === 'arcade' || state === 'options' && optUI && optUI.from === 'title';
-  const tx = clamp(menu ? ARENA.w / 2 + Math.sin(titleT * 0.05) * 700 : P.x, hw, ARENA.w - hw);
-  const ty = clamp(menu ? ARENA.h / 2 + Math.cos(titleT * 0.037) * 380 : P.y - 50, hh, ARENA.h - hh);
+  // with thumbs on the screen the view goes on past the right and lower wall, or the hero stood under the buttons there
+  const pad = TOUCH.on && !menu ? 300 / cam.zoom : 0;
+  const tx = clamp(menu ? ARENA.w / 2 + Math.sin(titleT * 0.05) * 700 : P.x, hw, ARENA.w - hw + pad);
+  const ty = clamp(menu ? ARENA.h / 2 + Math.cos(titleT * 0.037) * 380 : P.y - 50, hh, ARENA.h - hh + pad * 0.4);
   const k = 1 - Math.exp(-(menu ? 0.8 : 7) * dt);
   cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   cam.shake = Math.max(0, cam.shake - dt * 45);

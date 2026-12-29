@@ -83,6 +83,7 @@ function updateShop(dt) {
   // the refund-all confirm waits until answered (it used to time out after 2s, and a late Esc then closed the whole shop);
   // Esc, or moving off the button, only cancels it
   if (navBack()) { if (s.refundT > 0) { s.refundT = 0; shopMsg('전액 환불 취소'); SFX.hover(); return; } SFX.ui(); closeShop(); return; }
+  if (b === 'refundOne' && s.bar < 0 && cols[s.c][s.r]) { refundOne(cols[s.c][s.r]); return; }
   if (b && SHOP_BAR.some(q => q[0] === b)) { if (shopBar(b)) return; }
   // keyboard: grid of upgrades, S past the last row drops to the button bar
   const prev = [s.c, s.r, s.bar];
@@ -173,7 +174,11 @@ function updateOptions(dt) {
   if (o.id !== 'reset') u.resetT = Math.min(u.resetT, 0);
   if (navLeft()) setOpt(o.id, optIdx(o.id) - 1);
   if (navRight() || navOk() && !o.level) setOpt(o.id, o.id === 'reset' ? 0 : optIdx(o.id) + 1);
-  if (b && b.startsWith('opt:')) { const [, id, i] = b.split(':'); u.row = rows.findIndex(q => q.id === id); setOpt(id, +i); }
+  if (TOUCH.drag) {   // a finger drawn along the volume cells
+    TOUCH.drag = false; const q = uiBtns.find(q => q.lv != null && q.opt === u.grab && mx >= q.x && mx <= q.x + q.w + 4);
+    if (q && optIdx(q.opt) !== q.lv) setOpt(q.opt, q.lv);
+  }
+  if (b && b.startsWith('opt:')) { const [, id, i] = b.split(':'); u.grab = id; u.row = rows.findIndex(q => q.id === id); setOpt(id, +i); }
 }
 function drawOptions() {
   const u = optUI, rows = optRows();
@@ -200,7 +205,7 @@ function drawOptions() {
         const bx = segX + (k - 1) * cw, fill = k <= cur;
         box(bx, sy + 4, cw - 4, 24, PAL.ink);
         box(bx + 2, sy + 6, cw - 8, 20, fill ? (on ? PAL.candle : PAL.bone) : PAL.stone2);
-        uiBtns.push({ id: `opt:${o.id}:${k === cur ? k - 1 : k}`, x: bx, y: sy, w: cw - 4, h: 32, on: true });
+        uiBtns.push({ id: `opt:${o.id}:${k === cur ? k - 1 : k}`, x: bx, y: sy, w: cw - 4, h: 32, on: true, opt: o.id, lv: k });
       }
       setFont(12, 700); ptext(o.labels[cur], segX - 14, sy + 21, cur ? (on ? PAL.bone2 : PAL.bone) : PAL.iron2, { align: 'right' });
       return;
@@ -324,9 +329,9 @@ function drawChars() {
   setFont(15, 400);
   heroTraits(c.id, lv).forEach((t, k) => ptext(t, dx + 32, dy + 74 + k * 24, PAL.bone, { sh: PAL.ink }));
   // what suits the hand, and whether the weapon in it now does
-  const H = HERO[c.id], w = WPN_BY[gachaSave().eq] || WPN_BY.reaper, ok = heroFit(c.id, w);
-  setFont(15, 700); const tw0 = ptext(`궁합 ${FIT_NM[H.tag]}`, dx + 32, dy + 154, PAL.candle, { sh: PAL.ink });
-  setFont(12, 400); ptext(ok ? `지금 든 ${w.name}에 잘 맞는다. 공격과 무기 능력 +${pctS(FIT)}%.` : `${FIT_NM[H.tag]} 무기를 들면 공격과 무기 능력 +${pctS(FIT)}%.`, dx + 32 + tw0 + 16, dy + 153, ok ? PAL.moss : PAL.bone0, { sh: PAL.ink });
+  const hd = HERO[c.id], w = WPN_BY[gachaSave().eq] || WPN_BY.reaper, ok = heroFit(c.id, w);
+  setFont(15, 700); const tw0 = ptext(`궁합 ${FIT_NM[hd.tag]}`, dx + 32, dy + 154, PAL.candle, { sh: PAL.ink });
+  setFont(12, 400); ptext(ok ? `지금 든 ${w.name}에 잘 맞는다. 공격과 무기 능력 +${pctS(FIT)}%.` : `${FIT_NM[hd.tag]} 무기를 들면 공격과 무기 능력 +${pctS(FIT)}%.`, dx + 32 + tw0 + 16, dy + 153, ok ? PAL.moss : PAL.bone0, { sh: PAL.ink });
   if (st === 'picked' || st === 'owned') {   // level: waves fought with this hero
     const rx = dx + dw - 32, x = heroXp(c.id), a = HLV[lv - 1], b = HLV[lv];
     setFont(15, 700); ptext(`숙련 ${lv}`, rx, dy + 42, PAL.bone2, { align: 'right', sh: PAL.ink });
@@ -407,7 +412,9 @@ function drawShopDetail(u, d, a) {
   parts.forEach((p, i) => {
     const m = /^\[([^\]]+)\]\s*(.*)$/.exec(p), y = ty + 62 + i * 22;
     setFont(12, 400); const tw = ptext(m ? m[2] : p, rx, y, PAL.bone0, { align: 'right' });
-    if (m) { setFont(10, 400); const kw = px2(Math.max(18, ctx.measureText(m[1]).width + 10)); keycap(m[1], rx - tw - 6 - kw, y - 5); }
+    if (m && (PTR.on || TOUCH.on)) {   // no key to press: the line itself is a button
+      if (m[1] === 'X') uiBtns.push({ id: 'refundOne', x: rx - tw - 10, y: y - 18, w: tw + 14, h: 26, on: true }); box(rx - tw, y + 5, tw, 2, PAL.bone0);
+    } else if (m) { setFont(10, 400); const kw = px2(Math.max(18, ctx.measureText(m[1]).width + 10)); keycap(m[1], rx - tw - 6 - kw, y - 5); }
   });
 }
 function drawShop() {

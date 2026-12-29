@@ -36,17 +36,34 @@ const { chromium } = require('playwright');
     await p.evaluate(() => { BOT.on = false; });
   };
   const menus = async p => {
+    // every screen offers its way back to a mouse or a finger (2026-12-29: the hero screen's buttons were drawn at NaN)
+    for (const [tag, f] of [['heroes', () => openChars()], ['shop', () => openShop('title')], ['options', () => openOptions('title')], ['achievements', () => openAch()], ['account', () => openAcct()], ['armory', () => openArmory()], ['summon', () => openGacha()], ['arcade', () => openArcade()]]) {
+      p.tag = tag; await p.evaluate(f); await p.waitForTimeout(250);
+      const bad = await p.evaluate(() => { const o = uiBtns.filter(b => !(b.x >= 0 && b.y >= 0 && b.x + b.w <= W && b.y + b.h <= H)).map(b => b.id); if (!uiBtns.some(b => b.id === 'back' && b.on)) o.push('no way back'); return o; });
+      if (bad.length) errs.push(`${tag}: buttons off the screen: ${bad.slice(0, 5).join(', ')}`);
+    }
     for (const [tag, f] of [['armory', () => openArmory()], ['summon', () => openGacha()], ['arcade', () => openArcade()], ['title', () => toTitle()]]) { p.tag = tag; await p.evaluate(f); await p.waitForTimeout(250); for (const k of ['KeyS', 'KeyD', 'KeyA', 'KeyW']) { await p.keyboard.press(k); await p.waitForTimeout(60); } await alive(p); }
     for (let i = 0; i < 9; i++) { p.tag = `title item ${i}`; await p.evaluate(i => { toTitle(); titleUI.sel = i % titleItems().length; }, i); await p.keyboard.press('Enter'); await p.waitForTimeout(350); await alive(p); await p.keyboard.press('Escape'); await p.waitForTimeout(150); }
   };
   // held down, the key, the mouse button and the touch button all keep the swings coming; the letters without their 3rd swing never pause
+  // a page that goes away in the middle of a run pays that run on the next visit, once; a run that ended pays nothing more
+  const keep = async p => {
+    p.tag = 'leaving a run'; const look = () => p.evaluate(() => [SAVE.blood, SAVE.totals.runs, SAVE.best.wave, gachaSave().gems > 0, Array.isArray(gachaSave().quest)].join());
+    const back = async () => { await p.reload(); await p.waitForFunction(() => typeof ready !== 'undefined' && ready && state === 'title'); return look(); };
+    await p.reload(); await p.waitForFunction(() => typeof ready !== 'undefined' && ready);
+    const play = () => p.evaluate(() => { startRun(); run.go = true; wave = 6; score = 5400; kills = 140; run.bossKills = 1; });
+    await play(); const a = await back(), b = await back(), n = +a.split(',')[0];
+    if (!(n > 200) || !a.endsWith(',1,6,true,true')) errs.push('a reload in wave 6 left ' + a);
+    if (a !== b) errs.push(`a second reload changed ${a} to ${b}`);
+    await play(); await p.evaluate(() => { P.hp = 0; gameOver(); }); const c = await look(), d = await back(); if (c !== d) errs.push(`a reload after a death changed ${c} to ${d}`);
+  };
   const hold = async p => {
     for (const [by, off, id, most] of [['KeyJ', false, 'reaper', 1], ['mouse', false, 'cqc', 0.8], ['touch', false, 'reaper', 1], ['KeyJ', true, 'dawnUmbrella', 0.3]]) {
       p.tag = `holding ${by} with ${id}`;
       await p.evaluate(([id, off]) => { gachaSave().owned = { reaper: 1, [id]: 1 }; SAVE.gacha.eq = id; SAVE.opt.fin3off = off; startRun(); run.go = true; P.inv = 99; updateWaves = () => {}; enemies = []; window.__s = []; if (!startAttack.w) { const o = startAttack; startAttack = (...a) => { window.__s.push(time); return o(...a); }; startAttack.w = 1; } }, [id, off]);
       const at = await p.evaluate(() => { const c = cv.getBoundingClientRect(); return [c.left + TBTN[0].x / W * c.width, c.top + TBTN[0].y / H * c.height]; }), touch = k => p.evaluate(([k, [x, y]]) => { const t = new Touch({ identifier: 7, target: cv, clientX: x, clientY: y }); cv.dispatchEvent(new TouchEvent(k, { changedTouches: [t], touches: k === 'touchend' ? [] : [t], bubbles: true, cancelable: true })); }, [k, at]);
       if (by === 'mouse') { await p.mouse.move(640, 300); await p.mouse.down(); } else if (by === 'touch') await touch('touchstart'); else await p.keyboard.down(by);
-      await p.waitForTimeout(2200);
+      const t0 = await p.evaluate(() => time); await p.waitForFunction(t => time > t + 2.2, t0, { timeout: 20000 });   // the game's own seconds: a busy computer runs it slower
       if (by === 'mouse') await p.mouse.up(); else if (by === 'touch') await touch('touchend'); else await p.keyboard.up(by);
       const s = await p.evaluate(() => { const t = window.__s, o = [t.length, Math.max(...t.slice(1).map((v, i) => v - t[i]))]; window.__s = []; return o; }); await p.waitForTimeout(700); const after = await p.evaluate(() => window.__s.length);
       if (s[0] < 5 || s[1] > most || after > 1) errs.push(`${p.tag}: ${s[0]} swings, longest pause ${s[1].toFixed(2)} s, ${after} after letting go`);
@@ -81,7 +98,7 @@ const { chromium } = require('playwright');
     await p.goto(at + 'index.html'); await p.waitForTimeout(5000); await p.waitForFunction(() => typeof ready !== 'undefined' && ready, null, { timeout: 15000 });
     const o = await p.evaluate(() => ({ stale: /12_main\.js\?v=old/.test(document.documentElement.outerHTML), id: NEWER.id, state })); if (pages !== 2 || o.stale || o.id || o.state !== 'title') errs.push(`newer: ${pages} pages, ${JSON.stringify(o)}`); await p.close();
   };
-  await Promise.all([newer(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
+  await Promise.all([newer(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const x = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await x.newPage(); p.on('pageerror', e => errs.push('leaving a run: ' + e.message)); await p.goto(url); await keep(p); })(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
   await b.close();
   console.log(errs.length ? 'FAIL\n' + errs.join('\n') : 'ok'); process.exit(errs.length ? 1 : 0);
 })();

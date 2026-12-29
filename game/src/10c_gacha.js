@@ -206,11 +206,15 @@ let wOrbs = [], wHorns = [];         // naruto's spirals and conan's horns on th
 // several ten-pulls, and the level table above decides how good they can be.
 // in the run (04_combat.js killEnemy): elites and bosses drop stones on the spot
 // kinds are kept apart (run.st) for the settlement rows
+let stoneNum = null;
 function stoneAdd(k, n, x, y, small) {
   if (SIM && !simWpn || !(n > 0)) return;
   const st = run.st || (run.st = {}); st[k] = (st[k] || 0) + n;
   if (SIM) return;
-  nums.push({ x, y, txt: `혼석 +${n.toLocaleString()}`, life: small ? 0.8 : 1.2, max: small ? 0.8 : 1.2, vy: -60, col: PAL.teal2, size: small ? 15 : 24 });
+  // one number that adds up: a wide blow used to leave five of them on top of each other and on the hero (visual test 2026-12-29)
+  const q = stoneNum && nums.includes(stoneNum) ? stoneNum : (nums.push(stoneNum = { sum: 0, x, y, size: 15, vy: 0, col: PAL.teal2 }), stoneNum);
+  q.sum += n; q.txt = `혼석 +${q.sum.toLocaleString()}`; q.life = q.max = small ? 0.8 : 1.2; if (!small) q.size = 24;
+  if (Math.hypot(q.x - x, q.y - y) > 260 || Math.hypot(x - P.x, y - P.y + 60) < 90) { q.x = P.x; q.y = P.y - 165; }   // over the head, never on it
   if (!small) play('gem', { rate: 0.8 });
 }
 function stoneKill(e) {
@@ -812,8 +816,9 @@ function wCard(r, x, y, w, h, up, k = 1) {
   setFont(12, 700); ptext(GRADES[r.g].name, x + w / 2, y + 18, col, { align: 'center', sh: PAL.ink });
   drawIcon(r.w.ic === 'chest' ? 'scythe' : r.w.ic, '⚔', x + w / 2, y + h / 2, Math.min(64, w - 20) * k, col);
   setFont(10, 400);
-  const nm = r.w.name.length > 7 ? r.w.name.slice(0, 7) + '…' : r.w.name;
-  ptext(nm, x + w / 2, y + h - 12, PAL.bone2, { align: 'center' });
+  const nm = r.w.name, cut = nm.lastIndexOf(' '), one = fitLine([nm], w - 4, 10);   // a long name takes two lines
+  if (one !== nm && cut > 0) { ptext(nm.slice(0, cut), x + w / 2, y + h - 21, PAL.bone2, { align: 'center' }); ptext(nm.slice(cut + 1), x + w / 2, y + h - 9, PAL.bone2, { align: 'center' }); }
+  else ptext(one, x + w / 2, y + h - 12, PAL.bone2, { align: 'center' });
   if (r.isNew) tag('NEW', x + 6, y + h - 40, PAL.blood);
   else if (r.back) { setFont(10, 400); ptext(`+${r.back}`, x + w - 6, y + h - 28, PAL.candle, { align: 'right' }); }
   else { setFont(10, 400); ptext(`+${r.ref}`, x + w - 6, y + h - 28, PAL.candle, { align: 'right' }); }
@@ -925,7 +930,7 @@ function drawGachaBody(u, s) {
     });
     const rn = rewardReady(); uiButton('rwAll', qx, 140 + 6 * (qh + 5) + 3, 300, 40, rn ? `모두 받기  ${rn}` : '모두 받기', rn > 0);
     const bw = 190, by = 560, fl = freeLeft();
-    [fl ? `무료  ${mmss(fl)}` : `무료 ${freeN()}회`, `10+1회  ${PULL10_COST.toLocaleString()}`, `100+10회  ${PULL100_COST.toLocaleString()}`, '자동 소환', `무기고  ${Object.keys(s.owned).length}/${WEAPONS.length}`, `오락실  메달 ${s.medal}`]
+    [fl ? `무료  ${mmss(fl)}` : `무료 ${freeN()}회`, `10+1회  ${PULL10_COST.toLocaleString()}`, `100+10회  ${PULL100_COST.toLocaleString()}`, '혼석 다 쓸 때까지', `무기고  ${Object.keys(s.owned).length}/${WEAPONS.length}`, `오락실  메달 ${s.medal}`]
       .forEach((t, i) => uiButton(MENU_BTN[i], 45 + i * (bw + 10), by, bw, 52, t, i !== 0 || !fl, null, u.sel === i));
     if (!fl) tag('무료', 51, by - 12, PAL.blood);
     uiButton('back', 44, H - 58, 160, 40, '뒤로', true);
@@ -1005,7 +1010,7 @@ function drawGachaBody(u, s) {
     else {
       uiButton('again10', W / 2 - 482, by, 230, 48, `10+1회 더  ${PULL10_COST.toLocaleString()}`, s2.gems >= PULL10_COST);
       uiButton('again100', W / 2 - 237, by, 230, 48, `100+10회 더  ${PULL100_COST.toLocaleString()}`, s2.gems >= PULL100_COST);
-      uiButton('auto', W / 2 + 8, by, 230, 48, '자동 소환', s2.gems >= PULL10_COST);
+      uiButton('auto', W / 2 + 8, by, 230, 48, '혼석 다 쓸 때까지', s2.gems >= PULL10_COST);
       uiButton('ok', W / 2 + 253, by, 230, 48, '확인', true);
     }
   } else if (u.auto && u.auto.on) uiButton('stop', W / 2 - 115, 590, 230, 48, '멈춤', true);
@@ -1174,7 +1179,7 @@ function drawArmory() {
     const own = s.owned[w.id];
     if (own) wCard({ w, g: w.g, isNew: false, ref: refineOf(w.id), back: 0 }, x, y, ARM_CW, ARM_CH, true, 0.8);
     else { pframe(x, y, ARM_CW, ARM_CH, { edge: PAL.ink, hi: PAL.iron, fill: PAL.ink }); setFont(12, 700); ptext(GRADES[w.g].name, x + ARM_CW / 2, y + 18, PAL.iron2, { align: 'center' }); setFont(24, 700); ptext('?', x + ARM_CW / 2, y + ARM_CH / 2 + 10, PAL.iron, { align: 'center' }); }
-    if (s.eq === w.id) tag('장착', x + 6, y + ARM_CH - 44, PAL.candle);
+    if (s.eq === w.id) tag('장착', x + 3, y + ARM_CH - 29, PAL.candle);
     if (i === u.sel) { ctx.fillStyle = PAL.bone2; const b = 4; ctx.fillRect(x - b, y - b, ARM_CW + b * 2, 2); ctx.fillRect(x - b, y + ARM_CH + b - 2, ARM_CW + b * 2, 2); ctx.fillRect(x - b, y - b, 2, ARM_CH + b * 2); ctx.fillRect(x + ARM_CW + b - 2, y - b, 2, ARM_CH + b * 2); }
   });
   // detail panel

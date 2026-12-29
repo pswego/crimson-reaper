@@ -55,7 +55,7 @@ const SKILLS = [
   { id: 'spat', name: '튀는 피', ic: '✴', evoCard: 'magnet', evoName: '피보라', evoDesc: '튄 피가 한 번 더 튄다. 상처 난 적을 때리면 반드시 튄다.',
     desc: lv => `때리면 ${pctS(SKL.spat.ch[lv - 1])}% 확률로 피가 ${SKL.spat.n[lv - 1]}명에게 튀어 ${SKL.spat.dmg[lv - 1]} 피해. 상처도 옮긴다.` },
   { id: 'brand', name: '사형수 낙인', ic: '⊗', evoCard: 'kb', evoName: '집행일', evoDesc: `낙인이 ${SKL.brand.evoHits}대 만에 터지고 두 배로 넓게 덮친다.`,
-    desc: lv => `${SKL.brand.hits[lv - 1]}대 맞은 적은 낙인이 터져 주변에 ${SKL.brand.dmg[lv - 1]} 피해. 상처 하나마다 ${pctS(WOUND_UP)}% 더 아프다.` },
+    desc: lv => `${SKL.brand.hits[lv - 1]}대 맞은 적은 낙인이 터져 주변에 ${SKL.brand.dmg[lv - 1]} 피해. 벌어진 상처마다 ${pctS(WOUND_UP)}% 더 아프다.` },
   { id: 'venom', name: '독 위에 독', ic: '☣', evoCard: 'hp', evoName: '흑사병', evoDesc: `쌓인 독이 한 대마다 ${pctS(SKL.venom.up)}%씩 불어난다. 죽으면 옆 적이 다 떠안는다.`,
     desc: lv => `한 대마다 독이 ${SKL.venom.add[lv - 1]}겹 쌓인다. 한도는 없고 죽으면 절반이 옮는다.` },
   { id: 'kin', name: '연좌제', ic: '⛓', evoCard: 'area', evoName: '멸문', evoDesc: `옮은 타격이 또 옮아서 ${SKL.kin.evoN}명까지 맞는다. 적중 효과도 매번 터진다.`,

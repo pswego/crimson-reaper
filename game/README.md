@@ -52,6 +52,7 @@ sprites/game/
 | `10e_quest.js` | 소환 화면의 보상 목록: 의뢰 `QUEST`, 출석 `DAY_GEMS`, 쌓인 혼석 `AFK`, 기록 보상 `MILE`, 혈정 교환 `SWAP` |
 | `10f_arcade.js` | 무료 소환 `FREE`, 황금 구울 `GOLDEN`, 메달과 오락실(state 'arcade'): 가위바위보 `RPS`, 종이뽑기 `PAPER` |
 | `10i_cloud.js` | 구글 로그인과 클라우드 저장(파이어베이스), '계정' 화면. 프로젝트 값은 `game/firebase-config.js` |
+| `10k_keep.js` | 판 도중에 페이지가 사라져도(새로고침, 탭 닫기, 아이패드가 뒤에 둔 탭을 내림) 그때까지 번 것을 다음 접속에 정산한다. 숨을 때와 웨이브가 끝날 때마다 `buildTally` 를 저장 사본에 돌려 차이만 따로 적어 둔다 |
 | `10j_test.js` | 주인 계정의 '테스트 준비' 화면(state 'test'): 웨이브, 레벨, 캐릭터, 무기, 기술, 능력치 카드를 골라 시작 |
 | `10h_heroes.js` | 캐릭터 열 명의 고유 능력(`HERO` 수치, `HACT` 동작, `HTXT` 설명), 궁합, 숙련, HUD 의 능력 줄 |
 | `10g_sande.js` | 싼데비슷한의 질주와 기술 연계: 벨 때 터지는 기술 `CASTS`, 과부하 `OVER`, 연참 수와 합계 피해 표시 |

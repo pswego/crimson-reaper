@@ -71,7 +71,7 @@ function hurtPlayer(dmg, sx) {
   p.kx = (Math.sign(p.x - sx) || 1) * 420;
   combo = 0; comboT = 0;
   SFX.hurt();
-  nums.push({ x: p.x + rand(-8, 8), y: p.y - 125, v: Math.round(dmg), hurt: true, life: 0.9, max: 0.9, vy: -110 });
+  nums.push({ x: p.x + rand(-8, 8), y: p.y - 125, v: Math.max(1, Math.round(dmg)), hurt: true, life: 0.9, max: 0.9, vy: -110 });
   spawnFx('fx_blood', p.x, p.y - 55, Math.sign(p.x - sx) || 1, 0.3, 0.55, { add: false, rt: true });
   for (let i = 0; i < 8; i++) parts.push({ t: 'blood', x: p.x, y: p.y, z: 50, vx: rand(-200, 200), vy: rand(-60, 60), vz: rand(100, 350), r: rand(2, 4), life: 2, max: 2, c: '#8a0a1e' });
   if (p.sk.ring && p.hp > 0) {
@@ -120,7 +120,7 @@ const BOSS_TIERS = [
 ];
 // the endless waves (25, 30, 35, then round again): old faces with each other's moves, on the HP curve
 const END_BOSSES = [
-  { name: '돌아온 오스발트', fast: 0.14, scale: 1.14, tint: 'red', back: 0, gap: [0.6, 1], kit: { swing: [0, 0, 215], cross: [0, 0, 330, 5, 7], marks: [0, 0, FAR, 7, 9], chain: [0, 230, FAR, 5, 7], inout: [1, 0, 430, 7, 9] } },
+  { name: '돌아온 오스발트', fast: 0.14, scale: 1.14, tint: 'gold', back: 0, gap: [0.6, 1], kit: { swing: [0, 0, 215], cross: [0, 0, 330, 5, 7], marks: [0, 0, FAR, 7, 9], chain: [0, 230, FAR, 5, 7], inout: [1, 0, 430, 7, 9] } },
   { name: '성기사단장, 세 번째 목숨', fast: 0.16, scale: 1.14, ...bossArt('C', { tint: 'gold' }), gap: [0.6, 1], kit: { thrust: [0, 0, 310], cut: [0, 0, FAR, 3, 4], blink: [0, 0, FAR, 4, 6], arms: [0, 0, 280, 9, 11], wave: [0, 0, 430, 7, 9], clones: [1, 0, FAR, 7, 9] } },
   { name: '직위를 잃은 총장', fast: 0.18, scale: 1.3, ...bossArt('F', { skin: 'P' }), gap: [0.6, 1], kit: { swing: [0, 0, 240], lanes: [0, 0, FAR, 8, 10], quake: [0, 0, 560, 5, 7], leap: [0, 250, FAR, 4, 6], inout: [0, 0, 430, 7, 9], clones: [1, 0, FAR, 8, 10] } },
 ];
@@ -491,9 +491,10 @@ function updateWaves(dt) {
     if (toSpawn <= 0 && alive === 0) {
       // breather: 5s with nothing on the field and some HP back (shown over the hero and on the HP bar);
       // leftover crystals fly to the player
-      waveState = 'clear'; waveTimer = wave > FINAL_WAVE || wave > 5 && waveT < QUICK ? END.rest : WAVE_REST; stoneAdd('wave', stoneWave(wave), P.x, P.y - 165);
+      waveState = 'clear'; waveTimer = wave > FINAL_WAVE || wave > 5 && waveT < QUICK ? END.rest : wave < 4 ? WAVE_REST - 1.5 : WAVE_REST; stoneAdd('wave', stoneWave(wave), P.x, P.y - 165);
       slowT = Math.max(slowT, 0.7); slowScale = Math.min(slowScale, 0.25);
       const heal = Math.round(Math.min(P.maxHp - P.hp, Math.max(20, P.maxHp * (wave <= WAVE_HEAL_EARLY.to ? WAVE_HEAL_EARLY.k : WAVE_HEAL))));
+      if (!SIM) keepRun();
       if (heal > 0) {
         P.hp += heal; P.healT = time;
         nums.push({ x: P.x, y: P.y - 135, v: '+' + heal, heal: true, life: 1.3, max: 1.3, vy: -70 });

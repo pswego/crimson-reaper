@@ -235,6 +235,7 @@ function buildTally() {
   gachaPayout();
   const hlv = heroPay(wave - run.skipped);
   if (!run.free) SAVE.best = { ...SAVE.best, wave: Math.max(SAVE.best.wave, wave), score: Math.max(SAVE.best.score, score), combo: Math.max(SAVE.best.combo, bestCombo) };
+  keepDrop();   // settled here: nothing left to pay on the next visit (10k_keep.js)
   const T = SAVE.totals; T.runs++; T.bosses += run.bossKills; T.brutes += run.brutes; T.kills += kills;
   persist();
   const rowsEnd = 0.35 * (items.length + mults.length);

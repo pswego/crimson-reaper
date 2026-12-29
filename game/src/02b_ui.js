@@ -192,7 +192,7 @@ function keycap(str, x, y, size = 12) {
 // a row of hints: [['J','공격'], ['K','대시']] centred at (cx, y). Shown only while the keyboard is the last input: with
 // the mouse in hand the row is hidden, as games that switch prompts by input device do (final AI-tell audit, item 31)
 function hintRow(items, cx, y, size = 12) {
-  if (PTR.on || TOUCH.on) return;
+  if (PTR.on || TOUCH.on || COARSE) return;
   const parts = items.map(([k, l]) => { setFont(10, 400); const kw = px2(Math.max(18, ctx.measureText(k).width + 10)); setFont(12, 400); return [k, l, kw, ctx.measureText(l).width]; });
   const tw = parts.reduce((s, [, , kw, lw]) => s + kw + 6 + lw + 18, -18);
   let x = cx - tw / 2;
@@ -217,7 +217,12 @@ function uiButton(id, x, y, w, h, label, on, col, focus = false) {
 }
 function clickedBtn() {
   if (!okHit('Mouse0')) return null;
-  const b = uiBtns.find(b => b.on && mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+  let b = uiBtns.find(b => b.on && mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+  // a finger that just misses means the nearest button: many are 26 px high on a tablet, 15 on a phone
+  if (!b && TOUCH.on) {
+    let best = 15; const all = uiBtns.some(b => !b.on && mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) ? [] : uiBtns;
+    for (const q of all) if (q.on) { const d = Math.hypot(Math.max(q.x - mx, 0, mx - q.x - q.w), Math.max(q.y - my, 0, my - q.y - q.h)); if (d < best) { best = d; b = q; } }
+  }
   if (b) { animSet('btnp:' + b.id, 1); SFX.ui(); }
   return b ? b.id : null;
 }

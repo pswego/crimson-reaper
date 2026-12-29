@@ -72,15 +72,17 @@ function drawAchNote() {
   if (!n) return;
   n.t += uiDt;
   if (n.a.unlock) return drawUnlockNote(n);
-  if (n.t > ACH_NOTE_T) { achNote.shift(); return; }
+  const T = n.a.title ? 7 : ACH_NOTE_T;
+  if (n.t > T) { achNote.shift(); return; }
   if (n.t - uiDt <= 0) SFX.card(1);
-  const k = clamp01(Math.min(n.t, ACH_NOTE_T - n.t) / 0.16), off = Math.ceil((1 - k) * 4) / 4;
+  const k = clamp01(Math.min(n.t, T - n.t) / 0.16), off = Math.ceil((1 - k) * 4) / 4;
   const w = 312, h = 58, menu = onMenu();
-  const x = menu ? px2(W / 2 - w / 2) : px2(W - 16 - w + off * (w + 24)), y = menu ? px2(14 - off * (h + 20)) : H - 16 - h;
+  const fing = TOUCH.on && state === 'play';   // the right corner is under the thumb's buttons: the bottom centre instead
+  const x = menu || fing ? px2(W / 2 - w / 2) : px2(W - 16 - w + off * (w + 24)), y = menu ? px2(14 - off * (h + 20)) : fing ? px2(H - (boss && !boss.dead ? 100 : 16) - h + off * (h + 110)) : H - 16 - h;
   pframe(x, y, w, h, { edge: PAL.candle0, hi: PAL.candle, fill: PAL.stone });
   well(x + 12, y + 11, 36, 36);
   pixmap('check', x + 30, y + 29, 2);
-  setFont(12, 700); ptext('도전 과제 달성', x + 60, y + 24, PAL.candle, { sh: PAL.ink });
+  setFont(12, 700); ptext(n.a.title || '도전 과제 달성', x + 60, y + 24, PAL.candle, { sh: PAL.ink });
   setFont(15, 400); ptext(n.a.name, x + 60, y + 45, PAL.bone2, { sh: PAL.ink });
   setFont(12, 400); ptext('+' + n.a.reward.toLocaleString(), x + w - 14, y + 45, PAL.bone, { align: 'right' });
   drawBloodIcon(x + w - 22 - ctx.measureText('+' + n.a.reward.toLocaleString()).width, y + 40, 0.6);

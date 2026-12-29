@@ -7,6 +7,8 @@ let SC = 1;
 // whole device pixels; CSS then fits it to the window (nearest-neighbour when enlarging, smooth when shrinking).
 // A phone or tablet held upright still gets the game lying down: the page is turned a quarter instead (ROT). Safari has no way
 // to lock the orientation, and where there is one (Android, in full screen) this is never reached
+// fingers are what this device is mainly used with (a laptop with a touch screen is not)
+const COARSE = matchMedia('(pointer: coarse)').matches;
 const HAND = navigator.maxTouchPoints > 0 && matchMedia('(any-pointer: coarse)').matches;
 let ROT = false;
 function resize() {

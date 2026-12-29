@@ -54,6 +54,7 @@ addEventListener('touchstart', e => {
 }, { passive: false });
 addEventListener('touchmove', e => {
   e.preventDefault();
+  if (state === 'options') { [mx, my] = tpos(e.changedTouches[0]); TOUCH.drag = true; }
   for (const t of e.changedTouches) if (TOUCH.stick && TOUCH.stick.id === t.identifier) { const [x, y] = tpos(t); stickMove(x, y); }
 }, { passive: false });
 function touchEnd(e) {
