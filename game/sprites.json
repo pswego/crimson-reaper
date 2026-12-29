@@ -16,6 +16,18 @@
     "dn_": { "file": "char_dancer_dir.png",      "stand": [0, 2, 3, 5], "atk": ["char_dancer_atk1.png", "char_dancer_atk2.png"] },
     "kn_": { "file": "char_knight_dir.png",      "stand": [0, 2, 4, 5], "atk": ["char_knight_atk1.png", "char_knight_atk2.png"] }
   },
+  "heroes": [
+    { "prefix": "ex", "file": "char_headsman.png", "dir": "char_headsman_dir.png", "stand": [0, 2, 3, 5], "atk": ["char_headsman_atk1.png", "char_headsman_atk2.png"],
+      "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] },
+    { "prefix": "pd", "file": "char_plague.png", "dir": "char_plague_dir.png", "stand": [0, 2, 3, 5], "atk": ["char_plague_atk1.png", "char_plague_atk2.png"], "fix": [[2, 0, 1], [2, 5, 1], [3, 0, 1]],
+      "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] },
+    { "prefix": "dl", "file": "char_doll.png", "dir": "char_doll_dir.png", "stand": [0, 2, 3, 5], "atk": ["char_doll_atk1.png", "char_doll_atk2.png"],
+      "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] },
+    { "prefix": "gb", "file": "char_gambler.png", "dir": "char_gambler_dir.png", "stand": [0, 2, 3, 5], "atk": ["char_gambler_atk1.png", "char_gambler_atk2.png"], "fix": [[1, 2, 3], [2, 1, 0], [4, 2, 3], [5, 0, 1], [5, 4, 5]],
+      "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "-", "death"] },
+    { "prefix": "wt", "file": "char_witch.png", "dir": "char_witch_dir.png", "stand": [0, 2, 3, 5], "atk": ["char_witch_atk1.png", "char_witch_atk2.png"],
+      "layout": ["idle", "run", "atk1", "atk2", "atk3", "dash+hurt", "death"] }
+  ],
   "icons": [
     { "file": "icons.png", "rows": 5, "cols": 5,
       "ids": ["dmg", "aspd", "crit", "critDmg", "hp", "spd", "area", "comboT", "heat", "steal", "armor", "magnet", "xp", "rage", "kb",
