@@ -63,6 +63,7 @@ function render() {
   if (guest) list.push({ y: guest.y, k: 1, o: guest });
   if (helper) list.push({ y: helper.y, k: 11, o: helper }); if (run.job && run.job.id === 'altar') list.push({ y: run.job.y, k: 12, o: run.job });
   for (const g of gifts) list.push({ y: g.y + 1, k: 10, o: g });
+  if (!onMenu()) for (const g of run.bones || []) { if (inView(g.x, g.y)) list.push({ y: g.y, k: 13, o: g }); if (!g.up && inView(g.gx, g.gy)) list.push({ y: g.gy, k: 14, o: g }); }
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
     const o = it.o;
@@ -78,6 +79,8 @@ function render() {
     else if (it.k === 10) drawGift(o);
     else if (it.k === 11) drawHelper(o);
     else if (it.k === 12) drawJobAltar(o);
+    else if (it.k === 13) drawGrave(o);
+    else if (it.k === 14) drawBone(o);
     else drawGhost(o);
   }
 
@@ -119,7 +122,7 @@ function render() {
     // the next wave waits for this chest: an arrow right above it, bobbing 4px in steps
     pixArrow(lx, ly - 30 + (blink(3) ? 0 : 4), 2, PAL.candle);
   }
-  if (state === 'play') { drawPiles(); drawSay(); drawNickNames(); drawJobText(); }
+  if (state === 'play') { drawPiles(); drawSay(); drawNickNames(); drawJobText(); drawBoneText(); }
   // damage numbers: small (digits 1.5% of the screen height) and short (0.5s); crits differ by colour, and the big ones
   // by one size step. Each starts 0-2 frames late so a burst of hits doesn't pop up on the same frame.
   // Numbers that would land on the HUD are not drawn, and they fade out under a window (level-up, pause, chest, result).
@@ -199,6 +202,7 @@ function drawScreens() {
   else if (state === 'shop') drawShop();
   else if (state === 'chars') drawChars();
   else if (state === 'ledger') drawLedger();
+  else if (state === 'duty') drawDuty();
   else if (state === 'ach') drawAch();
   else if (state === 'acct') drawAcct();
   else if (state === 'test') drawTest();
@@ -236,7 +240,7 @@ function drawEnemy(e) {
   // sprites keep whole pixels per texel (02_sprites.js drawA): no squash on hits, no scale-in on spawn (fade only),
   // elites at 1.5x (three screen pixels per texel instead of two)
   let sx = 1, sy = 1, jx = 0, alpha = 1;
-  if (e.spawnT > 0) alpha = 1 - e.spawnT / 0.35;
+  if (e.me) alpha = 0.72; if (e.spawnT > 0) alpha = 1 - e.spawnT / 0.35;
   if (e.atk > 0) jx = ((time * 30) | 0) % 2 ? ATLAS_PX : -ATLAS_PX;   // wind-up shiver: one texel left / right
   if (e.dead && e.deathT > e.deathDur + 0.25) alpha = clamp(1 - (e.deathT - e.deathDur - 0.25) / 0.3, 0, 1);
   if (e.elite || gilt) { sx = 1.5; sy = 1.5; }
@@ -255,7 +259,7 @@ function drawEnemy(e) {
   }
   if (e.bt && e.bt.scale !== 1 && !e.bt.own) { o.sx *= e.bt.scale; o.sy *= e.bt.scale; sx = o.sx; sy = o.sy; }
   if (e.bt && e.bt.tint === 'gold' && atlasGold && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: 0.6 * alpha });
-  if (e.bt && e.bt.rim && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasWhite, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: 0.85 * alpha });   // the successor: my own face, so a white edge
+  if ((e.bt && e.bt.rim || e.me) && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasWhite, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: 0.85 * alpha });   // the successor: my own face, so a white edge
   if (gilt && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox * 1.5, y + oy * 1.5, e.face, { sx, sy, alpha });
   drawA(atlasImg, e.nick ? nickSkin(an, e) : an, fi, x, y, e.face, o);
   if (gilt) drawA(atlasGold, an, fi, x, y, e.face, { sx, sy, alpha: (blink(4) ? 0.6 : 0.45) * alpha });
@@ -271,7 +275,7 @@ function drawEnemy(e) {
     drawA(atlasRed, an, fi, x, y, e.face, { sx, sy, alpha: e.boss ? 0.22 : 0.4 });
     ctx.globalCompositeOperation = 'source-over';
   }
-  if ((e.type === 'brute' || e.elite) && !e.dead && e.hp < e.maxHp) {
+  if ((e.type === 'brute' || e.elite || e.me) && !e.dead && e.hp < e.maxHp) {
     const w = e.elite ? 60 : 80, top = y - e.hgt * (e.elite ? 1.3 : 1) - 14;
     // an enemy below or beside the screen edge left its bar on screen next to the skill slots, where it read as a
     // cooldown bar: the bar shows only while the feet are on screen and the bar is clear of the HUD (the edge arrow points at it)
@@ -284,7 +288,7 @@ function drawEnemy(e) {
   }
 }
 // full-screen menus: the graveyard drifts behind them without the hero, his shadow and his marker
-const MENU_STATES = new Set(['title', 'shop', 'chars', 'ledger', 'ach', 'gacha', 'armory', 'arcade', 'acct', 'test']);
+const MENU_STATES = new Set(['title', 'shop', 'chars', 'duty', 'ledger', 'ach', 'gacha', 'armory', 'arcade', 'acct', 'test']);
 const onMenu = () => MENU_STATES.has(state) || state === 'options' && optUI && optUI.from === 'title';
 function drawPlayer() {
   const p = P;
@@ -599,7 +603,7 @@ function drawEdgeArrows() {
   }
   // a chest counts as hidden when its body or its name tag is under a HUD box
   for (const c of chests) targets.push([c.x, c.y - 20, GOLD, c.y - c.z - 86]);
-  shiftArrows(targets);
+  shiftArrows(targets); boneArrows(targets);
   if (!targets.length) return;
   const HR = hudRects(), pad = 24, L = 30, R = W - 30, T = 30, B = H - 30, cx = W / 2, cy = H / 2;
   for (const [x, y, col, y2, off] of targets) {
@@ -969,7 +973,7 @@ function drawOver() {
   ctx.save(); ctx.globalAlpha = a;
   // heading: a win in candle gold (also when the player went on after it and died later), death in blood red,
   // giving up in bone; the big pixel face, a dark outline and a hard shadow
-  const win = !!tl.win, head = win ? '승리' : quit ? '포기' : ledFull() ? '과로사' : '사망';
+  const win = !!tl.win, head = win ? run.duty ? '퇴근' : '승리' : quit ? '포기' : ledFull() ? '과로사' : '사망';
   setFont(36, 700);
   const headW = ptext(head, W / 2, 96, win ? PAL.flame : quit ? PAL.bone : PAL.blood2, { align: 'center', out: PAL.ink, sh: win ? PAL.candle0 : quit ? PAL.iron : PAL.blood0, k: 3 });
   drawCause(122);   // 05f_words.js

@@ -188,6 +188,7 @@ function updateProjs(dt) {
   projs = projs.filter(p => !p.dead);
 }
 function updateOrbs(dt) {
+  if (dz('noOrb')) orbs = [];
   for (const o of orbs) {
     o.life -= dt; o.vz -= 900 * dt; o.z += o.vz * dt;
     if (o.z < 18) { o.z = 18; o.vz = Math.abs(o.vz) > 80 ? -o.vz * 0.4 : 0; }
@@ -235,7 +236,7 @@ function buildTally() {
   const total = Math.round(base * (1 + greed) * (1 + 0.15 * curse));
   const rec = !run.free && (wave > SAVE.best.wave || score > SAVE.best.score);
   SAVE.blood += total;
-  gachaPayout();
+  gachaPayout(); boneSettle();   // 10m_bones.js
   const hlv = heroPay(wave - run.skipped);
   if (!run.free) SAVE.best = { ...SAVE.best, wave: Math.max(SAVE.best.wave, wave), score: Math.max(SAVE.best.score, score), combo: Math.max(SAVE.best.combo, bestCombo) };
   keepDrop();   // settled here: nothing left to pay on the next visit (10k_keep.js)

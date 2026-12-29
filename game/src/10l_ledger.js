@@ -22,7 +22,7 @@ const knack = id => !!run.kn && !!run.kn[id];
 function ledgerStart() { run.k = {}; run.kn = {}; tally = null; for (const id in KNACK) if (killsOf(id) >= KNACK[id].n) run.kn[id] = 1; }   // resetGame
 const ledgerNote = (title, name) => { if (!SIM) achNote.push({ a: { title, name }, t: 0 }); };
 function ledgerKill(e) {   // killEnemy
-  if (e.boss) return;
+  if (e.boss || e.me) return;
   for (const id of e.gold ? ['gold'] : e.elite ? [e.type, 'elite'] : [e.type]) {
     run.k[id] = (run.k[id] || 0) + 1;
     if (!run.kn[id] && !run.test && killsOf(id) >= KNACK[id].n) { run.kn[id] = 1; ledgerNote('새 요령', `${MOB_NAME[id]} ${KNACK[id].n.toLocaleString()}마리`); }

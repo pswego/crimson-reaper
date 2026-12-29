@@ -221,7 +221,7 @@ function newPlayer() {
     spc: M('spc'), bossDmg: M('boss'), regen: M('regen'), third: M('third'), dashMul: 1 - M('dashCd'), revives: rk('revive'), overcrit: rk('overcrit') > 0,
     choices: 3 + rk('choices'), rerolls: rk('reroll'), banishes: rk('banish'), skips: rk('skip'), banned: {},
     sk: {}, skOrder: [], fus: {}, dashCd2: 0, dashHit: null, boltT: 1, spatCd: 0, brandCd: 0, thornT: 3,
-    char: CHAR_BY[SAVE.char] && CHAR_BY[SAVE.char].ready && SAVE.chars[SAVE.char] ? SAVE.char : 'reaper',
+    char: duty ? duty.hero : curChar().id,
     dashSlash: M('dashHit'), hurtMul: 1, lowHpDmg: 0, dash2: false,
   };
   const c = CHAR_BY[p.char];
@@ -241,7 +241,7 @@ function resetGame() {
   ledgerStart();   // 10l_ledger.js
   // march: start later, with the level a player would have there; start-level upgrade adds picks
   if (typeof heroStart === 'function') heroStart();
-  const sw = startWaveOf(); run.test = isTest(); run.free = run.test || sw > marchWaves().at(-1);
+  const sw = duty ? 1 : startWaveOf(); run.test = !duty && isTest(); run.free = run.test || sw > marchWaves().at(-1); dutyStart();   // 10n_duty.js
   areaSet(''); if (sw > 5) { if (run.test) areaSet(pick(AREAS).id); else run.areaDue = 1; }   // begun past the first boss: the place first (06b_areas.js)
   let bonus = rk('startLv');
   if (sw > 1) { P.inv = 2.5; wave = sw - 1; run.skipped = sw - 1; bonus += estLevel(sw) - 1; }

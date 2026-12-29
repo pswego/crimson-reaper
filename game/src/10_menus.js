@@ -235,7 +235,7 @@ function drawOptions() {
 
 // ---------------------------------------------------------------- character select
 let charUI = null;
-const CHAR_BAR = [['back', '뒤로'], ['start', '출격']];
+const charBar = () => ['back', ...(dutyOpen() ? ['duty'] : []), 'start'];   // duty: 10n_duty.js
 function openChars() { const i = CHARS.findIndex(c => c.id === SAVE.char); charUI = { sel: Math.max(0, i), bar: -1, buy: -1, msg: '', msgT: 0, pop: 0, t: 0 }; state = 'chars'; }
 function charMsg(m) { charUI.msg = m; charUI.msgT = 1.8; }
 function charStatus(c) {
@@ -268,16 +268,17 @@ function updateChars(dt) {
   u.msgT -= dt; u.pop = Math.max(0, u.pop - dt);
   const b = clickedBtn();
   if (navBack() || b === 'back') { SFX.ui(); state = 'title'; return; }
-  if (b === 'start') { SFX.ui(); startRun(); return; }
+  const bars = charBar(), go = id => { SFX.ui(); if (id === 'back') state = 'title'; else if (id === 'duty') openDuty(); else startRun(); };
+  if (b === 'start' || b === 'duty') return go(b);
   if (u.bar >= 0) {
-    if (navLeft() || navRight()) u.bar = 1 - u.bar;
+    if (navLeft()) u.bar = (u.bar + bars.length - 1) % bars.length; else if (navRight()) u.bar = (u.bar + 1) % bars.length;
     if (navUp() || navDown()) u.bar = -1;   // up and down both lead back to the portraits
-    else if (navOk()) { SFX.ui(); if (u.bar === 0) state = 'title'; else startRun(); return; }
+    else if (navOk()) return go(bars[u.bar]);
   } else {
     if (navLeft()) u.sel = (u.sel + CHARS.length - 1) % CHARS.length;
     if (navRight()) u.sel = (u.sel + 1) % CHARS.length;
     const dn = navDown(), up = navUp();
-    if (dn && u.sel < 5) u.sel = Math.min(CHARS.length - 1, u.sel + 5); else if (up && u.sel >= 5) u.sel -= 5; else if (dn || up) u.bar = 1;
+    if (dn && u.sel < 5) u.sel = Math.min(CHARS.length - 1, u.sel + 5); else if (up && u.sel >= 5) u.sel -= 5; else if (dn || up) u.bar = bars.length - 1;
     else if (navOk()) chooseChar(u.sel);
   }
   let hov = -1;
@@ -351,7 +352,8 @@ function drawChars() {
   }
   if (u.msgT > 0) { setFont(12, 700); ptext(u.msg, W / 2, dy + dh - 18, PAL.candle, { align: 'center', sh: PAL.ink }); }
   uiButton('back', 44, H - 58, 160, 40, '뒤로', true, null, u.bar === 0);
-  uiButton('start', W - 244, H - 58, 200, 40, '출격', true, null, u.bar === 1);
+  if (dutyOpen()) uiButton('duty', W - 440, H - 58, 180, 40, dutyPaid() ? '대타' : '대타 구함', true, null, u.bar === 1);
+  uiButton('start', W - 244, H - 58, 200, 40, '출격', true, null, u.bar === charBar().length - 1);
   hintRow(u.bar >= 0 ? [['A/D', '이동'], ['W', '캐릭터 목록'], ['Enter', '선택'], ['Esc', '뒤로']]
     : [['A/D', '이동'], ['Enter', '선택'], ['S', '출격 버튼'], ['Esc', '뒤로']], W / 2, H - 38, 11);
 }

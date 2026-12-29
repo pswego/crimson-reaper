@@ -38,6 +38,7 @@ const areaNow = () => run && run.area ? AREA_BY[run.area] : null;
 function areaSet(id, rule) {
   run.area = id || ''; run.rule = rule || '';
   AR = { ...AR0, ...(rule ? RULE_BY[rule].set : id ? AREA_BY[id].set : {}) };
+  AR.hp *= dz('hp') || 1; AR.boss *= dz('hp') || 1;   // the weekday (10n_duty.js)
   if (id) (run.areas = run.areas || []).push(id);
 }
 // enemies of a wave, x this

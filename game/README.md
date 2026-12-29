@@ -64,6 +64,8 @@ sprites/game/
 | `10h_heroes.js` | 캐릭터 열 명의 고유 능력(`HERO` 수치, `HACT` 동작, `HTXT` 설명), 궁합, 숙련, HUD 의 능력 줄 |
 | `10g_sande.js` | 싼데비슷한의 질주와 기술 연계: 벨 때 터지는 기술 `CASTS`, 과부하 `OVER`, 연참 수와 합계 피해 표시 |
 | `10l_ledger.js` | 인수인계 화면(`LED` 32장), 요령 여덟(`KNACK`), 밀린 일 열(`DUE`). 셈은 `SAVE.totals` 의 `k_*`, `v_*`, `b5`~`b20`, `best.job` |
+| `10m_bones.js` | 지난 판이 끝난 자리의 무덤과 그 옆의 '지난번의 나'(`BONE`). 기록은 `SAVE.bones`(셋까지), 정산할 때 `boneSettle` 이 쓰고 지운다 |
+| `10n_duty.js` | 대타(state 'duty'): 날짜가 정하는 캐릭터, 빌린 무기, 요일 규칙(`DUTY`). 기록 `best.dutyDay`, `best.dutyNow`, `totals.duty` |
 | `11_render.js` | 월드·HUD 그리기, 정산·승리 화면(피해 출처 표 `run.dmg`) |
 | `12_main.js` | 타이틀·일시정지 메뉴 로직, 매 프레임 `tick()` 과 `frame()` |
 

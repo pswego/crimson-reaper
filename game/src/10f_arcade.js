@@ -20,7 +20,7 @@ const mmss = t => `${(t / 60) | 0}:${String(t % 60).padStart(2, '0')}`;
 const GOLDEN = { p: 0.3, dry: 4, from: 2, hits: 25, life: 11, gap: 0.06, base: 4, perW: 0.4, burst: 200, burstW: 20, medal: 1, speed: 165 };
 function goldenRoll() {   // nextWave
   if (SIM && !simWpn || wave < GOLDEN.from) return;
-  if (Math.random() < GOLDEN.p || wave - (run.goldW || 0) >= GOLDEN.dry) { run.goldW = wave; run.goldIn = rand(2, 6); if (knack('gold') && Math.random() < KN.pair) run.goldQ = 2; }
+  if (dz('gold') || Math.random() < GOLDEN.p || wave - (run.goldW || 0) >= GOLDEN.dry) { run.goldW = wave; run.goldIn = rand(2, 6); if (knack('gold') && Math.random() < KN.pair) run.goldQ = 2; }
 }
 function goldenTick(dt) {   // updateWaves, while a wave is on
   if (!(run.goldIn > 0) || (run.goldIn -= dt) > 0) return;

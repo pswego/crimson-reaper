@@ -193,10 +193,11 @@ function gachaSave() {
 const refineOf = id => Math.min(REFINE_MAX, Math.max(0, ((SAVE.gacha && SAVE.gacha.got && SAVE.gacha.got[id]) || 1) - 1));
 // called by newPlayer (03_state.js); the simulator and the bot always use the default weapon
 function wpnApply() {
+  const lent = duty ? dutyWpn() : null;   // 10n_duty.js
   const s = (!SIM || simWpn) && SAVE && SAVE.gacha ? gachaSave() : null;
-  const def = WPN_BY[s ? s.eq : 'reaper'] || WPN_BY.reaper, ref = s ? refineOf(def.id) : 0;
+  const def = lent ? lent.def : WPN_BY[s ? s.eq : 'reaper'] || WPN_BY.reaper, ref = s ? refineOf(def.id) : 0;
   wOrbs = []; wHorns = []; wRun = null; wCuts = []; wTrail = []; wTint = 0; wRing = null; wOver = 0; wSum = null; if (typeof wpnFxReset === 'function') wpnFxReset();
-  WPN = { def, ref, own: s ? 1 + ownAll() / 100 : 1, mul: def.mul * (1 + REFINE_PER * ref), sk: GRADES[def.g].sk, boss: def.boss, hurt: 1 - GRADES[def.g].guard / 100, spd: def.spd, reach: def.reach, kb: def.kb, crit: def.crit || 0, cdm: def.cdm || 0 };
+  WPN = lent || { def, ref, own: s ? 1 + ownAll() / 100 : 1, mul: def.mul * (1 + REFINE_PER * ref), sk: GRADES[def.g].sk, boss: def.boss, hurt: 1 - GRADES[def.g].guard / 100, spd: def.spd, reach: def.reach, kb: def.kb, crit: def.crit || 0, cdm: def.cdm || 0 };
   if (!SIM && typeof wpnSheet === 'function') wpnSheet(def);
 }
 let wRun = null, wCuts = [], wTrail = [], wTint = 0, wGhostN = 0, wRing = null, wOver = 0, wSum = null;   // david's run (and 10g_sande.js)
@@ -236,10 +237,10 @@ function gachaPayout() {
   const s = gachaSave(), w = Math.max(0, wave - (run.free ? run.skipped : 0));
   const base = Math.round(((w ? STONE.base : 0) + STONE.wave * w ** STONE.exp + (run.win ? STONE.win : 0)) * (1 + STONE.curse * run.curse) / 10) * 10;
   const rec = run.free ? 0 : STONE.rec * Math.max(0, wave - SAVE.best.wave);
-  const st = run.st || {}, sum = Object.values(st).reduce((a, b) => a + b, 0);
-  run.gemRows = [['정산', base], ['웨이브', st.wave], ['처치', st.drop], ['황금 구울', st.gold], ['콤보', st.combo], ['상자', st.chest], ['전임자와 상여', st.elder], ['볼일', st.job], ['신기록', rec]].filter(r => r[1] > 0);
-  run.gems = base + sum + rec; s.gems += run.gems; run.medals = medalRun(w); s.medal += run.medals;
-  if (!run.free) questRun();
+  const st = run.st || {}, sum = dutyStone(Object.values(st).reduce((a, b) => a + b, 0)), extra = dutyDone();
+  run.gemRows = [['정산', base], ['웨이브', st.wave], ['처치', st.drop], ['황금 구울', st.gold], ['콤보', st.combo], ['상자', st.chest], ['전임자와 상여', st.elder], ['볼일', st.job], ['지난 판 무덤', st.bone], ['대타', extra], ['신기록', rec]].filter(r => r[1] > 0);
+  run.gems = dutyStone(base) + sum + rec + extra; s.gems += run.gems; run.medals = medalRun(w); s.medal += run.medals;
+  if (!run.free || run.duty) questRun();
 }
 
 // ---------------------------------------------------------------- weapon traits in combat

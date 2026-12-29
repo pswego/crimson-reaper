@@ -72,7 +72,7 @@ function nickStagger(e, big) {
   if (!big || e.poise > time) return;
   e.poise = time + NICK.poise; haz = haz.filter(h => h.own !== e || h.done);
   if (e.busy > 0) e.nCd = Math.max(e.nCd, 2.5);
-  e.busy = e.atk = e.rec = e.dash = 0; e.stun = Math.max(e.stun, 0.5);
+  e.busy = e.atk = e.rec = e.dash = 0; e.stun = Math.max(e.stun, 0.5); if (e.me) { e.steps = []; e.pose = null; }
 }
 // the one who cannot go home: down for a moment, then up again with part of his health
 function nickRises(e) {
@@ -83,6 +83,7 @@ function nickRises(e) {
 }
 const nickLie = e => { const p = 1 - e.lieT / NICK.lie; return p < 0.4 ? p / 0.4 : p > 0.7 ? (1 - p) / 0.3 : 1; };   // how far down he is
 function nickFell(e) {
+  if (e.me) return boneFell(e);   // 10m_bones.js
   if (nickHaste === e) nickHaste = null;
   haz = haz.filter(h => h.own !== e); run.nicks = (run.nicks || 0) + 1;
   if (NICK_BY[e.nick.id]) SAVE.totals['n_' + e.nick.id] = (SAVE.totals['n_' + e.nick.id] || 0) + 1;

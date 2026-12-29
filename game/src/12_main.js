@@ -35,8 +35,8 @@ const navBack = () => hit('Escape');
 // play time of the current run: counts only while the run is live (not paused, not after death)
 let runClock = 0, runClockOf = null;
 const fmtClock = t => `${(t / 60) | 0}:${String((t % 60) | 0).padStart(2, '0')}`;
-function startRun() { resetGame(); state = 'play'; time = 0; }
-function toTitle() { resetGame(); state = 'title'; titleUI.sel = 0; }
+function startRun(d = null) { duty = d; resetGame(); state = 'play'; time = 0; }
+function toTitle() { duty = null; resetGame(); state = 'title'; titleUI.sel = 0; }
 
 // ---------------------------------------------------------------- title & pause menus
 const titleUI = { sel: 0, t: 0 }, pauseUI = { sel: 0, t: 0, confirm: false };
@@ -46,7 +46,7 @@ function titleItems() {
   const owned = CHARS.filter(c => c.ready && SAVE.chars[c.id]).length, total = CHARS.filter(c => c.ready).length;
   return [
     { id: 'start', label: ledFull() ? '출근' : '출격', sub: sw > 1 ? `시작 웨이브 ${sw}` : `캐릭터: ${curChar().name}` },
-    { id: 'chars', label: '캐릭터', sub: `보유 ${owned}/${total}`, badge: unlock ? '해금 가능' : null },
+    { id: 'chars', label: '캐릭터', sub: `보유 ${owned}/${total}`, badge: unlock ? '해금 가능' : dutyOpen() && !dutyPaid() ? '대타 구함' : null },
     { id: 'shop', label: '혈정 상점', sub: '영구 강화', badge: af ? `구매 가능한 강화 ${af}개` : null },
     { id: 'gacha', label: '무기 소환', sub: `장착: ${WPN_BY[gachaSave().eq].name}`, badge: !gachaSave().gift ? '첫 소환 선물' : dayReady() ? '출석 보상' : rewardReady() ? `받을 보상 ${rewardReady()}개` : !freeLeft() ? `무료 소환 ${freeN()}회` : gachaSave().gems >= PULL10_COST ? '10+1회 소환 가능' : null },
     { id: 'ledger', label: '인수인계', sub: `적힌 장 ${ledOpen()}/${LED.length}, 도전 과제 ${ACH.filter(a => achDone(a)).length}/${ACH.length}`, badge: achClaimable().length ? `미수령 보상 ${achClaimable().length}개` : ledNews() ? `새로 적힌 장 ${ledNews()}개` : null },
@@ -165,6 +165,7 @@ function winItems() {
     { id: 'cont', label: '계속하기', sub: '승리 기록과 보너스를 유지한 채 웨이브 21부터 계속' }];
 }
 function openWin() {
+  if (run.duty) { run.winAt = 0; return winGo('settle'); }   // 10n_duty.js: he goes home
   run.winAt = 0; state = 'win'; winUI.t = 0; winUI.sel = 0; winUI.click = null;
   nums = nums.filter(n => !n.txt && !n.word);
   SFX.clear(); gateInput(0.6);
@@ -195,7 +196,7 @@ const OVER_FOCUS0 = 1, OVER_NAV_LOCK = 0.5;
 const overUI = { sel: -1, of: null, wait: false, liveT: 0 };
 function overGo(id) {
   SFX.ui();
-  if (id === 'retry') startRun();
+  if (id === 'retry') startRun(run.duty ? dutyOf(dayNo()) : null);
   else if (id === 'test') openTest('over');
   else if (id === 'shop') openShop('over');
   else if (id === 'title') toTitle();
@@ -275,6 +276,9 @@ function tick(dt) {
   } else if (state === 'chars') {
     titleT += dt;
     updateChars(dt);
+  } else if (state === 'duty') {
+    titleT += dt;
+    updateDuty();
   } else if (state === 'ledger') {
     titleT += dt;
     updateLedger();
@@ -348,7 +352,7 @@ function tick(dt) {
   P.hpLag = P.hpLag > P.hp ? Math.max(P.hp, P.hpLag - 40 * dt) : P.hp;
   const hw = W / 2 / cam.zoom, hh = H / 2 / cam.zoom;
   // menu screens: the camera drifts slowly over the graveyard behind the UI
-  const menu = state === 'title' || state === 'shop' || state === 'chars' || state === 'ledger' || state === 'ach' || state === 'acct' || state === 'test' && TEST.from === 'title' || state === 'gacha' || state === 'armory' || state === 'arcade' || state === 'options' && optUI && optUI.from === 'title';
+  const menu = state === 'title' || state === 'shop' || state === 'chars' || state === 'duty' || state === 'ledger' || state === 'ach' || state === 'acct' || state === 'test' && TEST.from === 'title' || state === 'gacha' || state === 'armory' || state === 'arcade' || state === 'options' && optUI && optUI.from === 'title';
   // with thumbs on the screen the view goes on past the right and lower wall, or the hero stood under the buttons there
   const pad = TOUCH.on && !menu ? 300 / cam.zoom : 0;
   const tx = clamp(menu ? ARENA.w / 2 + Math.sin(titleT * 0.05) * 700 : P.x, hw, ARENA.w - hw + pad);

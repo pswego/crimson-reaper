@@ -218,6 +218,40 @@ const { chromium } = require('playwright');
     });
     for (const m of err) errs.push('ledger: ' + m); await alive(p);
   };
+  // the graves of earlier runs and the ghost beside them (10m_bones.js), standing in for somebody (10n_duty.js): every hero, weapon and weekday
+  const graves = async p => {
+    const err = await p.evaluate(() => {
+      const out = [], step = (n, d = 1 / 30) => { for (let q = 0; q < n && state === 'play'; q++) { P.hp = P.maxHp; pendingLv = 0; tick(d); for (const k in pressed) delete pressed[k]; } };
+      const go = w => { startRun(); run.go = true; run.win = w > 20; wave = w - 1; nextWave(); toSpawn = 0; run.nickDue = false; run.job = run.mix = null; run.goldIn = 0; enemies = []; P.maxHp = 1e6; P.hp = 1e6; };
+      SAVE.totals.wins = 1;
+      // a death leaves a stone, giving up and the first waves do not, three are kept
+      SAVE.bones = undefined; go(2); P.hp = 0; gameOver(); go(8); P.hp = 0; P.gaveUp = true; gameOver(); if (bones().length) out.push('a grave nobody earned');
+      for (const w of [8, 10, 12, 33]) { go(w); addSkill('boom', 3); P.x = 200; P.y = 200; P.hp = 0; gameOver(); } if (bones().length !== 3) out.push('graves kept: ' + bones().length);
+      go(9); if (!run.bones || run.bones.length !== 1 || bones()[0][0] !== 10) out.push('the stone of the boss wave is not a wave early');
+      // every hero asleep, struck awake, fighting, killing and beaten; what he leaves
+      for (const c of CHARS) {
+        SAVE.bones = [[12, 900, 700, '거한', c.id, 'reaper', ['boom', 'wound', 'bolt'], 40000]]; go(12); const g = run.bones[0]; if (!g) { out.push('no grave for ' + c.id); continue; } render();
+        const was = P.gauge; P.x = g.x; P.y = g.y; P.hp = 5; tick(1 / 60); if (!g.paid || P.hp < 1e6 || !(run.st.bone > 0)) out.push('the stone pays nothing');
+        P.x = g.gx - 60; P.y = g.gy; P.face = 1; for (let k = 0; k < 3; k++) doHit(COMBO[0].hits[2]); const e = enemies.find(e => e.me); if (!e) { out.push('he sleeps on: ' + c.id); continue; }
+        for (let k = 0; k < 14 && !e.dead; k++) { P.x = e.x + 120; P.y = e.y; step(12); render(); } if (e.dead) { out.push('he died on his own: ' + c.id); continue; }
+        P.by = null; hurtPlayer(9, e); if (c.id === 'reaper') { const q = causeOf(e); if (q[0] !== 'me') out.push('the wrong culprit ' + q); }
+        for (const k in P.sk) delete P.sk[k]; P.skOrder = []; addSkill('boom', 2); state = 'play'; damageEnemy(e, { dmg: 1e9, kb: 0, radius: 1 }); for (let k = 0; k < 90 && state === 'play'; k++) { P.hp = P.maxHp; pendingLv = 0; tick(1 / 30); }
+        if (state !== 'levelup' || !lvUI.gift || lvUI.cards.length !== 3) { out.push(`no gift after ${c.id}: ${state}`); continue; } render(); const n = pendingLv; for (let k = 0; k < 30; k++) tick(1 / 30); pressed.Digit1 = true; tick(1 / 30); delete pressed.Digit1; for (let k = 0; k < 60 && state !== 'play'; k++) tick(1 / 30);
+        if (state !== 'play' || P.sk.boom.lv !== 3 || pendingLv !== n) out.push(`the gift is not taken: ${state} ${P.sk.boom.lv} ${pendingLv} ${n}`); P.hp = 0; gameOver(); if (bones().some(b => b[4] === c.id && b[7] === 40000)) out.push('a used grave stays');
+      }
+      SAVE.bones = [[30, 900, 700, '', 'reaper', 'reaper', [], 0]]; go(12); if (!boneAhead()) out.push('the grave ahead is not seen'); go(31); const g = run.bones[0]; boneRise(g); const e = enemies.find(e => e.me), s0 = run.st && run.st.bone || 0; damageEnemy(e, { dmg: 1e9, kb: 0, radius: 1 }); step(90); if (state !== 'play' || !(run.st.bone > s0)) out.push('no stones for a run without skills');
+      // standing in: 210 days hold every pair once, each day can be drawn and begun, a day pays once
+      SAVE.bones = undefined; const seen = new Set(), D = dayNo; for (let n = 0; n < 210; n++) { const d = dutyOf(n); if (!CHAR_BY[d.hero] || !WPN_BY[d.wpn] || !DUTY.off[d.hero]) out.push('a day without a hero ' + n); seen.add(d.hero + d.wpn); } if (seen.size !== 210) out.push('pairs: ' + seen.size);
+      for (let n = 20000; n < 20021; n++) {
+        dayNo = () => n; SAVE.best.dutyNow = 0; openDuty(); tick(1 / 60); render(); const own = gachaSave().eq, d = dutyOf(n); startRun(d); run.go = true; if (P.char !== d.hero || WPN.def.id !== d.wpn || !run.free || wave !== 1) out.push('the wrong stand-in ' + n); step(20); render(); if (gachaSave().eq !== own) out.push('the borrowed weapon is kept');
+        P.maxHp = 1e6; wave = d.end - 1; nextWave(); step(8); const b = enemies.find(e => e.boss), st = SAVE.totals.duty | 0, w0 = SAVE.best.wave, k = dutyPaid(); if (!b) { out.push('no boss on day ' + n); continue; } for (let k = 0; k < 400 && state === 'play'; k++) { if (!b.dead) damageEnemy(b, { dmg: 1e9, kb: 0, radius: 1 }); P.hp = P.maxHp; pendingLv = 0; tick(1 / 30); }
+        if (state !== 'over') { out.push(`he does not go home on day ${n}: ${state} ${wave}`); continue; } if (k === !!run.dutyPay || (SAVE.totals.duty | 0) - st !== (k ? 0 : 1) || !dutyPaid() || dutyBest() !== d.end) out.push('the pay of the day is wrong ' + n); if (SAVE.best.wave !== w0) out.push('a stand-in sets a record'); overT = 4; tally.t = 9; render();
+      }
+      SAVE.best.dutyDay = 0; startRun(dutyOf(20002)); run.go = true; P.hp = 0; gameOver(); if (dutyPaid()) out.push('a lost day pays'); if (bones().length) out.push('a stand-in leaves a grave');
+      overUI.sel = 0; toTitle(); if (duty) out.push('still standing in'); startRun(); if (run.duty || P.char !== SAVE.char) out.push('the own run is a stand-in'); dayNo = D; resetGame(); return out;
+    });
+    for (const m of err) errs.push('graves: ' + m); await alive(p);
+  };
   // an old page at the real address (this folder in its place) finds the new one and loads it, once
   const newer = async () => {
     const p = await b.newPage(), fs = require('fs'), dir = require('path').join(__dirname, '..', 'game'), at = 'https://pswego.github.io/crimson-reaper/game/'; let pages = 0;
@@ -230,7 +264,7 @@ const { chromium } = require('playwright');
     await p.goto(at + 'index.html'); await p.waitForTimeout(5000); await p.waitForFunction(() => typeof ready !== 'undefined' && ready, null, { timeout: 15000 });
     const o = await p.evaluate(() => ({ stale: /12_main\.js\?v=old/.test(document.documentElement.outerHTML), id: NEWER.id, state })); if (pages !== 2 || o.stale || o.id || o.state !== 'title') errs.push(`newer: ${pages} pages, ${JSON.stringify(o)}`); await p.close();
   };
-  await Promise.all([newer(), (async () => areas(await open('areas')))(), (async () => nicks(await open('nicks')))(), (async () => fusions(await open('fusions')))(), (async () => shifts(await open('shifts')))(), (async () => ledger(await open('ledger')))(), (async () => elders(await open('elders'), 0, 2))(), (async () => elders(await open('elders'), 1, 2))(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const x = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await x.newPage(); p.on('pageerror', e => errs.push('leaving a run: ' + e.message)); await p.goto(url); await keep(p); })(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
+  await Promise.all([newer(), (async () => areas(await open('areas')))(), (async () => nicks(await open('nicks')))(), (async () => fusions(await open('fusions')))(), (async () => shifts(await open('shifts')))(), (async () => ledger(await open('ledger')))(), (async () => graves(await open('graves')))(), (async () => elders(await open('elders'), 0, 2))(), (async () => elders(await open('elders'), 1, 2))(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const x = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await x.newPage(); p.on('pageerror', e => errs.push('leaving a run: ' + e.message)); await p.goto(url); await keep(p); })(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
   await b.close();
   console.log(errs.length ? 'FAIL\n' + errs.join('\n') : 'ok'); process.exit(errs.length ? 1 : 0);
 })();

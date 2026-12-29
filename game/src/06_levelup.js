@@ -271,12 +271,12 @@ function updateLevelUp(dt) {
   if (lvHit('Enter', 'NumpadEnter', 'Space')) pick = u.sel;
   const b = clickedBtn();
   if (!b && hv >= 0 && lvHit('Mouse0')) pick = hv;
-  if ((hit('KeyR') || b === 'reroll') && P.rerolls > 0) {
+  if ((hit('KeyR') || b === 'reroll') && P.rerolls > 0 && !u.gift) {
     P.rerolls--; u.cards = rollCards(); u.t = 0.12; u.lock = 0.5; u.arm = -1; u.armSkip = false; u.cards.forEach(k => k.at += 0.12); SFX.whoosh(); SFX.card(1);
     return;
   }
   // erase takes two presses on the same card: the first marks it, the second removes it from this run
-  if ((hit('KeyQ') || b === 'banish') && P.banishes > 0 && u.cards.length > 1) {
+  if ((hit('KeyQ') || b === 'banish') && P.banishes > 0 && u.cards.length > 1 && !u.gift) {
     if (u.arm !== u.sel) { u.arm = u.sel; u.armSkip = false; SFX.hover(); return; }
     const k = u.cards[u.sel]; P.banned[k.c.id] = true; P.banishes--; u.arm = -1;
     const nw = rollCards(1, u.cards)[0];
@@ -286,7 +286,7 @@ function updateLevelUp(dt) {
   }
   if (pick >= 0) { u.arm = -1; u.armSkip = false; }
   // skip also takes two presses (like erase): the first only arms it, so a finger slipping off W onto E costs nothing
-  if ((hit('KeyE') || b === 'skip') && P.skips > 0) {
+  if ((hit('KeyE') || b === 'skip') && P.skips > 0 && !u.gift) {
     if (!u.armSkip) { u.armSkip = true; u.arm = -1; SFX.hover(); return; }
     const gain = Math.min(20, P.maxHp - P.hp);
     P.skips--; P.hp += gain; pendingLv--; u.armSkip = false;
@@ -297,7 +297,7 @@ function updateLevelUp(dt) {
   }
   if (pick >= 0) {
     u.picked = pick; u.sel = pick; u.pickT = 0;
-    applyCard(u.cards[pick]); pendingLv--;
+    applyCard(u.cards[pick]); if (!u.gift) pendingLv--;
     SFX.pick(); if (u.cards[pick].r >= 3) SFX.card(u.cards[pick].r);
     // burst of rarity-coloured sparks from the chosen card (screen space)
     const [x, y] = cardRect(pick, n), R = RAR[u.cards[pick].r];
@@ -351,14 +351,14 @@ function drawLevelUp() {
   ctx.fillStyle = 'rgba(6,6,8,0.72)'; ctx.fillRect(0, 0, W, H);
   if (out) return;
   // title: the word in the big pixel face, and how many level-ups are still waiting
-  setFont(36, 700);
-  const tw = ctx.measureText('레벨 업!').width, more = u.left > 1 ? `×${u.left}` : '';
+  const word = u.gift ? '두고 간 기술' : '레벨 업!'; setFont(36, 700);
+  const tw = ctx.measureText(word).width, more = u.left > 1 ? `×${u.left}` : '';
   setFont(24, 700); const mw = more ? ctx.measureText(more).width + 12 : 0;
   const tx = Math.round(W / 2 - (tw + mw) / 2);
-  setFont(36, 700); ptext('레벨 업!', tx, 118, PAL.flame, { out: PAL.ink, sh: PAL.candle0, k: 3 });
+  setFont(36, 700); ptext(word, tx, 118, PAL.flame, { out: PAL.ink, sh: PAL.candle0, k: 3 });
   if (more) { setFont(24, 700); ptext(more, tx + tw + 12, 118, PAL.candle, { out: PAL.ink }); }
   // the level, and what it did to the weapon's ability (10c_gacha.js traitUp)
-  const lvN = P.lv - pendingLv + (u.picked >= 0 ? 0 : 1), lvT0 = `레벨 ${lvN}`, upT = traitHurts(WPN.def) ? `무기 능력 피해 +${Math.round(TRAIT_LV * (lvN - 1) * 100)}%` : '';
+  const lvN = P.lv - pendingLv + (u.picked >= 0 ? 0 : 1), lvT0 = u.gift ? '하나만 챙기기' : `레벨 ${lvN}`, upT = !u.gift && traitHurts(WPN.def) ? `무기 능력 피해 +${Math.round(TRAIT_LV * (lvN - 1) * 100)}%` : '';
   setFont(15, 400);
   const lw = ctx.measureText(lvT0).width, uw = upT ? ctx.measureText(upT).width + 18 : 0, lx = Math.round(W / 2 - (lw + uw) / 2);
   ptext(lvT0, lx, 152, PAL.bone, { sh: PAL.ink }); if (upT) ptext(upT, lx + lw + 18, 152, PAL.candle, { sh: PAL.ink });
@@ -367,7 +367,7 @@ function drawLevelUp() {
   // pick sparks: 4px squares
   if (u.burst) for (const b of u.burst) if (b.life > 0.15) box(px2(b.x) - 2, px2(b.y) - 2, 4, 4, b.col);
   // tools: reroll / banish / skip
-  if (u.picked < 0 && (P.rerolls || P.banishes || P.skips || rk('reroll') + rk('banish') + rk('skip') > 0)) {
+  if (u.picked < 0 && !u.gift && (P.rerolls || P.banishes || P.skips || rk('reroll') + rk('banish') + rk('skip') > 0)) {
     const on = u.t > 0.5, bw = 250, by = cardRect(0, n)[1] + CH + 26;
     const armed = u.arm >= 0 && u.arm === u.sel, full = P.hp >= P.maxHp - 0.5;
     uiButton('reroll', W / 2 - bw * 1.5 - 14, by, bw, 36, `R  다시 뽑기 ${P.rerolls}회`, on && P.rerolls > 0);
@@ -378,7 +378,7 @@ function drawLevelUp() {
   }
   if (u.t > 0.5 && u.picked < 0) {
     const hints = [[n === 4 ? '1-4' : '1-3', '바로 선택'], ['A/D', '이동'], ['Enter', '선택']];
-    if (rk('reroll')) hints.push(['R', '다시 뽑기']); if (rk('banish')) hints.push(['Q', '지우기']); if (rk('skip')) hints.push(['E', '건너뛰기']);
+    if (!u.gift) { if (rk('reroll')) hints.push(['R', '다시 뽑기']); if (rk('banish')) hints.push(['Q', '지우기']); if (rk('skip')) hints.push(['E', '건너뛰기']); }
     hintRow(hints, W / 2, H - 26, 11);
   }
 }

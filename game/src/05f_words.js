@@ -32,12 +32,12 @@ const DIED = {
   batX: ['동그라미 안에 서 있었다.', '색이 예뻐서 가까이 갔다고 한다.'], brute: ['제일 느린 놈한테 잡혔다.', '손을 든 건 인사가 아니었다.'],
   elite: ['같은 일을 해도 월급이 다른 놈이다.', '금테 구경하다가 갔다.'], rage: ['25초를 넘기니 다들 화가 났다.', '야근시키면 이렇게 된다.'],
   b5: ['출입증이 없었다.'], b10: ['세 번 다 맞았다.'], b15: ['이쪽은 무효로 안 해 준다.'], b20: ['명부에서 지워졌다.'],
-  audit: ['셋이 번갈아 물어보는데 대답을 못 했다.'], elder: ['선배한테 졌다. 인수인계가 덜 끝났다.'], heir: ['후임이 일을 너무 잘한다.'],
+  audit: ['셋이 번갈아 물어보는데 대답을 못 했다.'], elder: ['선배한테 졌다. 인수인계가 덜 끝났다.'], heir: ['후임이 일을 너무 잘한다.'], me: ['지난번의 나한테 졌다. 그때는 어떻게 죽었는지 모르겠다.'],
 };
 // who did it: [what it counts under, its name]
 function causeOf(e) {
   if (!e) return ['rage', '과로'];
-  const bt = e.bt;
+  const bt = e.bt; if (e.me) return ['me', BONE_ID.name];
   if (bt) return [bt.team === 'audit' ? 'audit' : bt.rim ? 'heir' : bt.hero ? 'elder' : KN_ID.get(bt.name) || 'b5', bossName(e)];
   if (e.nick) return ['elite', e.nick.name];
   if (rageT() > 0) return ['rage', '광란'];
@@ -54,6 +54,7 @@ function writeCause(how) {
   if ((SAVE.last || [])[1] >= 3) odd.push(`또 ${name}. 이 정도면 아는 사이다.`);
   if (run.revived > 1) odd.push('부활은 두 번까지다. 규정집 3쪽에 있다.');
   if (!run.free && b.wave > 0 && wave > b.wave) odd.push('여기까지 온 사람이 없어서 의자도 없다.');
+  if (boneAhead()) odd.push('지난번 무덤까지도 못 갔다.');
   if (run.win) odd.push('남들 퇴근할 때 남은 것이 사인이다.');
   run.cause = { name, txt: first ? '첫날은 다들 이렇다.' : odd.length && Math.random() < 0.5 ? pick(odd) : pick(DIED[id] || DIED.elder) };
 }

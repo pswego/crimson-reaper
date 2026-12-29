@@ -193,7 +193,7 @@ function updateEnemy(e, dt) {
   const nx = dx / dist, ny = dy / dist;
   const busy = e.atk > 0 || e.rec > 0 || e.dash > 0 || e.busy > 0;
   if (!busy && Math.abs(dx) > 4) e.face = Math.sign(dx);
-  if (e.nick && nickTick(e, dt)) return;
+  if (e.nick && !e.me && nickTick(e, dt)) return;
   if (e.rec > 0) { e.rec -= dt; return; }
   switch (e.type) {
     case 'ghoul':
@@ -388,7 +388,7 @@ const WAVE_N = [0, 20, 36, 52, 68, 28, 60, 92, 96, 120, 45, 110, 140, 150, 160, 
 // horde: more enemies (n: the first horde, the second), sent faster in bigger groups, with a higher cap on the field
 const HORDE = { at: [[7, 8], [12, 13]], n: [1.25, 1.6], gap: 0.6, size: 1.4, alive: 1.25 };
 const waveCount = w => WAVE_N[w] != null ? WAVE_N[w] : w % 5 === 0 ? END.boss : END.n + END.nW * (w - FINAL_WAVE);
-const isHorde = w => (run.horde || []).includes(w);
+const isHorde = w => (run.horde || []).includes(w) || !!dz('horde') && w % 5 > 0;
 const hordeMul = w => { const i = (run.horde || []).indexOf(w); return i < 0 ? 1 : HORDE.n[i]; };
 // boss waves: fewer adds, and while the boss is up at most KNIGHT.alive + wave enemies (boss included), no brutes or elites
 const WAVE_REST = 5, QUICK = 15, WAVE_HEAL = 0.15, WAVE_HEAL_EARLY = { to: 3, k: 0.3 };   // waves 1-3 give back 30%. QUICK: a wave (6+) gone within these seconds is followed by the short rest
@@ -397,9 +397,9 @@ function nextWave() {
   const bossWave = wave % 5 === 0, ew = EARLY[wave];
   if (!run.horde) run.horde = HORDE.at.map(a => a[(Math.random() * a.length) | 0]);
   const horde = isHorde(wave);
-  toSpawn = Math.round(waveCount(wave) * hordeMul(wave) * areaCount(wave) * (1 + 0.1 * run.curse));
+  toSpawn = Math.round(waveCount(wave) * hordeMul(wave) * areaCount(wave) * (wave < 4 && dz('first') || 1) * (1 + 0.1 * run.curse));
   DBG.waves.push({ w: wave, t: time, lv: P.lv, hp: Math.round(P.hp), dps: dpsNow() });
-  maxAlive = ew ? ew.alive : Math.round(Math.min(34 + wave * 12, 220) * (horde ? HORDE.alive : 1));
+  maxAlive = ew ? Math.round(ew.alive * (dz('first') ? 1.6 : 1)) : Math.round(Math.min(34 + wave * 12, 220) * (horde ? HORDE.alive : 1));
   spawnTimer = ew ? ew.first : bossWave ? 2.5 : 0.5; waveState = 'fight';
   waveKills0 = kills; clearHold = 0; huntT = 0; waveT = 0; goldenRoll(); nickRoll();
   banner = { text: `웨이브 ${wave}`, sub: waveInfo(wave, bossWave, horde), t: 0, dur: bossWave ? 2.8 : 2.4, boss: bossWave, thin: wave > 20 && !bossWave };   // one line at the top once the player knows the waves: the wide band hid the thick of it
@@ -414,6 +414,7 @@ function nextWave() {
     SFX.boss(sx); bossSay(boss, sayIn(bt));
   } else SFX.wave();
   shiftRoll();   // 05e_shifts.js
+  boneRoll();   // 10m_bones.js
 }
 // ---- the run is won when the wave-20 boss falls. The rest of the field falls with it (no xp, no score), the win is
 // saved at once (a death later in the endless waves keeps it), and WIN.wait seconds later the player picks: settle,
@@ -482,7 +483,7 @@ function spawnCluster(room = Infinity) {
 }
 const bruteCount = () => enemies.reduce((n, e) => n + (e.type === 'brute' && !e.dead ? 1 : 0), 0);
 function updateWaves(dt) {
-  giftTick(dt); relTick(dt); if (helper && helper.bye > 0 && (helper.bye -= dt) <= 0) helper = null;
+  giftTick(dt); relTick(dt); boneTick(); if (helper && helper.bye > 0 && (helper.bye -= dt) <= 0) helper = null;
   const alive = enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0);
   if (waveState === 'fight') {
     if (wave === 1 && !SAVE.totals.runs && !run.go && !(run.go = P.state !== 'idle' || FIRST_KEYS.some(k => keys[k]))) return;

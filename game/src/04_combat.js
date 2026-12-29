@@ -58,7 +58,7 @@ const SPC_CD = 18, GAUGE_HIT = 0.25, GAUGE_KILL = 1.2;
 function addGauge(v) {
   const p = P;
   if (state !== 'play' || p.state === 'special' || p.spcCd > 0) return;
-  p.gauge = Math.min(100, p.gauge + v * (1 + p.st.rage));
+  p.gauge = Math.min(100, p.gauge + v * (1 + p.st.rage) * (dz('gauge') || 1));
 }
 // attack speed bonus actually applied (cards + shop), capped so combos never become a blur
 // weapon swing speed multiplies on top of the attack-speed stat (capped at +60%)
@@ -199,6 +199,7 @@ function doHit(h, o = P, mul = 1) {
     n++; first = first || e; damageEnemy(e, h, o, mul);
   }
   if (o !== P) return n;
+  boneStruck(h);   // 10m_bones.js
   for (const pr of projs) {
     if (pr.dead || !inHitbox(h, pr.x, pr.y, 12)) continue;
     if (pr.back) continue;
@@ -357,7 +358,7 @@ function killEnemy(e, dir, h, o = P, crit = 0) {
     haz = []; boss = null; run.bossKills++; run.bossDown = { w: wave, name: bossName(e) }; bossFell(e);
     freeze = Math.max(freeze, 0.22);   // a beat of stillness before the slow motion
     if (!run.bossHit) SAVE.totals.cleanBoss++;
-    if (e.bt && e.bt.final && !run.win) winRun(e);
+    if ((e.bt && e.bt.final || run.duty && wave === run.duty.end) && !run.win) winRun(e);
     slowT = 1.6; slowScale = 0.15; flashT = 0.3; addShake(26); cam.zoomKick = 0.18;
     SFX.boss(); SFX.special();
     for (let i = 0; i < 6; i++) setTimeout(() => spawnFx('fx_burst', e.x + rand(-80, 80), e.y - rand(20, 160), 1, 0.6, rand(1, 1.6), { rt: true }), i * 120);
