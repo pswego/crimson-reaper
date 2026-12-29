@@ -1049,7 +1049,7 @@ def _lay_over(sub, ref, f0, zoom=range(-10, 11, 2)):
 def atk_sheets(prefix, files, take={}):
     """적힌 장이 다 있어야 atk1~3_<방향> 을 바꾸고 True. 하나라도 없거나 칸이 비면 그대로 두고 False.
     크기와 기준점은 첫 칸(선 자세)을 그 방향의 idle_* 에 겹쳐 맞추고, 다른 칸은 굵은 몸통과 발끝 줄로 첫 칸을 따라간다
-    take: 칸을 다르게 고를 동작 {'atk3_n': [여섯 칸]}. 첫째 장이 0~5, 둘째 장이 6~11"""
+    take: 칸을 다르게 고를 동작 {'atk3_n': [여섯 칸]}. 첫째 장이 0~5, 둘째 장이 6~11. 'row': {'n': 'ne'} 는 그 방향에 다른 줄의 그림을 쓴다"""
     paths = [os.path.join(SRC, f) for f in files]
     if not paths or not all(map(os.path.exists, paths)) or f'{prefix}idle_n' not in A:
         return False
@@ -1083,7 +1083,8 @@ def atk_sheets(prefix, files, take={}):
                 fr.append((img, tx * PX, ty * PX, PX))
             cells[d] = cells.get(d, []) + fr
         print(' ', os.path.basename(path), '->', prefix or 'reaper', '방향 공격', ' '.join(f'{f:.2f}' for f, _, _ in fits), 'px/텍셀')
-    for d, fr in cells.items():
+    for d in cells:
+        fr = cells[take.get('row', {}).get(d, d)]
         pick = lambda nm: [fr[k] for k in take.get(f'{nm}_{d}', ATK_TAKE[nm])]
         add(f'{prefix}atk1_{d}', pick('atk1'))
         # 2타: 앞과 뒤는 1타를 좌우로 뒤집고, 대각은 거꾸로 되감는다(되감으면 힘껏 뻗은 칸이 셋째)
