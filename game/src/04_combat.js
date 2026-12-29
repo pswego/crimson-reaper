@@ -9,7 +9,7 @@ const fxRoom = (n, max) => { let k = 0; for (const f of fxs) if (f.n === n && ++
 function updateFx(dt, gdt) {
   // the game runs fx with no game time while the level-up cards or the boss chest are open:
   // remember it, so the player gets a moment of safety when play resumes (updatePlayer)
-  if (state === 'levelup' || state === 'chest') P.menuBack = true;
+  if (state === 'levelup' || state === 'chest' || state === 'area') P.menuBack = true;
   for (const f of fxs) {
     f.t += f.rt ? dt : gdt;
     if (f.att) { [f.x, f.y] = aimPos(f.att[0], f.att[1]); f.face = P.face; }
@@ -124,7 +124,7 @@ function startDash(ix, iy) {
   const l = Math.hypot(dx, dy); dx /= l; dy /= l;
   if (dx) p.face = Math.sign(dx);
   p.dir = moveDir(dx, dy);
-  const cd = DASH_CD * p.dashMul * (p.sk.dash && p.sk.dash.lv >= 5 ? 0.7 : 1);
+  const cd = DASH_CD * AR.dash * p.dashMul * (p.sk.dash && p.sk.dash.lv >= 5 ? 0.7 : 1);
   p.dashMax = cd;
   // flash (evolved dash slash): two charges, each with its own cooldown
   if (p.dashCd <= 0) p.dashCd = cd; else p.dashCd2 = cd;
@@ -239,8 +239,8 @@ function damageEnemy(e, h, o = P, m0 = 1) {
     crit = 2;
     if (cc > 2 && Math.random() < cc - 2) crit = 3;   // crit 3 = MEGA
   }
-  const mul = grudgeMul(e) * (e.guard == null ? 1 : guardMul(e)) * (h.raw ? m0 : ledgerMul() * heroMul(e, h, crit, wp) * m0 * WPN.own * (wp && !ult ? WPN.mul : h.src === 'wpn' ? 1 : WPN.sk) * (e.boss && !ult && (wp || h.src === 'wpn') ? WPN.boss : 1) * (h.src === 'wpn' ? traitUp() : 1) * (1 + S.dmg) * (1 + Math.min(0.6, Math.floor(combo / 10) * S.heat)) * cm ** crit
-    * (1 + P.lowHpDmg * (1 - P.hp / P.maxHp)) * (P.state === 'special' && !h.skill ? 1 + P.spc : 1) * (h.fin ? 1 + P.third : 1) * (e.boss || e.armor || e.elite ? (1 + P.bossDmg) * (1 + skVal('hunter')) : 1));
+  const mul = grudgeMul(e) * (e.guard == null ? 1 : guardMul(e)) * (h.raw ? m0 : ledgerMul() * heroMul(e, h, crit, wp) * m0 * WPN.own * (wp && !ult ? WPN.mul : h.src === 'wpn' ? 1 : WPN.sk) * (e.boss && !ult && (wp || h.src === 'wpn') ? WPN.boss : 1) * (h.src === 'wpn' ? traitUp() : 1) * (1 + S.dmg) * (1 + Math.min(AR.heat, Math.floor(combo / 10) * S.heat)) * cm ** crit
+    * (1 + P.lowHpDmg * (1 - P.hp / P.maxHp)) * (P.state === 'special' && !h.skill ? 1 + P.spc : 1) * (h.fin ? (1 + P.third) * AR.fin : 1) * (e.boss || e.armor || e.elite ? (1 + P.bossDmg) * (1 + skVal('hunter')) : 1));
   const dmg = Math.max(1, Math.min(1e30, Math.round(h.dmg * mul * rand(0.9, 1.1))));
   dmgTally(h, o, Math.min(dmg, Math.max(0, e.hp)));
   e.hp -= dmg; DBG.acc += dmg; run.dealt = (run.dealt || 0) + dmg;
@@ -362,7 +362,7 @@ function killEnemy(e, dir, h, o = P, crit = 0) {
     chests.push({ x: clamp(e.x + 40, 80, ARENA.w - 80), y: clamp(e.y + 10, 100, ARENA.h - 60), z: 40, vz: 420, t: 0 });
   }
   if (e.type === 'brute' && wave <= BRUTE_EARLY.to) orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 15, heal: BRUTE_EARLY.orb });
-  else if (Math.random() < (e.type === 'brute' || e.elite ? 0.3 : 0.04)) orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 12, heal: 10 });
+  else if (Math.random() < (e.type === 'brute' || e.elite ? 0.3 : AR.orb)) orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 12, heal: AR.orbH });
 }
 function finishDeath(e) {
   // death puffs: at most 3 at once (a crowd dying together made eight white clouds: final AI-tell audit, item 14)

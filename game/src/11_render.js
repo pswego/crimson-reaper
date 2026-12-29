@@ -45,7 +45,7 @@ function render() {
   // shadows
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   const shadow = (x, y, r) => pxEllipse(x, y, r, r * 0.35, 'rgba(0,0,0,0.45)', ATLAS_PX);
-  if (PROP_ART) for (const pr of propList) if (inView(pr.x, pr.y) && propA(pr) === 1) shadow(pr.x, pr.y, PROP2.base[floorSeg(wave) * 4 + pr.k] + 8);
+  if (PROP_ART) for (const pr of propList) if (inView(pr.x, pr.y) && propA(pr) === 1) shadow(pr.x, pr.y, PROP2.base[propIx(pr.k)] + 8);
   for (const e of enemies) if (inView(e.x, e.y) && !(e.dead && e.deathT > e.deathDur)) shadow(e.x, e.y, e.r * (e.fly ? 0.8 : 1.1));
   if (P.state !== 'dead' && !onMenu()) { shadow(P.x, P.y, 26); drawPlayerRing(); }
 
@@ -202,16 +202,16 @@ function drawScreens() {
   else if (state === 'options') { if (optUI.from === 'paused') { drawHUD(); } drawOptions(); }
   else {
     // layers, bottom to top: HUD, first-run tips, debug, then the windows that darken everything under them
-    if (state !== 'chest') drawHUD();   // the chest window's title sat on the HUD's wave line
+    if (state !== 'chest' && state !== 'area') drawHUD();   // the chest window's title sat on the HUD's wave line
     if (typeof drawTutorial === 'function') drawTutorial();
     drawDebug();
-    if (state === 'over') drawOver(); if (state === 'paused') drawPaused(); if (state === 'win') drawWin(); if (state === 'over' || state === 'win') drawGemGain(); if (state === 'levelup') drawLevelUp(); if (state === 'chest') drawChestUI();
+    if (state === 'over') drawOver(); if (state === 'paused') drawPaused(); if (state === 'win') drawWin(); if (state === 'over' || state === 'win') drawGemGain(); if (state === 'levelup') drawLevelUp(); if (state === 'chest') drawChestUI(); if (state === 'area') drawArea();
   }
 }
 // 0..1: how far a window (level-up, pause, its settings, boss chest, run result) covers the field.
 // Bright world markers (damage numbers, the combo counter) fade with it instead of shining through the backdrop.
 function modalCover() {
-  const on = state === 'levelup' || state === 'paused' || state === 'win' || state === 'chest' || state === 'options' && optUI && optUI.from === 'paused'
+  const on = state === 'levelup' || state === 'paused' || state === 'win' || state === 'chest' || state === 'area' || state === 'options' && optUI && optUI.from === 'paused'
     || state === 'over' && overT > 1.1;
   return anim('modalCover', on ? 1 : 0, 18);
 }

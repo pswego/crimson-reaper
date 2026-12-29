@@ -312,7 +312,7 @@ function okHit(...ks) {
 
 // screen transitions: a short dark fade whenever the state changes between full screens
 let lastState = null, transT = 0;
-const OVERLAY_STATES = new Set(['levelup', 'chest', 'paused']);
+const OVERLAY_STATES = new Set(['levelup', 'chest', 'area', 'paused']);
 function noteState() {
   if (state !== lastState) {
     if (state === 'title' && typeof titleUI !== 'undefined') titleUI.t = 0;

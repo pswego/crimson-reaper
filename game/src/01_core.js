@@ -274,7 +274,7 @@ function audioTick() {
     AUD.amb = { src, g };
   }
   // menus over the fight muffle the world; the breather between waves drops the music back; the wind fills the quiet parts
-  const menu = state === 'paused' || state === 'levelup' || state === 'chest' || state === 'options' && optUI && optUI.from === 'paused';
+  const menu = state === 'paused' || state === 'levelup' || state === 'chest' || state === 'area' || state === 'options' && optUI && optUI.from === 'paused';
   const rest = (state === 'play' || menu) && waveState === 'clear';
   const front = FRONT.has(state) || state === 'options' && !menu || state === 'over';
   const t = AC.currentTime, k = menu ? 0.05 : 0.15, B = AUD.bus;

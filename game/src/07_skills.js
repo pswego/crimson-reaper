@@ -435,7 +435,7 @@ function updateChest(dt) {
   }
   u.wait -= dt;
   if (u.shown < u.rows.length) { if (go) while (u.shown < u.rows.length) chestShow(u, true); else if (u.wait <= 0) chestShow(u); return; }
-  if (go && u.wait <= CHEST.gap - CHEST.lock + 0.1) { chestUI = null; state = 'play'; P.inv = Math.max(P.inv, afterWindowInv()); P.buf = 0; P.sbuf = 0; }
+  if (go && u.wait <= CHEST.gap - CHEST.lock + 0.1) { chestUI = null; state = 'play'; run.areaDue = 1; P.inv = Math.max(P.inv, afterWindowInv()); P.buf = 0; P.sbuf = 0; }
 }
 const CHEST_ROW = { w: 600, h: 50, gap: 8, y: 376 };
 function drawChestUI() {

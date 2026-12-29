@@ -240,6 +240,7 @@ function resetGame() {
   // march: start later, with the level a player would have there; start-level upgrade adds picks
   if (typeof heroStart === 'function') heroStart();
   const sw = startWaveOf(); run.test = isTest(); run.free = run.test || sw > marchWaves().at(-1);
+  areaSet(''); if (sw > 5) { if (run.test) areaSet(pick(AREAS).id); else run.areaDue = 1; }   // begun past the first boss: the place first (06b_areas.js)
   let bonus = rk('startLv');
   if (sw > 1) { P.inv = 2.5; wave = sw - 1; run.skipped = sw - 1; bonus += estLevel(sw) - 1; }
   P.lv += bonus; pendingLv = bonus;

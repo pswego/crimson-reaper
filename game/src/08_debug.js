@@ -28,6 +28,7 @@ function botInput(dt) {
     pressed['Digit' + (bi + 1)] = true; return;
   }
   if (state === 'chest') { if (chestUI && chestUI.t > CHEST.lock) pressed.Enter = true; return; }
+  if (state === 'area') return areaBot();
   if (state !== 'play') return;
   if (BOT.human) {
     // re-decide every 0.22s and hold that input in between, like a person's reaction time

@@ -265,7 +265,7 @@ function tick(dt) {
   time += dt;
   gateTick(dt);
   if (P !== runClockOf) { runClockOf = P; runClock = 0; }
-  if (state === 'play' || state === 'levelup' || state === 'chest') runClock += dt;
+  if (state === 'play' || state === 'levelup' || state === 'chest' || state === 'area') runClock += dt;
   if (state === 'title') {
     titleT += dt; titleUI.t += dt;
     if (ready) updateTitle();
@@ -307,7 +307,11 @@ function tick(dt) {
   } else if (state === 'chest') {
     updateChest(dt);
     updateFx(dt, 0);
+  } else if (state === 'area') {
+    updateArea(dt);
+    updateFx(dt, 0);
   } else {
+    if (state === 'play' && run.areaDue && !run.winAt && !(P.hp <= 0)) openArea();   // the place comes before the cards: they depend on it
     if (state === 'play' && pendingLv > 0 && !lvUI) { lvT -= dt; if (lvT <= 0) openLevelUp(); }
     if (state === 'play' && hit('KeyP', 'Escape')) openPause();
     if (state === 'play' && run.winAt && time >= run.winAt) openWin();

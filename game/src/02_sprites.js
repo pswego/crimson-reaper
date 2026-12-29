@@ -279,7 +279,8 @@ const FLOORS = [
   { gap: '#060608', pit: '#141013', crack: '#060608', blood: '#73172d',
     slabs: [['#3b1725', '#5b3138', '#141013'], ['#3b1725', '#422433', '#141013'], ['#3b1725', '#5b3138', '#221c1a']] },
 ];
-const floorSeg = w => clamp(Math.floor((w - 1) / 5), 0, FLOORS.length - 1);
+// the place picked after the last boss (06b_areas.js) has a floor of its own
+const floorSeg = w => run && run.area ? AREA_BY[run.area].floor : clamp(Math.floor((w - 1) / 5), 0, FLOORS.length - 1);
 // painted tiles (build.py floor_<stretch>_<n>, only when the sheet is there) take over once the atlas is in. The mix has 29 places
 // because tileHash repeats in straight lines on a length like 16; the patterns seen least sit on 20, 23 and 26, whose tiles never lie side by side
 const FLOOR_MIX = ['01020001020010020100302002010', '00100200100200100001302001000', '01000100001001001000300200210', '00100000010000001000300200201'];
@@ -297,7 +298,8 @@ function floorTilesFor(w) {
 // painted scenery (build.py prop2, PROP2): four kinds for each boss stretch, the last of the four carries a flame. propList keeps the
 // kind only, so the same spot changes with the floor
 const PROP_ART = typeof PROP2 !== 'undefined';
-const propPic = k => PROP_ART ? ['prop2', floorSeg(wave) * 4 + k] : ['prop', k];
+const propIx = k => k < 3 && run && run.area ? AREA_BY[run.area].props[k] : floorSeg(wave) * 4 + k;
+const propPic = k => PROP_ART ? ['prop2', propIx(k)] : ['prop', k];
 // the title's own picture (build.py writes TITLE_BG only when there is one): 640x360 texels, null on every other screen and until it is loaded
 const titleImg = typeof TITLE_BG !== 'undefined' ? new Image() : null; if (titleImg) titleImg.src = TITLE_BG;
 const titleBg = () => state === 'title' && titleImg && titleImg.complete && titleImg.naturalWidth ? titleImg : null;

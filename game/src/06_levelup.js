@@ -55,14 +55,14 @@ function makeGemSprites() {
   });
 }
 function dropGems(e) {
-  const v = (GEMV[e.type] || 1) * (e.elite ? 12 : 1);
+  const v = (GEMV[e.type] || 1) * (e.elite ? 12 * AR.drop : 1);
   gems.push({ x: e.x + rand(-10, 10), y: e.y + rand(-6, 6), z: 10, vz: rand(160, 280), vx: rand(-70, 70), vy: rand(-35, 35), v, tier: gemTier(v), age: 0, sp: 0 });
   // 1%: magnet, pulls every orb on the floor
   if (!e.boss && Math.random() < 0.01) gems.push({ x: e.x, y: e.y, z: 10, vz: 300, vx: 0, vy: 0, v: 0, mag: true, age: 0, sp: 0 });
 }
 function gainXp(v) {
   const p = P;
-  p.xp += v * (1 + p.st.xp + 0.1 * run.curse);
+  p.xp += v * (1 + p.st.xp + 0.1 * run.curse) * AR.xp;
   let n = 0;
   while (p.xp >= needXp(p.lv)) { p.xp -= needXp(p.lv); p.lv++; n++; }
   if (!n) return;
@@ -153,13 +153,16 @@ function rollCards(n = P.choices || 3, keep = []) {
     return arr.splice(i, 1)[0];
   };
   if (skills.length && !keep.some(k => k.kind === 'skill')) out.push(take(skills));   // at least one skill card
+  // one card of the place the run is in (06b_areas.js), unless there is one among those kept
+  const A = areaNow(), here = A ? stats.filter(e => A.cards.includes(e.c.id)) : [];
+  if (here.length && out.length < n && !keep.some(k => A.cards.includes(k.c.id) && !P.banned[k.c.id])) { const e = take(here); e.here = true; stats.splice(stats.indexOf(e), 1); out.push(e); }
   const all = stats.concat(skills);
   while (out.length < n && all.length) out.push(take(all));
   for (let i = out.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [out[i], out[j]] = [out[j], out[i]]; }
   P.lastDealt = new Set([...keep.map(k => k.c.id), ...out.map(e => e.c.id)]);
   // a skill the player doesn't have yet comes plain: no rarity, always Lv1 (Vampire Survivors' new weapons, audit 33)
   const rOf = e => e.kind !== 'skill' ? rollRarity() : P.sk[e.c.id] ? SKILL_RAR[rollRarity()] : 0;
-  return out.map((e, i) => withView({ c: e.c, kind: e.kind, r: rOf(e), plain: e.kind === 'skill' && !P.sk[e.c.id], shown: false, at: 0.12 + i * 0.09 }));
+  return out.map((e, i) => withView({ c: e.c, kind: e.kind, here: e.here, r: rOf(e), plain: e.kind === 'skill' && !P.sk[e.c.id], shown: false, at: 0.12 + i * 0.09 }));
 }
 const REPEAT_W = 0.3;
 // owned skill cards: higher rarity = more levels at once. Only three steps exist (+1, +2, +3), so a skill card is common,
@@ -184,7 +187,7 @@ function cardView(k) {
     w.evo = { name: c.evoName, card, cnt };
   } else {
     const v = cardVal(k), cur = P.st[c.id] || 0;
-    w.tag = '능력치'; w.tagCol = PAL.iron;
+    w.tag = k.here && areaNow() ? `${areaNow().mat} 재료` : '능력치'; w.tagCol = k.here ? PAL.candle0 : PAL.iron;
     w.head = R.name;
     w.desc = c.fmt(v);
     // what the player has now ('현재 +8%', '현재 받는 피해 -14%') and the cap; the card's own line already says what it adds

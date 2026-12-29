@@ -1,6 +1,6 @@
 // opens what a player can open and fails on any page error or a frame loop that stopped: node tools/smoke.js (env PORT, 8765)
 // - every grade out of the altar, through its splash (2026-12-28: one missing name froze every pull of conan and up, and no check drew it)
-// - every weapon in a fight with every skill, every hero with his ability set off, the boss waves, the endless waves and their bosses, the menus, the attack key held down, an old page that finds the new version, the owner's setup screen. About 40 s; run it before a push
+// - every weapon in a fight with every skill, every hero with his ability set off, the boss waves, the endless waves and their bosses, the places and house rules, the menus, the attack key held down, an old page that finds the new version, the owner's setup screen. About 40 s; run it before a push
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), errs = [], url = `http://localhost:${process.env.PORT || 8765}/index.html`;
@@ -112,6 +112,22 @@ const { chromium } = require('playwright');
       await p.reload(); await p.waitForFunction(() => typeof ready !== 'undefined' && ready); await p.evaluate(() => { persist = () => {}; });
     }
   };
+  // the place after a boss chest, every place and house rule in force, the card of the place at every level-up
+  const areas = async p => {
+    const err = await p.evaluate(() => {
+      const out = [], step = (n, d = 1 / 30) => { for (let q = 0; q < n; q++) { P.hp = P.maxHp; pendingLv = 0; tick(d); for (const k in pressed) delete pressed[k]; if (q % 30 === 0) render(); } };
+      SAVE.gacha = null; startRun(); run.go = true; wave = 4; nextWave(); toSpawn = 0; damageEnemy(boss, { dmg: 1, kb: 0, radius: 1, skill: true }); for (let q = 0; q < 9 && boss; q++) { const e = boss; e.roar = 0; e.open = 0; e.busy = 9; e.opened = 9; damageEnemy(e, { dmg: e.maxHp * 9, kb: 0, radius: 1, skill: true, raw: true }); step(40); }
+      if (boss) out.push('the first boss stands'); enemies = []; step(60); P.x = chests[0] ? chests[0].x : 0; P.y = chests[0] ? chests[0].y : 0; step(30); if (state !== 'chest') out.push('no chest: ' + state);
+      for (let q = 0; q < 400 && state === 'chest'; q++) { GATE.t = 0; GATE.held = {}; if (q % 20 === 19) pressed.Enter = true; step(1); } step(1); if (state !== 'area') return [...out, 'no place to pick: ' + state];
+      if (areaUI.opts.length !== 2 || areaUI.opts[0].a === areaUI.opts[1].a) out.push('not two places'); const want = areaUI.opts[1].a.id; step(20); pressed.Digit2 = true; step(1); step(30);
+      if (state !== 'play' || run.area !== want) out.push(`picked ${want}, in ${run.area}, ${state}`); if (wave !== 5 || enemies.some(e => !e.dead)) out.push('the wave went on without waiting');
+      for (let i = 0; i < 60; i++) { const c = rollCards(3); if (c.filter(k => k.here).length !== 1 || new Set(c.map(k => k.c.id)).size !== 3) { out.push('no card of the place'); break; } }
+      for (const r of [...AREAS.map(a => [a.id, '']), ...RULES.map(r => ['files', r.id])]) { areaSet(...r); wave = r[1] ? 21 : 8; enemies = []; nextWave(); waveT = r[1] ? 30 : 0; for (let q = 0; q < 12; q++) spawnCluster(); for (const v of Object.values(AR)) if (!(v >= 0)) out.push('rule ' + r); step(60); enemies.forEach(e => damageEnemy(e, { dmg: 1e12, kb: 0, radius: 1, skill: true })); step(40); }
+      wave = 25; run.areaDue = 1; state = 'play'; step(1); if (state !== 'area' || !areaUI.opts.every(o => o.r)) out.push('no house rule'); step(3); resetGame(); if (AR !== AR0 && JSON.stringify(AR) !== JSON.stringify(AR0) || run.area) out.push('the rule outlives the run');
+      return out;
+    });
+    for (const m of err) errs.push('areas: ' + m); await alive(p);
+  };
   // an old page at the real address (this folder in its place) finds the new one and loads it, once
   const newer = async () => {
     const p = await b.newPage(), fs = require('fs'), dir = require('path').join(__dirname, '..', 'game'), at = 'https://pswego.github.io/crimson-reaper/game/'; let pages = 0;
@@ -124,7 +140,7 @@ const { chromium } = require('playwright');
     await p.goto(at + 'index.html'); await p.waitForTimeout(5000); await p.waitForFunction(() => typeof ready !== 'undefined' && ready, null, { timeout: 15000 });
     const o = await p.evaluate(() => ({ stale: /12_main\.js\?v=old/.test(document.documentElement.outerHTML), id: NEWER.id, state })); if (pages !== 2 || o.stale || o.id || o.state !== 'title') errs.push(`newer: ${pages} pages, ${JSON.stringify(o)}`); await p.close();
   };
-  await Promise.all([newer(), (async () => elders(await open('elders'), 0, 2))(), (async () => elders(await open('elders'), 1, 2))(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const x = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await x.newPage(); p.on('pageerror', e => errs.push('leaving a run: ' + e.message)); await p.goto(url); await keep(p); })(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
+  await Promise.all([newer(), (async () => areas(await open('areas')))(), (async () => elders(await open('elders'), 0, 2))(), (async () => elders(await open('elders'), 1, 2))(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const x = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await x.newPage(); p.on('pageerror', e => errs.push('leaving a run: ' + e.message)); await p.goto(url); await keep(p); })(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
   await b.close();
   console.log(errs.length ? 'FAIL\n' + errs.join('\n') : 'ok'); process.exit(errs.length ? 1 : 0);
 })();

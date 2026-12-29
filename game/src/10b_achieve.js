@@ -36,7 +36,7 @@ const ACH = [
 const ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
 // the run in progress, while its numbers are not yet in SAVE (they are added when the tally is built)
 function achLive() {
-  const live = P && !tally && (state === 'play' || state === 'levelup' || state === 'chest' || state === 'paused' || state === 'win'
+  const live = P && !tally && (state === 'play' || state === 'levelup' || state === 'chest' || state === 'area' || state === 'paused' || state === 'win'
     || state === 'options' && optUI && optUI.from === 'paused');
   if (!live) return { kills: 0, combo: 0, wave: 0, bosses: 0, brutes: 0, evo: 0 };
   return { kills, combo: bestCombo, wave: run.free ? 0 : wave, bosses: run.bossKills, brutes: run.brutes, evo: run.test ? 0 : Object.values(P.sk).filter(s => s.evo).length };
@@ -98,7 +98,7 @@ function drawUnlockNote(n) {
   // over a window (level-up, chest, pause) it sits at the bottom so the window's title stays readable; on the menus it
   // slides in at the bottom right, above the button bar, off the shop rows and the hero slots
   const w = 460, h = 96, menu = onMenu();
-  const low = state === 'levelup' || state === 'chest' || state === 'paused';
+  const low = state === 'levelup' || state === 'chest' || state === 'area' || state === 'paused';
   const x = menu ? px2(W - 16 - w + off * (w + 24)) : px2(W / 2 - w / 2), y = menu ? H - 68 - h : low ? px2(H - 108 + off * (h + 40)) : px2(70 - off * (h + 90));
   pframe(x, y, w, h, { edge: PAL.candle0, hi: PAL.candle, fill: PAL.stone });
   well(x + 14, y + 12, 72, 72);

@@ -32,17 +32,17 @@ const dmgCurve = w => w > FINAL_WAVE ? dmgCurve(FINAL_WAVE) * END.dmg ** (w - FI
 // 2026-12-28: only wave 20 and later (and the short rest, QUICK) changed, so the first scythe's 8 / 12 / 14-15 waves stay
 const END = { hp: 1.32, dmg: 1.05, jump: 2.18, n: 120, nW: 1, boss: 50, rest: 3, rage: 25, spd: 0.5, dmgS: 0.2 };
 let waveT = 0;
-const rageT = () => wave > FINAL_WAVE && wave % 5 && waveState === 'fight' ? Math.max(0, waveT - END.rage) : 0;   // never in a boss wave (user, 2026-12-28)
+const rageT = () => wave > FINAL_WAVE && wave % 5 && waveState === 'fight' ? Math.max(0, waveT - END.rage + AR.rage) : 0;   // never in a boss wave (user, 2026-12-28)
 
 function spawnEnemy(type, x, y, elite = false) {
   const t = MT[type];
   // boss: base HP at wave 5, grows with the curve; the first meeting (wave 5) gets extra HP so its phases get seen
-  const hpMul = (t.boss ? BAL.bossHp * hpCurve(wave) / hpCurve(5) * (wave <= 5 ? KNIGHT.hp5 : KNIGHT.hpLate) : hpCurve(wave)) * (1 + 0.1 * run.curse);
+  const hpMul = (t.boss ? BAL.bossHp * hpCurve(wave) / hpCurve(5) * (wave <= 5 ? KNIGHT.hp5 : KNIGHT.hpLate) : hpCurve(wave)) * (1 + 0.1 * run.curse) * (t.boss ? AR.boss : AR.hp);
   const e = {
     type, x, y, z: t.fly, baseZ: t.fly, vz: 0, kx: 0, ky: 0, face: -1,
     hp: t.hp * hpMul, maxHp: t.hp * hpMul, r: t.r, dmg: Math.round(t.dmg * dmgCurve(wave)), mass: t.mass, score: t.score, fly: t.fly,
     armor: !!t.armor, boss: !!t.boss, fps: t.fps * rand(0.82, 1.18), deathDur: t.deathDur, recSeq: t.rec,
-    speed: rand(...t.speed) * (1 + Math.min(wave, 12) * 0.02) * (EARLY[wave] ? EARLY[wave].spd : 1), blood: t.blood, gib: t.gib,
+    speed: rand(...t.speed) * (1 + Math.min(wave, 12) * 0.02) * (EARLY[wave] ? EARLY[wave].spd : 1) * (t.boss ? 1 : AR.spd), blood: t.blood, gib: t.gib,
     hgt: ATLAS[(t.base || type) + '_walk'][0][5], flash: 0, sq: 0, stun: 0,
     atk: 0, atkDur: 1, wkind: '', rec: 0, recDur: 1, dash: 0, dvx: 0, dvy: 0, hitP: false,
     atkCd: rand(0.5, 1.5), dashCd: 3, fire: rand(1.5, 3), anim: rand(0, 6),
@@ -61,7 +61,7 @@ function hurtPlayer(dmg, sx) {
   const p = P;
   if (state !== 'play' || p.inv > 0 || p.state === 'dash' || p.state === 'sande' || p.state === 'special') return false;
   if (heroBlock(sx)) return true;   // the knight's shield (10h_heroes.js)
-  dmg *= (1 - p.st.armor / (p.st.armor + 50)) * p.hurtMul * WPN.hurt * (1 + rageT() * END.dmgS);
+  dmg *= (1 - p.st.armor / (p.st.armor + 50)) * p.hurtMul * WPN.hurt * AR.hurt * (1 + rageT() * END.dmgS);
   // burst guard: once 40% of max HP has gone within ~2s, the next hits wait a little longer,
   // so a pile-up drains HP over several seconds instead of 50 -> 9 -> 0 in a blink
   p.burst = (p.burst || 0) + dmg;
@@ -388,7 +388,7 @@ function nextWave() {
   const bossWave = wave % 5 === 0, ew = EARLY[wave];
   if (!run.horde) run.horde = HORDE.at.map(a => a[(Math.random() * a.length) | 0]);
   const horde = isHorde(wave);
-  toSpawn = Math.round(waveCount(wave) * hordeMul(wave) * (1 + 0.1 * run.curse));
+  toSpawn = Math.round(waveCount(wave) * hordeMul(wave) * areaCount(wave) * (1 + 0.1 * run.curse));
   DBG.waves.push({ w: wave, t: time, lv: P.lv, hp: Math.round(P.hp), dps: dpsNow() });
   maxAlive = ew ? ew.alive : Math.round(Math.min(34 + wave * 12, 220) * (horde ? HORDE.alive : 1));
   spawnTimer = ew ? ew.first : bossWave ? 2.5 : 0.5; waveState = 'fight';
@@ -455,12 +455,12 @@ function spawnCluster(room = Infinity) {
     let type = 'ghoul';
     const r = Math.random();
     if (wave >= 2 && r < 0.28) type = 'bat';
-    else if (wave >= 3 && r < 0.40) type = 'skull';
+    else if (wave >= 3 && r < 0.28 + AR.skull) type = 'skull';
     if (type === 'ghoul' && Math.random() < varShare(CHARGER.share)) type = 'ghoulC';
     if (type === 'bat' && Math.random() < varShare(BOMBER.share)) type = 'batX';
     // brutes: at most 1 + wave/4 alive at once, so wave 6+ does not turn into a wall of slams
     if (wave >= 3 && !boss && Math.random() < 0.025 + wave * 0.006 && bruteCount() < 1 + Math.floor(wave / 4)) type = 'brute';
-    const elite = type !== 'brute' && !boss && wave >= 8 && Math.random() < Math.min(0.1, 0.03 + (wave - 8) * 0.006);
+    const elite = type !== 'brute' && !boss && wave >= 8 && Math.random() < Math.min(AR.eliteTo, (0.03 + Math.min(wave - 8, 12) * 0.006) * AR.elite);
     let ex = clamp(sx + rand(-80, 80), 40, ARENA.w - 40), ey = clamp(sy + rand(-60, 60), 60, ARENA.h - 30);
     const d = Math.hypot(ex - P.x, (ey - P.y) * 1.4);
     if (d < SPAWN_MIN - 120) { const k = (SPAWN_MIN - 120) / (d || 1); ex = clamp(P.x + (ex - P.x) * k, 40, ARENA.w - 40); ey = clamp(P.y + (ey - P.y) * k, 60, ARENA.h - 30); }
@@ -493,9 +493,9 @@ function updateWaves(dt) {
     if (toSpawn <= 0 && alive === 0) {
       // breather: 5s with nothing on the field and some HP back (shown over the hero and on the HP bar);
       // leftover crystals fly to the player
-      waveState = 'clear'; waveTimer = wave > FINAL_WAVE || wave > 5 && waveT < QUICK ? END.rest : wave < 4 ? WAVE_REST - 1.5 : WAVE_REST; stoneAdd('wave', stoneWave(wave), P.x, P.y - 165);
+      waveState = 'clear'; waveTimer = wave > FINAL_WAVE || wave > 5 && waveT < QUICK ? END.rest : wave < 4 ? WAVE_REST - 1.5 : WAVE_REST; stoneAdd('wave', Math.round(stoneWave(wave) * AR.stW), P.x, P.y - 165);
       slowT = Math.max(slowT, 0.7); slowScale = Math.min(slowScale, 0.25);
-      const heal = Math.round(Math.min(P.maxHp - P.hp, Math.max(20, P.maxHp * (wave <= WAVE_HEAL_EARLY.to ? WAVE_HEAL_EARLY.k : WAVE_HEAL))));
+      const heal = Math.round(Math.min(P.maxHp - P.hp, Math.max(20, P.maxHp * (wave <= WAVE_HEAL_EARLY.to ? WAVE_HEAL_EARLY.k : WAVE_HEAL) * AR.heal)));
       if (!SIM) keepRun();
       if (heal > 0) {
         P.hp += heal; P.healT = time;
@@ -509,7 +509,7 @@ function updateWaves(dt) {
   } else if (waveState === 'clear') {
     // a boss chest on the floor holds the next wave until it is opened (the HUD says so and an arrow points at it);
     // after the chest closes there are still 2.5s before the wave starts
-    if (chests.length) { clearHold += dt; waveTimer = Math.max(waveTimer, 2.5); }
+    if (chests.length || run.areaDue) { clearHold += dt; waveTimer = Math.max(waveTimer, 2.5); }
     waveTimer -= dt;
     if (waveTimer <= 0) nextWave();
   }

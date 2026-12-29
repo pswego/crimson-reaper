@@ -5,7 +5,7 @@
 // First-player test 2026-12-29: a reload in wave 6 lost the blood, the stones and the achievements of the whole run
 const KEEP_KEY = SAVE_KEY + '.run';
 const midRun = () => !SIM && !OPEN_ALL && !run.test && kills > 0
-  && (['play', 'levelup', 'paused', 'chest', 'win'].includes(state) || state === 'options' && optUI && optUI.from === 'paused');
+  && (['play', 'levelup', 'paused', 'chest', 'area', 'win'].includes(state) || state === 'options' && optUI && optUI.from === 'paused');
 // what b has more than a: numbers as a difference, the best results as they are, anything else as it is now
 function keepDiff(a, b, best) {
   const d = {};
