@@ -106,21 +106,23 @@ const KNIGHT = { ph: [0.67, 0.34], fanR: 235, fanHalf: 0.75, holdPh: 2, poise: 2
 // kit: move -> [from phase, nearest, farthest (floor units), cooldown from, to]; without a cooldown it is the plain attack,
 // used when nothing else is ready. gap: seconds between moves. No two bosses share a plain attack and a special pair
 const FAR = 9999;
+// a tier with a sheet of its own (build.py mob_sheet) wears it, else the old look. The blades keep the old colour, a gold rim stays
+const bossArt = (skin, old) => ATLAS[`knight${skin}_walk`] ? { skin, own: true, blade: old.skin || old.tint, ...(old.tint === 'gold' ? old : {}) } : old;
 const BOSS_TIERS = [
   // wave 5, the first boss anyone meets: two shapes to learn, and time between them
   { name: BOSS_NAME, fast: 0, scale: 1, gap: [1.1, 1.6], kit: { swing: [0, 0, 215], cross: [0, 0, 330, 6, 8], charge: [0, 290, FAR, 4, 6] } },
   // wave 10, the hunter: keeps the player's feet moving
-  { name: '성기사단장', fast: 0.08, scale: 1.08, tint: 'red', gap: [0.8, 1.2], kit: { thrust: [0, 0, 310], marks: [0, 0, FAR, 7, 9], wave: [0, 0, 430, 7, 9], chain: [0, 230, FAR, 5, 7] } },
+  { name: '성기사단장', fast: 0.08, scale: 1.08, ...bossArt('C', { tint: 'red' }), gap: [0.8, 1.2], kit: { thrust: [0, 0, 310], marks: [0, 0, FAR, 7, 9], wave: [0, 0, 430, 7, 9], chain: [0, 230, FAR, 5, 7] } },
   // wave 15, back from the dead: strikes from where it is not
-  { name: '성기사단장, 두 번째 목숨', fast: 0.14, scale: 1.14, tint: 'gold', gap: [0.7, 1.1], kit: { cut: [0, 0, FAR], blink: [0, 0, FAR, 3.5, 5], clones: [0, 0, FAR, 7, 9], arms: [0, 0, 280, 9, 11] } },
-  // wave 20, the last boss (FINAL): takes the floor away. Pale copy of the sheet (knightP_*), drawn at 3 screen px per texel like elites
-  { name: '성기사단 총장', fast: 0.18, scale: 1.5, skin: 'P', final: true, ph: [0.75, 0.5, 0.25], gap: [0.6, 1], reach: 1.15, kit: { swing: [0, 0, 260], inout: [0, 0, 430, 6, 8], quake: [0, 0, 560, 5, 7], leap: [0, 250, FAR, 4, 6], lanes: [1, 0, FAR, 8, 10], wave: [3, 0, 430, 7, 9] } },
+  { name: '성기사단장, 두 번째 목숨', fast: 0.14, scale: 1.14, ...bossArt('C', { tint: 'gold' }), gap: [0.7, 1.1], kit: { cut: [0, 0, FAR], blink: [0, 0, FAR, 3.5, 5], clones: [0, 0, FAR, 7, 9], arms: [0, 0, 280, 9, 11] } },
+  // wave 20, the last boss (FINAL): takes the floor away. Its own sheet is drawn as it is; without it a pale copy (knightP_*) at 3 screen px per texel like elites
+  { name: '성기사단 총장', fast: 0.18, scale: 1.5, ...bossArt('F', { skin: 'P' }), final: true, ph: [0.75, 0.5, 0.25], gap: [0.6, 1], reach: 1.15, kit: { swing: [0, 0, 260], inout: [0, 0, 430, 6, 8], quake: [0, 0, 560, 5, 7], leap: [0, 250, FAR, 4, 6], lanes: [1, 0, FAR, 8, 10], wave: [3, 0, 430, 7, 9] } },
 ];
 // the endless waves (25, 30, 35, then round again): old faces with each other's moves, on the HP curve
 const END_BOSSES = [
   { name: '돌아온 오스발트', fast: 0.14, scale: 1.14, tint: 'red', back: 0, gap: [0.6, 1], kit: { swing: [0, 0, 215], cross: [0, 0, 330, 5, 7], marks: [0, 0, FAR, 7, 9], chain: [0, 230, FAR, 5, 7], inout: [1, 0, 430, 7, 9] } },
-  { name: '성기사단장, 세 번째 목숨', fast: 0.16, scale: 1.14, tint: 'gold', gap: [0.6, 1], kit: { thrust: [0, 0, 310], cut: [0, 0, FAR, 3, 4], blink: [0, 0, FAR, 4, 6], arms: [0, 0, 280, 9, 11], wave: [0, 0, 430, 7, 9], clones: [1, 0, FAR, 7, 9] } },
-  { name: '직위를 잃은 총장', fast: 0.18, scale: 1.3, skin: 'P', gap: [0.6, 1], kit: { swing: [0, 0, 240], lanes: [0, 0, FAR, 8, 10], quake: [0, 0, 560, 5, 7], leap: [0, 250, FAR, 4, 6], inout: [0, 0, 430, 7, 9], clones: [1, 0, FAR, 8, 10] } },
+  { name: '성기사단장, 세 번째 목숨', fast: 0.16, scale: 1.14, ...bossArt('C', { tint: 'gold' }), gap: [0.6, 1], kit: { thrust: [0, 0, 310], cut: [0, 0, FAR, 3, 4], blink: [0, 0, FAR, 4, 6], arms: [0, 0, 280, 9, 11], wave: [0, 0, 430, 7, 9], clones: [1, 0, FAR, 7, 9] } },
+  { name: '직위를 잃은 총장', fast: 0.18, scale: 1.3, ...bossArt('F', { skin: 'P' }), gap: [0.6, 1], kit: { swing: [0, 0, 240], lanes: [0, 0, FAR, 8, 10], quake: [0, 0, 560, 5, 7], leap: [0, 250, FAR, 4, 6], inout: [0, 0, 430, 7, 9], clones: [1, 0, FAR, 8, 10] } },
 ];
 const FINAL_WAVE = 20;
 const bossTier = w => w > FINAL_WAVE ? END_BOSSES[(Math.floor((w - FINAL_WAVE) / 5) + END_BOSSES.length - 1) % END_BOSSES.length] : BOSS_TIERS[clamp(Math.floor(w / 5) - 1, 0, 3)];
@@ -295,7 +297,8 @@ function updateEnemy(e, dt) {
 }
 function enemyFrame(e) {
   const T = MT[e.type].base || e.type;   // a variant names the base sheet; skinAnim draws its own copy
-  if (e.dead) return [T + '_death', Math.min(NF(T + '_death') - 1, (e.deathT / e.deathDur * NF(T + '_death')) | 0)];
+  const rush = ATLAS[e.type + '_rush'], n = a => NF(skinAnim(T + a, e)), walkN = () => n('_walk');   // rush, swell: only a variant's own sheet has them
+  if (e.dead) return [T + '_death', Math.min(n('_death') - 1, (e.deathT / e.deathDur * n('_death')) | 0)];
   if (e.roar > 0) return [T + '_atk', e.roar > 0.8 ? 0 : 1];
   if (e.pose && e.busy > 0) return e.pose;   // the boss, held by its move (05b_bosses.js)
   if (e.stun > 0.1 && !e.armor) return [T + '_hurt', e.stun > 0.28 ? 0 : 1];
@@ -303,16 +306,17 @@ function enemyFrame(e) {
   if (e.atk > 0) {
     const p = 1 - e.atk / e.atkDur;
     if (e.wkind === 'dive') return ['bat_atk', Math.min(1, (p * 2) | 0)];
-    if (e.wkind === 'charge') return [T + '_atk', 0];
-    if (e.wkind === 'blow') return [T + '_walk', ((e.anim * 2) | 0) % NF(T + '_walk')];
+    if (e.wkind === 'charge') return [T + '_atk', rush && p > 0.6 ? 1 : 0];
+    if (e.wkind === 'blow') return ATLAS[e.type + '_swell'] ? [T + '_swell', Math.min(n('_swell') - 1, (p * n('_swell')) | 0)] : [T + '_walk', ((e.anim * 2) | 0) % walkN()];
     return [T + '_atk', Math.min(2, (p * 3) | 0)];
   }
-  if (e.dash > 0) return T === 'knight' ? ['knight_dash', 1 + ((e.anim * 1.6) | 0) % 5] : T === 'ghoul' ? [T + '_walk', ((e.anim * 2.5) | 0) % NF(T + '_walk')] : ['bat_atk', 2 + ((e.anim) | 0) % 4];
+  if (e.dash > 0) return T === 'knight' ? ['knight_dash', 1 + ((e.anim * 1.6) | 0) % 5] : rush ? [T + '_rush', ((e.anim * 1.6) | 0) % n('_rush')] : T === 'ghoul' ? [T + '_walk', ((e.anim * 2.5) | 0) % walkN()] : ['bat_atk', 2 + ((e.anim) | 0) % 4];
   if (e.rec > 0) {
+    if (rush && e.wkind === 'charge') return [T + '_atk', 5];   // skidding to a stop
     const p = 1 - e.rec / e.recDur, s = e.recSeq;
     return [T + '_atk', s[Math.min(s.length - 1, (p * s.length) | 0)]];
   }
-  return [T + '_walk', (e.anim | 0) % NF(T + '_walk')];
+  return [T + '_walk', (e.anim | 0) % walkN()];
 }
 function separate() {
   const cs = 64, grid = new Map();

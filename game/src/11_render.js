@@ -213,22 +213,22 @@ function modalCover() {
 }
 // colour variants (build.py ramp_swap): 'ghoulC_walk' is ghoul_walk repainted in rust, 'batX_*' in poison teal, 'knightP_*'
 // the pale final boss. enemyFrame can name the base sheet ('bat_atk', 'knight_dash'); draw the variant's copy when it exists.
-// A variant type ('ghoulC', 'batX') picks its own sheet; a boss tier picks one with skin ('P' -> knightP_*).
+// A variant type ('ghoulC', 'batX') picks its own sheet; a boss tier picks one with skin ('P' -> knightP_*), the golden ghoul ghoulG_*.
 function skinAnim(an, e) {
   const i = an.indexOf('_'), base = an.slice(0, i);
-  const v = (e.type !== base && e.type.startsWith(base) ? e.type : base + ((e.bt && e.bt.skin) || '')) + an.slice(i);
+  const v = (e.gold ? base + 'G' : e.type !== base && e.type.startsWith(base) ? e.type : base + ((e.bt && e.bt.skin) || '')) + an.slice(i);
   return v !== an && ATLAS[v] ? v : an;
 }
 let flashT0 = -1, flashBudget = 4;
 function drawEnemy(e) {
-  const [an0, fi] = enemyFrame(e), an = skinAnim(an0, e);
+  const [an0, fi] = enemyFrame(e), an = skinAnim(an0, e), gilt = e.gold && an === an0;   // gilt: no golden sheet, so a plain ghoul painted gold
   // sprites keep whole pixels per texel (02_sprites.js drawA): no squash on hits, no scale-in on spawn (fade only),
   // elites at 1.5x (three screen pixels per texel instead of two)
   let sx = 1, sy = 1, jx = 0, alpha = 1;
   if (e.spawnT > 0) alpha = 1 - e.spawnT / 0.35;
   if (e.atk > 0) jx = ((time * 30) | 0) % 2 ? ATLAS_PX : -ATLAS_PX;   // wind-up shiver: one texel left / right
   if (e.dead && e.deathT > e.deathDur + 0.25) alpha = clamp(1 - (e.deathT - e.deathDur - 0.25) / 0.3, 0, 1);
-  if (e.elite || e.gold) { sx = 1.5; sy = 1.5; }
+  if (e.elite || gilt) { sx = 1.5; sy = 1.5; }
   const x = e.x + jx, y = e.y - e.z, o = { sx, sy, alpha };
   if (e.elite && !e.dead) {
     ctx.globalCompositeOperation = 'lighter';
@@ -242,13 +242,14 @@ function drawEnemy(e) {
     const oa = blink(3) ? 0.8 : 0.35;
     for (const [ox, oy] of OUTLINE) drawA(atlasRed, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: oa * alpha });
   }
-  if (e.bt && e.bt.scale !== 1) { o.sx *= e.bt.scale; o.sy *= e.bt.scale; sx = o.sx; sy = o.sy; }
+  if (e.bt && e.bt.scale !== 1 && !e.bt.own) { o.sx *= e.bt.scale; o.sy *= e.bt.scale; sx = o.sx; sy = o.sy; }
   if (e.bt && e.bt.tint === 'gold' && atlasGold && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: 0.6 * alpha });
-  if (e.gold && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox * 1.5, y + oy * 1.5, e.face, { sx, sy, alpha });
+  if (gilt && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox * 1.5, y + oy * 1.5, e.face, { sx, sy, alpha });
   drawA(atlasImg, an, fi, x, y, e.face, o);
-  if (e.gold) { drawA(atlasGold, an, fi, x, y, e.face, { sx, sy, alpha: (blink(4) ? 0.6 : 0.45) * alpha }); if (!e.dead) goldenBar(e, e.x, y - e.hgt - 14); }
-  // later bosses (BOSS_TIERS): a crimson sheen; the last one also gets a thin gold rim
-  if (e.bt && e.bt.tint && !e.dead) {
+  if (gilt) drawA(atlasGold, an, fi, x, y, e.face, { sx, sy, alpha: (blink(4) ? 0.6 : 0.45) * alpha });
+  if (e.gold && !e.dead) goldenBar(e, e.x, y - e.hgt - 14);
+  // later bosses (BOSS_TIERS): a crimson sheen; the last one also gets a thin gold rim. A sheet of its own needs no sheen
+  if (e.bt && e.bt.tint && !e.bt.own && !e.dead) {
     ctx.globalCompositeOperation = 'lighter';
     drawA(atlasRed, an, fi, x, y, e.face, { sx, sy, alpha: (blink(1) ? 0.15 : 0.1) * alpha });
     ctx.globalCompositeOperation = 'source-over';
@@ -771,7 +772,7 @@ function drawHaz(top, fl) {
   if (top && teleWarm.length) telePic(...teleWarm.shift());
   for (const h of haz) {
     if (!h.on) continue;
-    const kind = h.own.bt.skin || h.own.bt.tint || 'iron';
+    const kind = h.own.bt.blade || h.own.bt.skin || h.own.bt.tint || 'iron';
     if (h.k === 'zone') {
       if (!h.done) { const k = clamp01(1 - h.t / h.dur); pxTele(h.s, k, top, k > 0.75 && fl); }
       else if (h.pins) { const q = 0.34 - h.after, out = q < 0.04 ? 0.5 : q < 0.2 ? 1 : q < 0.27 ? 0.6 : 0.25; for (const [x, y, big] of h.pins) blade(kind, big, x, y, out, top); }
@@ -788,10 +789,10 @@ function drawHaz(top, fl) {
 // a shade of the boss waiting at the start of its band, then running down it (sorted in with the enemies)
 const shadePos = h => h.t > 0 ? [h.s.x, h.s.y] : [h.s.x + Math.cos(h.s.a) * h.front, h.s.y + Math.sin(h.s.a) * h.front / 1.4];
 function drawShade(h) {
-  const [x, y] = shadePos(h), an = skinAnim('knight_dash', h.own), i = h.t > 0 ? 0 : 1 + ((time * 14) | 0) % 5, face = Math.cos(h.s.a) < 0 ? -1 : 1, k = h.own.bt.scale;
+  const bt = h.own.bt, [x, y] = shadePos(h), an = skinAnim('knight_dash', h.own), i = h.t > 0 ? 0 : 1 + ((time * 14) | 0) % 5, face = Math.cos(h.s.a) < 0 ? -1 : 1, k = bt.own ? 1 : bt.scale;
   pxEllipse(x, y, 44, 15, 'rgba(0,0,0,0.35)', ATLAS_PX);
   drawA(atlasImg, an, i, x, y, face, { sx: k, sy: k, alpha: 0.55 });
-  ctx.globalCompositeOperation = 'lighter'; drawA(h.own.bt.skin ? atlasWhite : atlasGold, an, i, x, y, face, { sx: k, sy: k, alpha: h.t > 0 && h.t < 0.2 ? 0.5 : 0.25 }); ctx.globalCompositeOperation = 'source-over';
+  ctx.globalCompositeOperation = 'lighter'; drawA((bt.blade || bt.skin) === 'P' ? atlasWhite : atlasGold, an, i, x, y, face, { sx: k, sy: k, alpha: h.t > 0 && h.t < 0.2 ? 0.5 : 0.25 }); ctx.globalCompositeOperation = 'source-over';
 }
 // a ring at the player's feet (ground layer) and, above all effects, a faint copy of the player plus a small marker,
 // so the hero can always be found in a crowd

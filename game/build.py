@@ -1544,6 +1544,184 @@ for nm, paint in {'wound': _hand_wound, 'spat': _hand_spat, 'brand': _hand_brand
                   'ledger': _hand_ledger}.items():
     hand_icon(nm, paint)
 
+# ---------------- 적 시트 (sprites.json 의 mobs): 칸을 읽는 순서대로 이어 붙여 정해진 수만큼 동작으로 나눈다.
+# 파일이 다 있고 칸이 맞게 잘렸을 때만 옛 그림(색만 바꾼 변종)을 지우고 새 그림을 넣는다. 아니면 옛 그림 그대로다.
+def _thick(m, k=0.35):
+    """가는 부분(무기 자루, 칼, 왕관의 뿔, 날개 끝)을 걷어 낸 굵은 몸통. k: 가장 굵은 곳 반지름의 몇 배보다 가는 것을 걷나.
+    자루가 걷혀 따로 떨어진 도끼날 같은 작은 덩어리는 빼고, 등짐처럼 몸통에 맞먹는 덩어리는 남긴다"""
+    e, step = m, []
+    while e.any():
+        step.append(e); e = _erode4(e)
+    r = int(len(step) * k)
+    lab, n = components(step[r]); n[0] = 0; e = (np.array(n) >= max(n) * 0.35)[lab]
+    for _ in range(r):
+        e = _dilate4(e)
+    return e & m
+
+
+def _trapped(raw, G):
+    """그려 넣은 밝은 체크무늬 배경: strip_bg 는 가장자리에서 이어진 곳만 지우니, 다리 사이나 팔 안쪽처럼 외곽선에 갇힌 조각도 지운다.
+    조각의 밝기가 배경과 같을 때만이다(강철과 뼈의 밝은 면은 배경보다 어둡다). 흰 배경이 검은 외곽선에 번진 회색은
+    검게 되돌린다(그대로 두면 pixelate 가 그 바깥에 외곽선을 한 겹 더 두른다)"""
+    rgb = raw[..., :3].astype(int); lo, hi = rgb.min(-1), rgb.max(-1)
+    edge = np.concatenate([lo[0], lo[-1], lo[:, 0], lo[:, -1]])
+    if np.median(edge) <= 190:
+        return
+    lab, n = components((lo > 175) & (hi - lo < 25) & (G[..., 3] > 0))
+    order = np.argsort(lab.ravel(), kind='stable'); v = lo.ravel()[order]; at = np.cumsum([0, *np.bincount(lab.ravel(), minlength=len(n))])
+    floor = np.percentile(edge, 5) - 12
+    bad = np.array([k > 0 and at[k + 1] > at[k] and np.median(v[at[k]:at[k + 1]]) > floor for k in range(len(n))])[lab]
+    pale = (lo > 70) & (hi - lo < 40)
+    for _ in range(4):
+        bad |= dilate(bad, 1) & pale
+    G[..., 3] = np.where(bad, 0, G[..., 3])
+    rim = dilate(G[..., 3] == 0, 3) & (hi - lo < 40)
+    G[..., :3] = np.where(rim[..., None], np.minimum(G[..., :3], 12), G[..., :3])
+
+
+def mob_cells(G, n_rows, n_cols):
+    """칸마다 그 칸의 그림만 남긴 조각과 시트 안의 자리. 줄로 자르지 않고 이어진 덩어리째 담아서, 길게 뻗은 무기가 옆 칸으로
+    넘어가도 잘리지 않는다. 두 칸의 그림이 붙어 버렸을 때만 사이의 가장 얇은 줄에서 자른다. 빈 칸이 있으면 None"""
+    m = G[..., 3] > 100
+    H, W = m.shape
+    def cuts(prof, n):                              # 같은 간격의 칸 경계 근처(칸 폭의 30%)에서 가장 넓게 빈 곳의 가운데
+        w, out = len(prof) / n, [0]
+        for i in range(1, n):
+            a = int(w * (i - 0.3)); seg = prof[a:int(w * (i + 0.3))]
+            s, e = max(runs((seg <= seg.min()).astype(int), 1, 1), key=lambda q: q[1] - q[0])
+            out.append(a + (s + e) // 2)
+        return out + [len(prof)]
+    cell = np.zeros((H, W), np.int32)
+    cy = cuts(m.sum(1), n_rows)
+    for r in range(n_rows):
+        cx = cuts(m[cy[r]:cy[r + 1]].sum(0), n_cols)
+        for c in range(n_cols):
+            cell[cy[r]:cy[r + 1], cx[c]:cx[c + 1]] = r * n_cols + c
+    N = n_rows * n_cols
+    lab, sizes = components(m)
+    hit = np.bincount(lab.ravel() * N + cell.ravel(), minlength=len(sizes) * N).reshape(-1, N); hit[0] = 0
+    big = float(np.median(hit.max(0)))
+    own, box = np.full(len(sizes), -1), {}
+    for k in np.nonzero(hit.sum(1) >= big * 0.15)[0]:
+        top = np.sort(hit[k])[::-1]
+        if top[1] < max(big, top[0]) * 0.3:
+            own[k] = c = int(hit[k].argmax()); ys, xs = np.nonzero(lab == k)
+            b = box.get(c, (W, H, 0, 0)); box[c] = (min(b[0], xs.min()), min(b[1], ys.min()), max(b[2], xs.max()), max(b[3], ys.max()))
+    for k in np.nonzero((hit.sum(1) >= big * 0.0025) & (hit.sum(1) < big * 0.15))[0]:      # 동전 같은 조각은 제 칸에(옆 칸 그림 속에 있으면 그 그림에), 더 작은 티는 버린다
+        ys, xs = np.nonzero(lab == k); x, y, c = xs.mean(), ys.mean(), int(hit[k].argmax())
+        inside = [q for q, b in box.items() if b[0] <= x <= b[2] and b[1] <= y <= b[3]]
+        own[k] = c if c in inside or not inside else inside[0]
+    who = np.where(own[lab] >= 0, own[lab], np.where(hit.sum(1)[lab] >= big * 0.15, cell, -1))
+    out = []
+    for c in range(N):
+        ys, xs = np.nonzero(who == c)
+        if len(ys) < big * 0.15:
+            return None
+        x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+        sub = G[y0:y1, x0:x1].copy(); sub[..., 3] = np.where(who[y0:y1, x0:x1] == c, 255, 0)
+        out.append(dict(sub=sub, m=sub[..., 3] > 0, x=x0, y=y0, row=c // n_cols))
+    return out
+
+
+def mob_sheet(prefix, files, rows, layout, tall, cols=4, fly=False, plant=False, also=None, drops=(), size=None, shift=None):
+    """files: 순서대로 이어지는 시트. layout: [동작, 칸 수] 목록. 순서대로가 아니면 칸 수 대신 칸 번호들을
+    쓴다(0부터, 같은 칸을 거듭 써도 되고 안 쓰는 칸은 버린다). tall: 걷는 자세의 키(텍셀, 가는 무기와 왕관의 뿔은 빼고 잰다).
+    fly: 떠 있는 적(기준점이 발이 아니라 몸 가운데, 쓰러진 칸만 바닥). plant: 공격하는 동안 두 발이 제자리에 있다(몸통은 앞뒤로 기운다). also: {동작: 다시 쓸 칸 번호들}. drops: 이 그림이 오면 필요 없는 옛 이름.
+    size: 장마다 곱할 배율(자동으로 맞춘 크기가 눈으로 보아 틀렸을 때만). shift: hue_shift 값(팔레트로 바꿀 때 엉뚱한 계열로 가는 색을 돌린다)"""
+    paths = [os.path.join(SRC, f) for f in files]
+    if not all(map(os.path.exists, paths)):
+        if any(map(os.path.exists, paths)):
+            print('  !', prefix, '시트가 아직 다 없다:', [f for f, p in zip(files, paths) if not os.path.exists(p)], '- 옛 그림 그대로')
+        return False
+    cells, tone = [], []
+    for n, p in enumerate(paths):
+        raw = np.array(Image.open(p).convert('RGBA')); G = strip_bg(raw)
+        if (raw[..., 3] < 10).mean() <= 0.3:            # 배경이 칠해진 시트. 녹색이면 가장자리에 번진 초록을 뺀다(금색과 청록은 그대로 남는다)
+            _trapped(raw, G)
+            near = dilate(G[..., 3] < 100, 3); rg = G[..., :3].astype(int)
+            G[..., 1] = np.where(near, np.minimum(rg[..., 1], np.maximum(rg[..., 0], rg[..., 2]) + 8), rg[..., 1])
+        # 따로 그린 장끼리는 밝기가 다르다: 밝은 면의 밝기를 첫 장에 맞춘다(안 맞추면 걷다가 돌진할 때 망토와 갑옷의 색이 바뀐다)
+        v = G[..., :3].max(-1); tone.append(np.percentile(v[(G[..., 3] > 200) & (v > 70)], [50, 75, 90]))
+        gain = float(np.median(tone[0] / tone[n]))
+        if abs(gain - 1) > 0.03:
+            G[..., :3] = np.clip(G[..., :3] * gain, 0, 255).astype(np.uint8)
+        got = mob_cells(G, rows, cols)
+        if got is None:
+            print('  !', files[n], f'{cols}칸 {rows}줄로 나눌 수 없다 - {prefix} 는 옛 그림 그대로'); return False
+        cells += [dict(c, sheet=n) for c in got]
+    pick, i = {}, 0
+    for nm, k in layout:
+        pick[nm] = k if isinstance(k, list) else list(range(i, i + k)); i = pick[nm][-1] + 1
+    if max(map(max, pick.values())) >= len(cells) or all(isinstance(k, int) for _, k in layout) and i != len(cells):
+        print('  !', prefix, 'layout 의 칸 수가 시트와 다르다:', len(cells)); return False
+    for nm, ks in pick.items():
+        for k in ks:
+            cells[k]['an'] = nm
+    every, cells = cells, [c for c in cells if 'an' in c]
+    for c in cells:
+        t = c['t'] = _thick(c['m'], 0.6 if fly else 0.35)
+        ys, xs = np.nonzero(t)
+        c['top'], c['cx'], c['cy'] = ys.min(), float(xs.mean()), (ys.min() + ys.max() + 1) / 2
+        h = ys.max() + 1 - ys.min(); a, b = 0 if c['an'] == 'dash' else max(0, int(c['cx'] - h * 0.3)), int(c['cx'] + h * 0.3) + 1       # 발은 몸통 아래에서만 찾는다(앞으로 내려친 무기를 빼려고). 돌진은 뒤로 뻗은 발까지
+        c['bot'] = int(np.nonzero(c['m'][:, a:b])[0].max()) + 1
+        a, b = max(0, int(c['cx'] - h * 0.55)), int(c['cx'] + h * 0.55) + 1                 # 두 발 사이의 가운데(다리를 벌려도 다 들어오는 폭)
+        xx = np.nonzero(c['m'][max(0, int(c['bot'] - h * 0.06)):c['bot'], a:b])[1]; c['feet'] = (xx.min() + xx.max() + 1) / 2 + a
+    by = lambda *an: [c for c in cells if c['an'] in an]
+    # 크기: 걷는 키로 정한다. 두 장짜리는 둘째 장에 선 자세가 없어 키로는 못 맞춘다. 같은 인물은 자세가 바뀌어도 칠해진 넓이가
+    # 거의 같으니(옛 시트로 재면 2~6% 안, 비틀거리는 키는 22%까지 틀린다) 넓이의 제곱근으로 맞추고, 5% 안쪽의 차이는 자세 탓으로 보고 둔다
+    walk = by('walk')
+    f0 = float(np.median([(c['bot'] if not fly else np.nonzero(c['t'])[0].max() + 1) - c['top'] for c in walk])) / tall
+    area = lambda s: float(np.median([np.sqrt(c['m'].sum()) for c in cells if c['sheet'] == s and c['an'] != 'death']))
+    fs = [f0]
+    for s in range(1, len(paths)):
+        k = area(s) / area(0); fs.append(f0 * (k if abs(k - 1) > 0.05 else 1))
+    fs = [f / k for f, k in zip(fs, size or [1] * len(fs))]
+    # 세로 기준: 같은 줄의 발끝은 한 줄이다. 몇 px 어긋난 칸은 제 발끝으로, 많이 벗어난 칸(뛰어오른 발, 바닥에 박힌 무기)은 줄의 값으로 맞춘다
+    line = {}
+    for c in cells:
+        if c['an'] != 'death':
+            line.setdefault((c['sheet'], c['row']), []).append(c['y'] + c['bot'])
+    step = float(np.mean([c['feet'] - c['cx'] for c in walk]))       # 걸을 때 몸통 가운데에서 발까지. 선 동작은 모두 이만큼 옮겨 그림자가 발밑에 온다
+    for c in cells:
+        base = float(np.median(line.get((c['sheet'], c['row']), [0]))) - c['y']
+        if c['an'] == 'death':                          # 쓰러지는 몸은 칸마다 제 바닥에 눕는다
+            lab, n = components(c['m']); c['ay'] = int(np.nonzero(lab == int(np.argmax(n[1:])) + 1)[0].max()) + 1
+        elif fly:
+            c['ay'] = c['cy']
+        else:
+            c['ay'] = c['bot'] if c['an'] == 'dash' or abs(c['bot'] - base) <= tall * f0 * 0.04 else base
+        c['ax'] = c['feet'] if c['an'] == 'hurt' and not fly else c['cx'] + (0 if fly or c['an'] in ('dash', 'death') else step)
+    done = {}
+    for nm, _ in layout:
+        fr = by(nm); lead = 1 if nm == 'dash' else 0    # 돌진의 첫 칸(웅크림)은 자세가 달라 따로 둔다
+        if nm != 'death' and len(fr) > lead + 1:        # 칸끼리 몸통을 맞춘다. 공격과 피격은 첫 칸(선 자세)이 걷는 자리에서 이어진다
+            run = fr[lead:]; axs = register_x([c['sub'] for c in run], [c['ax'] for c in run], [c['ay'] for c in run])
+            d = axs[0] - run[0]['ax'] if nm in ('atk', 'hurt') else 0; at0 = run[0]['ax'] - run[0]['feet']
+            for c, ax in zip(run, axs):
+                c['ax'] = ax - d; ft = c['feet'] + at0
+                if plant and nm == 'atk' and abs(ft - c['ax']) < tall * f0 * 0.15:      # 더 벌어지면 발이 아니라 바닥에 닿은 무기를 잡은 것이다
+                    c['ax'] = ft
+        for c in fr:
+            img, tx, ty = pixelate(c['sub'], c['ax'], c['ay'], fs[c['sheet']], shift=shift)
+            c['fr'] = (img, tx * PX, ty * PX, PX)
+    for nm, ks in {**pick, **(also or {})}.items():
+        done[nm] = [every[k]['fr'] for k in ks]
+    for old in [n for n in A if n.split('_')[0] in (prefix, *drops)]:
+        del A[old]
+    for nm, fr in done.items():
+        add(f'{prefix}_{nm}', fr)
+    print(' ', ' + '.join(files), '->', prefix, ' '.join(f'{nm} {len(fr)}' for nm, fr in done.items()), ' '.join(f'{f:.2f}' for f in fs) + 'px/텍셀')
+    if min(fs) < 1.5:
+        print('  !', prefix, '원본이 작다: 텍셀 하나에 1.5px 이 안 되어 지저분하게 나올 수 있다')
+    last = done['death'][-1][0].size
+    if last[1] > last[0] * 0.8:
+        print('  !', prefix, '죽음의 마지막 칸이 누운 자세가 아니다', last)
+    return True
+
+
+for c in MANIFEST.get('mobs', []):
+    mob_sheet(**c)
+
 # ---------------- 기술 이펙트 시트 (검은 배경 → 밝기를 알파로, 가산 합성용). 줄마다 6프레임
 def fx_sheet(fname, names):
     path = os.path.join(SRC, fname)

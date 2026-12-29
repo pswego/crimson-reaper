@@ -81,6 +81,14 @@ sprites/game/
 - 새 캐릭터 다섯의 옆모습 시트를 받을 프롬프트와 참고 그림: `docs/art-ref/hero-prompts.md`
 - 방향 시트를 ChatGPT 로 만들 때: `docs/art-ref/ref_dir_*.png` 를 첨부하고 `docs/art-ref/dir-prompt.md` 를 보낸다
 
+### 새 그림 넣기 (2026-12-29, 목록은 `docs/art-ref/visual-worklist.md`)
+
+새 시트는 정해진 이름으로 저장소 루트에 두고 전체 빌드를 돌리면 들어간다. 파일이 없으면 예전 그림을 그린다.
+
+- 아이콘·아이템: `sprites.json` 의 `icons`, `items` 뒤쪽에 `"flat": true` 로 한 줄 더한다. 같은 id 는 뒤에 온 줄이 이긴다. 무기 `w_<id>` 는 등급 연출용 48텍셀판 `icb_` 도 생긴다.
+- 적과 보스의 전용 시트: `sprites.json` 의 `mobs`. `files`(순서대로), `rows`, `tall`(걷는 키, 텍셀), `layout`([동작, 칸 수] 또는 [동작, [칸 번호]], 0부터)이 기본이고, 색이 틀리면 `shift`, 두 장의 크기가 어긋나면 `size` 로 고친다. 파일이 다 있어야 새 그림을 쓴다.
+- 바닥·소품·타이틀: `floor_tiles.png`, `props_v2.png`, `title_bg_src.png`. 바닥 밝기 기준은 `build.py` 의 `FLOOR_REF`.
+
 ### 픽셀아트 규칙 (2026-12-22)
 
 ChatGPT 시트는 가짜 픽셀(격자가 없는 그림, 수만 색, 반투명 가장자리)이라 `build.py` 가 진짜 픽셀아트로 다시 찍는다.
@@ -91,11 +99,11 @@ ChatGPT 시트는 가짜 픽셀(격자가 없는 그림, 수만 색, 반투명 �
 - 색은 `assets/palette.json` 48색만 쓴다(AAP-64 + Endesga 64 회색 램프). 보라는 팔레트에 없다. `icon_only` 의 녹색 셋은 손으로 찍는 아이콘(독 위에 독)만 쓴다: `ramps` 에 넣으면 모든 시트의 색 맞춤이 바뀐다. 적 마법은 ghost(청록) 램프.
 - 프레임 = `[x, y, 월드폭, 월드높이, 기준x, 기준y, 장, k]`. `k` 는 텍셀 하나의 월드 크기(월드 스프라이트 1.6, 아이콘은 칸 크기/24 또는 /16). 아틀라스 안의 원본 칸 크기는 `월드폭 / k`.
 - `drawA` 는 배율을 '텍셀당 정수 화면 px' 로 반올림하고 위치를 그 격자에 맞춘다. 화면 공간에서 텍셀당 n px 로 그리려면 `{ s: n / ATLAS_PX }`. 0.97배 같은 미세 배율(찌그러짐·숨쉬기)은 효과가 없거나 픽셀이 튀니 쓰지 않는다. 회전은 그대로 그린다(투사체·검기만).
-- 아이콘은 24텍셀판 `ic_` 와 16텍셀판 `ics_` 두 벌. `drawIcon` 이 크기 40px 이하면 16텍셀판을 정수배로 고른다.
+- 아이콘은 24텍셀판 `ic_` 와 16텍셀판 `ics_` 두 벌(무기는 48텍셀판 `icb_` 까지 세 벌). `drawIcon` 이 크기 40px 이하면 16텍셀판, 96px 이상이면 48텍셀판을 정수배로 고른다.
 - 32px 칸에 캐릭터를 넣을 때는 얼굴 아이콘 `ic_face_<캐릭터>`(`build.py face_icon`, 대기 첫 칸의 머리), 그보다 큰 칸은 `drawFace`(머리 자리는 `headAt` 이 그림에서 찾는다)를 쓴다.
 - 상점 항목은 자기 아이콘 `ic_u_<상점 id>` 를 쓴다(`build.py SHOP_ICONS`, `_HAND`). 카드와 뜻이 같으면 같은 물건을 금빛으로(`GILD`), 뜻이 다르면 다른 그림(타일셋·아이템 시트의 물건, 시트에 없는 것은 텍셀을 직접 찍은 그림). 카드·기술 아이콘을 상점에 돌려쓰지 않는다.
 - 바닥 타일은 보스 구간마다(웨이브 1~5, 6~10, 11~15, 16~) 색 한 벌씩(`02_sprites.js FLOORS`, `floorTilesFor(wave)`): 잿빛 돌, 푸른 점판암, 갈색 사암, 검붉은 바닥.
-- 색만 바꾼 적 변종은 `ramp_swap` 으로 만든다(팔레트 교체: 원래 색을 밝기 단계별로 다른 램프의 색으로). 지금 있는 것: `ghoulC_*`(돌진형, 녹슨 주황), `batX_*`(자폭형, 청록·노랑), `knightP_*`(최종 보스, 잿빛·뼈 색). 변종 타입('ghoulC') 이나 보스 단계의 `skin: 'P'` 가 있으면 `11_render.js skinAnim` 이 그 그림을 고른다.
+- 색만 바꾼 적 변종은 `ramp_swap` 으로 만든다(팔레트 교체: 원래 색을 밝기 단계별로 다른 램프의 색으로). `ghoulC_*`(돌진형), `batX_*`(자폭형), `knightP_*`(최종 보스)가 이렇게 시작했고, 지금은 전용 시트(`mobs`)가 있으면 그것이 이긴다(최종 보스 `knightF_*`, 단장 `knightC_*`, 황금 구울 `ghoulG_*`). 변종 타입('ghoulC') 이나 보스 단계의 `skin: 'P'` 가 있으면 `11_render.js skinAnim` 이 그 그림을 고른다.
 - 반복 동작(구울·브루트·보스 걷기, 추가 캐릭터 대기·달리기·피격)은 `register_x` 가 몸통이 제자리에 오도록 가로 기준점을 다시 잡는다(시트 칸마다 그림 위치가 달라 몸이 좌우로 튀던 것).
 - 확인: `python3 -I ../tools/ai-check/pixel_stats.py` (아틀라스 색 48, 반투명 0 이어야 함). 아틀라스는 1:1 이라 격자 맞음은 0 으로 나온다. 2배 최근접으로 키운 사본이나 게임 캡처로 재면 0.9 이상.
 
@@ -278,7 +286,7 @@ ChatGPT 시트는 가짜 픽셀(격자가 없는 그림, 수만 색, 반투명 �
 
 ## 배포
 
-Artifact 는 여러 파일로 올린다: `index.html` + `assets/atlas.js` + `assets/atlas*.png` + `assets/sfx.js` + `assets/SFX_CREDITS.txt` + `assets/fonts/*` + `assets/music/*` + `src/*.js`. (마지막 배포 2026-12-28)
+Artifact 는 여러 파일로 올린다: `index.html` + `assets/atlas.js` + `assets/atlas*.png` + `assets/hero_*.png` + `assets/title_bg.png`(있으면) + `assets/sfx.js` + `assets/SFX_CREDITS.txt` + `assets/fonts/*` + `assets/music/*` + `src/*.js`. (마지막 배포 2026-12-28)
 파일당 한도 15MB(그림), 16MB(텍스트), 한 버전 전체 256MB. 아틀라스는 페이지로 나뉘므로 그림이 늘어도 파일당 한도에 걸리지 않는다.
 아틀라스 장 수가 바뀌면 없어진 장은 배포에서도 지운다.
 

@@ -27,6 +27,12 @@
     { "file": "weapon_hoe.png", "flat": true, "rows": 1, "cols": 1, "ids": ["w_rustyHoe"] }
   ],
   "items": [ { "file": "items.png" }, { "file": "items_v2.png", "flat": true } ],
+  "mobs": [
+    { "prefix": "knightF", "files": ["boss_final_1.png", "boss_final_2.png"], "rows": 3, "tall": 150, "plant": true, "drops": ["knightP"], "shift": [4, 29, 40, 0.08],
+      "layout": [["walk", 6], ["atk", 6], ["dash", 6], ["death", 6]] },
+    { "prefix": "knightC", "files": ["boss_commander_1.png", "boss_commander_2.png"], "rows": 3, "tall": 125, "plant": true,
+      "layout": [["walk", 6], ["atk", 6], ["dash", 6], ["death", 6]] }
+  ],
   "fx": [
     { "file": "fx_skills.png", "rows": [["sk_wave", "mid"], ["sk_bolt", "bottom"], ["sk_boom", "mid"], ["sk_pool", "mid"], ["sk_scythe", "mid"]] }
   ],
