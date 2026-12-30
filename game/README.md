@@ -312,6 +312,7 @@ ChatGPT 시트는 가짜 픽셀(격자가 없는 그림, 수만 색, 반투명 �
 - 설정(`opt`)은 기기마다 따로다. 같은 기기에서 다른 계정으로 로그인하면 계정마다 저장이 따로 있다. 설정의 기록 초기화는 로그인한 상태면 클라우드까지 지우고(`era`), 다른 기기도 따라 지워진다
 - 주인 계정(2026-12-29, 사용자 지정. `?money` 치트 주소를 없애고 옮겼다): 정해진 구글 계정 하나로 로그인하면 `OPEN_ALL` 이 켜져 혈정 상점, 캐릭터, 무기가 모두 열리고 혈정·혼석·메달이 저장할 때마다 다시 찬다(`openAll`). 시작 웨이브도 마음대로 고른다. 저장소가 공개라 이메일은 적지 않고 느린 해시(`OWNER`)만 둔다. 다른 계정으로 바꾸려면 소문자 이메일을 PBKDF2-SHA256(소금 `crimson-reaper`, 60만 번)으로 돌린 값을 넣는다. 로그아웃하면 그 기기에 열린 기록은 남지만 다시 차지는 않는다
 - 로그인은 팝업이다. 깃허브 페이지에서는 이동 방식(redirect)이 사파리와 크롬에서 막힌다. 팝업은 브라우저 이벤트 안에서 바로 열어야 사파리가 막지 않아서 화면 버튼과 따로 `press` 가 연다
+- 아이폰과 아이패드는 팝업 대신 같은 탭으로 구글에 다녀온다(`oauthGo`, `oauthBack`. 2026-12-30). 팝업이 firebaseapp.com 을 거치며 임시 기록을 잃어 'missing initial state' 로 끝났다. 구글 클라우드 콘솔 > API 및 서비스 > 사용자 인증 정보 > 웹 클라이언트 > 승인된 리디렉션 URI 에 `https://pswego.github.io/crimson-reaper/game/login.html` 이 있어야 한다
 - 시험: `firebase/` 에서 에뮬레이터를 켜고(`npx firebase-tools@14 emulators:start --project demo-reaper`) `node tools/cloud-test.js`. 기기 세 대를 흉내 내 스무 가지를 본다. 손으로 볼 때는 `http://localhost:8765/?emu`
 
 ## 윈도우 exe (`desktop/`)

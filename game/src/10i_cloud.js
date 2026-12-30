@@ -159,8 +159,35 @@ const LOGIN_ERR = {
   'auth/user-cancelled': '로그인을 취소했습니다.', 'auth/network-request-failed': '인터넷 연결을 확인해 주세요.', 'auth/unauthorized-domain': '이 주소에서는 로그인할 수 없습니다.',
   'auth/operation-not-allowed': '지금은 구글 로그인을 사용할 수 없습니다.', 'auth/configuration-not-found': '지금은 구글 로그인을 사용할 수 없습니다.',
 };
+// iPhone and iPad: the popup's page on firebaseapp.com loses its sessionStorage on the way through Google ("missing initial state", user's
+// report, 2026-12-30). There this tab itself goes to Google and comes back by login.html with the id token. login.html's address must
+// stand among the redirect URIs of the project's OAuth client (game/README.md)
+const OA_KEY = 'crimsonReaper.oauth', OA_CLIENT = '675005682472-upraueprtu41g9qcse13cugd7f0hhcnc.apps.googleusercontent.com';
+const OA_TAB = !PC && (/iPhone|iPad|iPod/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+function oauthGo() {
+  const rnd = () => [...crypto.getRandomValues(new Uint8Array(24))].map(n => n.toString(16).padStart(2, '0')).join('');
+  const o = { state: rnd(), nonce: rnd(), t: Date.now(), back: location.pathname + location.search }; store(OA_KEY, o);
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: OA_CLIENT, redirect_uri: new URL('login.html', location.origin + location.pathname).href,
+    response_type: 'id_token', scope: 'openid email profile', state: o.state, nonce: o.nonce, prompt: 'select_account', hl: 'ko' }));
+}
+// back from Google: the answer is in the address, good once and only for the question this browser asked
+async function oauthBack() {
+  const q = new URLSearchParams(location.hash.slice(1)); if (!q.has('state') || !q.has('id_token') && !q.has('error')) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  const o = stored(OA_KEY), id = q.get('id_token'), C = CLOUD; store(OA_KEY, null);
+  if (document.readyState !== 'complete') await new Promise(f => addEventListener('load', f, { once: true }));
+  openAcct(); C.note = '로그인하는 중입니다.';
+  try {
+    if (q.get('error')) throw { code: q.get('error') === 'access_denied' ? 'auth/user-cancelled' : q.get('error') };
+    if (!o || o.state !== q.get('state') || Date.now() - o.t > 6e5) throw { code: 'state' };
+    if (JSON.parse(atob(id.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).nonce !== o.nonce) throw { code: 'nonce' };
+    await cloudLoad(); if (!C.lib) throw { code: 'auth/network-request-failed' };
+    await C.lib.signInWithCredential(C.lib.auth, C.lib.GoogleAuthProvider.credential(id));
+  } catch (e) { C.note = LOGIN_ERR[e.code] || `로그인하지 못했습니다. 오류: ${e.code || e.name}`; }
+}
 async function cloudLogin() {
   const C = CLOUD, L = C.lib; if (!L || C.user) return;
+  if (OA_TAB) { C.note = '구글로 이동합니다.'; oauthGo(); return; }
   const n = C.ask = (C.ask || 0) + 1;      // pressed again while a window is still open somewhere: the new one counts
   C.note = PC ? '브라우저에서 구글 계정을 선택해 주세요.' : '열린 창에서 구글 계정을 선택해 주세요.';
   try {
@@ -193,6 +220,7 @@ if (CLOUD.on) {
     if (!CLOUD.user) return;
     if (document.hidden ? cloudSnap() !== cMeta.base : Date.now() - CLOUD.at > 30000) cloudSync();   // leaving: save now. Back: fetch
   });
+  oauthBack();
   if (cMeta.uid) setTimeout(cloudLoad, 300);    // signed in before: the library is only fetched for those who use it
 }
 

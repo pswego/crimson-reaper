@@ -26,6 +26,13 @@
 <h1>Crimson Reaper</h1>
 <p id="say">윈도우용 게임에 연결할 구글 계정을 고릅니다.</p>
 <button id="go" disabled>구글로 로그인</button>
+<script>
+  // an iPhone or iPad comes back from Google here (src/10i_cloud.js oauthGo): on to the game with the answer
+  if (/[#&](id_token|error)=/.test(location.hash)) {
+    let o = null; try { o = JSON.parse(localStorage.getItem('crimsonReaper.oauth')); } catch (e) {}
+    location.replace((o && o.back || 'index.html') + location.hash);
+  }
+</script>
 <script src="firebase-config.js"></script>
 <script type="module">
   const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/firebase-', q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
