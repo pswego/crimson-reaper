@@ -12,7 +12,7 @@ const atlasImg = ATLAS_SRC.map(() => new Image());
 // pages after the big ones hold one hero each (build.py OWN_PAGE): their tinted copies are made when first drawn, or
 // ten heroes would cost an iPad 40 MB for the nine that are not played
 function tintPages(col) {
-  const out = []; out.col = col;
+  const out = [];
   ATLAS_SRC.forEach((src, k) => { let c = /atlas/.test(src) ? tint(atlasImg[k], col) : null; Object.defineProperty(out, k, { enumerable: true, get: () => c || (c = tint(atlasImg[k], col)) }); });
   return out;
 }
@@ -27,7 +27,7 @@ let atlasWhite = null, atlasRed = null, atlasGold = null, ready = false;
   let left = atlasImg.length + 1;
   const got = () => {
     if (--left) return;
-    atlasWhite = tintPages('#ffffff'); atlasRed = tintPages(PAL.blood2); atlasGold = tintPages('#ffd77a');
+    atlasWhite = tintPages('#ffffff'); atlasRed = tintPages('#ff2050'); atlasGold = tintPages('#ffd77a');
     makeNumTints(); ready = true;
   };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', got, { once: true }); else got();
@@ -50,35 +50,6 @@ const texOf = f => f[7] || 1;
 // size variants built for effects ('fx_ring@2.8' = fx_ring redrawn 2.8x bigger, build.py FX_VARS): name -> [[scale, name], ...]
 const SIZE_VARS = {};
 for (const n in ATLAS) { const m = /^(.+)@([\d.]+)$/.exec(n); if (m) (SIZE_VARS[m[1]] = SIZE_VARS[m[1]] || [[1, m[1]]]).push([+m[2], n]); }
-// a frame redrawn s times larger on the same texel grid: every texel is cut into nine with its diagonals followed (Scale3x), and the
-// new picture picks from those. Elites and predecessors stood in coarser pixels than all the rest (screen judges, 2026-12-30)
-const bigPics = new Map(); let bigOff = false;
-function bigger(src, f, s) {
-  if (bigOff) return null;
-  const q = Math.round(s * 8) / 8, key = `${pageOf(f)},${f[0]},${f[1]},${q}${src.col || ''}`; let c = bigPics.get(key); if (c) return c;
-  if (src.col) { const p = bigger(atlasImg, f, s); if (!p) return null; c = tint(p, src.col); }
-  else {
-    const k = texOf(f), w = Math.round(f[2] / k), h = Math.round(f[3] / k), a = document.createElement('canvas'); a.width = w + 2; a.height = h + 2;
-    const g = a.getContext('2d', { willReadFrequently: true }); g.drawImage(src[pageOf(f)], f[0], f[1], w, h, 1, 1, w, h);
-    let d; try { d = new Uint32Array(g.getImageData(0, 0, w + 2, h + 2).data.buffer); } catch (e) { bigOff = true; return null; }   // opened as a file: the picture may not be read back
-    c = document.createElement('canvas'); c.width = Math.round(w * q); c.height = Math.round(h * q);
-    const gc = c.getContext('2d'), out = gc.createImageData(c.width, c.height), to = new Uint32Array(out.data.buffer), W3 = w + 2;
-    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
-      const u = Math.min(w * 3 - 1, (x + 0.5) / q * 3 | 0), v = Math.min(h * 3 - 1, (y + 0.5) / q * 3 | 0), i = u % 3, j = v % 3, at = ((v / 3 | 0) + 1) * W3 + (u / 3 | 0) + 1;
-      const E = d[at], B = d[at - W3], D = d[at - 1], F = d[at + 1], H = d[at + W3]; let r = E;
-      if (B !== H && D !== F && (i !== 1 || j !== 1)) {
-        const A = d[at - W3 - 1], C = d[at - W3 + 1], G = d[at + W3 - 1], I = d[at + W3 + 1];
-        if (j === 0) r = i === 0 ? (D === B ? D : E) : i === 2 ? (B === F ? F : E) : D === B && E !== C || B === F && E !== A ? B : E;
-        else if (j === 2) r = i === 0 ? (D === H ? D : E) : i === 2 ? (H === F ? F : E) : D === H && E !== I || H === F && E !== G ? H : E;
-        else r = i === 0 ? (D === B && E !== G || D === H && E !== A ? D : E) : B === F && E !== I || H === F && E !== C ? F : E;
-      }
-      to[y * c.width + x] = r;
-    }
-    gc.putImageData(out, 0, 0); a.width = 0;
-  }
-  if (bigPics.size > 360) { const [k0, o] = bigPics.entries().next().value; o.width = 0; bigPics.delete(k0); }
-  c.up = q; bigPics.set(key, c); return c;
-}
 function drawA(src, name, i, x, y, face, o) {
   let s = (o && o.s) || 1;
   const vs = SIZE_VARS[name];
@@ -88,24 +59,19 @@ function drawA(src, name, i, x, y, face, o) {
     name = best[1]; s /= best[0];
   }
   const f = ATLAS[name] && ATLAS[name][i]; if (!f || !ready) return;
-  const [sx, sy, w, h, ax, ay] = f, k = texOf(f); let tw = Math.round(w / k), th = Math.round(h / k);
+  const [sx, sy, w, h, ax, ay] = f, k = texOf(f), tw = Math.round(w / k), th = Math.round(h / k);
   const gx = s * ((o && o.sx) || 1), gy = s * ((o && o.sy) || 1);
   if (!gx || !gy) return;
   let m = k !== 1 ? ctx.getTransform() : null;
   if (m && !m.b && !m.c && !(o && o.rot)) {
     // the usual case, hundreds of times a frame: no save / restore, only what changes is put back
-    let px = Math.max(1, Math.round(Math.abs(m.a * k * gx))), py = Math.max(1, Math.round(Math.abs(m.d * k * gy)));
-    let from = src[pageOf(f)], fx = sx, fy = sy, aw = ax / k, ah = ay / k;
-    if (o && o.sx > 1.1 && o.sx === o.sy && s === 1) {     // larger than life: more texels, not larger ones
-      const p1 = Math.max(1, Math.round(Math.abs(m.a * k))), big = p1 !== px && bigger(src, f, o.sx);
-      if (big) { px = p1; py = Math.max(1, Math.round(Math.abs(m.d * k))); from = big; fx = fy = 0; aw = ax / k * big.up; ah = ay / k * big.up; tw = big.width; th = big.height; }
-    }
+    const px = Math.max(1, Math.round(Math.abs(m.a * k * gx))), py = Math.max(1, Math.round(Math.abs(m.d * k * gy)));
     const X = m.e + Math.round(m.a * x / px) * px, Y = m.f + Math.round(m.d * y / py) * py, al = o && o.alpha != null, ga = al ? ctx.globalAlpha : 1;
-    const hw = Math.max(aw, tw - aw) * px + px, up = ah * py + py;     // nothing of it on the canvas: skip
+    const hw = Math.max(ax / k, tw - ax / k) * px + px, up = ay / k * py + py;     // nothing of it on the canvas: skip
     if (X + hw < 0 || X - hw > cv.width || Y - up > cv.height || Y - up + (th + 2) * py < 0) return;
     if (al) ctx.globalAlpha = o.alpha;
     ctx.setTransform(face * gx * m.a < 0 ? -px : px, 0, 0, py, X, Y);
-    ctx.drawImage(from, fx, fy, tw, th, -Math.round(aw), -Math.round(ah), tw, th);
+    ctx.drawImage(src[pageOf(f)], sx, sy, tw, th, -Math.round(ax / k), -Math.round(ay / k), tw, th);
     if (al) ctx.globalAlpha = ga;
     ctx.setTransform(m.a, 0, 0, m.d, m.e, m.f);
     return;

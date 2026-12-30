@@ -390,6 +390,20 @@ function pixmap(name, x, y, t = 2, cols) {
   }
   ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2));
 }
+// light as dithered bands on the texel grid, the way pixel-art lighting is painted: sparse dots on the outside, a
+// checkerboard inside that, solid at the centre. The caller draws it with 'lighter', so rgb is how much each lit texel
+// brightens (an opaque colour, no translucent disc). sy squashes it for the floor.
+const lightPat = {};
+function lightFill(kind, rgb) {   // kind 'q' = one texel in four, 'h' = checkerboard; read by pxEllipse
+  const key = kind + rgb;
+  return lightPat[key] || (lightPat[key] = { key, kind, rgb: `rgb(${rgb})` });
+}
+function pxLight(cx, cy, r, rgb, u = 2, sy = 1) {
+  if (Array.isArray(rgb)) rgb = rgb.map(v => Math.max(0, Math.round(v))).join(',');
+  pxEllipse(cx, cy, r, r * sy, lightFill('q', rgb), u);
+  pxEllipse(cx, cy, r * 0.66, r * 0.66 * sy, lightFill('h', rgb), u);
+  pxEllipse(cx, cy, r * 0.36, r * 0.36 * sy, `rgb(${rgb})`, u);
+}
 // filled ellipse made of rows u high on a u grid (a pixel shadow / disc instead of an anti-aliased arc).
 // u = 2 on screen; in the world pass give ATLAS_PX so it sits on the sprites' texel grid.
 // Drawn from a small picture (one pixel per u) kept per size and colour: a shadow or a candle's light was 5 to 60

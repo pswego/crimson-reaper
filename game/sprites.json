@@ -58,8 +58,13 @@
       "layout": [["walk", 6], ["atk", 6], ["dash", 6], ["death", 6]] },
     { "prefix": "ghoulG", "files": ["mob_golden.png"], "rows": 3, "tall": 64, "shift": [28, 52, 47, 0.6], "also": { "hurt": [0, 0], "atk": [0] },
       "layout": [["walk", 6], ["death", 6]] },
+    { "prefix": "ghoulC", "files": ["mob_charger.png"], "rows": 5, "tall": 50, "shift": [0, 28, 26, 0.2], "also": { "rush": [8, 9, 10] },
+      "layout": [["walk", 6], ["atk", 6], ["death", [12, 13, 14, 15, 15, 15]], ["hurt", [18, 19]]] },
     { "prefix": "batX", "files": ["mob_bomber.png"], "rows": 6, "tall": 32, "fly": true, "also": { "swell": [8, 9, 13, 10, 14, 11] },
       "layout": [["walk", 8], ["atk", [8, 9, 13, 10, 14, 11]], ["death", [16, 17, 15, 18, 19, 19]], ["hurt", [20, 21]]] }
+  ],
+  "fx": [
+    { "file": "fx_skills.png", "rows": [["sk_wave", "mid"], ["sk_bolt", "bottom"], ["sk_boom", "mid"], ["sk_pool", "mid"], ["sk_scythe", "mid"]] }
   ],
   "_pix": "물건 시트. cells 는 칸 순서, size 는 게임이 그리는 크기마다 [폭, 높이] 텍셀(지금 그림과 같은 크기), fit 은 맞출 변(없으면 폭), foot 은 기준점에서 아래 끝까지 텍셀(크기마다 하나). k 2 는 메뉴 화면. build.py pix_sheet",
   "pix": [

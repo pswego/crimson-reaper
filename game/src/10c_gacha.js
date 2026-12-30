@@ -122,7 +122,6 @@ const useLv = () => { const s = gachaSave(), l = myLv(); return s.lvSel ? Math.m
 const gradeAt = (R, p) => { let t = 0; for (let g = G_TOP; g > 0; g--) if ((t += R[g]) >= p) return g; return 0; };
 const pityG = R => gradeAt(R, 4), floorG = R => gradeAt(R, 12);
 const pct = v => (v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(v >= 0.1 ? 3 : 4)).replace(/\.?0+$/, '') + '%';
-const PILLAR = ['#ff5a5a', '#ffb13a', '#ffe98a', '#6fe07a', '#4fb4ff', '#ff8fc8'];   // the light behind a card of a grade whose colour moves
 const G_EPIC = 5;                    // pikachu and up: cut-in, confetti, stars; higher grades stack more on top
 const ANIM_COL = {
   rainbow: () => `hsl(${(time * 220) % 360},95%,62%)`,
@@ -845,18 +844,10 @@ function drawGacha() {
   ctx.restore();
   if (u.white > 0) { ctx.fillStyle = `rgba(255,250,245,${Math.min(0.85, u.white)})`; ctx.fillRect(0, 0, W, H); }
 }
-// rays and rings are drawn a quarter of the size and blown up, so their edges step like the pictures' do (smooth vector edges until 2026-12-30)
-let gLow = null;
-function gCoarse(alpha, draw) {
-  if (!gLow) { gLow = document.createElement('canvas'); gLow.width = W / 4; gLow.height = H / 4; }
-  const g = gLow.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W / 4, H / 4); g.setTransform(0.25, 0, 0, 0.25, 0, 0); draw(g);
-  ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = false; ctx.drawImage(gLow, 0, 0, W, H); ctx.restore();
-}
 function gRays(x, y, rot, n, wide, col, alpha) {
-  gCoarse(alpha, g => {
-    g.translate(x, y); g.rotate(rot); g.fillStyle = col;
-    for (let i = 0; i < n; i++) { g.rotate(Math.PI * 2 / n); g.beginPath(); g.moveTo(0, 0); g.lineTo(-wide, -1100); g.lineTo(wide, -1100); g.fill(); }
-  });
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = alpha; ctx.fillStyle = col;
+  for (let i = 0; i < n; i++) { ctx.rotate(Math.PI * 2 / n); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-wide, -1100); ctx.lineTo(wide, -1100); ctx.fill(); }
+  ctx.restore();
 }
 // a jagged bolt in 4px texels, redrawn differently every frame
 function gBolt(x0, y0, x1, y1, col) {
@@ -870,7 +861,7 @@ function gBolt(x0, y0, x1, y1, col) {
 function drawGRings() {
   for (const r of gUI.rings || []) {
     const k = r.t / 0.6, rad = r.max * (1 - (1 - k) * (1 - k));
-    gCoarse(1 - k, g => { g.strokeStyle = r.col; g.lineWidth = 4 + 18 * (1 - k); g.beginPath(); g.arc(r.x, r.y, rad, 0, Math.PI * 2); g.stroke(); });
+    ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = r.col; ctx.lineWidth = 4 + 18 * (1 - k); ctx.beginPath(); ctx.arc(r.x, r.y, rad, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
   }
 }
 // big centred lettering with a drop shadow (and a red/cyan split while it is still landing)
@@ -981,10 +972,9 @@ function drawGachaBody(u, s) {
     const age = i <= u.open ? u.ct - (u.ot[i] || 0) : -1, ft = 0.16;
     // a light pillar behind B and up, taller and brighter with the grade
     if (lights && age >= 0 && r.g >= 2) {
-      // dithered on the texel grid, in four steps of height: a flat see-through rectangle stood here (blind test 2026-12-30)
-      const c0 = GRADES[r.g].col, col = c0[0] === '#' ? c0 : PILLAR[(time * 8 + i | 0) % PILLAR.length], k = Math.min(4, 1 + (age / 0.06 | 0)) / 4, ry = ch / 2 + (24 + r.g * 12) * k, lit = kind => ({ key: kind + col, kind, rgb: col });
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3 + r.g * 0.03;
-      pxEllipse(x + cw / 2, y + ch / 2, cw * 0.68, ry, lit('q')); pxEllipse(x + cw / 2, y + ch / 2, cw * 0.56, ry * 0.84, lit('h')); ctx.restore();
+      const col = gradeCol(r.g), k = Math.min(1, age / 0.25), hgt = (30 + r.g * 22) * k;
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (0.05 + r.g * 0.018) * (0.8 + 0.2 * Math.sin(u.ct * 5 + i));
+      ctx.fillStyle = col; ctx.fillRect(px2(x + 8), px2(y - hgt), px2(cw - 16), px2(ch + hgt * 2)); ctx.restore();
     }
     if (lights) return;
     // the turn: the back narrows to a line, the face widens out of it

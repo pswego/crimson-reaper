@@ -7,8 +7,7 @@ import importlib.util, json, io, os, sys
 from PIL import Image, ImageDraw
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import fx_art
-import tone, bat_art, ghoul_art
+import tone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -40,6 +39,7 @@ SHEETS = {
     'ha': '고딕 검사의 픽셀 스프라이트 시트.png',
     'mon': 'monsters_v2.png',
     'boss': 'bosses_v2.png',
+    'vfx': '픽셀 아트 전투 이펙트 아틀라스.png',
     'world': '고딕 판타지 픽셀 타일셋.png',
 }
 IMG = {k: np.array(Image.open(os.path.join(SRC, v)).convert('RGBA')) for k, v in SHEETS.items()}
@@ -464,11 +464,10 @@ def register_x(subs, axs, ays):
     return [ax - (d - mean) * 2 for ax, d in zip(axs, shifts)]
 
 
-def anim(sheet, y0, y1, x0, x1, n, mode, scale, take=None, hero=False, reg=False, who=None, **pix):
+def anim(sheet, y0, y1, x0, x1, n, mode, scale, take=None, hero=False, reg=False, **pix):
     """mode: head | cell | feet | center | bottom | mid | lying | propfeet | blob. scale: 원본 px → 월드 단위. reg: 반복 동작이면 몸통 위치 맞추기.
     pix: pixelate 옵션"""
     A = IMG[sheet]
-    use_paint(who, A[y0:y1, x0:x1], 11)
     slots = splits(A, x0, y0, x1, y1, n)
     raw = []
     for i, (sx0, sx1) in enumerate(slots):
@@ -523,7 +522,6 @@ def anim(sheet, y0, y1, x0, x1, n, mode, scale, take=None, hero=False, reg=False
     for r in raw:
         img, tx, ty = pixelate(r['sub'], r['ax'], r['ay'], PX / scale, **pix)
         out.append((img, tx * PX, ty * PX, PX))
-    use_paint()
     return out
 
 
@@ -543,18 +541,18 @@ def add(name, frames):
     A[name] = frames
 
 # ---------------- 주인공
-add('run', anim('old', 55, 245, 770, 1530, 4, 'head', HS, hero=True, who='rp0') + anim('old', 250, 445, 770, 1530, 4, 'head', HS, hero=True, who='rp0'))
-add('idle', anim('hx', 5, 215, 130, 1250, 6, 'head', S_HX, hero=True, who='rp0'))
-add('hurt', anim('hx', 220, 415, 145, 690, 3, 'head', S_HX, hero=True, who='rp0'))
-d1 = anim('hx', 418, 612, 125, 1505, 7, 'head', S_HX, hero=True, who='rp0', take=[0, 1, 2])
+add('run', anim('old', 55, 245, 770, 1530, 4, 'head', HS, hero=True) + anim('old', 250, 445, 770, 1530, 4, 'head', HS, hero=True))
+add('idle', anim('hx', 5, 215, 130, 1250, 6, 'head', S_HX, hero=True))
+add('hurt', anim('hx', 220, 415, 145, 690, 3, 'head', S_HX, hero=True))
+d1 = anim('hx', 418, 612, 125, 1505, 7, 'head', S_HX, hero=True, take=[0, 1, 2])
 # 시트의 마지막 두 칸(5, 6)은 서 있는 그림을 옆으로 눕힌 모양이라(블라인드 감사 6번, P-09) 팔을 뻗고 엎어진 4번에서 멈춘다.
 # 칸 수는 7 그대로 둔다(09_player.js 가 주인공 칸 수로 모든 캐릭터의 쓰러짐 시간을 나눈다). 그래서 4번을 두 번 더 둔다
-d2 = anim('hx', 418, 612, 125, 1505, 7, 'feet', S_HX, hero=True, who='rp0', take=[3, 4])
+d2 = anim('hx', 418, 612, 125, 1505, 7, 'feet', S_HX, hero=True, take=[3, 4])
 add('death', d1 + d2 + [d2[-1]] * 2)
-add('dash', anim('hx', 620, 776, 125, 1175, 4, 'lying', S_HX, hero=True, who='rp0'))
-add('charge', anim('hx', 780, 1012, 118, 980, 4, 'head', S_HX, hero=True, who='rp0'))
+add('dash', anim('hx', 620, 776, 125, 1175, 4, 'lying', S_HX, hero=True))
+add('charge', anim('hx', 780, 1012, 118, 980, 4, 'head', S_HX, hero=True))
 for nm, (y0, y1) in zip(['atk1', 'atk2', 'atk3', 'spc'], [(15, 245), (245, 520), (520, 760), (760, 1024)]):
-    add(nm, anim('ha', y0, y1, 0, 1536, 6, 'cell', S_HA, hero=True, who='rp0'))
+    add(nm, anim('ha', y0, y1, 0, 1536, 6, 'cell', S_HA, hero=True))
 
 # ---------------- 몬스터
 # 2026-12-26 주인공 화풍으로 다시 그린 시트(monsters_v2, bosses_v2). 예전 원본 두 장은 저장소 루트에 그대로 있다.
@@ -563,10 +561,16 @@ for nm, (y0, y1) in zip(['atk1', 'atk2', 'atk3', 'spc'], [(15, 245), (245, 520),
 GHOST, WINE = (245, 320, 180, 0.12), (245, 320, 345, 0.10)
 A6, D6 = [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 6]
 def mon(name, y0, y1, mode, sc, take=None, reg=False):
-    add(name, anim('mon', y0, y1, 11, 1005, 7, mode, sc, take=take, reg=reg, who=name.split('_')[0]))
+    add(name, anim('mon', y0, y1, 11, 1005, 7, mode, sc, take=take, reg=reg))
 def big(name, y0, y1, sc, take=None, reg=False, **pix):
-    add(name, anim('boss', y0, y1, 0, 1254, 6, 'feet', sc, take=take, reg=reg, who=name.split('_')[0], **pix))
+    add(name, anim('boss', y0, y1, 0, 1254, 6, 'feet', sc, take=take, reg=reg, **pix))
 GS, BS, SS = 0.70, 0.65, 0.72
+mon('ghoul_walk', 15, 150, 'bottom', GS, reg=True)
+# 걷기 줄의 다리 움직임이 작아서, 두 걸음마다 몸을 1텍셀씩 들어 절뚝이는 느낌을 준다
+A['ghoul_walk'] = [(im, ax, ay + (PX if i % 4 in (1, 2) else 0), k) for i, (im, ax, ay, k) in enumerate(A['ghoul_walk'][:4] + A['ghoul_walk'][4:7] + A['ghoul_walk'][:1])]
+mon('ghoul_atk', 155, 285, 'bottom', GS, A6)
+mon('ghoul_hurt', 292, 420, 'bottom', GS, [0, 1])
+mon('ghoul_death', 428, 550, 'bottom', GS, D6)
 mon('bat_walk', 565, 675, 'center', BS)
 mon('bat_atk', 690, 790, 'center', BS, A6)
 # 시트의 날갯짓 줄은 날개가 거의 멈춰 있다. 날개를 접은 공격 칸과 섞어 위 → 중간 → 접음 → 중간으로 친다
@@ -596,25 +600,6 @@ def thick_ring(fr):
     return Image.fromarray(a), ax + PX, ay + PX, k
 for nm in ('walk', 'atk', 'dash', 'death'):
     A['knight_' + nm] = [thick_ring(f) for f in A['knight_' + nm]]
-
-TIDY = set()
-def tidy(names):
-    """넓은 면의 명암을 덩어리 모양대로 다시 매긴다(tone.py). 색을 바꿔 만드는 변종보다 먼저, 이름마다 한 번"""
-    for nm in names:
-        sp = tone.spec_of(nm)
-        if not sp or nm in TIDY:
-            continue
-        TIDY.add(nm)
-        got = {}
-        for i, f in enumerate(A[nm]):
-            if id(f[0]) not in got:
-                got[id(f[0])] = tone.reshade(tone.drop_bits(f[0]) if nm.startswith('nw_') else f[0], sp)
-                if nm in tone.REAPER and not nm.endswith(('_n', '_ne')):
-                    got[id(f[0])] = tone.reaper_face(got[id(f[0])], not nm.endswith('_s'), tone.EYE_AT.get((nm, i), 0))
-        A[nm] = [(got[id(f[0])],) + tuple(f[1:]) for f in A[nm]]
-tidy(list(A))
-for nm, fl in [*bat_art.frames().items(), *ghoul_art.frames().items()]:   # 박쥐와 구울은 텍셀로 새로 찍은 그림(bat_art.py, ghoul_art.py)
-    A[nm] = [(im, ax * PX, ay * PX, PX) for im, ax, ay in fl]
 
 # ---------------- 색 바꾼 변종(palette swap): 같은 그림을 다른 램프로 다시 칠한다. 48색 팔레트 안의 색만 쓴다.
 # 원래 색을 밝기(OKLab L) 단계로 나눠, 단계마다 새 램프의 색 하나로 바꾼다. keep 보다 어두운 색(외곽선·가장 깊은 그림자)은 그대로.
@@ -649,23 +634,34 @@ def ramp_swap(src, dst, keep, tones, accent=None, keep_red=False):
     lut = ramp_lut(keep, tones, accent, keep_red)
     for an in [n for n in A if n.startswith(src + '_')]:
         add(dst + an[len(src):], [(recolor(fr[0], lut),) + tuple(fr[1:]) for fr in A[an]])
-# 자폭형 박쥐: 독 빛 몸에 화약통을 매단 그림(bat_art.py)
-for nm, fl in bat_art.frames(True).items():
-    A[nm] = [(im, ax * PX, ay * PX, PX) for im, ax, ay in fl]
+# 돌진형 구울: 녹슨 주황(어두운 갈색 → 녹 → 주황, 눈은 노랑)
+ramp_swap('ghoul', 'ghoulC', 0.2, [(0.29, '322b28'), (0.40, '71413b'), (0.52, '8e5252'), (0.62, 'bb7547'), (0.75, 'fa6a0a'), (9, 'f9a31b')],
+          accent=[(0.55, 'f9a31b'), (9, 'ffd541')])
+# 자폭형 박쥐: 독 빛(청록 막, 밝은 민트, 노란 눈·반점). 팔레트에 순수한 녹색은 없어서 ghost 램프와 노랑으로 만든다.
+# 터지는 적이라 바닥(어두운 회색)에서 잘 보이게 보통 박쥐보다 한 단계 밝게 칠한다
+ramp_swap('bat', 'batX', 0.2, [(0.24, '122020'), (0.34, '477d85'), (0.45, '20d6c7'), (9, 'a6fcdb')],
+          accent=[(0.55, 'ffd541'), (9, 'fef3c0')])
 # 최종 보스: 창백한 판(어두운 쪽은 잿빛, 밝은 쪽은 뼈 색, 붉은 눈과 핏자국은 그대로)
 ramp_swap('knight', 'knightP', 0.13, [(0.2, '3d3d3d'), (0.25, '5d5d5d'), (0.31, '858585'), (0.38, 'a08662'), (0.5, 'c7b08b'), (0.66, 'e4d2aa'), (9, 'ffffff')],
           keep_red=True)
 
-# ---------------- 이펙트: fx_art.py 가 텍셀 위에 짠다(예전 시트 '픽셀 아트 전투 이펙트 아틀라스.png', fx_skills.png 는 쓰지 않는 원본으로 남아 있다)
+# ---------------- 이펙트: 빛(가산 합성)은 외곽선 없이 불투명 팔레트 색으로, 피·먼지는 알파 0/1 로
+VS = 0.85
+FXA, FXN = dict(add=True, outline=False), dict(outline=False)
 # 크기 판(variant): 게임이 이펙트를 0.4배·3배처럼 키우고 줄여 그리면 텍셀이 화면 1px·6px 가 되어 캐릭터(2px)와 픽셀 크기가 섞인다(P-04).
 # 쓰이는 배율마다 그 크기로 다시 찍은 판을 '이름@배율' 로 넣고, 02_sprites.js drawA 가 가장 가까운 판을 골라 나머지 배율만 반올림한다.
 # 배율 목록은 게임 코드의 spawnFx·drawA 호출에서 쓰는 값(04_combat, 05_enemies, 07_skills)에 맞춘 것.
 FX_VARS = {'fx_slashH': [1.4, 2], 'fx_slashU': [1.4, 2], 'fx_slashX': [1.4, 2], 'fx_spark': [0.35, 0.5],
            'fx_blood': [0.5], 'fx_dust': [0.35, 0.5, 0.7], 'fx_burst': [0.35, 0.5, 0.7, 1.4], 'fx_ring': [1.4, 2, 2.8, 4],
            'sk_scythe': [0.63], 'sk_bolt': [3.2], 'sk_boom': [2.8, 4], 'sk_pool': [1.4, 2, 2.8, 4]}
-for nm in fx_art.NAMES:
-    for b in [1, *FX_VARS.get(nm, [])]:
-        add(nm if b == 1 else f'{nm}@{b:g}', [(Image.fromarray(im), ax * PX, ay * PX, PX) for im, ax, ay in fx_art.frames(nm, b)])
+def add_fx(name, make):
+    add(name, make(1))
+    for b in FX_VARS.get(name, []):
+        add(f'{name}@{b:g}', make(b))
+for nm, y0, y1, mode, opt in [('fx_slashH', 10, 140, 'mid', FXA), ('fx_slashU', 140, 327, 'mid', FXA), ('fx_slashX', 327, 530, 'mid', FXA),
+                              ('fx_spark', 530, 718, 'mid', FXA), ('fx_blood', 718, 868, 'mid', FXN), ('fx_burst', 868, 1075, 'mid', FXA),
+                              ('fx_dust', 1080, 1215, 'bottom', FXN), ('fx_ring', 1230, 1360, 'mid', FXA)]:
+    add_fx(nm, lambda b: anim('vfx', y0, y1, 0, 1024, 5, mode, VS * b, **opt))
 
 # ---------------- 월드
 add('decal', anim('world', 60, 225, 0, 1536, 8, 'blob', 0.45, take=[4, 5, 6, 7], outline=False))
@@ -1021,7 +1017,6 @@ def char_sheet(prefix, fname, layout, cols=6, fix=(), like=None, teal=True):
     path = os.path.join(SRC, fname)
     if not os.path.exists(path):
         return False
-    char_paint(prefix)
     G = open_sheet(path, teal) if like else strip_bg(np.array(Image.open(path).convert('RGBA')))
     m = G[..., 3] > 100
     prof = m.sum(1).astype(float)
@@ -1087,21 +1082,11 @@ def char_sheet(prefix, fname, layout, cols=6, fix=(), like=None, teal=True):
             if len(row) > 6 and nm not in ('idle', 'run'):
                 row = row[:5] + [row[-1] if nm == 'death' else row[5]]
             add(f'{prefix}_{nm}', frames(row, nm in ('idle', 'run'), swing=bool(like) and nm in ('atk1', 'atk2', 'atk3', 'spc'), fall=bool(like) and nm == 'death'))
-    use_paint()
     print(' ', fname, '->', prefix, len(layout), 'rows', f'scale {sc:.3f}')
     return True
 
 
 MANIFEST = json.load(open(os.path.join(HERE, 'sprites.json'), encoding='utf-8'))
-def char_paint(who):
-    """인물의 색. 옆모습·방향·공격 시트는 색이 조금씩 다르게 왔으니 모두에서 고르게 뽑아 한 벌로 정한다"""
-    if who not in SETS:
-        c = next((c for c in MANIFEST['characters'] + MANIFEST.get('heroes', []) if c['prefix'] == who), MANIFEST['reaper'])
-        d = MANIFEST.get('dirs', {}).get('' if who == 'rp' else who + '_', c)
-        fs = [c.get('v3', c['file']), d.get('dir', d.get('file'))] + list(d.get('atk', ()))
-        fs = [os.path.join(SRC, f) for f in fs if os.path.exists(os.path.join(SRC, f))]
-        use_paint(who, [open_sheet(f, who in {h['prefix'] for h in MANIFEST.get('heroes', [])}) for f in fs], 15)
-    use_paint(who)
 for c in MANIFEST['characters']:
     char_sheet(c['prefix'], c['file'], c['layout'], c.get('cols', 6), c.get('fix', ()))
 
@@ -1136,7 +1121,6 @@ def dir_sheet(prefix, fname, stand, body=False):
     path = os.path.join(SRC, fname)
     if not os.path.exists(path):
         return
-    char_paint(prefix[:-1] or 'rp')
     G = open_sheet(path, body)
     m = G[..., 3] > 100
     ys = np.where(m.sum(1) > 4)[0]
@@ -1170,7 +1154,6 @@ def dir_sheet(prefix, fname, stand, body=False):
         i, ty = cut(s, ext(s)[1])
         x = round(_core_x(i)) * PX
         add(f'{prefix}idle_{d}', [(i, x, ty * PX, PX), (_breathe(i), x, ty * PX, PX)])
-    use_paint()
     print(' ', fname, '->', prefix or 'reaper', '8방향', f'{sc:.2f}px/텍셀')
 
 # 방향별 공격 시트 두 장(sprites.json 의 dirs 의 atk: 가로 베기, 내려찍기). 줄은 s, se, ne, n, 줄마다 6칸
@@ -1223,7 +1206,6 @@ def atk_sheets(prefix, files, take={}):
     dirs, cells = ('s', 'se', 'ne', 'n'), {}
     if max(k for nm, d3 in ATK_TAKE.items() for d in dirs for k in take.get(f'{nm}_{d}', d3)) >= 6 * len(paths):
         return False                                               # 한 장뿐이면 3타도 첫째 장에서 고르게 take 에 적어 둔 캐릭터만
-    char_paint(prefix[:-1] or 'rp')
     for nm, path in zip(('atk1', 'atk3'), paths):
         G = open_sheet(path, prefix[:-1] in HERO_SHEET)
         m = G[..., 3] > 100
@@ -1235,7 +1217,7 @@ def atk_sheets(prefix, files, take={}):
             cuts.append(grid_cuts(m[y0:y1].sum(0).astype(float), xs.min(), xs.max() + 1, 6))
         slots = whole_slots(G, rows, cuts)
         if min(s.size for row in slots for s in row) < 400:
-            print('  !', os.path.basename(path), '빈 칸이 있어 쓰지 않는다'); use_paint(); return False
+            print('  !', os.path.basename(path), '빈 칸이 있어 쓰지 않는다'); return False
         idle = [A[f'{prefix}idle_{d}'][0] for d in dirs]
         f0 = min(body_fit(row[:1], [i[0]]) for row, i in zip(slots, idle))      # 무기는 몸을 커 보이게만 하니 가장 작은 값에서 찾는다
         fits = [_lay_over(row[0], i[0], f0) for row, i in zip(slots, idle)]
@@ -1251,7 +1233,6 @@ def atk_sheets(prefix, files, take={}):
                 fr.append((img, tx * PX, ty * PX, PX))
             cells[d] = cells.get(d, []) + fr
         print(' ', os.path.basename(path), '->', prefix or 'reaper', '방향 공격', ' '.join(f'{f:.2f}' for f, _, _ in fits), 'px/텍셀')
-    use_paint()
     for d in cells:
         fr = cells[take.get('row', {}).get(d, d)]
         pick = lambda nm: [fr[k] for k in take.get(f'{nm}_{d}', ATK_TAKE[nm])]
@@ -2099,12 +2080,11 @@ def mob_sheet(prefix, files, rows, layout, tall, cols=4, fly=False, plant=False,
         if got is None:
             print('  !', files[n], f'{cols}칸 {rows}줄로 나눌 수 없다 - {prefix} 는 옛 그림 그대로'); return False
         cells += [dict(c, sheet=n) for c in got]
-    use_paint(prefix + ' 새 시트', [c['sub'] if shift is None else hue_shift(c['sub'], *shift) for c in cells], 13 if tall > 100 else 11)
     pick, i = {}, 0
     for nm, k in layout:
         pick[nm] = k if isinstance(k, list) else list(range(i, i + k)); i = pick[nm][-1] + 1
     if max(map(max, pick.values())) >= len(cells) or all(isinstance(k, int) for _, k in layout) and i != len(cells):
-        print('  !', prefix, 'layout 의 칸 수가 시트와 다르다:', len(cells)); use_paint(); return False
+        print('  !', prefix, 'layout 의 칸 수가 시트와 다르다:', len(cells)); return False
     for nm, ks in pick.items():
         for k in ks:
             cells[k]['an'] = nm
@@ -2155,7 +2135,6 @@ def mob_sheet(prefix, files, rows, layout, tall, cols=4, fly=False, plant=False,
         for c in fr:
             img, tx, ty = pixelate(c['sub'], c['ax'], c['ay'], fs[c['sheet']], shift=shift)
             c['fr'] = (img, tx * PX, ty * PX, PX)
-    use_paint()
     for nm, ks in {**pick, **(also or {})}.items():
         done[nm] = [every[k]['fr'] for k in ks]
     for old in [n for n in A if n.split('_')[0] in (prefix, *drops)]:
@@ -2173,6 +2152,47 @@ def mob_sheet(prefix, files, rows, layout, tall, cols=4, fly=False, plant=False,
 
 for c in MANIFEST.get('mobs', []):
     mob_sheet(**c)
+
+# ---------------- 기술 이펙트 시트 (검은 배경 → 밝기를 알파로, 가산 합성용). 줄마다 6프레임
+def fx_sheet(fname, names):
+    path = os.path.join(SRC, fname)
+    if not os.path.exists(path):
+        return
+    G = np.array(Image.open(path).convert('RGBA'))
+    if (G[..., 3] < 10).mean() < 0.3:                     # 불투명 검정 배경: 밝기를 알파로
+        rgb = G[..., :3].astype(float)
+        lum = rgb.max(axis=2)
+        a = np.clip((lum - 18) / (200 - 18), 0, 1)
+        G = G.copy()
+        G[..., 3] = (a * 255).astype(np.uint8)
+        G[..., :3] = np.clip(rgb / np.maximum(a[..., None], 1e-3), 0, 255).astype(np.uint8)   # 알파로 나눠 색 보존
+    m = G[..., 3] > 60
+    prof = m.sum(1).astype(float)
+    bands = runs(prof, 4, 20)
+    if len(bands) != len(names):
+        ys = np.where(m.any(1))[0]
+        c = grid_cuts(prof, ys.min(), ys.max() + 1, len(names))
+        bands = [(c[i], c[i + 1]) for i in range(len(names))]
+    for (nm, anc), (y0, y1) in zip(names, bands):
+        xs = np.where(m[y0:y1].any(0))[0]
+        cc = grid_cuts(m[y0:y1].sum(0).astype(float), xs.min(), xs.max() + 1, 6)
+        def make(b):
+            fr = []
+            for i in range(6):
+                sub = G[y0:y1, cc[i]:cc[i + 1]]
+                yy, xx = np.where(sub[..., 3] > 30)
+                if not len(yy):
+                    continue
+                t, b_ = yy.min(), yy.max() + 1
+                k = 0.5 * b                                       # 원본 px → 월드
+                img, tx, ty = pixelate(sub, (cc[i + 1] - cc[i]) / 2, b_ if anc == 'bottom' else (y1 - y0) / 2, PX / k,
+                                       outline=False, add=nm != 'sk_pool')     # 웅덩이만 보통 합성, 나머지는 가산 합성
+                fr.append((img, tx * PX, ty * PX, PX))
+            return fr
+        add_fx(nm, make)
+    print(' ', fname, '-> fx', [n for n, _ in names])
+for c in MANIFEST['fx']:
+    fx_sheet(c['file'], [tuple(r) for r in c['rows']])
 
 # ---------------- 배경 그림 셋(2026-12-29). 원본이 있을 때만 들어가고, 없으면 게임이 예전 바닥·소품·타이틀을 그린다
 EXTRA_JS = []                                          # atlas.js 뒤에 붙는 줄(그림이 있을 때만)
@@ -2345,11 +2365,9 @@ def pix_sheet(fname, n_rows, n_cols, cells, k=PX):
             continue
         fr = []
         for j, (tw, th) in enumerate(c['size']):
-            use_paint('px_' + c['id'], subs[c['id']], 9)
             img = fit_pix(subs[c['id']], tw, th, c.get('fit', 'w'), same.get(c.get('same'), 0))
             w, h = img.size
             fr.append((img, round(w * (0.5 - c.get('off', 0))) * k, (h - c['foot'][j] if 'foot' in c else round(h / 2)) * k, k))
-        use_paint()
         add('px_' + c['id'], fr)
         print('  px_' + c['id'], [f'{t[0].size[0]}x{t[0].size[1]} (지금 {a}x{b})' for t, (a, b) in zip(fr, c['size'])])
 for c in MANIFEST.get('pix', []):
@@ -2364,10 +2382,8 @@ for c in MANIFEST['words']:
 # ---------------- 패킹 (높이순 선반 배치). 한 장이 PAGE_H 를 넘으면 다음 장(atlas1.png …)으로 넘긴다
 # 프레임: (그림, 기준점 x, y [월드], 텍셀 하나의 월드 크기 k). 아틀라스에는 텍셀 그대로(1텍셀 = 1px) 넣고,
 # atlas.js 에는 [x, y, 월드 폭, 월드 높이, 기준점 x, y, 장, k] 로 적는다. 원본 칸 크기 = 월드 크기 / k (02_sprites.js drawA)
-tidy(list(A))
-THIN = tone.REAPER | {'prop2'}
-for nm in A:                                               # 외곽선은 모두 한 텍셀: 시트마다 한 칸, 두 칸으로 달랐다
-    if nm in THIN or nm.split('_')[0] in tone.THIN:
+for nm in A:                                               # 소품의 외곽선은 한 텍셀
+    if nm == 'prop2':
         got = {id(f[0]): None for f in A[nm]}
         A[nm] = [((got.__setitem__(id(f[0]), tone.thin_ring(f[0])) or got[id(f[0])]) if got[id(f[0])] is None else got[id(f[0])],) + tuple(f[1:]) for f in A[nm]]
 items = [(nm, i, t[0], t[1], t[2], t[3] if len(t) > 3 else 1) for nm, fl in A.items() for i, t in enumerate(fl)]

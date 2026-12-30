@@ -215,7 +215,7 @@ function doHit(h, o = P, mul = 1) {
 function burstSparks(x, y, dir, count, col) {
   for (let i = 0; i < count; i++) {
     const a = (dir > 0 ? 0 : Math.PI) + rand(-0.9, 0.9), sp = rand(300, 900);
-    parts.push({ t: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80, life: rand(0.12, 0.3), max: 0.3, c: col || (Math.random() < 0.3 ? '#fef3c0' : '#df3e23'), w: rand(1.5, 3) });
+    parts.push({ t: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80, life: rand(0.12, 0.3), max: 0.3, c: col || (Math.random() < 0.3 ? '#ffe6ea' : '#ff4466'), w: rand(1.5, 3) });
   }
 }
 // result-screen damage table: run.dmg[key] adds up the damage that landed (overkill left out).
@@ -292,12 +292,9 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   const busy = fxs.length > 40 || fxs.length > 20 && Math.abs(e.x - P.x) < 100 && Math.abs(e.y - P.y) < 80;
   if (!(lite && busy)) spawnFx('fx_spark', e.x + rand(-8, 8), hy + rand(-10, 10), dir, 0.13, crit ? 0.5 : 0.34, { rt: true, rot: rand(-0.6, 0.6), alpha: 0.8 });
   if (!lite && !busy) spawnFx('fx_blood', e.x + dir * 18, hy, dir, 0.26, crit ? 0.52 : 0.38, { add: false, rt: true, rot: rand(-0.3, 0.3), alpha: 0.75 });
-  // drops and sparks thin out as the screen fills: a hundred enemies hit at once were a field of single red and pink dots
-  // with no bodies left in it (closeup judges, 2026-12-30)
-  const wet = parts.length > 220 ? 0 : parts.length > 90 ? 1 : crit ? 4 : lite ? 1 : 3;
-  burstSparks(e.x, hy, dir, Math.min(wet, 2));
-  for (let i = 0; i < wet; i++) {
-    parts.push({ t: 'blood', x: e.x, y: e.y, z: e.z + (e.fly ? 0 : e.hgt * 0.5), vx: dir * rand(80, 380) + rand(-60, 60), vy: rand(-80, 80), vz: rand(100, 400), r: rand(3, 5), life: 2, max: 2, c: e.blood });
+  burstSparks(e.x, hy, dir, crit ? 5 : lite ? 1 : 3);
+  for (let i = 0; i < (crit ? 5 : lite ? 1 : 3); i++) {
+    parts.push({ t: 'blood', x: e.x, y: e.y, z: e.z + (e.fly ? 0 : e.hgt * 0.5), vx: dir * rand(80, 380) + rand(-60, 60), vy: rand(-80, 80), vz: rand(100, 400), r: rand(2, 4.5), life: 2, max: 2, c: e.blood });
   }
   pushDmgNum(e, dmg, crit, hy - 30, lite);
   if (crit === 3) nums.push({ x: e.x, y: hy - 80, word: 'w_mega', wh: 22, ev: true, life: 0.7, max: 0.7, vy: -120 });
@@ -349,7 +346,7 @@ function killEnemy(e, dir, h, o = P, crit = 0) {
   SFX.kill(e);
   const hy = hitY(e);
   parts.push({ t: 'glow', x: e.x, y: hy, r: 38 * Math.sqrt(e.mass), life: 0.12, max: 0.12, c: '255,60,90' });
-  for (let i = 0; i < (parts.length > 220 ? 1 : 4) * Math.sqrt(e.mass); i++) {
+  for (let i = 0; i < 4 * Math.sqrt(e.mass); i++) {
     const a = rand(0, Math.PI * 2), sp = rand(80, 340);
     parts.push({ t: 'chunk', x: e.x, y: e.y, z: Math.max(4, e.z + e.hgt * 0.4), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.5, vz: rand(150, 450), r: rand(2, 5), life: rand(0.6, 1.1), max: 1.1, c: pick(e.gib) });
   }

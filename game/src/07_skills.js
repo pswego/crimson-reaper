@@ -318,6 +318,7 @@ function updateSkills(dt) {
 function drawScythes() {
   const n = scytheCount();
   if (!n) return;
+  ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < n; i++) {
     const [sx, sy] = scythePos(i, n), y = sy - 40, spin = time * 14 + i;
     if (ATLAS.sk_scythe) {
@@ -351,6 +352,7 @@ function drawSkillGround() {
 }
 function drawShots() {
   wpnDraw();
+  ctx.globalCompositeOperation = 'lighter';
   for (const s of shots) {
     if (s.pix) continue;   // a weapon's own picture (10d_weaponfx.js drawWFx)
     const a = Math.min(1, s.life / 0.15);
@@ -362,10 +364,13 @@ function drawShots() {
   ctx.globalCompositeOperation = 'source-over';
 }
 function drawChest(c) {
-  // bobs one texel up and down in steps, with a glint on the fittings
-  const T = ATLAS_PX, y = c.y - c.z, bob = blink(2) ? 0 : -T;
+  // bobs one texel up and down in steps; dithered gold light behind it switches between two sizes (AI-tell audit, item 5)
+  const T = ATLAS_PX, y = c.y - c.z, bob = blink(2) ? 0 : -T, big = blink(3);
   pxEllipse(c.x, c.y, 34, 10, 'rgba(0,0,0,0.45)', T);
-  if (ATLAS.it_chest) { drawA(atlasImg, 'it_chest', 0, c.x, y + bob, 1, { s: c.t < 0.8 ? 1.25 : 1 }); glint(c.x - 18, y - 40 + bob, time, T); glint(c.x + 22, y - 26 + bob, time + 0.45, T); return; }
+  ctx.globalCompositeOperation = 'lighter';
+  pxLight(c.x, y - 30, big ? 76 : 70, '26,20,9', T, 0.8);
+  ctx.globalCompositeOperation = 'source-over';
+  if (ATLAS.it_chest) { drawA(atlasImg, 'it_chest', 0, c.x, y + bob, 1, { s: c.t < 0.8 ? 1.25 : 1 }); return; }
   const x0 = c.x - 30, y0 = y - 46 + bob;
   ctx.fillStyle = '#3a0a14'; ctx.fillRect(x0, y0 + 16, 60, 30);
   ctx.fillStyle = '#5c1020'; ctx.fillRect(x0 - 2, y0, 64, 18);
@@ -447,7 +452,9 @@ function drawChestUI() {
   if (!u) return;
   ctx.fillStyle = 'rgba(6,6,8,0.8)'; ctx.fillRect(0, 0, W, H);
   const cx = W / 2, cy = 214, open = u.done;
-  pxEllipse(cx, cy, 120, 24, 'rgba(66,57,52,0.55)');
+  ctx.globalCompositeOperation = 'lighter';
+  pxLight(cx, cy - 40, open ? 130 + u.n * 16 : 130, [219, 164, 99].map(v => v * (open ? 0.1 : 0.055)), 2, 0.8);
+  ctx.globalCompositeOperation = 'source-over';
   if (ATLAS.it_chest) drawA(atlasImg, open && ATLAS.it_chest_open ? 'it_chest_open' : 'it_chest', 0, cx + (open ? 0 : ((u.t * 20) | 0) % 2 ? 2 : -2), cy, 1, { s: 1.25 });
   setFont(36, 700); ptext('보스 상자', cx, 74, PAL.candle, { align: 'center', out: PAL.ink, sh: PAL.candle0, k: 3 });
   // three plates: how many rewards

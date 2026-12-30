@@ -25,7 +25,7 @@ function render() {
   else bgG.drawImage(ground.cv, -GMX - L0, -GMT - T0);
   if (!tbg) { bgG.globalAlpha = 0.85; bgG.drawImage(decal, -L0, -T0); bgG.globalAlpha = 1; }
   ctx.drawImage(bgCv, L0 * ATLAS_PX, T0 * ATLAS_PX, bgCv.width * ATLAS_PX, bgCv.height * ATLAS_PX);
-  fxLow = anim('fxlow', state === 'play' && boss && !boss.dead && (banner && banner.boss || haz.some(h => h.on && h.k !== 'cover')) ? FX_LOW : 1, 12);
+  fxLow = anim('fxlow', state === 'play' && boss && !boss.dead && haz.some(h => h.on && h.k !== 'cover') ? FX_LOW : 1, 12);
   // telegraphs, ground half: the area fills up as the attack charges (drawn under everything)
   wpnUnder(vx0, vy0, vx1, vy1);
   drawAltarFloor(); drawTelegraphs(false);
@@ -77,10 +77,10 @@ function render() {
   // effects
   for (const f of fxs) drawFx(f, false);
   for (const q of parts) if (!inView(q.x, q.y)) continue; else if (q.t === 'chunk' || q.t === 'blood' || q.t === 'dust') drawPartNormal(q);
-  // light effects are laid on plainly, not added up: added, a crowd's worth of them burned to white and hid the boss
-  // (build.py leaves out their texels darker than the floor)
+  ctx.globalCompositeOperation = 'lighter';
   for (const f of fxs) drawFx(f, true);
   for (const q of parts) if (q.t !== 'spark' || inView(q.x, q.y)) drawPart(q);
+  ctx.globalCompositeOperation = 'source-over';
   if (!onMenu()) drawScythes(); drawShots();
   // telegraph outlines and the player marker sit above every effect so they are never buried
   drawTelegraphs(true);
@@ -204,7 +204,7 @@ function skinAnim(an, e) {
   const v = (e.gold ? base + 'G' : e.type !== base && e.type.startsWith(base) ? e.type : base + ((e.bt && e.bt.skin) || '')) + an.slice(i);
   return v !== an && ATLAS[v] ? v : an;
 }
-let flashT0 = -1, flashBudget = 4, flashBig = 2, rimBudget = 12;
+let flashT0 = -1, flashBudget = 4, flashBig = 2;
 const bossFlash = e => { if (time - (e.flAt || 0) > 0.25 || time < (e.flAt || 0)) e.flAt = time; return time - e.flAt < 0.035; };
 function drawEnemy(e) {
   const [an0, fi] = enemyFrame(e), an = skinAnim(an0, e), gilt = e.gold && an === an0;   // gilt: no golden sheet, so a plain ghoul painted gold
@@ -219,7 +219,7 @@ function drawEnemy(e) {
   if (e.elite && !e.dead) {
     ctx.globalCompositeOperation = 'lighter';
     const pul = ((time * 3 + e.wob) | 0) % 2 ? 0.45 : 0.3;   // two-step pulse
-    for (const [ox, oy] of OUTLINE) drawA(atlasRed, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: pul });
+    for (const [ox, oy] of OUTLINE) drawA(atlasRed, an, fi, x + ox * sx, y + oy * sy, e.face, { sx, sy, alpha: pul });
     pxEllipse(e.x, e.y, e.r * 2, e.r * 0.8, `rgba(219,164,99,${pul * 0.25})`, ATLAS_PX);
     ctx.globalCompositeOperation = 'source-over';
   }
@@ -231,10 +231,7 @@ function drawEnemy(e) {
   if (e.bt && e.bt.scale !== 1 && !e.bt.own) { o.sx *= e.bt.scale; o.sy *= e.bt.scale; sx = o.sx; sy = o.sy; }
   if (e.bt && e.bt.tint === 'gold' && atlasGold && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: 0.6 * alpha });
   if ((e.bt && e.bt.rim || e.me) && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasWhite, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: 0.85 * alpha });   // the successor: my own face, so a white edge
-  if (gilt && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha });
-  // about to strike: a red rim that blinks (a red wash over the whole figure turned a brute into a pink shape). A dozen a frame at most
-  if (flashT0 !== time) { flashT0 = time; flashBudget = 4; flashBig = 2; rimBudget = 12; }
-  if (e.atk > 0 && !e.dead && (time * 14 | 0) % 2 === 0 && rimBudget-- > 0) for (const [ox, oy] of OUTLINE) drawA(atlasRed, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha });
+  if (gilt && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox * 1.5, y + oy * 1.5, e.face, { sx, sy, alpha });
   drawA(atlasImg, e.nick ? nickSkin(an, e) : an, fi, x, y, e.face, o);
   if (gilt) drawA(atlasGold, an, fi, x, y, e.face, { sx, sy, alpha: (blink(4) ? 0.6 : 0.45) * alpha });
   if (e.gold && !e.dead) goldenBar(e, e.x, y - e.hgt - 14);
@@ -243,7 +240,13 @@ function drawEnemy(e) {
   // Small enemies share a budget of 4 white silhouettes per frame, elites and brutes one of 2, so a crowd that is hit many times
   // a second does not turn into a white cloud (from wave 100 a third of the screen was: tester, 2026-12-29). The boss flashes at most four
   // times a second: hit without a break he was a white shape, and what he was about to do could not be seen
+  if (flashT0 !== time) { flashT0 = time; flashBudget = 4; flashBig = 2; }
   if ((e.flash > 0.12 - 0.035 || (e.dead && e.deathT < 0.035)) && (e.boss ? bossFlash(e) : (e.elite || e.type === 'brute' ? flashBig-- : flashBudget--) > 0)) drawA(atlasWhite, an, fi, x, y, e.face, { sx, sy, alpha });
+  else if (e.atk > 0 && (time * 14 | 0) % 2 === 0) {
+    ctx.globalCompositeOperation = 'lighter';
+    drawA(atlasRed, an, fi, x, y, e.face, { sx, sy, alpha: e.boss ? 0.22 : 0.4 });
+    ctx.globalCompositeOperation = 'source-over';
+  }
   if ((e.type === 'brute' || e.elite || e.me) && !e.dead && e.hp < e.maxHp) {
     const w = e.elite ? 60 : 80, top = y - e.hgt * (e.elite ? 1.3 : 1) - 14;
     // an enemy below or beside the screen edge left its bar on screen next to the skill slots, where it read as a
@@ -286,11 +289,17 @@ function drawPlayer() {
 }
 function drawGhost(g) {
   if (WPN.def.trait && WPN.def.trait.k === 'sande') return drawNeonGhost(g);
-  charA(atlasRed, g.anim, g.fi, g.x, g.y, g.face, { alpha: Math.ceil(g.life / g.max * 3) / 3 * 0.4 });
+  ctx.globalCompositeOperation = 'lighter';
+  charA(atlasRed, g.anim, g.fi, g.x, g.y, g.face, { alpha: (g.life / g.max) * 0.45 });
+  ctx.globalCompositeOperation = 'source-over';
 }
 function drawOrb(o) {
-  const y = o.y - o.z;
+  const y = o.y - o.z, big = blink(4);
   pxEllipse(o.x, o.y, 12, 4, 'rgba(0,0,0,0.4)', ATLAS_PX);
+  // a dithered halo that switches between two sizes (no soft glow, no scaling of the sprite)
+  ctx.globalCompositeOperation = 'lighter';
+  pxLight(o.x, y, big ? 26 : 22, '40,11,6', ATLAS_PX);
+  ctx.globalCompositeOperation = 'source-over';
   drawA(atlasImg, 'heart', ((time * 8) | 0) % NF('heart'), o.x, y, 1, { s: 0.9, alpha: o.life < 2 ? (time * 10 | 0) % 2 : 1 });
 }
 // enemy magic in the fire ramp: the 'proj' frames repainted by brightness into blood -> ember -> flame. It was ghost-teal,
@@ -316,7 +325,11 @@ function projSrc() {
 function drawProj(pr) {
   const y = pr.y - pr.z;
   pxEllipse(pr.x, pr.y, 8, 3, 'rgba(0,0,0,0.35)', ATLAS_PX);
+  // dithered ember light behind the bolt
+  ctx.globalCompositeOperation = 'lighter';
+  pxLight(pr.x, y, 20, '60,22,2', ATLAS_PX);
   drawA(projSrc(), 'proj', ((time * 12) | 0) % NF('proj'), pr.x, y, 1, { rot: Math.atan2(pr.vy, pr.vx) });
+  ctx.globalCompositeOperation = 'source-over';
 }
 function drawPart(q) {
   const k = q.life / q.max;
@@ -331,7 +344,7 @@ function drawPart(q) {
     case 'bolt': {
       if (ATLAS.sk_bolt) {
         const f = ATLAS.sk_bolt, i = Math.min(f.length - 1, ((1 - k) * f.length) | 0);
-        drawA(atlasImg, 'sk_bolt', i, q.x, q.y + 20, q.seed & 1 ? 1 : -1, { s: 320 / f[0][3], alpha: optVal('fx') });
+        drawA(atlasImg, 'sk_bolt', i, q.x, q.y + 20, 1, { s: 320 / f[0][3], alpha: fxVal() });
         break;
       }
       // jagged lightning from above the screen down to the target
@@ -347,14 +360,10 @@ function drawPart(q) {
       ctx.globalAlpha = 1; break;
     }
     case 'glow': {
-      // a big blow throws rays out: wedges that run outwards and get shorter. Small ones have their own sparks (a disc of light
-      // under every hit was the cheapest looking thing on the screen)
-      if (q.r < 85 || fxLow < 0.7) break;
-      const n = q.r > 150 ? 14 : 9, a0 = (q.x * 7 + q.y * 3) % 6.28, col = `rgb(${q.c})`;
-      for (let i = 0; i < n; i++) {
-        const a = a0 + i / n * 6.283, l = i % 3 === 0 ? 1 : 0.7, r1 = q.r * (1.02 - 0.5 * k) * l, r0 = r1 - q.r * 0.42 * k * l, c = Math.cos(a), s = Math.sin(a) * 0.8;
-        neonLine(q.x + c * r1, q.y + s * r1, q.x + c * r0, q.y + s * r0, 8 * k, col, 'head');
-      }
+      // a burst of light as dithered bands on the texel grid, dimming in quarter steps
+      const al = Math.ceil(k * 4) / 4 * (q.a == null ? 1 : q.a) * fxLow;
+      const ga = ctx.globalAlpha; ctx.globalAlpha = ga * al;   // dimmed by alpha: one kept picture per light, whatever its age
+      pxLight(q.x, q.y, q.r, q.c.split(',').map(v => v * 0.25), ATLAS_PX); ctx.globalAlpha = ga;
       break;
     }
   }
@@ -651,13 +660,12 @@ function drawXpOrb(g) {
 // and beams of the boss (05b_bosses.js shapeAt does both), a straight band for the charging ghoul. Ground pass: a faint
 // area plus a fill that grows as the attack charges. Top pass: the rim and the charge front, above every effect so a busy
 // screen never hides them; the last quarter flashes brighter.
-// Every shape is filled texel by texel on the sprites' grid: one flat dark red stain over the area, a second, stronger one
-// over the charged part, a solid rim. (Dots and a checkerboard until 2026-12-30: they flickered over the stones and the
-// judges of the pictures took them for a filter.)
-const stainN = (h, a) => (hexN(h) & 0xffffff | a << 24) >>> 0, hexN = h => (255 << 24 | parseInt(h.slice(5, 7), 16) << 16 | parseInt(h.slice(3, 5), 16) << 8 | parseInt(h.slice(1, 3), 16)) >>> 0;
+// Every shape is filled texel by texel on the sprites' grid (no anti-aliased arcs, no translucent fill): sparse dots
+// over the area, a checkerboard over the charged part, a solid 1-texel rim (first AI-tell audit, item 3).
+const hexN = h => (255 << 24 | parseInt(h.slice(5, 7), 16) << 16 | parseInt(h.slice(3, 5), 16) << 8 | parseInt(h.slice(1, 3), 16)) >>> 0;
 // pal: another colour where the shape does not ask to be left: cold = stand still, or the place to stand; acid = a puddle that stays
-const TELE_PAL = { cold: { area: stainN(PAL.teal, 80), full: stainN(PAL.teal2, 120), fill: hexN(PAL.teal2), rim: hexN(PAL.teal2), hot: hexN(PAL.bone2), front: hexN(PAL.moss) }, acid: { area: stainN('#4d7a2a', 90), full: stainN('#5f8a34', 130), fill: hexN('#5f8a34'), rim: hexN('#a8ca58'), hot: hexN('#d0da91'), front: hexN('#a8ca58') } };
-const TELE_C = { area: stainN(PAL.blood, 96), full: stainN(PAL.blood2, 120), fill: hexN(PAL.blood2), rim: hexN(PAL.ember), hot: hexN(PAL.bone2), front: hexN(PAL.candle) };
+const TELE_PAL = { cold: { dot: hexN(PAL.teal), fill: hexN(PAL.teal2), rim: hexN(PAL.teal2), hot: hexN(PAL.bone2), front: hexN(PAL.moss) }, acid: { dot: hexN('#4d7a2a'), fill: hexN('#5f8a34'), rim: hexN('#a8ca58'), hot: hexN('#d0da91'), front: hexN('#a8ca58') } };
+const TELE_C = { dot: hexN(PAL.blood), fill: hexN(PAL.blood2), rim: hexN(PAL.ember), hot: hexN(PAL.bone2), front: hexN(PAL.candle) };
 // world space: the boss's shapes, and a band {k:'band', x, y, c, sn, len, hw} from (x, y) along the unit direction (c, sn)
 function teleAt(s, x, y) {   // the reach (0..1) at which the front gets to this point; 9 = outside the shape
   if (s.k !== 'band') return shapeAt(s, x, y);
@@ -709,10 +717,8 @@ function telePic(s, st, top, hot) {
     const n = j * w + i, q = V[n];
     if (!q) continue;
     const gi = i0 + i, gj = j0 + j;
-    if (!top && !(V[n - 1] && V[n + 1] && V[n - w] && V[n + w] && V[n - w - 1] && V[n - w + 1] && V[n + w - 1] && V[n + w + 1] && F[n - 2] < 9 && F[n + 2] < 9 && F[Math.max(0, n - 2 * w)] < 9 && F[Math.min(V.length - 1, n + 2 * w)] < 9)) { px[n] = C.fill; continue; }
-    if (!top) { px[n] = q === 2 ? C.full : C.area; continue; }
-    // the outline over everything is dashed (whole, a crowd's worth of them looked like debug lines); the whole line lies on the floor, two texels thick
-    if (!V[n - 1] || !V[n + 1] || !V[n - w] || !V[n + w]) { if (hot || (gi + gj & 15) < 10) px[n] = hot ? C.hot : C.rim; }
+    if (!top) { if (q === 2 ? ((gi + gj) & 1) === 0 : (gi & 1) === 0 && (gj & 1) === 0) px[n] = q === 2 ? C.fill : C.dot; continue; }
+    if (!V[n - 1] || !V[n + 1] || !V[n - w] || !V[n + w]) px[n] = hot ? C.hot : C.rim;
     else if (q === 2 && f < 1 && (V[n - 1] === 1 || V[n + 1] === 1 || V[n - w] === 1 || V[n + w] === 1)) px[n] = C.front;
   }
   g.putImageData(img, 0, 0);
