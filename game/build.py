@@ -1202,7 +1202,11 @@ for dst, spec in HART.HEROES.items():
     if hero_sheet(dst, spec[0]):
         continue
     src, base = spec[0], ['idle', 'run', 'dash', 'hurt', 'death', 'atk1', 'atk2', 'atk3', 'spc']
-    for nm in base + [f'{b}_{d}' for b in ('run', 'idle', 'atk1', 'atk2', 'atk3') for d in ('s', 'se', 'ne', 'n')]:
+    if dst == 'nw':                                    # 야경꾼: 쏘는 자세만 따로 만든다
+        base = base[:5]
+        for nm, (fr0, _) in HART.SHOOT.items():
+            add(f'nw_{nm}', HART.shoot(nm, BASE[src + fr0], dst)); OWN_PAGE[f'nw_{nm}'] = dst
+    for nm in base + [f'{b}_{d}' for b in (('run', 'idle') if dst == 'nw' else ('run', 'idle', 'atk1', 'atk2', 'atk3')) for d in ('s', 'se', 'ne', 'n')]:
         if src + nm in BASE:
             add(f'{dst}_{nm}', [HART.make(nm, fr, dst) for fr in BASE[src + nm]]); OWN_PAGE[f'{dst}_{nm}'] = dst
 

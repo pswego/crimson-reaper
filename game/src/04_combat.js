@@ -78,11 +78,12 @@ function nearestEnemy(maxD) {
 }
 function beginMove(p, def) {
   p.def = def; p.fi = 0; p.ft = 0; p.buf = 0; p.hitDone = false; p.sinceHit = 0;
-  p.lungeT = def.lungeAt ? 0 : def.lungeT; p.lungeV = def.lunge;
+  p.lungeT = def.lungeAt ? 0 : def.lungeT; p.lungeV = p.shoots ? def.lungeAt ? -300 : -36 : def.lunge;   // a crossbow kicks back
 }
 // attack direction: held input wins, otherwise auto-aim at the nearest enemy, otherwise straight ahead
 function aimAt(p, ix, iy, range) {
   let dx, dy;
+  if (p.shoots) { const n = nearestEnemy(boltReach()); if (n) { ix = n.x - p.x; iy = (n.y - p.y) * 1.4; } }   // he runs one way and shoots the other
   if (ix || iy) { dx = ix; dy = iy; }
   else {
     const n = nearestEnemy(range);
@@ -94,7 +95,8 @@ function aimAt(p, ix, iy, range) {
   p.dir = moveDir(p.ax, p.ay);
 }
 // screen offset / rotation for slash fx that follow the attack direction
-const aimPos = (fwd, up) => [P.x + P.ax * fwd, P.y + P.ay * fwd * 0.72 + up];
+let aimOff = 0;   // the watchman's weapon ability goes off at whoever he shoots at (10d_weaponfx.js wpnOnSwing)
+const aimPos = (fwd, up) => [P.x + P.ax * (fwd + aimOff), P.y + P.ay * (fwd + aimOff) * 0.72 + up];
 const aimRot = () => Math.atan2(P.ay * 0.72, P.ax) - (P.face > 0 ? 0 : Math.PI);
 function startAttack(step, ix, iy) {
   const p = P;
@@ -143,7 +145,7 @@ function enterFrame(p, fi) {
   const h = def.hits[fi];
   if (!h) return;
   p.sinceHit = 0; p.hitDone = true;
-  if (h.fx) {
+  if (h.fx && !p.shoots) {
     // a longer weapon draws a longer slash, centred further out
     const wr = p.state === 'attack' ? WPN.reach : 1, [fx, fy] = aimPos(h.fx[1] * wr, h.fx[2]);
     spawnFx(wn(h.fx[0]), fx, fy, p.face, h.fx[4], h.fx[3] * areaMul() * wr, { att: [h.fx[1] * wr, h.fx[2]], rot: aimRot() });
@@ -163,15 +165,6 @@ function enterFrame(p, fi) {
   }
   const landed = doHit(h);
   wpnOnSwing(h, landed); heroSwing(h); relSwing(h);
-  // gravekeeper: the heavy 3rd blow cracks the ground around the impact
-  if (p.quake && h.heavy && p.state === 'attack') {
-    const qx = p.x + p.ax * 90, qy = p.y + p.ay * 60, R = 170 * areaMul() * (0.8 + 0.2 * WPN.kb);
-    spawnFx('fx_ring', qx, qy, 1, 0.45, R / 60, { rt: true });
-    spawnFx('fx_dust', qx + 40, qy, 1, 0.5, 1.1, { add: false }); spawnFx('fx_dust', qx - 40, qy, -1, 0.5, 1.1, { add: false });
-    addShake(12); SFX.slam();
-    const qh = { dmg: 16, kb: 520, radius: 1, lift: 380, stop: 0.05, gauge: 1, skill: true, src: 'quake' };
-    for (const e of enemies) if (!e.dead && Math.hypot(e.x - qx, (e.y - qy) * 1.4) < R + e.r) damageEnemy(e, qh, { x: qx, y: qy, ax: 0, ay: 0 });
-  }
   // sword wave: the 3rd swing's heavy hit (evolved: every hit) throws a flying slash
   const wv = p.sk.wave;
   if (wv && p.state === 'attack' && (wv.evo || h.heavy)) fireWave(wv);
@@ -197,6 +190,7 @@ function inHitbox(h, ex, ey, er, o = P) {
   return rel > h.near - er && rel < h.far * A * WPN.reach + er && perp < h.depth * 1.4 * A * (0.5 + WPN.reach * 0.5) + er * 0.5;
 }
 function doHit(h, o = P, mul = 1) {
+  if (P.shoots && !h.skill) { if (o === P) boneStruck(h); return shootBolts(h, o, mul); }   // 10h_heroes.js
   let n = 0, first = null;
   for (const e of enemies) {
     if (e.dead || e.spawnT > 0.2 || !inHitbox(h, e.x, e.y, e.r, o)) continue;
@@ -228,7 +222,7 @@ function burstSparks(x, y, dir, count, col) {
 // key: a skill id ('_evo' once evolved), 'atk' basic swings, 'ult' the ultimate, 'clone' shadow copies, 'quake', 'dash'
 function dmgTally(h, o, v) {
   if (!(v > 0) || !run.dmg) return;
-  let k = h.src || (h.skill ? 'etc' : o !== P ? 'clone' : P.state === 'special' ? 'ult' : 'atk');
+  let k = h.src || h.shot || (h.skill ? 'etc' : o !== P ? 'clone' : P.state === 'special' ? 'ult' : 'atk');
   if (P.sk[k] && P.sk[k].evo) k += '_evo';
   run.dmg[k] = (run.dmg[k] || 0) + v;
 }
@@ -273,7 +267,7 @@ function damageEnemy(e, h, o = P, m0 = 1) {
   const kb = h.kb * (1 + S.kb) * (wp ? WPN.kb : 1) / e.mass;
   if (wp) wpnOnHit(e, h);
   onHitSkills(e, h, dmg);
-  if ((h.skill || o !== P) && h.src !== 'wpn' && h.src !== 'relic' && h.src !== 'mob') overFeed(h);   // david's weapon charges on skill hits, a clone's too (10g_sande.js)
+  if ((h.skill || o !== P && (!h.shot || h.shot === 'clone')) && h.src !== 'wpn' && h.src !== 'relic' && h.src !== 'mob') overFeed(h);   // david's weapon charges on skill hits, a clone's too (10g_sande.js)
   heroHit(e, h, crit, wp); relOnHit(e, h, crit);
   if (h.stun && !e.boss) e.stun = Math.max(e.stun, h.stun);
   if (h.soft) { if (e.hp <= 0) killEnemy(e, dir, h, o, crit); else pushDmgNum(e, dmg, 0, hitY(e) - 30, !h.col && dmg < Math.max(1e5, e.maxHp * 0.04), h.col); return; }

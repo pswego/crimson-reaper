@@ -31,7 +31,9 @@ const ledgerNeed = () => SKL.ledger.need + SKL.ledger.more * (run.names || 0);
 const ledgerMul = (s = P.sk.ledger, n = run.names || 0) => { return !s || !n ? 1 : s.evo ? Math.max(1 + SKL.ledger.up[4] * n, Math.min(PILE_MAX, (1 + SKL.ledger.evo) ** n)) : 1 + SKL.ledger.up[s.lv - 1] * n; };
 // every blow that is not damage over time (07_skills.js onHitSkills). dmg = what it did
 function pileOn(e, h, dmg) {
-  const s = P.sk, k = h.n || 1;   // a blow passed on may stand for several (kinQ)
+  const s = P.sk;
+  let k = h.n || 1;   // a blow passed on may stand for several (kinQ)
+  if (h.shot) { k *= HERO.gravekeeper.pile; k = Math.floor(k) + (Math.random() < k % 1 ? 1 : 0); if (!k) return; }   // three bolts pile up like one swing
   if (s.venom) addVenom(e, venomAdd(s.venom), k);
   if (s.grudge) { e.grd = (e.grd || 0) + k; e.grdT = SKL.grudge.t; }
   if (s.ledger) { run.led = (run.led || 0) + k; while (run.led >= ledgerNeed()) { run.led -= ledgerNeed(); run.names = (run.names || 0) + 1; run.namesT = time; } }

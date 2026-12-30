@@ -6,7 +6,8 @@
 // ---- the drawing. A tier with hero: '<character id>' wears that character's sheet, all five directions, half again as big (three screen
 // pixels a texel, like elites). The moves go on naming the knight's drawings: 'knight_atk' 0-1 winding up, 2 blade raised, 3 the cut,
 // 4-5 the blow into the floor, 'knight_dash' the run. POSE says which hero frame that is
-const elderPre = bt => (CHAR_BY[bt.hero] || {}).pre || '';
+// the gravekeeper retired and the night watchman has his place: the elder is still the old man with the shovel
+const elderPre = bt => bt.hero === 'gravekeeper' && !bt.rim && bt.name !== BONE_ID.name ? 'gk_' : (CHAR_BY[bt.hero] || {}).pre || '';
 const POSE = [['atk3', 0], ['', 0], ['', 1], ['', 2], ['atk3', 3], ['atk3', 5]];   // '' = the 1st or the 2nd swing, in turn
 const elderDir = (pre, an, a) => { const d = moveDir(Math.cos(a), Math.sin(a) / 1.4); return d && ATLAS[pre + an + '_' + d] ? pre + an + '_' + d : pre + an; };
 function elderFrame(e) {

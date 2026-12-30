@@ -88,7 +88,7 @@ function updatePlayer(dt) {
         p.x += p.ax * p.lungeV * dt; p.y += p.ay * p.lungeV * 0.78 * dt;
         if (p.state === 'special') { p.ghostT -= dt; if (p.ghostT <= 0) { p.ghostT = 0.025; const [anim, fi] = atkFrame(p, def.frames[p.fi]); ghosts.push({ anim, fi, x: p.x, y: p.y, face: p.face, life: 0.3, max: 0.3 }); } }
       } else if (p.state === 'attack' && (ix || iy)) {
-        const l = Math.hypot(ix, iy), sp = (p.hitDone ? 130 : 60) * spd;
+        const l = Math.hypot(ix, iy), sp = (p.shoots ? 235 : p.hitDone ? 130 : 60) * spd;
         p.x += ix / l * sp * dt; p.y += iy / l * sp * 0.78 * dt;
       }
       const next = p.state === 'attack' ? nextSwing(p) : -1;

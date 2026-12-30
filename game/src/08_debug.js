@@ -56,7 +56,8 @@ function botInput(dt) {
   const tl = Math.hypot(tx, ty) || 1;
   let atk = false;
   if ((crowd >= (BOT.human ? 9 : 6) || low && crowd >= (BOT.human ? 5 : 3)) && p.dashCd <= 0 && (!BOT.human || Math.random() < 0.6)) { mx2 = tx / tl; my2 = ty / tl; pressed.KeyK = true; }
-  else if (nearest && nd < 120 && !(low && crowd >= 3)) {
+  else if (nearest && nd < (p.shoots ? boltReach() * 0.75 : 120) && !(low && crowd >= 3)) {
+    if (p.shoots && nd < 230) { mx2 = tx / tl; my2 = ty / tl; }
     BOT.atkT -= dt;
     if (BOT.atkT <= 0) { pressed.KeyJ = true; BOT.atkT = 0.1; } atk = true;
   } else {

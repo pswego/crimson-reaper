@@ -237,6 +237,14 @@ const { chromium } = require('playwright');
       SAVE.bones = undefined; go(2); P.hp = 0; gameOver(); go(8); P.hp = 0; P.gaveUp = true; gameOver(); if (bones().length) out.push('a grave nobody earned');
       for (const w of [8, 10, 12, 33]) { go(w); addSkill('boom', 3); P.x = 200; P.y = 200; P.hp = 0; gameOver(); } if (bones().length !== 3) out.push('graves kept: ' + bones().length);
       go(9); if (!run.bones || run.bones.length !== 1 || bones()[0][0] !== 10) out.push('the stone of the boss wave is not a wave early');
+      // the night watchman: bolts leave, land, wake every weapon's ability, feed the bow and run out; the old man keeps his shovel
+      for (const w of WEAPONS) {
+        const c0 = SAVE.char, g0 = SAVE.gacha; SAVE.char = 'gravekeeper'; SAVE.chars.gravekeeper = true; SAVE.gacha = null; gachaSave().owned = { reaper: 1, [w.id]: 1 }; SAVE.gacha.eq = w.id; go(9); P.maxHp = P.hp = 1e6; P.x = 700; P.y = 500; addSkill('clone', 5); enemies = [];
+        const e = spawnEnemy('brute', 1050, 520); e.hp = e.maxHp = 1e9; e.spawnT = 0; let most = 0; for (let k = 0; k < 60; k++) { P.x = 700; P.y = 500; e.x = 1050; e.y = 520; keys.KeyJ = true; pendingLv = 0; tick(1 / 30); most = Math.max(most, bolts.length); if (k % 9 === 0) render(); }
+        keys.KeyJ = false; if (!most || !(run.shotHits > 3) || e.hp >= 1e9 || !(P.hm > 0)) out.push(`the watchman misses with ${w.id}: ${most} ${run.shotHits} ${e.hp}`);
+        run.arrows = 40; for (let k = 0; k < 12; k++) shootBolts(COMBO[2].hits[3] || COMBO[0].hits[2], P, 1); if (bolts.length > BOLT.live + 12) out.push('too many bolts ' + bolts.length); enemies = []; for (let k = 0; k < 60; k++) { boltTick(1 / 30); } if (bolts.length) out.push('bolts hang in the air'); render(); SAVE.char = c0; SAVE.gacha = g0;
+      }
+      if (elderPre({ hero: 'gravekeeper' }) !== 'gk_' || elderPre({ hero: 'plague' }) !== CHAR_BY.plague.pre) out.push('the elder has the wrong picture');
       // every hero asleep, struck awake, fighting, killing and beaten; what he leaves
       for (const c of CHARS) {
         SAVE.bones = [[12, 900, 700, '거한', c.id, 'reaper', ['boom', 'wound', 'bolt'], 40000]]; go(12); const g = run.bones[0]; if (!g) { out.push('no grave for ' + c.id); continue; } render();

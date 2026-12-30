@@ -21,7 +21,7 @@ const RELICS = [
 const HABITS = [
   { id: 'h_reaper', h: 'reaper', name: '야근하던 버릇', txt: '60마리마다 다음 3타가 둘레를 한 바퀴 벤다.', ic: 'scythe' },
   { id: 'h_berserker', h: 'berserker', name: '성질 급한 버릇', txt: '잃은 체력 10%마다 공격 속도 +1.5%', ic: 'face_bz' },
-  { id: 'h_gravekeeper', h: 'gravekeeper', name: '띄우고 보는 버릇', txt: '공중에 뜬 적에게 피해 +15%', ic: 'face_gk' },
+  { id: 'h_gravekeeper', h: 'gravekeeper', name: '멀리서 보는 버릇', txt: '떨어져 있는 적에게 피해 +15%', ic: 'face_nw' },
   { id: 'h_dancer', h: 'dancer', name: '스텝 밟는 버릇', txt: '대시하고 0.6초 동안 치명타 확률 +30%', ic: 'face_dn' },
   { id: 'h_knight', h: 'knight', name: '일단 막는 버릇', txt: '35초마다 피해를 한 번 막는다.', ic: 'face_kn' },
   { id: 'h_headsman', h: 'headsman', name: '목부터 보는 버릇', txt: '보스가 아닌 적은 체력 3% 아래면 바로 쓰러진다.', ic: 'face_ex' },
@@ -50,7 +50,7 @@ const canHeal = () => P.hp < P.maxHp || !!P.rel.lunch;
 // ---- read by damageEnemy, aspdEff, hurtPlayer (04_combat.js, 05_enemies.js)
 const relCc = () => P.rel.h_dancer && time - P.rs.dashAt < 0.6 ? 0.3 : 0;
 const relCrit = (e, h) => !!e.penc && !h.soft && h.src !== 'relic';
-const relMul = (e, h) => (P.rel.h_gravekeeper && airborne(e) ? 1.15 : 1) * (P.rel.h_plague && h.dot ? 1.1 : 1) * (h.fin ? P.rs.x2 : 1);
+const relMul = (e, h) => (P.rel.h_gravekeeper && gDist(P.x, P.y, e.x, e.y) > 200 ? 1.15 : 1) * (P.rel.h_plague && h.dot ? 1.1 : 1) * (h.fin ? P.rs.x2 : 1);
 const relCull = (e, h) => P.rel.h_headsman && !h.dot ? 0.03 : 0;
 const relSpd = () => 1 + (P.rel.h_berserker ? (1 - Math.max(0, P.hp) / P.maxHp) * 0.15 : 0) + (P.rs.windT > 0 ? REL.doll.spd : 0);
 function relBlock(sx) {

@@ -45,7 +45,7 @@ function shotHome(pr, dt) {
 // Goals: about half of the bot's runs that got past wave 20 with a jjangu weapon reach them (tools/balance/dues.js)
 const DUE = {
   reaper: { goal: 50, txt: '한 판에 수확 50번', gain: '혼 24개만 모아도 수확', up: { need: 24 }, n: () => run.reaps },
-  gravekeeper: { goal: 75, txt: '한 판에 관 75짝', gain: '관이 터지는 반경 30% 증가', up: { r: 170 }, n: () => run.graves },
+  gravekeeper: { goal: 15000, txt: '한 판에 15,000번 명중', gain: '화살 3발에서 4발로', up: { n: 4 }, n: () => run.shotHits },
   headsman: { goal: 2000, txt: '한 판에 목 2,000개', gain: '참수하는 체력 10%에서 13%로', up: { cull: 0.13 }, n: () => run.heads },
   knight: { goal: 20, txt: '한 판에 방패로 20번 막기', gain: '막은 뒤 피해 증가 3초에서 5초로', up: { t: 5 }, n: () => run.blocks },
   plague: { goal: 80, txt: '한꺼번에 80마리 감염', gain: '시체가 터지며 옮기는 독 두 배', up: { spill: 0.1 }, n: () => { let n = 0; for (const e of enemies) if (!e.dead && e.ven > 0) n++; return n; } },
@@ -68,7 +68,7 @@ function duePut() { const c = P.char, n = run.due | 0; if (!run.test && n > dueB
 function ledgerPay() { const T = SAVE.totals; duePut(); if (!run.test) for (const id in run.k) if (id !== 'brute') T[tKey(id)] = (T[tKey(id)] | 0) + run.k[id]; }   // buildTally
 const ledgerBoss = e => { const id = e.bt && (e.bt.team === 'audit' ? 'audit' : KN_ID.get(e.bt.name)); if (id && !run.test) SAVE.totals[id] = wonOver(id) + 1; };   // bossFell
 // ---- the pages. by: whoever wrote it. n: the count beside the name, need: the count that opens the second line
-const nameOf = id => CHAR_BY[id].name;
+const nameOf = id => id === 'gravekeeper' ? '묘지기' : CHAR_BY[id].name;   // the pages are about the old one
 const page = (g, id, name, by, a, b, o) => ({ g, id, name, by, txt: [a, b], ...o });
 const mobPage = (id, by, a, b) => page(0, id, MOB_NAME[id], by, a, b, { n: () => killsOf(id), need: KNACK[id].n });
 const knPage = (id, name, a, b) => page(1, id, name, 'me', a, b, +id.slice(1) > FINAL_WAVE ? { n: () => wonOver('audit'), need: 1 } : { n: () => wonOver(id) || (SAVE.best.wave > +id.slice(1) ? 1 : 0), need: 5 });
@@ -148,7 +148,7 @@ function updateLedger() {
 // sheet, frame, outline of a page's picture
 function ledArt(p, live, shut) {
   const walk = a => [a, live ? (titleT * 7 | 0) % NF(a) : 0];
-  if (p.hero) return walk((nameOf(p.hero) && CHAR_BY[p.hero].pre || '') + 'idle');
+  if (p.hero) return walk(elderPre({ hero: p.hero }) + 'idle');
   if (p.id === 'me') return walk((curChar().pre || '') + 'idle');
   if (p.nick) { const a = `nk_${p.nick}_walk`; return walk(ATLAS[a] && !shut ? a : NICK_BY[p.nick].type + '_walk'); }
   const K = { b5: ['knight_walk'], b10: ['knightC_walk'], b15: ['knightC_walk', atlasGold], b20: ['knightF_walk'], b25: ['knight_walk', atlasGold], b30: ['knightC_walk', atlasGold], b35: ['knightF_walk'], elite: ['ghoul_walk', atlasRed], gold: ['ghoulG_walk'] }[p.id] || [p.id + '_walk'];

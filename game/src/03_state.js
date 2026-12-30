@@ -4,7 +4,7 @@ let state = 'title';
 let P, enemies, parts, nums, ghosts, projs, orbs, fxs, gems, embers = [];
 let pendingLv = 0, lvT = 0, lvUI = null, gemChain = 0, gemLastT = 0;
 let run = { bossKills: 0, brutes: 0, skipped: 0, curse: 0 }, tally = null, shop = null, uiBtns = [];
-let booms = [], pools = [], shots = [], cloneQ = [], ringQ = [], chests = [], chestUI = null, goldT = 0;
+let booms = [], pools = [], shots = [], cloneQ = [], bolts = [], ringQ = [], chests = [], chestUI = null, goldT = 0;
 
 // ================================================================ meta progression (blood crystals, saved in localStorage)
 const SAVE_KEY = 'crimsonReaper.save.v1';
@@ -144,6 +144,8 @@ let wave, waveState, waveTimer, toSpawn, spawnTimer, maxAlive, kills, score, com
 // ready=false: waiting for its sprite sheet (stats are defined so only the art is missing)
 // map: hero animation name/frame -> this character's atlas animation; scale brings its sprite to hero size
 // characters drawn from their own sheet (prefix_idle, _run, _atk1-3, _dash, _hurt, _death); special = atk3
+// the night watchman shoots every blow of the combo from the one stance (hero_art.py SHOOT)
+for (const k of Object.keys(ATLAS)) if (k.startsWith('nw_atk1')) for (const n of '23') ATLAS[k.replace('atk1', 'atk' + n)] = ATLAS[k];
 const sheetMap = pre => (an, fi) => {
   // directional frames (run_s, idle_ne ...): 09_player.js dirAnim only asks for the ones this character has
   if (ATLAS[pre + '_' + an] && /_(s|se|ne|n)$/.test(an)) return [pre + '_' + an, fi % NF(pre + '_' + an)];
@@ -169,9 +171,9 @@ const CHARS = [
   { id: 'berserker', name: '광전사', price: 500, ready: !!ATLAS.bz_idle, pre: 'bz_', map: sheetMap('bz'), scale: 1, portrait: ['bz_idle', 0, PORTRAIT_S],
     cond: () => SAVE.best.combo >= 100, condTxt: () => `콤보 100 달성 (${Math.min(100, SAVE.best.combo)}/100)`,
     mod: p => { p.maxHp = p.hp = Math.round(p.maxHp * 0.7); p.lowHpDmg = 1; } },
-  { id: 'gravekeeper', name: '묘지기', price: 800, ready: !!ATLAS.gk_idle, pre: 'gk_', map: sheetMap('gk'), scale: 1, portrait: ['gk_idle', 0, PORTRAIT_S],
+  { id: 'gravekeeper', name: '야경꾼', price: 800, ready: !!ATLAS.nw_idle, pre: 'nw_', map: sheetMap('nw'), scale: 1, portrait: ['nw_idle', 0, PORTRAIT_S],
     cond: () => SAVE.totals.brutes >= 100, condTxt: () => `거한 100마리 처치 (${Math.min(100, SAVE.totals.brutes)}/100)`,
-    mod: p => { p.st.kb += 1; p.quake = true; } },
+    mod: p => { p.maxHp = p.hp = Math.round(p.maxHp * 0.8); p.shoots = true; } },   // the id stays: it is in every save
   { id: 'dancer', name: '칼춤꾼', price: 1200, ready: !!ATLAS.dn_idle, pre: 'dn_', map: sheetMap('dn'), scale: 1, portrait: ['dn_idle', 0, PORTRAIT_S],
     cond: () => SAVE.best.wave >= 15, condTxt: () => `웨이브 15 도달 (${Math.min(15, SAVE.best.wave)}/15)`,
     mod: p => { p.st.crit += 0.15; p.dash2 = true; } },
@@ -234,7 +236,7 @@ function resetGame() {
   P = newPlayer();
   enemies = []; haz = []; parts = []; nums = []; ghosts = []; projs = []; orbs = []; fxs = []; gems = [];
   pendingLv = 0; lvT = 0; lvUI = null; gemChain = 0; tally = null;
-  gifts = []; helper = null; nickHaste = null; booms = []; pools = []; shots = []; cloneQ = []; ringQ = []; kinQ = []; kinB = 0; chests = []; chestUI = null; goldT = 0;
+  gifts = []; helper = null; nickHaste = null; booms = []; pools = []; shots = []; cloneQ = []; ringQ = []; bolts = []; kinQ = []; kinB = 0; chests = []; chestUI = null; goldT = 0;
   wave = 0; kills = 0; score = 0; combo = 0; comboT = 0; comboPop = 0; bestCombo = 0;
   // best0: the records before this run, so the result screen can say what was beaten
   run = { bossKills: 0, brutes: 0, skipped: 0, curse: SAVE.curse, best0: { ...SAVE.best }, dmg: {} };

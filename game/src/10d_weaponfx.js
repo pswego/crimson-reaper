@@ -35,6 +35,7 @@ const PIX = {
   coffin: ['..ooooo..', '.obbbbbo.', 'obbbybbbo', 'obbyyybbo', 'obbbybbbo', 'oBbbybbBo', '.oBbbbBo.', '.oBbbbBo.', '..oBBBo..', '..ooooo..'],
   shield: ['ooooooooo', 'owvvrvvvo', 'owvvrvvvo', 'ovrrrrrvo', 'ovvvrvvvo', '.ovvrvvo.', '..ovrvo..', '...ooo...'],
   skullp: ['.ooooo.', 'onnnnno', 'onoonoo', 'onnnnno', '.onnno.', '.onono.', '..ooo..'],
+  bolt1: ['nn..........w..', '.nnFFFFFFFFFwww', 'nn..........w..'],
   coin: ['.ooo.', 'oFyFo', 'oFFgo', 'oFggo', '.ooo.'],
   meteor: ['...w...', '..www..', '.wmmmw.', 'wmmwmmw', '.wmmmw.', '..www..', '...w...'], spark4: ['..w..', '..y..', 'wywyw', '..y..', '..w..'],
   ...Object.fromEntries([[4], [2, 6], [2, 4, 6], [0, 2, 6, 8], [4, 0, 2, 6, 8], [0, 2, 3, 5, 6, 8]].map((pips, k) => ['die' + (k + 1), [...Array(9)].map((_, y) => [...Array(9)].map((_, x) =>
@@ -242,7 +243,7 @@ function drawArc(q) {      // jagged, a new shape every other frame
   for (const [t, c] of [[w, q.col], [Math.max(1.6, w * 0.4), '#ffffff']]) for (let i = 1; i < pts.length; i++) boltLine(...pts[i - 1], ...pts[i], t, c);
 }
 function drawWFx() {
-  if (wMails.length || wFx.length || shots.length || WPN.def.trait) {
+  if (bolts.length || wMails.length || wFx.length || shots.length || WPN.def.trait) {
     const ga = ctx.globalAlpha, cx0 = cam.x - W / 2 / cam.zoom - 60, cx1 = cam.x + W / 2 / cam.zoom + 60, cy0 = cam.y - H / 2 / cam.zoom - 60, cy1 = cam.y + H / 2 / cam.zoom + 90;
     const t = WPN.def.trait;
     if (t && (t.k === 'burn' || t.k === 'frost')) {
@@ -281,6 +282,7 @@ function drawWFx() {
     }
     ctx.globalAlpha = ga;
     for (const s of shots) if (s.pix) drawPix(s.pix, s.x, s.y - 40, s.spin ? time * s.spin : Math.atan2(s.vy, s.vx), s.ps || 2);
+    for (const b of bolts) drawPix('bolt1', b.x, b.y - 40, Math.atan2(b.vy, b.vx), b.big ? 3 : 2);
     for (const m of wMails) drawPix('letter', m.x, m.y - 40, Math.sin(m.t * 13 + m.ph) * 0.45, 2, 1);
   }
 }
@@ -439,7 +441,7 @@ function wpnOnSwing(h, landed) {
     fxStar(x, y, (fin ? 70 : 40) + (g - G_S) * 5, wCol(P.step));
     if (fin && g >= 8) { fxRing(P.x, P.y, 120 + g * 12, wCol(1), { w: 5 }); burstSparks(x, y, P.face, g, wCol(2)); }
   }
-  if (T && T.swing && P.state === 'attack' && (landed || T.always)) T.swing(t, h, fin);
+  if (T && T.swing && P.state === 'attack' && (landed || T.always)) { if (P.shoots) { const e = nearestEnemy(boltReach()); aimOff = e ? Math.max(0, gDist(P.x, P.y, e.x, e.y) - 90) : 0; } T.swing(t, h, fin); aimOff = 0; }
 }
 // reaper: the souls of the fallen drift into the scythe (04_combat.js killEnemy)
 function wpnOnKill(e) {
@@ -452,6 +454,7 @@ function wpnFxTick(dt) {
   for (const q of wFx) { q.t += dt; if (q.k === 'pix' && q.t > 0) { q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; } }
   wFx = wFx.filter(q => q.t < q.d);
   for (const e of enemies) if (e.wIce > 0) e.wIce -= dt;
+  if (bolts.length) boltTick(dt);
   const t = wMails.length ? wTrait() : null;
   for (const m of wMails) {
     m.t += dt;

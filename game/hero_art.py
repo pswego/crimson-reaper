@@ -23,7 +23,72 @@ HEROES = {
     # 태엽 인형: 도자기 갑옷, 금 뿔, 등에 꽂힌 태엽
     'dl': ('kn_', {'6d758d': 'e4d2aa', '4a5462': 'c7b08b', '333941': 'a08662', '8b93af': 'fef3c0', 'b4b4b4': 'ffffff', 'dae0ea': 'ffffff', 'b3b9d1': 'fef3c0', '242234': 'bb7547',
                    '5d5d5d': 'dba463', '3d3d3d': '796755', '73172d': '477d85', '3b1725': '122020', 'b4202a': '20d6c7', 'df3e23': '20d6c7'}, ['key']),
+    # 야경꾼: 묘지기의 두건과 등불에 누런 망토, 노란 눈. 삽은 쇠뇌로 바꿔 그린다. 묘지기 그림은 전임자 보스가 계속 쓴다
+    'nw': ('gk_', {'73172d': 'bb7547', '3b1725': '71413b', 'b4202a': 'dba463', '5b3138': '71413b', '422433': '322b28', 'ffffff': 'ffd541', 'dae0ea': 'ffd541', 'b3b9d1': 'ffd541',
+                   '5d5d5d': '4a5462', '3d3d3d': '333941'}, ['bow']),
 }
+# 쏘는 자세: 방향마다 한 칸을 골라, 쏘는 순간 뒤로 물러났다 돌아온다(기준점을 민다). 2타와 3타도 같은 그림이다(03_state.js)
+SHOOT = {'atk1': ('atk1', 5), 'atk1_s': ('atk1_s', 2), 'atk1_se': ('atk1_se', 3), 'atk1_ne': ('atk1_ne', 2), 'atk1_n': ('atk1_n', 2)}
+KICK = [0, 0, 4, 3, 1, 0]
+AIM = {'': (1, 0), 's': (0, 1), 'se': (.8, .6), 'ne': (.75, -.66), 'n': (0, -1)}
+STEEL = {rgb(h) for h in ('6d758d', '8b93af', 'b3b9d1', 'dae0ea', '477d85', '858585', 'b4b4b4')}
+
+
+def crossbow(a):
+    """삽날을 지우고 그 자리에 쇠뇌를 그린다. a 를 사방 PAD 만큼 넓힌 새 그림과 PAD 를 돌려준다"""
+    PAD = 16
+    h, w = a.shape[:2]
+    c = np.zeros((h + PAD * 2, w + PAD * 2, 4), np.uint8); c[PAD:-PAD, PAD:-PAD] = a
+    st = np.zeros(c.shape[:2], bool)
+    for y, x in zip(*np.nonzero(c[..., 3])):
+        st[y, x] = tuple(int(v) for v in c[y, x, :3]) in STEEL
+    seen, best = np.zeros_like(st), []                     # 가장 큰 쇠붙이 덩어리 = 삽날
+    for y0, x0 in zip(*np.nonzero(st)):
+        if seen[y0, x0]:
+            continue
+        q, seen[y0, x0] = [(y0, x0)], True
+        for y, x in q:
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if st[y + dy, x + dx] and not seen[y + dy, x + dx]:
+                        seen[y + dy, x + dx] = True; q.append((y + dy, x + dx))
+        if len(q) > len(best):
+            best = q
+    if len(best) < 40:
+        return c, PAD
+    B = np.array(best, float); m = B.mean(0); ev, vec = np.linalg.eigh(np.cov((B - m).T)); u = vec[:, 1]
+    body = np.argwhere(c[..., 3] > 0).mean(0)
+    if (m - body) @ u < 0:
+        u = -u
+    base = m + u * ((B - m) @ u).min()
+    cut = np.zeros_like(st); cut[tuple(np.array(best).T)] = True
+    yy, xx = np.indices(st.shape)
+    on, off = (yy - base[0]) * u[0] + (xx - base[1]) * u[1], abs((yy - base[0]) * u[1] - (xx - base[1]) * u[0])
+    c[cut | (on > .5) & (off < 10.5) & (on < 40)] = 0       # 날, 그늘진 아랫면, 외곽선까지
+    v = np.array([u[1], -u[0]])
+    t = np.zeros_like(c)
+    def dot(k, s, col, r=0):
+        y, x = base + u * k + v * s
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                t[int(round(y)) + dy, int(round(x)) + dx] = rgb(col) + (255,)
+    for i in np.arange(-5, 8, .5):
+        dot(i, 0, '71413b', 1)
+    for i in np.arange(-5, 8, .5):
+        dot(i, -.8 if v[0] > 0 else .8, 'bb7547')
+    for s in np.arange(-13, 13.1, .4):                     # 활: 끝이 뒤로 휜다
+        k = 8 - (abs(s) / 13) ** 2 * 7
+        dot(k, s, '8b93af'); dot(k - 1, s, '6d758d')
+    e = np.zeros(st.shape, bool); f = t[..., 3] > 0
+    e[1:] |= f[:-1]; e[:-1] |= f[1:]; e[:, 1:] |= f[:, :-1]; e[:, :-1] |= f[:, 1:]
+    t[e & ~f] = rgb(OUT) + (255,)
+    for s in np.arange(-12, 12.1, .4):                     # 시위
+        dot(1 - (1 - abs(s) / 12) * 4, s, 'e4d2aa')
+    for i in np.arange(-3, 14, .5):                        # 메긴 화살
+        dot(i, 0, 'fef3c0' if i > 9 else 'ffd541')
+    f = t[..., 3] > 0
+    c[f] = t[f]
+    return c, PAD
 
 
 def head_of(a, hair=False):
@@ -180,9 +245,19 @@ def make(name, frame, dst):
     d = name.rsplit('_', 1)[1] if '_' in name else ''
     a = np.asarray(img.convert('RGBA')).copy()
     a[a[..., 3] > 0, 3] = 255
+    if what == ['bow']:
+        a, p = crossbow(a); o = paint(a, lut)
+        ys, xs = np.nonzero(o[..., 3]); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+        return Image.fromarray(o[y0:y1, x0:x1], 'RGBA'), ax + (p - x0) * k, ay + (p - y0) * k, k
     lean = 1.0 if name == 'dash' else 0.4 if name.startswith('run') else 0.0
     head = head_of(a, HEROES[dst][0] == '')
     o, p = decorate(paint(a, lut), what if name != 'death' else [w for w in what if w not in ('tail', 'key')], d, lean, head)
     ys, xs = np.nonzero(o[..., 3])
     x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
     return Image.fromarray(o[y0:y1, x0:x1], 'RGBA'), ax + (p - x0) * k, ay + (p - y0) * k, k
+
+
+def shoot(name, frames, dst):
+    """쏘는 여섯 칸"""
+    src, i = SHOOT[name]; img, ax, ay, k = make(name, frames[i], dst); d = AIM[name.partition('_')[2]]
+    return [(img, ax + d[0] * v * k, ay + d[1] * v * k, k) for v in KICK]

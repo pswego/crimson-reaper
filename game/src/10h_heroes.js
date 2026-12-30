@@ -11,7 +11,7 @@ const heroLv = id => { const x = heroXp(id); let n = 1; while (n < HLV.length &&
 const HERO = {
   reaper:      { tag: 'far', need: 30, r: 230, dmg: 80, cull: 0.25, grow: 0.01 },
   berserker:   { tag: 'fast', spd: 0.4, rage: 4, rageSpd: 0.35 },
-  gravekeeper: { tag: 'heavy', air: 0.6, r: 130, dmg: 55, cd: 0.12 },
+  gravekeeper: { tag: 'far', n: 3, fin: 2, dmg: 0.3, pile: 1 / 3, range: 560, pierce: 1, finPierce: 5, ramp: 0.01, max: 0.8, keep: 1.6, need: 300, more: 2 },
   dancer:      { tag: 'crit', t: 2.2, back: 0.4 },
   knight:      { tag: 'heavy', max: 2, cd: 12, slow: 0.05, r: 230, dmg: 60, t: 3, up: 0.15 },
   headsman:    { tag: 'crit', start: 'exec', cull: 0.1, grow: 0.0015 },
@@ -24,7 +24,7 @@ const HERO = {
 const HTXT = {
   reaper: (H, v) => [`쓰러진 적의 혼 ${H.need}개를 모으면 3타가 둘레를 통째로 수확한다.`, `수확에 걸린 적은 체력이 ${pctS(H.cull)}% 아래면 바로 죽는다.`, `수확할 때마다 이번 판 피해가 ${pc1(H.grow * v * 100)}%씩 끝없이 늘어난다.`],
   berserker: (H, v) => [`잃은 체력 10%당 피해 +10%, 공격 속도 +${pctS(H.spd / 10)}%. 최대 체력 -30%.`, `죽을 피해를 웨이브마다 한 번 버티고 ${pc1(H.rage * v)}초 동안 폭주한다.`, `폭주하면 ${pctS(H.rageSpd)}% 더 빨리 때리고 때릴 때마다 체력이 찬다.`],
-  gravekeeper: (H, v) => ['3타가 땅을 내리쳐 둘레의 적을 띄운다. 넉백 거리 +100%.', `공중에 뜬 적은 피해를 ${pctS(H.air * v)}% 더 받는다.`, '공중에서 죽은 적은 관이 되어 떨어지고 둘레의 적을 또 띄운다.'],
+gravekeeper: (H, v) => [`칼 대신 쇠뇌를 쏜다. 한 번에 ${H.n}발, 3타는 ${H.n * H.fin}발이 적을 꿰뚫는다. 최대 체력 -20%.`, `맞힐 때마다 공격 속도가 ${pc1(H.ramp * 100)}%씩, ${pctS(H.max * v)}%까지 오른다. 움직이면서 쏜다.`, `맞힌 수가 쌓이면 화살이 한 발씩 끝없이 늘어난다. 처음은 ${H.need}번. 쌓이는 기술은 화살 세 발을 한 번으로 친다.`],
   dancer: (H, v) => ['대시를 2회까지 충전한다. 치명타 확률 30%.', `대시하고 ${pc1(H.t * v)}초 동안은 공격과 무기 능력이 모두 치명타다.`, `치명타로 쓰러뜨리면 대시가 ${H.back}초 빨리 돌아온다.`],
   knight: (H, v) => [`방패 ${H.max}장. 한 장이 피해 한 번을 통째로 막고 ${pc1(H.cd / v)}초 뒤에 돌아온다. ${FINAL_WAVE}웨이브가 지나면 점점 늦어진다.`, `막는 순간 충격파가 터지고 ${H.t}초 동안 피해가 ${pctS(H.up)}% 늘어난다.`, '받는 피해 -25%. 대시로 스친 적에게 피해 20.'],
   headsman: (H, v) => [`체력이 ${pc1(H.cull * (0.6 + 0.4 * v) * 100)}% 아래로 떨어진 적은 무엇에 맞든 목이 떨어진다. 치명타로 죽여도 떨어진다.`, `목 하나마다 이번 판 치명타 피해가 ${(H.grow * v * 100).toFixed(2)}%씩 끝없이 늘어난다.`, '단두대를 들고 시작한다.'],
@@ -38,7 +38,6 @@ const heroFit = (id, w) => (w.fit || '').split(' ').includes(HERO[id].tag);
 const hh = (dmg, kb = 250, o) => ({ dmg: dmg * P.hv, kb, radius: 1, stop: 0, gauge: 0.3, skill: true, src: 'hero', ...o });
 const heroHitR = (x, y, r, h) => { for (const e of enemies) if (!e.dead && Math.hypot(e.x - x, (e.y - y) * 1.4) < r + e.r) damageEnemy(e, h, { x, y: y - 1, ax: 0, ay: 0 }); };
 const heroSay = (txt, col, size = 28) => nums.push({ x: seenX(P.x), y: seenY(P.y - 200), txt, life: 0.8, max: 0.8, vy: -50, col, c: true, size, ev: true });
-const airborne = e => e.z > 10 && !e.fly;
 // the weapon's third-swing ability once more, f times as strong (the doll, the gambler's jackpot). david's run cannot be run twice
 // at once: it fills his overload instead
 function traitAgain(f) {
@@ -72,16 +71,17 @@ const HACT = {
     save(H) { const p = P; if (p.endWave === wave) return false; p.endWave = wave; p.hp = 1; p.inv = 1.6; p.ht = H.rage * p.hv; p.rageN = 0; slowT = 0.5; slowScale = 0.25; addShake(16); SFX.special(); if (!SIM) { fxRing(p.x, p.y, 260, '#ff3a5a', { w: 10 }); heroSay('아직', '#ff3a5a', 36); } for (const e of enemies) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 240) e.stun = Math.max(e.stun, 0.6); return true; },
     meter: H => P.ht > 0 ? ['폭주', P.ht / (H.rage * P.hv), '흡혈'] : ['버티기', P.endWave === wave ? 0 : 1, P.endWave === wave ? '씀' : '웨이브마다 한 번'],
   },
-  // 묘지기: whoever is in the air takes more, and dies there falls back as his own coffin, which throws up the next ones
+  // 야경꾼: no blade. Every blow of the combo is a volley (shootBolts), every hit makes the next one come sooner, and the
+  // quiver grows for as long as he keeps hitting
   gravekeeper: {
-    mul: (e, h, crit, wp, H) => airborne(e) ? 1 + H.air * P.hv : 1,
-    kill(e, H) {
-      const p = P; if (!airborne(e) || p.hcd > 0) return;
-      p.hcd = H.cd; run.graves = (run.graves || 0) + 1; const { x, y } = e, r = H.r * areaMul();
-      if (!SIM && wFx.length < 40) fxAdd({ k: 'drop', n: 'coffin', x, y, up: 20, fall: 0.14, s: 2, d: 0.5 });
-      later(0.14, () => { if (!SIM && fxRoom('fx_ring', 3)) spawnFx('fx_ring', x, y, 1, 0.35, r / 60, { rt: true }); if (!SIM) burstPix(['clod'], 3, x, y - 10, { g: 900 }); addShake(3); heroHitR(x, y, r, hh(H.dmg, 260, { lift: 330 })); });
+    tick(dt) { const p = P; if (p.ht <= 0) p.hm = Math.max(0, p.hm - dt * 60); },
+    hit(e, h, H, crit, wp) {
+      const p = P; if (!wp && h.src !== 'wpn') return;
+      const k = h.n || 1; p.ht = H.keep; p.hm = Math.min(H.max * p.hv / H.ramp, p.hm + k); run.shotHits = (run.shotHits || 0) + k;
+      while (run.shotHits >= boltGoal(H)) { run.arrows = (run.arrows || 0) + 1; if (!SIM) { heroSay(`화살 ${boltN(H)}발`, '#ffd84a', 30); fxRing(p.x, p.y, 110, '#ffd84a', { w: 6 }); SFX.lvl(); } }
     },
-    meter: () => ['관', null, `${run.graves || 0}짝`],
+    spd: H => P.hm * H.ramp,
+    meter: H => ['연사', P.hm * H.ramp / (H.max * P.hv), `화살 ${boltN(H)}발`],
   },
   // 칼춤꾼: a dash, and for a moment every blow is critical; a critical kill gives the dash back
   dancer: {
@@ -177,6 +177,37 @@ const HACT = {
     meter: H => ['마력', P.hm / H.need, ''],
   },
 };
+// ---- the watchman's bolts. A volley goes at the enemies ahead, nearest first; with only one there, all of them go at him. Each bolt is
+// a full blow of the swing (crits, the weapon's ability, every on-hit skill) at a share of its damage, from him or from a clone (o)
+const boltN = H => H.n + (run.arrows || 0), boltGoal = H => { let g = 0; for (let i = 0; i <= (run.arrows || 0); i++) g += H.need * H.more ** i; return g; };
+const boltReach = () => hNum().range * areaMul() * (0.5 + 0.5 * WPN.reach), BOLT = { v: 1300, live: 150, vol: 26, r: 14, ring: 22 };
+function shootBolts(h, o, mul) {
+  const H = hNum(), R = boltReach(), want = h.radius ? BOLT.ring + (o === P ? 2 * (run.arrows || 0) : 0) : (o === P ? boltN(H) : H.n) * (h.fin ? H.fin : 1), c = Math.max(1, Math.min(want, BOLT.vol, BOLT.live - bolts.length));
+  const a0 = Math.atan2(o.ay, o.ax), near = h.radius ? [] : wpnNear(14, o, R).filter(e => angGap(gAng(o.x, o.y, e.x, e.y), a0) < 1.1);
+  // more than fit on the screen: each stands for several
+  const k = Math.max(1, Math.round(want / c)), q = { ...h, kb: h.kb * 0.3, lift: h.fin ? h.lift : 0, n: (h.n || 1) * k, shot: o !== P ? 'clone' : h.radius ? 'ult' : 'atk' };
+  for (let i = 0; i < c; i++) {
+    const e = near.length ? near[i % near.length] : null, s = (i - (c - 1) / 2) * Math.min(9, 70 / c), a = h.radius ? a0 + i * TAU / c : e ? gAng(o.x, o.y, e.x, e.y) : a0 + (i - (c - 1) / 2) * 0.07, x = Math.cos(a), y = Math.sin(a);
+    bolts.push({ x: o.x + x * 26 - y * s, y: o.y + (y * 26 + x * s) / 1.4, vx: x * BOLT.v, vy: y * BOLT.v / 1.4, o: { x: o.x, y: o.y, ax: x, ay: y }, h: q, m: mul * H.dmg * k, left: h.fin || h.radius ? H.finPierce : H.pierce, t: R / BOLT.v, big: !!h.fin || !!h.radius, hit: new Set() });
+  }
+  if (o === P && !SIM) spawnFx('fx_spark', o.x + o.ax * 50, o.y - 40 + o.ay * 36, 1, 0.12, 0.5, { rt: true });
+  return near.length || (h.radius ? 1 : 0);
+}
+let boltSnd = 0;
+function boltTick(dt) {
+  const r = BOLT.r * areaMul();
+  for (const b of bolts) {
+    b.x += b.vx * dt; b.y += b.vy * dt; if ((b.t -= dt) <= 0 || b.x < 0 || b.y < 0 || b.x > ARENA.w || b.y > ARENA.h) b.left = -1;
+    for (const e of enemies) {
+      if (b.left < 0) break;
+      if (e.dead || e.spawnT > 0.2 || Math.abs(e.x - b.x) > r + e.r || b.hit.has(e) || gDist(b.x, b.y, e.x, e.y) > r + e.r) continue;
+      b.hit.add(e); b.left--; damageEnemy(e, b.h, b.o, b.m);
+      if (!SIM && time - boltSnd > 0.06) { boltSnd = time; SFX.hit(b.big, e); }
+    }
+    for (const pr of projs) if (b.left >= 0 && !pr.dead && !pr.back && gDist(b.x, b.y, pr.x, pr.y) < 26) { if (!shotBack(pr)) pr.dead = true; }
+  }
+  bolts = bolts.filter(b => b.left >= 0);
+}
 // ---- hooks. P.hm = the meter, P.ht = seconds left of what it set off, P.hcd = a rate limit, P.hv = strength of the ability
 const hAct = () => HACT[P.char] || HACT.reaper, hNum = () => P.H || HERO.reaper;   // P.H: with what a finished job added (10l_ledger.js DUE)
 function heroStart() {
