@@ -135,10 +135,7 @@ SPEC = {
         dict(to=_s('422433 5b3138 71413b'), **{'from': _s('5b3138 422433 71413b')}, keep=_s('b4202a 73172d fad6b8 c7b08b'), big=12, cut=(-0.4, 0.6), src=0.9),                  # 머리
         dict(to=_s('141013 242234 333941'), **{'from': _s('242234 141013 1b1b1b 3d3d3d')}, keep=_s('477d85 5d5d5d fad6b8 c7b08b b4202a 73172d'), cut=(-0.4, 0.6), rim=1)],
     'pd': [
-        dict(to=_s('1b1b1b 322b28 5a4e44'), **{'from': _s('272727 322b28 221c1a 141013 423934 5a4e44 1b1b1b 477d85')}, keep=_s('20d6c7 e4d2aa c7b08b b4b4b4 858585'), cut=(-0.4, 0.9), rim=1, eat=6)],
-    'ghoul': [
-        dict(to=_s('858585 b4b4b4 dae0ea'), **{'from': _s('858585 b4b4b4 dae0ea 5d5d5d')}, keep=['73172d'], big=24, cut=(-0.6, 0.8), eat=2),                                     # 머리뼈
-        dict(to=_s('423934 796755 a08662'), **{'from': _s('1b1b1b 272727 322b28 141013 3d3d3d 5d5d5d')}, keep=_s('b4b4b4 858585 dae0ea 73172d'), face=_s('b4b4b4 858585 dae0ea'), cut=(-0.45, 0.7), src=0.7, rim=1, eat=6, min=14)],
+        dict(to=_s('221c1a 423934 5a4e44'), **{'from': _s('272727 322b28 221c1a 141013 423934 5a4e44 1b1b1b 477d85')}, keep=_s('20d6c7 e4d2aa c7b08b b4b4b4 858585'), cut=(-0.3, 0.45), rim=1, eat=6)],
     'bat': [
         dict(to=_s('3b1725 73172d 73172d'), **{'from': _s('422433 3b1725 73172d 8e5252')}, keep=['df3e23'], big=8, cut=(-0.5, 0.9)),                                            # 날개
         dict(to=_s('1b1b1b 3d3d3d 5d5d5d'), **{'from': _s('272727 221c1a 141013 333941 422433 3b1725')}, keep=_s('df3e23 73172d'), cut=(-0.2, 0.7), rim=1, eat=6)],
@@ -160,7 +157,7 @@ def drop_bits(img, n=12):
 
 
 # 테를 한 텍셀로 맞출 그림의 앞머리
-THIN = set('bz dn kn nw ex wt gb pd dl gk ghoul ghoulC ghoulG bat batX brute bruteG skull knight knightC knightF knightP knightG golem'.split())
+THIN = set('bz dn kn nw ex wt gb pd dl gk ghoulG bat batX brute bruteG skull knight knightC knightF knightP knightG golem'.split())
 
 
 def thin_ring(img):
@@ -191,6 +188,38 @@ EYE_AT = {('run', 0): (52, 21), ('run', 1): (47, 20), ('run', 3): (43, 21), ('ru
 
 
 def reaper_face(img, side, at=0):
+    out = _reaper_face(img, side, at)
+    return clean_reaper(out) if side else out
+
+
+def clean_reaper(img):
+    """옆얼굴에 남은 얼룩(눈 밑의 회색, 볼을 가르는 검은 줄)과, 망토 안감에서 떨어져 나온 붉은 점을 지운다. 칸마다 자리가 달라 움직이면 깜박였다"""
+    a = np.array(img.convert('RGBA')); on = a[..., 3] > 0; h, w = on.shape
+    code = _code(a, on); hx = lambda *c: np.isin(code, [int(x, 16) for x in c]) & on
+    ring = on & np.any([~_shift(on, *d, False) for d in N8], axis=0)
+    skin = hx(SKIN, SKIN_LO); eye = hx(EYE)
+    y1 = -1
+    if skin.any() and eye.any():
+        sy, sx = np.nonzero(skin); y1 = sy.max(); ey = np.nonzero(eye & (np.arange(h)[:, None] <= y1 + 1) & (np.arange(h)[:, None] >= sy.min() - 2))[0]
+        ey = ey.min() if len(ey) else sy.min()
+        lash = hx(LASH, EYE_LO, EYE) & (np.arange(h)[:, None] <= ey + 1)
+        for y in range(ey, y1 + 1):
+            xs = np.nonzero(skin[y])[0]
+            if len(xs) < 2:
+                continue
+            gap = np.zeros(w, bool); gap[xs.min():xs.max() + 1] = True
+            gap &= on[y] & ~skin[y] & ~lash[y] & ~ring[y]
+            a[y, gap, :3] = _rgb(SKIN_LO if y == y1 else SKIN)
+    lining = hx('73172d', '422433', 'b4202a', 'df3e23'); lining[: y1 + 1] = False
+    lab, sz = _parts(lining, N8)
+    if lining.any():
+        big = sz[lining].max()
+        for v in np.unique(lab[lining & (sz < max(14, big * 0.35))]):
+            a[lab == v, :3] = _rgb('242234')
+    return Image.fromarray(a)
+
+
+def _reaper_face(img, side, at=0):
     """사신의 얼굴: 눈과 턱이 얼룩으로 뭉친 칸을 살색 얼굴과 붉은 눈으로 다시 찍는다. side: 옆모습(눈 하나). 정수리에 뜬 고리와 옷에 뜬 밝은 점도 지운다"""
     a = np.array(img.convert('RGBA')); on = a[..., 3] > 0; h, w = on.shape
     code = _code(a, on); hx = lambda *c: np.isin(code, [int(x, 16) for x in c])

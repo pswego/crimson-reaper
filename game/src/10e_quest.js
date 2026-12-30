@@ -5,7 +5,7 @@
 const QUEST = [
   { k: 'kill', mul: 1, n: b => Math.max(100, Math.round(b * b * 3 / 50) * 50), t: n => `적 ${n.toLocaleString()}마리 처치`, add: () => kills },
   { k: 'elite', mul: 1, n: b => Math.max(2, Math.round(b * 0.5)), t: n => `엘리트 ${n}마리 처치`, add: () => run.elites || 0 },
-  { k: 'boss', mul: 1.2, n: b => Math.max(1, Math.round(b / 7)), t: n => `보스 ${n}마리 처치`, add: () => run.bossKills },
+  { k: 'boss', mul: 1.2, n: b => Math.max(1, Math.round(b / 7)), t: n => `보스 ${n}회 처치`, add: () => run.bossKills },
   { k: 'wave', mul: 1, n: b => Math.max(4, Math.round(b * 0.9)), t: n => `웨이브 ${n}번 클리어`, add: () => Math.max(0, wave - 1 - run.skipped) },
   { k: 'combo', mul: 0.8, max: true, n: b => clamp(Math.round(b * 0.5) * 10, 30, 200), t: n => `${n}콤보 달성`, add: () => bestCombo },
   { k: 'run', mul: 0.8, n: () => 1, t: n => `출격 ${n}회`, add: () => 1 },

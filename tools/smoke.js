@@ -281,7 +281,33 @@ const { chromium } = require('playwright');
     await p.goto(at + 'index.html'); await p.waitForTimeout(5000); await p.waitForFunction(() => typeof ready !== 'undefined' && ready, null, { timeout: 15000 });
     const o = await p.evaluate(() => ({ stale: /12_main\.js\?v=old/.test(document.documentElement.outerHTML), id: NEWER.id, state })); if (pages !== 2 || o.stale || o.id || o.state !== 'title') errs.push(`newer: ${pages} pages, ${JSON.stringify(o)}`); await p.close();
   };
-  await Promise.all([newer(), (async () => areas(await open('areas')))(), (async () => nicks(await open('nicks')))(), (async () => fusions(await open('fusions')))(), (async () => shifts(await open('shifts')))(), (async () => ledger(await open('ledger')))(), (async () => graves(await open('graves')))(), (async () => elders(await open('elders'), 0, 2))(), (async () => elders(await open('elders'), 1, 2))(), (async () => setup(await open('setup')))(), (async () => hold(await open('hold')))(), (async () => { const x = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await x.newPage(); p.on('pageerror', e => errs.push('leaving a run: ' + e.message)); await p.goto(url); await keep(p); })(), (async () => { const p = await open('altar'); await splash(p); await menus(p); })(), ...[0, 1].map(async k => fights(await open('fight'), k, 2))]);
+  // a picture lost on the way is asked for again: without it the game stood on its loading line for good
+  const lost = async () => {
+    const p = await b.newPage(); let n = 0; p.on('pageerror', e => errs.push('lost: ' + e.message)); await p.route(/atlas1|hero_gb|title_bg/, q => ++n < 6 ? q.abort() : q.continue());
+    await p.goto(url); await p.waitForFunction(() => typeof ready !== 'undefined' && ready && titleImg.naturalWidth > 0, null, { timeout: 20000 }).catch(() => errs.push('lost: the game does not start')); if (n < 6) errs.push('lost: nothing was lost'); await p.close();
+  };
+  // a job that throws is a line in the report, beside the page error that made it: a timeout alone hid the missing PAL (2026-12-30)
+  // five pages at a time: all fifteen at once starved each other on four cores, and a page took over 30 s to load (2026-12-30)
+  // and each closes when it is done, or its game goes on playing
+  const on = (tag, f) => async () => { const p = await open(tag); await f(p); await p.close(); };
+  const jobs = [
+    on('elders', p => elders(p, 0, 2)),
+    on('elders', p => elders(p, 1, 2)),
+    on('altar', async p => { await splash(p); await menus(p); }),
+    on('fight', p => fights(p, 0, 2)),
+    on('fight', p => fights(p, 1, 2)),
+    newer, lost,
+    on('areas', p => areas(p)),
+    on('nicks', p => nicks(p)),
+    on('fusions', p => fusions(p)),
+    on('shifts', p => shifts(p)),
+    on('ledger', p => ledger(p)),
+    on('graves', p => graves(p)),
+    on('setup', p => setup(p)),
+    on('hold', p => hold(p)),
+    async () => { const x = await b.newContext({ viewport: { width: 1280, height: 720 } }), p = await x.newPage(); p.on('pageerror', e => errs.push('leaving a run: ' + e.message)); await p.goto(url); await keep(p); await x.close(); },
+  ];
+  await Promise.all(Array.from({ length: 5 }, async () => { while (jobs.length) { const j = jobs.shift(); await j().catch(e => errs.push(`${e.message.split('\n')[0]} (${(e.stack.match(/at (?:async )?(\w+) \(.*smoke/) || [])[1] || j})`)); } }));
   await b.close();
   console.log(errs.length ? 'FAIL\n' + errs.join('\n') : 'ok'); process.exit(errs.length ? 1 : 0);
 })();

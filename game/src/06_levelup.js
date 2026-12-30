@@ -177,7 +177,7 @@ function cardView(k) {
     const own = P.sk[c.id], from = own ? own.lv : 0, to = Math.min(5, from + skillGain(k));
     // owned: both levels ('Lv3' alone read as 'needs Lv3'); a small pointer between them, not an arrow (C-32)
     w.tag = own ? `Lv${from} ▸ Lv${to}` : to > 1 ? `새 기술 Lv${to}` : '새 기술';
-    w.tagCol = own ? PAL.blood : PAL.teal;
+    w.tagCol = own ? PAL.blood3 : PAL.teal2;
     const mate = !own && fusMate(c.id); if (mate) { w.tag = `합체 짝: ${mate.name}`; w.tagCol = PAL.candle0; }   // evolved, the two fuse (07d_fusions.js)
     w.head = k.plain ? '' : R.name;
     w.desc = c.desc(to);
@@ -186,7 +186,7 @@ function cardView(k) {
     w.evo = { name: c.evoName, card, cnt };
   } else {
     const v = cardVal(k), cur = P.st[c.id] || 0;
-    w.tag = k.here && areaNow() ? `${areaNow().mat} 재료` : '능력치'; w.tagCol = k.here ? PAL.candle0 : PAL.iron;
+    w.tag = k.here && areaNow() ? `${areaNow().mat} 재료` : '능력치'; w.tagCol = k.here ? PAL.candle0 : PAL.bone0;
     w.head = R.name;
     w.desc = c.fmt(v);
     // what the player has now ('현재 +8%', '현재 받는 피해 -14%') and the cap; the card's own line already says what it adds
@@ -196,7 +196,7 @@ function cardView(k) {
     if (c.note) w.extra.push({ t: c.note, col: '#a8949c', keep: 1 });
     // material for an owned skill's evolution: same form as the skill cards' line, with the count it moves to
     const ev = SKILLS.filter(s => s.evoCard === c.id && P.sk[s.id] && !P.sk[s.id].evo).sort((a, b) => P.sk[b.id].lv - P.sk[a.id].lv)[0];   // two skills may share a card
-    if (ev) { const n0 = Math.min(3, P.cnt[c.id] || 0); w.extra.push({ pre: '', ic: ev, t: `${ev.name} 진화 재료`, col: '#e8c27a', keep: 3 }, { t: `이 카드 ${n0}/3장`, col: '#e8c27a', keep: 3 }); }
+    if (ev) { const n0 = Math.min(3, P.cnt[c.id] || 0); w.extra.push({ pre: '', ic: ev, t: `${ev.name} 진화 재료`, col: '#e8c27a', keep: 3 }, { t: `보유 ${n0}/3`, col: '#e8c27a', keep: 3 }); }
   }
   return w;
 }
@@ -302,7 +302,7 @@ function updateLevelUp(dt) {
     u.burst = [];
     for (let i = 0; i < 46; i++) {
       const a = rand(0, Math.PI * 2), sp = rand(160, 620);
-      u.burst.push({ x: x + CW / 2, y: y + CH / 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, life: rand(0.4, 0.8), col: Math.random() < 0.4 ? '#ffffff' : R.col });
+      u.burst.push({ x: x + CW / 2 + Math.cos(a) * CW * 0.56, y: y + CH / 2 + Math.sin(a) * CH * 0.53, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120, life: rand(0.4, 0.8), col: Math.random() < 0.4 ? '#ffffff' : R.col });
     }
   }
 }
@@ -370,15 +370,15 @@ function drawLevelUp() {
     const on = u.t > 0.5, bw = 250, by = cardRect(0, n)[1] + CH + 26;
     const armed = u.arm >= 0 && u.arm === u.sel, full = P.hp >= P.maxHp - 0.5;
     const K = k => TOUCH.on ? '' : k + '  ';
-    uiButton('reroll', W / 2 - bw * 1.5 - 14, by, bw, 36, `${K('R')}다시 뽑기 ${P.rerolls}회`, on && P.rerolls > 0);
-    uiButton('banish', W / 2 - bw / 2, by, bw, 36, armed ? `${K('Q')}지우기 확인` : `${K('Q')}지우기 ${P.banishes}회`, on && P.banishes > 0 && n > 1, null, armed);
+    uiButton('reroll', W / 2 - bw * 1.5 - 14, by, bw, 36, `${K('R')}리롤 ${P.rerolls}회`, on && P.rerolls > 0);
+    uiButton('banish', W / 2 - bw / 2, by, bw, 36, armed ? `${K('Q')}제거 확인` : `${K('Q')}제거 ${P.banishes}회`, on && P.banishes > 0 && n > 1, null, armed);
     uiButton('skip', W / 2 + bw / 2 + 14, by, bw, 36, u.armSkip ? `${K('E')}건너뛰기 확인` : `${K('E')}건너뛰기 ${P.skips}회`, on && P.skips > 0, null, u.armSkip);
     // what the armed skip will do, under the buttons
     if (u.armSkip) { setFont(12, 700); ptext(full ? '체력이 이미 가득' : `카드 대신 체력 +${Math.round(Math.min(20, P.maxHp - P.hp))}`, W / 2, by + 58, full ? PAL.blood3 : PAL.moss, { align: 'center', sh: PAL.ink }); }
   }
   if (u.t > 0.5 && u.picked < 0) {
     const hints = [[n === 4 ? '1-4' : '1-3', '바로 선택'], ['A/D', '이동'], ['Enter', '선택']];
-    if (!u.gift) { if (rk('reroll')) hints.push(['R', '다시 뽑기']); if (rk('banish')) hints.push(['Q', '지우기']); if (rk('skip')) hints.push(['E', '건너뛰기']); }
+    if (!u.gift) { if (rk('reroll')) hints.push(['R', '리롤']); if (rk('banish')) hints.push(['Q', '제거']); if (rk('skip')) hints.push(['E', '건너뛰기']); }
     hintRow(hints, W / 2, H - 26, 11);
   }
 }
@@ -405,7 +405,7 @@ function drawCard(u, k, i, n) {
     pframe(-CW / 2, -CH / 2, CW, CH, { edge: on ? PAL.blood2 : PAL.blood, hi: on ? PAL.blood3 : PAL.blood2, fill: 'rgba(0,0,0,0)' });
     const my0 = -CH / 2 + ART_Y + ART_H / 2;   // over the art window, clear of the text
     box(-CW / 2 + 16, my0 - 30, CW - 32, 62, PAL.ink);
-    setFont(12, 700); ptext('다시 누르면 지우기', 0, my0 - 4, PAL.blood3, { align: 'center' });
+    setFont(12, 700); ptext('다시 누르면 제거', 0, my0 - 4, PAL.blood3, { align: 'center' });
     setFont(12, 400); ptext('이번 판에서 제외', 0, my0 + 18, PAL.bone, { align: 'center' });
   }
   ctx.restore();
@@ -418,18 +418,14 @@ function drawCardFace(u, k, i, R, hv) {
   const w = k.view || cardView(k), ay = y0 + 40, ah = 106;
   setFont(12, 700); ptext(w.head, 0, y0 + 31, R.col, { align: 'center', sh: PAL.ink });
   if (k.kind === 'skill' && isSande() && CASTS[k.c.id]) { setFont(12, 700); ptext('질주 연계', 0, ay + 18, NEON[1], { align: 'center', sh: PAL.ink }); }
-  pxEllipse(0, ay + ah - 14, 44, 6, 'rgba(0,0,0,0.6)'); drawIcon(k.c.id, k.c.ic, 0, ay + ah / 2 - 4, 96, '#fff');   // 24 texels at 4px (twice the 2px grid; 86 gave 3px: final audit, item 16)
-  // the name on a cloth band that hangs over both edges
-  const bw = CW + 12, by = y0 + 150; box(-bw / 2, by, bw, 42, PAL.ink); box(-bw / 2 + 2, by + 2, bw - 4, 36, RIB[k.r][0]); box(-bw / 2 + 2, by + 2, bw - 4, 2, RIB[k.r][1]); box(-bw / 2 + 2, by + 34, bw - 4, 4, RIB[k.r][2]); for (const s of [-1, 1]) { const e = s < 0 ? -bw / 2 : bw / 2 - 8; box(e, by + 42, 8, 4, PAL.ink); }
+  drawIcon(k.c.id, k.c.ic, 0, ay + ah / 2 - 4, 96, '#fff');   // 24 texels at 4px (twice the 2px grid; 86 gave 3px: final audit, item 16)
+  const by = y0 + 150;
   let ns = 24; setFont(ns, 700); while (ns > 12 && ctx.measureText(k.c.name).width > CW - 20) setFont(ns = ns > 15 ? 15 : 12, 700);
   ptext(k.c.name, 0, by + (ns > 15 ? 29 : 25), PAL.bone2, { align: 'center', sh: PAL.ink });
-  pill(w.tag, 0, by - 6, w.tagCol, 12);
-  inkOn = true; cardBody(k, w, R); inkOn = false;
-  // its key on a stud at the foot
-  box(-14, CH / 2 - 26, 28, 24, PAL.ink); box(-12, CH / 2 - 24, 24, 18, hv ? PAL.candle : PAL.stone3); box(-12, CH / 2 - 8, 24, 2, hv ? PAL.candle0 : PAL.iron); setFont(15, 400); ptext(String(i + 1), 0, CH / 2 - 9, hv ? PAL.ink : PAL.bone2, { align: 'center' });
+  setFont(12, 700); ptext(w.tag, 0, by + 2, w.tagCol, { align: 'center', sh: PAL.ink });
+  cardBody(k, w, R);
+  setFont(12, 400); ptext(String(i + 1), 0, CH / 2 - 14, hv ? PAL.candle : PAL.bone0, { align: 'center' });
 }
-// cloth of the name band by rarity: face, lit, shade
-const RIB = [['#3d3d3d', '#5d5d5d', '#272727'], ['#477d85', '#20d6c7', '#333941'], ['#4a5462', '#8b93af', '#333941'], ['#bb7547', '#ffd541', '#71413b'], ['#b4202a', '#df3e23', '#73172d']];
 // card body under the name: the effect (1-2 lines, 3 small ones for the longest) and at most 4 lines in all.
 // skills: effect + the evolution condition
 // stats: effect + current total and cap + evolution material
@@ -438,7 +434,7 @@ function cardRows(k, w) {
   let ds = 16; setFont(ds, 700);
   let dl = descLines(w.desc, BODY_W);
   while (dl.length > 2 && ds > 12) { setFont(--ds, 700); dl = descLines(w.desc, BODY_W); }
-  const rows = dl.slice(0, 3).map(t => ({ t, size: ds, weight: 700, main: true }));
+  const rows = dl.slice(0, 4).map(t => ({ t, size: ds, weight: 700, main: true }));
   let extra = w.extra.slice();
   // evolution: two short lines, the skill's own level and the stat card's count, each with its subject
   // (one line 'Lv5 + [icon] 깃털 장화 1/3' left players unsure whose level and whose count it was)
@@ -449,7 +445,7 @@ function cardRows(k, w) {
 }
 function cardBody(k, w, R) {
   const rows = cardRows(k, w), mains = rows.filter(r => r.main); setFont(15, 400); const FS = lvUI && lvUI.small || mains.length > 2 || mains.some(r => ctx.measureText(r.t).width > BODY_W) ? 12 : 15;   // one size for all lines of the effect, and for all cards of the row
-  let y = 50;
+  let y = mains.length > 3 ? 46 : 50;
   rows.forEach((r, j) => {
     if (j && !r.main && rows[j - 1].main) y += 4;   // small gap between the effect and the small lines
     const fs = r.main ? FS : 12; setFont(fs, r.main ? 400 : 400);
@@ -464,6 +460,6 @@ function cardBody(k, w, R) {
       drawIcon(r.ic.id, r.ic.ic, x0 + pw + 2 + icS / 2, y - 6, 22, r.col);
       ptext(r.t, x0 + pw + icS + 6, y, r.col, { sh: PAL.ink });
     }
-    y += r.main ? mains.length > 2 ? 17 : 22 : 20;
+    y += r.main ? mains.length > 3 ? 16 : mains.length > 2 ? 17 : 22 : 20;
   });
 }

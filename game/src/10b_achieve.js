@@ -23,7 +23,7 @@ const ACH = [
   { id: 'clean', name: '털끝 하나 못 건드림', desc: '피격 없이 보스 처치', goal: 1, reward: 350, prog: () => SAVE.totals.cleanBoss || 0 },
   // right column: progress
   { id: 'boss1', name: '기사님 퇴근하세요', desc: '보스 최초 처치', goal: 1, reward: 50, prog: L => SAVE.totals.bosses + L.bosses },
-  { id: 'unlockKn', name: '투구 수집가', desc: '보스 누적 10마리 처치', goal: 10, reward: 0, unlock: 'knight', prog: L => SAVE.totals.bosses + L.bosses },
+  { id: 'unlockKn', name: '투구 수집가', desc: '보스 누적 10회 처치', goal: 10, reward: 0, unlock: 'knight', prog: L => SAVE.totals.bosses + L.bosses },
   { id: 'fastBoss', name: '칼퇴', desc: '보스를 15초 안에 처치', goal: 1, reward: 400, prog: () => SAVE.totals.fastBoss | 0 },
   { id: 'unlockDn', name: '스치지도 않았다', desc: '피격 없이 웨이브 클리어 10번', goal: 10, reward: 0, unlock: 'dancer', prog: () => SAVE.totals.cleanWave | 0 },
   { id: 'noDash', name: '발이 안 떨어진다', desc: '대시를 쓰지 않고 보스 처치', goal: 1, reward: 200, prog: () => SAVE.totals.noDash | 0 },

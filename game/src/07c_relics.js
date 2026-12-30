@@ -10,10 +10,10 @@ const RELICS = [
   { id: 'lunch', area: 'meat', name: '남긴 도시락', txt: '초과 회복량만큼 주변 적에게 피해를 줍니다.', ic: 'rLunch' },
   { id: 'hammer', area: 'forge', name: '반장 망치', txt: '3타로 처치한 적이 폭발합니다.', ic: 'sledge' },
   { id: 'bell', area: 'forge', name: '퇴근 종', txt: '필살기가 끝나면 종이 3번 울려 주변에 피해를 줍니다.', ic: 'w_gravebell' },
-  { id: 'late', area: 'clock', name: '지각 사유서', txt: '대시 직후 첫 공격이 3타가 됩니다.', ic: 'rLate' },
-  { id: 'shift', area: 'clock', name: '교대 근무표', txt: '50콤보마다 교대조가 나와 주변을 벱니다.', ic: 'rShift' },
+  { id: 'late', area: 'clock', name: '지각 사유서', txt: '대시 직후의 첫 공격이 3타로 나갑니다.', ic: 'rLate' },
+  { id: 'shift', area: 'clock', name: '교대 근무표', txt: '50콤보마다 교대 근무자가 나타나 주변 적을 공격합니다.', ic: 'rShift' },
   { id: 'pencil', area: 'gallows', name: '붉은 색연필', txt: '치명타가 적중한 적에게 다음 공격도 치명타로 적중합니다.', ic: 'rPencil' },
-  { id: 'ticket', area: 'gallows', name: '대기 번호표', txt: '필살기로 적을 처치할 때마다 필살기 쿨타임 0.3초 감소.', ic: 'rTicket' },
+  { id: 'ticket', area: 'gallows', name: '대기 번호표', txt: '필살기로 적을 처치할 때마다 필살기 쿨타임이 0.3초 감소합니다.', ic: 'rTicket' },
   { id: 'papers', area: 'files', name: '미결 서류', txt: '적을 처치하면 초과 피해와 출혈의 50%가 근처 적에게 옮겨갑니다.', ic: 'rPapers' },
   { id: 'pins', area: 'files', name: '압정 통', txt: '경험치 구슬을 획득하면 가까운 적에게 압정이 날아갑니다.', ic: 'pin' },
 ];
@@ -31,15 +31,15 @@ for (const n of ['rHook', 'rLunch', 'rLate', 'rShift', 'rPencil', 'rTicket', 'rP
 // h: the hero who had the job before
 const HABITS = [
   { id: 'h_reaper', h: 'reaper', name: '야근하던 버릇', txt: '60마리를 처치할 때마다 다음 3타가 주변 전체를 공격합니다.', ic: 'scythe' },
-  { id: 'h_berserker', h: 'berserker', name: '성질 급한 버릇', txt: '잃은 체력 10%당 공격 속도 1.5% 증가.', ic: 'face_bz' },
-  { id: 'h_gravekeeper', h: 'gravekeeper', name: '멀리서 보는 버릇', txt: '멀리 있는 적에게 주는 피해 15% 증가.', ic: 'face_nw' },
-  { id: 'h_dancer', h: 'dancer', name: '스텝 밟는 버릇', txt: '대시 후 0.6초 동안 치명타 확률 30% 증가.', ic: 'face_dn' },
+  { id: 'h_berserker', h: 'berserker', name: '성질 급한 버릇', txt: '잃은 체력 10%마다 공격 속도가 1.5% 증가합니다.', ic: 'face_bz' },
+  { id: 'h_gravekeeper', h: 'gravekeeper', name: '멀리서 보는 버릇', txt: '멀리 있는 적에게 주는 피해가 15% 증가합니다.', ic: 'face_nw' },
+  { id: 'h_dancer', h: 'dancer', name: '스텝 밟는 버릇', txt: '대시 후 0.6초 동안 치명타 확률이 30% 증가합니다.', ic: 'face_dn' },
   { id: 'h_knight', h: 'knight', name: '일단 막는 버릇', txt: '35초마다 피해를 1번 막습니다.', ic: 'face_kn' },
   { id: 'h_headsman', h: 'headsman', name: '목부터 보는 버릇', txt: '체력이 3% 이하인 일반 적을 즉시 처형합니다.', ic: 'face_ex' },
-  { id: 'h_plague', h: 'plague', name: '손 안 씻는 버릇', txt: '독, 출혈, 화상 피해 10% 증가.', ic: 'face_pd' },
-  { id: 'h_doll', h: 'doll', name: '태엽 감는 버릇', txt: '200번 적중할 때마다 3초 동안 공격 속도 15% 증가.', ic: 'face_dl' },
+  { id: 'h_plague', h: 'plague', name: '손 안 씻는 버릇', txt: '독, 출혈, 화상으로 주는 피해가 10% 증가합니다.', ic: 'face_pd' },
+  { id: 'h_doll', h: 'doll', name: '태엽 감는 버릇', txt: '공격이 200번 적중할 때마다 3초 동안 공격 속도가 15% 증가합니다.', ic: 'face_dl' },
   { id: 'h_gambler', h: 'gambler', name: '판돈 올리는 버릇', txt: '3타가 6분의 1 확률로 2배의 피해를 줍니다.', ic: 'face_gb' },
-  { id: 'h_witch', h: 'witch', name: '별 떨구는 버릇', txt: '90번 적중할 때마다 별똥별이 3개 떨어집니다.', ic: 'face_wt' },
+  { id: 'h_witch', h: 'witch', name: '별 떨구는 버릇', txt: '공격이 90번 적중할 때마다 별똥별이 3개 떨어집니다.', ic: 'face_wt' },
 ];
 const KEEP_BY = Object.fromEntries([...RELICS, ...HABITS].map(k => [k.id, k]));
 const REL = { hook: { n: 8, cd: 1, at: 60 }, lunch: { dmg: 5, n: 3, gap: 0.5 }, hammer: { r: 110, dmg: 24 }, bell: { r: 170, dmg: 40, gap: 0.5, n: 3 }, late: 0.6, shift: { every: 50, mul: 0.6, cd: 0.5 },
@@ -73,7 +73,7 @@ function relBlock(sx) {
 // a dash: what waits for the next blow
 function relDash() { P.rs.dashAt = time; P.rs.late = true; }
 // the step a fresh combo starts with
-function firstStep() { const p = P; if (!p.rel.late || !p.rs.late || time - p.rs.dashAt > REL.late) return 0; p.rs.late = false; return COMBO.length - 1; }
+function firstStep() { const p = P; if (p.diceUp && time - p.diceUp < 0.9) { p.diceUp = 0; return COMBO.length - 1; } if (!p.rel.late || !p.rs.late || time - p.rs.dashAt > REL.late) return 0; p.rs.late = false; return COMBO.length - 1; }
 function relBegin(step) { P.rs.x2 = P.rel.h_gambler && step === COMBO.length - 1 && Math.random() < 1 / 6 ? 2 : 1; if (P.rs.x2 > 1 && !SIM) heroSay('두 배', '#ffd84a', 24); }
 // a swing or the ultimate has just landed (04_combat.js enterFrame)
 function relSwing(h) {

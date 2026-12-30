@@ -14,13 +14,13 @@ const DUTY = { g: 'usagi_x', pay: 15000, wave: 600,
     berserker: '예비군이다.', dancer: '오늘만 행사가 세 건이다.', witch: '집에서 안 나온다.', doll: '수리 맡겼다.', gambler: '연락이 안 된다.' },
   // by weekday, sunday first. end: the wave of the last boss
   day: [
-    { name: '당직', txt: '부활 불가. 필살기 게이지 충전 2배.', noRev: true, gauge: 2 },
-    { name: '월요일', txt: '웨이브 3까지 적 수 2배.', first: 2 },
-    { name: '화장하는 날', txt: '시작 기술: 시체 폭발. 회복 구슬이 나오지 않습니다.', skill: ['boom', 3], noOrb: true },
-    { name: '가정의 날', txt: '웨이브 15에서 종료. 적 체력 2.5배.', end: 15, hp: 2.5 },
+    { name: '당직', txt: '부활할 수 없는 대신 필살기 게이지가 2배로 충전됩니다.', noRev: true, gauge: 2 },
+    { name: '월요일', txt: '웨이브 3까지 적 수 2배', first: 2 },
+    { name: '화장하는 날', txt: '시체 폭발 기술을 가지고 시작하지만 회복 구슬이 나오지 않습니다.', skill: ['boom', 3], noOrb: true },
+    { name: '가정의 날', txt: '웨이브 15에서 끝나지만 적 체력이 2.5배로 증가합니다.', end: 15, hp: 2.5 },
     { name: '회식', txt: '웨이브마다 적이 한꺼번에 몰려옵니다.', horde: true },
-    { name: '월급날', txt: '웨이브마다 황금 구울이 나옵니다.', gold: true },
-    { name: '특근', txt: '적 체력 30% 증가. 혼석 1.5배 획득.', hp: 1.3, stone: 1.5 },
+    { name: '월급날', txt: '웨이브마다 황금 구울 1마리 등장', gold: true },
+    { name: '특근', txt: '적 체력이 30% 증가하고 혼석을 1.5배로 획득합니다.', hp: 1.3, stone: 1.5 },
   ] };
 // n: days since 1970 by the clock of the device
 function dayNo() { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
@@ -67,7 +67,7 @@ function drawDuty() {   // the one who is not here on the left, the filled-in du
   }, fit = t => { setFont(15, 400); return wrapLines(t, tw).map(q => [q]); };
   row('못 나온 이유', fit(DUTY.off[c.id])); row('오늘', [[`${d.rule.name}, 웨이브 ${d.end} 보스를 처치하면 퇴근`, true], ...fit(d.rule.txt)]);
   const wy = ty; row('빌린 무기', [[w.name, true], ...fit(w.desc.replace(/\{(\w+)\}/g, (_, k) => Math.round(w.trait[k] * w.mul * dutyMul(w)).toLocaleString())), ['위력은 어떤 무기를 빌려도 같다.']]);
-  well(L, wy + 10, 52, 52); drawIcon(w.ic, '⚔', L + 26, wy + 36, 40, w.c && !ANIM_COL[w.c] ? w.c : '#fff'); if (heroFit(c.id, w)) { setFont(12, 700); ptext('궁합 무기', R, wy, PAL.blood, { align: 'right' }); }
+  well(L, wy + 10, 52, 52); drawIcon(w.ic, '⚔', L + 26, wy + 36, 40, w.c && !ANIM_COL[w.c] ? w.c : '#fff'); if (heroFit(c.id, w)) { setFont(12, 700); ptext('시너지 무기', R, wy, PAL.blood, { align: 'right' }); }
   row('특기', heroTraits(c.id, heroLv(c.id)).flatMap(fit)); row('최초 클리어 보상', [[`혼석 ${dutyPay().toLocaleString()}`, true]]);
   // the boxes to sign: two filled in long ago, the last one when the day is paid
   ['담당', '팀장', '총장'].forEach((t, i) => { const bx = R - 270 + i * 90, by = y + h - 104; box(bx, by, 92, 82, INKED.dim); box(bx + 2, by + 2, 88, 20, '#a08662'); box(bx + 2, by + 24, 88, 56, PAL.bone); setFont(12, 700); ptext(t, bx + 46, by + 17, INKED.text, { align: 'center' }); if (i < 2) stamp(['묘', '흑'][i], bx + 46, by + 52, 15, PAL.blood); else if (paid) stamp('지급', bx + 46, by + 52, 15, PAL.blood); });

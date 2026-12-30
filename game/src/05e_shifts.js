@@ -5,14 +5,14 @@
 // the boss. One rolled lately does not come again: the last three of the five, the last two of the four.
 // n: × how many come, hp: × their health, type: who (nothing: the usual crowd)
 const MIXES = [
-  { id: 'door', name: '단체 입장', sub: '적이 전부 한쪽에서만 들어옵니다.', n: 0.9, hp: 1 },
-  { id: 'bats', name: '박쥐 철', sub: '박쥐와 자폭 박쥐만 나옵니다.', n: 0.8, hp: 2.2, type: () => Math.random() < 0.6 ? 'bat' : 'batX' },
-  { id: 'drill', name: '돌진 연수', sub: '돌진 구울이 많이 나옵니다.', n: 0.6, hp: 2, type: () => Math.random() < 0.8 ? 'ghoulC' : 'ghoul' },
+  { id: 'door', name: '단체 입장', sub: '적이 한 방향에서만 등장합니다.', n: 0.9, hp: 1 },
+  { id: 'bats', name: '박쥐 철', sub: '박쥐와 자폭 박쥐만 등장합니다.', n: 0.8, hp: 2.2, type: () => Math.random() < 0.6 ? 'bat' : 'batX' },
+  { id: 'drill', name: '돌진 연수', sub: '돌진 구울이 대량으로 등장합니다.', n: 0.6, hp: 2, type: () => Math.random() < 0.8 ? 'ghoulC' : 'ghoul' },
   { id: 'range', name: '해골 사격장', sub: '해골이 던지는 불덩이의 피해가 증가합니다.', n: 0.5, hp: 2, type: () => Math.random() < 0.6 && count('skull') < 14 ? 'skull' : 'ghoul' },
   { id: 'feast', name: '거한 회식', sub: '거한 8마리가 구울 30마리를 데리고 왔습니다.', n: 0, hp: 2.5, type: () => run.mix.b < 8 && Math.random() < 0.3 ? (run.mix.b++, 'brute') : 'ghoul' },
-  { id: 'leave', name: '퇴근 시간', sub: '35초가 지나면 적이 전부 돌아갑니다. 경험치 1.5배.', n: 1.15, hp: 1 },
+  { id: 'leave', name: '퇴근 시간', sub: '35초 뒤 적이 모두 퇴근합니다. 그때까지 경험치를 1.5배로 획득합니다.', n: 1.15, hp: 1 },
   { id: 'works', name: '바닥 공사', sub: '바닥에서 가시가 올라옵니다. 적도 피해를 받습니다.', n: 1, hp: 1.4 },
-  { id: 'swap', name: '인사 이동', sub: '처치한 구울이 33% 확률로 박쥐가 됩니다.', n: 0.85, hp: 1 },
+  { id: 'swap', name: '인사 이동', sub: '처치한 구울이 33% 확률로 박쥐로 부활합니다.', n: 0.85, hp: 1 },
 ];
 // leave: at t seconds everybody still there turns round and runs for home, no reward for those. What falls before that gives xp times the usual
 // works: every gap seconds blades come up under a crowd and, every other time, under the player: they hurt whoever stands there
@@ -146,8 +146,9 @@ function drawAltarFloor() {
 const drawJobAltar = j => { pxEllipse(j.x, j.y, 34, 11, 'rgba(0,0,0,0.45)', ATLAS_PX); drawA(atlasImg, 'prop2', 7, j.x, j.y, 1); };
 // left word, right word, and how far along (0..1)
 function jobBox(a, b, ca, cb, k) {
-  const y = banner && banner.thin ? 104 : 66; box(W / 2 - 110, y, 220, 26, PAL.iron); box(W / 2 - 108, y + 2, 216, 22, PAL.ink); if (k > 0) box(W / 2 - 108, y + 20, px2(216 * Math.min(1, k)), 4, PAL.teal2);
-  setFont(15, 700); ptext(a, W / 2 - 96, y + 18, ca); ptext(b, W / 2 + 96, y + 18, cb, { align: 'right' });
+  setFont(15, 700); const y = banner && banner.thin ? 104 : 66, hw = px2(Math.max(96, (ctx.measureText(a).width + ctx.measureText(b).width) / 2 + 14));
+  box(W / 2 - hw - 14, y, hw * 2 + 28, 26, PAL.iron); box(W / 2 - hw - 12, y + 2, hw * 2 + 24, 22, PAL.ink); if (k > 0) box(W / 2 - hw - 12, y + 20, px2((hw * 2 + 24) * Math.min(1, k)), 4, PAL.teal2);
+  setFont(15, 700); ptext(a, W / 2 - hw, y + 18, ca); ptext(b, W / 2 + hw, y + 18, cb, { align: 'right' });
 }
 // one line under the top banner and the numbers over the helper and the altar, in screen space
 function drawJobText() {

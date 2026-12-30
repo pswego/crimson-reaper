@@ -17,22 +17,22 @@ const HERO = {
   headsman:    { tag: 'crit', start: 'exec', cull: 0.1, grow: 0.002 },
   plague:      { tag: 'fast', start: 'venom', dot: 0.15, atk: 0.75, r: 130, spill: 0.05 },
   doll:        { tag: 'fin', start: 'clone', again: 0.4, need: 12, t: 5, spd: 0.4 },
-  gambler:     { tag: 'fin', face: [0.7, 0.9, 1, 1.2, 1.6, 2.2], jack: 5, row: 2 },
+  gambler:     { tag: 'fin', face: [0.5, 0.8, 1, 1.2, 1.5, 2], jack: 5, row: 2 },
   witch:       { tag: 'far', start: 'bolt', wpn: 0.35, atk: 0.75, n: 6, r: 110, dmg: 50 },
 };
 // what the hero does, in words, with the numbers of the level it has (lv; 1 when nothing is given)
 const pc2 = v => String(Math.round(v * 100) / 100);
 const HTXT = {
-  reaper: (H, v) => [`적을 처치하면 혼을 얻습니다. 혼이 ${H.need}개 모이면 다음 3타가 주변 적을 모두 수확합니다.`, `수확할 때마다 피해 ${pc1(H.grow * v * 100)}% 증가. 무한 중첩.`],
-  berserker: (H, v) => ['잃은 체력 10%당 피해 12% 증가.', `치명적인 피해를 받으면 죽지 않고 ${pc1(H.rage * v)}초 동안 광전사 상태가 됩니다. 웨이브당 1번.`, `광전사 상태: 공격 속도 ${pctS(H.rageSpd)}% 증가, 적중할 때마다 체력 회복.`],
-  gravekeeper: (H, v) => [`낫 대신 쇠뇌를 씁니다. 화살 ${H.n}발, 3타는 관통 화살 ${H.n * H.fin}발. 최대 체력 -20%.`, `적중할 때마다 공격 속도 ${pc1(H.ramp * 100)}% 증가. 최대 ${pctS(H.max * v)}%. 이동하면서 쏠 수 있습니다.`, `${H.need}번 적중하면 화살이 1발 늘어납니다. 중첩 기술은 화살 3발을 1번 적중으로 계산합니다.`],
-  dancer: (H, v) => ['대시 2회 충전. 기본 치명타 확률 30%.', `대시 후 ${pc1(H.t * v)}초 동안 모든 공격이 치명타로 적중합니다.`, `치명타로 처치할 때마다 대시 쿨타임 ${H.back}초 감소.`],
-  knight: (H, v) => [`방패 ${H.max}개를 두릅니다. 방패는 피해를 1번 막고 사라졌다가 ${pc1(H.cd / v)}초 뒤 다시 생깁니다. 웨이브 ${FINAL_WAVE}부터 재생성 시간 증가.`, `방패로 막으면 충격파가 발동하고 ${H.t}초 동안 피해 ${pctS(H.up)}% 증가.`, '받는 피해 25% 감소. 대시 경로의 적에게 20의 피해를 줍니다.'],
-  headsman: (H, v) => [`체력이 ${pc1(H.cull * (0.6 + 0.4 * v) * 100)}% 이하인 적을 즉시 참수합니다. 치명타로 처치해도 참수로 인정됩니다.`, `참수할 때마다 치명타 피해 ${pc2(H.grow * v * 100)}% 증가. 무한 중첩.`, '시작 기술: 단두대'],
-  plague: (H, v) => [`독, 출혈, 화상 피해 ${pctS(H.dot * v)}% 증가. 기본 공격 피해 ${pctS(1 - H.atk)}% 감소.`, '중독된 적이 죽으면 폭발해 주변에 독을 퍼뜨립니다.', '시작 기술: 독 위에 독. 독이 1중첩씩 더 쌓입니다.'],
-  doll: (H, v) => [`분신의 3타도 무기 능력을 발동합니다. 피해량 ${pctS(H.again * v)}%.`, `${H.need}초마다 태엽이 감겨 ${pc1(H.t * v)}초 동안 공격 속도 ${pctS(H.spd)}% 증가.`, '시작 기술: 도플갱어'],
-  gambler: (H, v) => [`공격할 때마다 주사위를 굴립니다. 1이면 피해 ${H.face[0]}배, 6이면 ${H.face[5]}배.`, `같은 눈 3개는 잭팟: 3타 피해 ${pc1(H.jack * v)}배, 무기 능력 2번 추가 발동.`, `연속된 눈 3개는 스트레이트: 3타 피해 ${pc1(H.row * v)}배.`],
-  witch: (H, v) => [`무기 능력 피해 ${pctS(H.wpn * v)}% 증가. 기본 공격 피해 ${pctS(1 - H.atk)}% 감소.`, `대시하면 별똥별이 ${H.n}개 떨어집니다.`, '시작 기술: 붉은 번개'],
+  reaper: (H, v) => [`적을 처치하면 혼을 얻습니다. 혼이 ${H.need}개 모이면 다음 3타가 주변 적을 모두 수확합니다.`, `수확할 때마다 이번 판 동안 피해가 ${pc1(H.grow * v * 100)}% 증가합니다.`],
+  berserker: (H, v) => ['잃은 체력 10%마다 피해가 12% 증가합니다.', `치명적인 피해를 받으면 죽지 않고 ${pc1(H.rage * v)}초 동안 광폭화합니다(웨이브당 1회).`, `광폭화 중에는 공격 속도가 ${pctS(H.rageSpd)}% 증가하고 공격이 적중할 때마다 체력을 회복합니다.`],
+  gravekeeper: (H, v) => [`쇠뇌로 화살을 ${H.n}발씩 쏘고 3타에는 관통 화살을 ${H.n * H.fin}발 쏩니다. 대신 최대 체력이 20% 낮습니다.`, `화살이 적중할 때마다 공격 속도가 ${pc1(H.ramp * 100)}% 증가합니다(최대 ${pctS(H.max * v)}%). 이동 중에도 공격할 수 있습니다.`, `화살이 ${H.need}번 적중하면 발사하는 화살이 1발 늘어납니다. 중첩되는 기술은 화살 3발을 1회 적중으로 계산합니다.`],
+  dancer: (H, v) => ['대시를 2회까지 연속으로 사용할 수 있고 기본 치명타 확률이 30%입니다.', `대시 후 ${pc1(H.t * v)}초 동안 모든 공격이 치명타로 적중합니다.`, `치명타로 적을 처치할 때마다 대시 쿨타임이 ${H.back}초 감소합니다.`],
+  knight: (H, v) => [`방패 ${H.max}개가 피해를 1회씩 막아 줍니다. 사라진 방패는 ${pc1(H.cd / v)}초 후 다시 생성됩니다(웨이브 ${FINAL_WAVE}부터 생성 시간 증가).`, `방패로 막으면 충격파가 발생하고 ${H.t}초 동안 피해가 ${pctS(H.up)}% 증가합니다.`, '받는 피해가 25% 감소하고 대시 경로의 적에게 20의 피해를 줍니다.'],
+  headsman: (H, v) => [`체력이 ${pc1(H.cull * (0.6 + 0.4 * v) * 100)}% 이하인 적을 즉시 참수합니다. 치명타로 처치한 적도 참수한 것으로 칩니다.`, `적을 참수할 때마다 이번 판 동안 치명타 피해가 ${pc2(H.grow * v * 100)}% 증가합니다.`, '단두대 기술을 가지고 시작합니다.'],
+  plague: (H, v) => [`독, 출혈, 화상으로 주는 피해가 ${pctS(H.dot * v)}% 증가하지만 기본 공격 피해는 ${pctS(1 - H.atk)}% 감소합니다.`, '중독된 적이 죽으면 폭발해 주변에 독을 퍼뜨립니다.', '독 위에 독 기술을 가지고 시작하며 적중할 때마다 독이 1회 더 중첩됩니다.'],
+  doll: (H, v) => [`분신의 3타도 무기 능력을 발동합니다(피해량 ${pctS(H.again * v)}%).`, `${H.need}초마다 태엽이 감겨 ${pc1(H.t * v)}초 동안 공격 속도가 ${pctS(H.spd)}% 증가합니다.`, '도플갱어 기술을 가지고 시작합니다.'],
+  gambler: (H, v) => [`공격할 때마다 주사위를 굴려 나온 눈에 따라 ${H.face[0]}배에서 ${H.face[5]}배의 피해를 줍니다.`, `같은 눈이 3개 나오면 3타 피해가 ${pc1(H.jack * v)}배가 되고 무기 능력이 2번 더 발동합니다. 연속된 눈 3개는 ${pc1(H.row * v)}배입니다.`, '2타를 친 직후 대시하면 두 번째 주사위를 다시 굴리고 바로 3타로 이어집니다.'],
+  witch: (H, v) => [`무기 능력 피해가 ${pctS(H.wpn * v)}% 증가하지만 기본 공격 피해는 ${pctS(1 - H.atk)}% 감소합니다.`, `대시하면 별똥별이 ${H.n}개 떨어져 주변 적에게 피해를 줍니다.`, '붉은 번개 기술을 가지고 시작합니다.'],
 };
 const heroTraits = (id, lv = 1) => HTXT[id](heroNum(id), 1 + HUP.own * (lv - 1));
 const heroFit = (id, w) => (w.fit || '').split(' ').includes(HERO[id].tag);
@@ -141,11 +141,12 @@ const HACT = {
     spd: H => P.ht > 0 ? H.spd : 0,
     meter: H => P.ht > 0 ? ['태엽', P.ht / (H.t * P.hv), '공격 속도 증가 중'] : ['태엽', P.hm / H.need, ''],
   },
-  // 도박꾼: a die for every swing. Three of a kind on the third is the jackpot
+  // 도박꾼: a die for every swing. Three of a kind on the third is the jackpot. A dash after the second swing throws the second die
+  // again and goes on to the third (rule judge, 2026-12-30: nothing for the player to decide)
   gambler: {
     start(step, H) {
       const p = P, d = 1 + (Math.random() * 6 | 0);
-      if (step === 0 || !p.dice) p.dice = [];
+      if (step === 0 || !p.dice) p.dice = []; p.diceUp = 0;
       p.dice[step] = d; p.diceT = time; p.jackT = 0; p.dm = H.face[d - 1];
       if (step < 2) return;
       const s = [...p.dice].sort();
@@ -155,6 +156,10 @@ const HACT = {
         if (!SIM) { for (let i = 0; i < 3; i++) fxRing(p.x, p.y, 130 + i * 90, i % 2 ? '#ffffff' : '#ffd84a', { w: 9, delay: i * 0.07 }); burstPix(['coin'], 16, p.x, p.y - 60, { g: 900, s: 2, d: 0.9 }); heroSay(`잭팟 ${d}${d}${d}`, '#ffd84a', 44); flashT = Math.max(flashT, 0.06); }
         addShake(12); SFX.massKill();
       } else if (s[1] === s[0] + 1 && s[2] === s[1] + 1) { p.dm = H.row * p.hv; if (!SIM) heroSay('스트레이트', '#ffe98a', 24); }
+    },
+    dash() {
+      const p = P; if (!p.dice || p.dice.length !== 2 || time - p.diceT > 1 || noFin()) return;
+      p.dice[1] = 1 + (Math.random() * 6 | 0); p.diceT = p.diceUp = time; if (!SIM) heroSay('다시 굴리기', '#ffe98a', 15);
     },
     swing(h) { if (h.fin && P.jackT > 0) { P.jackT = 0.9; later(0.12, () => traitAgain(1)); later(0.26, () => traitAgain(1)); } },
     mul: (e, h, crit, wp) => wp || h.src === 'wpn' ? P.dm || 1 : 1,

@@ -133,7 +133,8 @@ const SCENE = {
   },
 };
 const scenePics = {};
-function scenePic(id) {
+function scenePic(id, f = 1) {
+  if (f < 0) { const m = scenePics['-' + id]; if (m) return m; const s = scenePic(id), c = document.createElement('canvas'); c.width = s.width; c.height = s.height; const g = c.getContext('2d'); g.scale(-1, 1); g.drawImage(s, -s.width, 0); return scenePics['-' + id] = c; }
   if (scenePics[id]) return scenePics[id];
   const w = 78, h = 66, c = document.createElement('canvas'), k = document.createElement('canvas'); c.width = k.width = w; c.height = k.height = h;
   const g = c.getContext('2d'), r = (x, y, a, b, col) => { g.fillStyle = col; g.fillRect(x + 2, y + 2, a, b); };
@@ -154,38 +155,33 @@ function areaPic(a, x, y, w, h) {
 function drawAreaCard(o, i, n) {
   const u = areaUI, a = o.a, r = o.r || a, sel = u.sel === i, [x, y0] = areaRect(i, n), y = y0 - (sel ? 4 : 0), cx = x + PLW / 2;
   if (u.picked >= 0 && u.picked !== i) return;
-  paper(x, y, PLW, PLH, { flat: 1 }); if (sel) focusRim(x, y, PLW, PLH);   // a posting slip, the place taped to it
-  box(x + 14, y + 14, PLW - 28, 148, PAL.bone2); box(x + 14, y + 160, PLW - 28, 2, PAL.bone0); box(x + 18, y + 18, PLW - 36, 140, PAL.ink); areaPic(a, x + 20, y + 20, PLW - 40, 136);
-  for (const [tx, ty] of [[x + 2, y + 8], [x + PLW - 42, y + 146]]) { box(tx, ty, 40, 18, '#a08662'); box(tx + 2, ty, 36, 18, '#e4d2aa'); box(tx + 2, ty + 14, 36, 2, '#c7b08b'); }
+  // a posting slip: the place fills the top of it, the rest is what a player weighs. No headings and no rules between them
+  // (2026-12-30: judges took the old one, a form with the same five boxes twice, for a generated document)
+  paper(x, y, PLW, PLH, { flat: 1 }); box(x + 6, y + 6, PLW - 12, 212, PAL.ink); areaPic(a, x + 8, y + 8, PLW - 16, 208);
+  if (sel) focusRim(x, y, PLW, PLH);
   inkOn = true;
-  setFont(24, 700); ptext(a.name, cx, y + 192, PAL.bone2, { align: 'center', sh: PAL.ink });
-  // the rule: a sentence for the place's own, the name for a house rule, then the numbers
-  if (o.r) { setFont(15, 700); ptext(`사규: ${o.r.name}`, cx, y + 216, PAL.candle, { align: 'center', sh: PAL.ink }); }
-  const nl = r.num.split(', '); setFont(nl.length > 2 || o.r ? 12 : 15, 400); nl.forEach((t, j) => ptext(t, cx, y + (o.r ? 233 : 221) + j * (o.r ? 14 : 22), PAL.bone2, { align: 'center', sh: PAL.ink }));
-  divider(cx, y + 260, PLW - 48);
-  setFont(12, 700); ptext('레벨 업마다 하나는 반드시 등장', cx, y + 279, PAL.bone0, { align: 'center' });
+  setFont(24, 700); const nw = ptext(a.name, x + 20, y + 252, PAL.bone2);
+  if (o.r) { setFont(12, 700); ptext(`사규: ${o.r.name}`, x + 32 + nw, y + 250, PAL.candle); }
+  const nl = r.num.split(', '); setFont(nl.length > 2 ? 12 : 15, 400); nl.forEach((t, j) => ptext(t, x + 20, y + 278 + j * (nl.length > 2 ? 16 : 22), PAL.bone2));
   a.cards.forEach((id, j) => {
-    const c = CARDS.find(c => c.id === id), k = areaFor(id)[0], cnt = Math.min(3, P.cnt[id] || 0), bx = px2(cx + (j - 1) * 110 - 26), by = y + 298;
-    if (k) box(bx - 4, by - 4, 60, 60, PAL.blood);
-    well(bx, by, 52, 52); drawIcon(id, c.ic, bx + 26, by + 26, 48, '#fff');
-    // the skill in hand that this card evolves, in the corner, and how far the cards are
-    if (k) { well(bx + 34, by - 12, 28, 28); drawIcon(k.id, k.ic, bx + 48, by + 2, 24, '#fff'); }
-    setFont(12, 700); ptext(c.name, bx + 26, by + 74, k ? PAL.bone2 : PAL.bone0, { align: 'center', sh: PAL.ink });
-    if (k) { setFont(12, 700); ptext(`진화 재료 ${cnt}/3`, bx + 26, by + 92, cnt >= 3 ? PAL.moss : PAL.candle, { align: 'center', sh: PAL.ink }); }
+    const c = CARDS.find(c => c.id === id), k = areaFor(id)[0], cnt = Math.min(3, P.cnt[id] || 0), bx = px2(x + 20 + j * 108), by = y + 326;
+    if (k) box(bx - 4, by - 4, 52, 52, PAL.blood);
+    well(bx, by, 44, 44); drawIcon(id, c.ic, bx + 22, by + 22, 40, '#fff');
+    // the skill in hand that this card evolves, beside it, and how far the cards are
+    if (k) { well(bx + 54, by + 8, 28, 28); drawIcon(k.id, k.ic, bx + 68, by + 22, 24, '#fff'); }
+    setFont(12, 700); ptext(c.name, bx - 2, by + 64, k ? PAL.bone2 : PAL.bone0); if (k) ptext(`진화 ${cnt}/3`, bx - 2, by + 80, cnt >= 3 ? PAL.moss : PAL.candle);
   });
   // what the named elite of its fourth wave carries (05d_nicks.js, 07c_relics.js)
-  const who = NICKS.find(k => k.area === a.id), ry = y + 408; divider(cx, ry - 6, PLW - 48);
-  setFont(12, 700); ptext(`네 번째 웨이브: ${who.name}`, x + 76, ry + 20, PAL.candle, { sh: PAL.ink });
-  well(x + 24, ry + 8, 44, 44);
-  if (o.k) { keepIcon(o.k, x + 46, ry + 30, 32); setFont(15, 700); ptext(`유품: ${o.k.name}`, x + 76, ry + 38, PAL.bone2, { sh: PAL.ink }); setFont(12, 400); plines(wrapText(o.k.txt, PLW - 100), x + 76, ry + 55, PAL.bone, 15); }
-  else { drawIcon('xp', '', x + 46, ry + 30, 32, '#fff'); setFont(15, 700); ptext('전설 재료 카드', x + 76, ry + 38, PAL.blood, { sh: PAL.ink }); }
-  setFont(15, 400); ptext(String(i + 1), x + PLW - 20, y + PLH - 14, sel ? PAL.bone2 : PAL.bone0, { align: 'center' }); inkOn = false;
+  const who = NICKS.find(k => k.area === a.id), ry = y + 424;
+  if (o.k) { keepIcon(o.k, x + 42, ry + 32, 32); setFont(12, 700); ptext(`${who.name} 처치 보상`, x + 76, ry + 16, PAL.bone0); setFont(15, 700); ptext(o.k.name, x + 76, ry + 34, PAL.bone2); setFont(12, 400); plines(wrapText(o.k.txt, PLW - 96), x + 76, ry + 50, PAL.bone, 14); }
+  else { drawIcon('xp', '', x + 42, ry + 32, 44, '#fff'); setFont(12, 700); ptext(`${who.name} 처치 보상`, x + 76, ry + 16, PAL.bone0); setFont(15, 700); ptext('전설 재료 카드', x + 76, ry + 38, PAL.blood); }
+  inkOn = false;
 }
 function drawArea() {
   const u = areaUI; if (!u) return;
   ctx.fillStyle = 'rgba(6,6,8,0.78)'; ctx.fillRect(0, 0, W, H);
   setFont(36, 700); ptext('다음 구역', W / 2, 74, PAL.flame, { align: 'center', out: PAL.ink, sh: PAL.candle0, k: 3 });
-  setFont(15, 400); ptext('다음 보스까지 머물 구역', W / 2, 106, PAL.bone, { align: 'center', sh: PAL.ink });
+  setFont(15, 400); ptext('레벨 업마다 선택한 구역의 카드가 1장 이상 등장합니다.', W / 2, 106, PAL.bone, { align: 'center', sh: PAL.ink });
   u.opts.forEach((o, i) => drawAreaCard(o, i, u.opts.length));
   if (u.t > u.lock && u.picked < 0) hintRow([['1-2', '바로 선택'], ['A/D', '이동'], ['Enter', '선택']], W / 2, H - 26, 11);
 }

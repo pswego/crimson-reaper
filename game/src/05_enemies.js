@@ -5,7 +5,7 @@ const MT = {
   ghoul:  { name: '구울', hp: 30, speed: [75, 110], r: 20, dmg: 11, mass: 1, score: 10, fly: 0, fps: 9, deathDur: 0.6, rec: [3, 4, 5], blood: '#5a0a18', gib: ['#7d8a74', '#3c4436', '#4b3a5e', '#7a0f22'] },
   bat:    { name: '박쥐', hp: 14, speed: [150, 190], r: 16, dmg: 7, mass: 0.7, score: 8, fly: 52, fps: 12, deathDur: 0.5, rec: [5], blood: '#4a0a20', gib: ['#4d2140', '#7d3a5e', '#2a1420'] },
   skull:  { name: '해골', hp: 26, speed: [55, 75], r: 18, dmg: 10, mass: 0.9, score: 15, fly: 46, fps: 8, deathDur: 0.5, rec: [3, 4, 5], blood: '#3a1a50', gib: ['#e9e2d0', '#a99f8c', '#20d6c7'] },
-  // variants: the base sheet repainted (ghoulC_*, batX_*; 11_render.js skinAnim) and a move of their own.
+  // variants: a picture of their own (ghoulC_*, batX_*; 11_render.js skinAnim) and a move of their own.
   // ghoulC stops, shows a straight band and charges along it (wave 9 on); batX hovers over the player, shows a ring on
   // the floor and bursts (wave 13 on). Killed before it bursts, it gives its xp and score like any other kill
   ghoulC: { name: '돌진 구울', base: 'ghoul', hp: 34, speed: [60, 85], r: 20, dmg: 13, mass: 1.1, score: 14, fly: 0, fps: 9, deathDur: 0.6, rec: [3, 4, 5], blood: '#5a0a18', gib: ['#bb7547', '#71413b', '#3c4436', '#7a0f22'] },
@@ -46,10 +46,10 @@ function spawnEnemy(type, x, y, elite = false) {
     atkCd: rand(0.5, 1.5), dashCd: 3, fire: rand(1.5, 3), anim: rand(0, 6),
     wob: rand(0, 6.28), dead: false, spawnT: 0.35,
   };
-  // elite: 5x HP, bigger, faster, hits harder, drops a big crystal
+  // elite: bigger, drops a big crystal; the rest by kind
   if (elite) {
-    e.elite = true; e.hp *= 5; e.maxHp *= 5; e.r *= 1.3; e.hgt *= 1.3; e.mass *= 2.2;
-    e.speed *= 1.15; e.dmg = Math.round(e.dmg * 1.5); e.score *= 6;
+    const E = ELITE_OF[type] || ELITE_OF.ghoul; e.elite = true; e.hp *= E[0]; e.maxHp *= E[0]; e.r *= 1.3; e.hgt *= 1.3; e.mass *= 2.2;
+    e.speed *= E[2]; e.dmg = Math.round(e.dmg * E[1]); e.score *= 6;
   }
   enemies.push(e);
   return e;
@@ -128,7 +128,9 @@ const FINAL = { qN: 5, qR: 80, q0: 70, qGap: 115, qDt: 0.13, qMul: 0.6, qFan: 0.
 // ghoulC: 140-420 away it stops (wind), a band shows its path, then it runs along it (spd, dur) and stands open (rec).
 // batX: within near it stops over the player, blinks over a ring on the floor (r) and bursts; a hit cancels the wind-up
 const CHARGER = { near: 140, far: 420, wind: 0.75, spd: 640, dur: 0.42, rec: 0.7, cd: [2.4, 3.4], share: [[9, 0.15], [11, 0.2], [14, 0.25]] };
-const ELITE = [[8, 0.03], [11, 0.05], [14, 0.08], [17, 0.1]];
+// elites: how often one of the crowd is one, wave by wave, and what each kind turns into: [HP x, hit x, speed x]
+const ELITE = [[8, 0.03], [11, 0.07], [12, 0.04], [14, 0.1], [16, 0.07], [18, 0.12], [19, 0.1]];
+const ELITE_OF = { ghoul: [5, 1.5, 1.15], bat: [9, 1.3, 1], skull: [6, 1.6, 0.9], ghoulC: [4.5, 1.25, 1.3], batX: [4, 1.5, 1.1] };
 const BOMBER = { near: 115, wind: 1.1, r: 115, share: [[13, 0.3], [16, 0.4]] };
 // share of ghouls (bats) that come as the variant, by wave: the last row whose wave has been reached
 const varShare = tbl => tbl.reduce((v, [w, k]) => wave >= w ? k : v, 0);
@@ -380,7 +382,7 @@ const EARLY = {
 // Survivors' minute table: a lighter wave after each boss, then a climb to the wave-20 boss, and two horde waves
 // that land on 7 or 8 and on 12 or 13, picked per run like Brotato's horde waves. Wave 20 is the peak.
 // After 20 the count hardly grows (END): more bodies only made the runs longer
-const WAVE_N = [0, 20, 36, 52, 68, 28, 60, 92, 96, 120, 45, 110, 140, 150, 160, 65, 145, 180, 195, 215, 90];
+const WAVE_N = [0, 20, 34, 58, 64, 28, 60, 104, 80, 124, 45, 115, 150, 112, 183, 65, 145, 175, 235, 180, 90];
 // 떼초상: twice a run the whole crowd is ghouls, more of them (n: the first, the second), sent faster in bigger groups, with a higher cap on
 // the field. Whoever stands it gets the condolence money (stone)
 const HORDE = { name: '떼초상', at: [[7, 8], [12, 13]], n: [1.25, 1.6], stone: [300, 600], gap: 0.6, size: 1.4, alive: 1.25 };
@@ -446,8 +448,8 @@ function waveInfo(w, bossWave, horde) {
   if (bossWave) return `${bossTier(w).name} 등장`;
   const fresh = (FIRST_SEEN[w] || []).map(t => MT[t].name);
   if (w === 8) fresh.push('엘리트');
-  if (fresh.length) return `이번 웨이브부터 ${josa(fresh.join(', '), '이', '가')} 나옵니다.`;
-  return 5 - w % 5 === 1 ? w > FINAL_WAVE ? `다음 웨이브 보스: ${bossTier(w + 1).name}` : '다음 웨이브에 보스가 나옵니다.' : `보스까지 ${5 - w % 5}웨이브`;
+  if (fresh.length) return `이번 웨이브부터 ${josa(fresh.join(', '), '이', '가')} 등장합니다.`;
+  return 5 - w % 5 === 1 ? w > FINAL_WAVE ? `다음 웨이브 보스: ${bossTier(w + 1).name}` : '다음 웨이브: 보스' : `보스까지 ${5 - w % 5}웨이브`;
 }
 function spawnCluster(room = Infinity) {
   const ew = EARLY[wave], n = Math.min(toSpawn, room, (ew ? rand(ew.size[0], ew.size[1] + 1) : (rand(4, 9) + wave * 0.6) * (isHorde(wave) ? HORDE.size : 1)) | 0);

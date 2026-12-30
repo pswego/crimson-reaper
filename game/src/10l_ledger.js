@@ -6,10 +6,10 @@
 // gets better. Nothing here is a plain +% damage, and nothing has to be claimed.
 // Counts: SAVE.totals (k_*, ghoulC, batX, brutes, n_*, v_*, b5 .. b20, audit, d_*), the run in progress in run.k. A run in the test setup adds nothing
 const KNACK = {
-  ghoul: { n: 1000, txt: '구울의 경직 시간 50% 증가.' }, bat: { n: 1500, txt: '박쥐를 처치하면 필살기 게이지를 2배로 얻습니다.' },
+  ghoul: { n: 1000, txt: '구울이 공격을 받았을 때 경직 시간이 50% 증가합니다.' }, bat: { n: 1500, txt: '박쥐를 처치하면 필살기 게이지를 2배로 얻습니다.' },
   skull: { n: 1000, txt: '불덩이를 베면 쏜 해골에게 되돌아갑니다.' }, ghoulC: { n: 1500, txt: '돌진 구울에게 치인 적이 최대 체력의 20%만큼 피해를 받습니다.' },
   batX: { n: 500, txt: '자폭 박쥐의 폭발이 주변 적에게도 최대 체력의 30%만큼 피해를 줍니다.' }, brute: { n: 1000, txt: '거한이 50% 확률로 회복 구슬을 떨어뜨립니다.' },
-  elite: { n: 1500, txt: '엘리트가 혼석을 25% 더 떨어뜨립니다.' }, gold: { n: 50, txt: '황금 구울이 25% 확률로 2마리 나옵니다.' },
+  elite: { n: 1500, txt: '엘리트가 혼석을 25% 더 떨어뜨립니다.' }, gold: { n: 50, txt: '황금 구울이 25% 확률로 2마리 등장합니다.' },
 };
 const KN = { stun: 1.5, gauge: 2, ram: 0.2, blast: 0.3, shot: 0.5, elite: 0.5, orb: 0.5, stone: 1.25, pair: 0.25 };   // elite: the share of ram, blast and shot an elite takes. A boss takes none
 const T_KEY = { ghoulC: 'ghoulC', batX: 'batX', brute: 'brutes' }, tKey = id => T_KEY[id] || 'k_' + id;
@@ -77,27 +77,27 @@ const elPage = (id, by, a, b) => page(3, id, `${ELDERS.findIndex(t => t.hero ===
 const LED = [
   mobPage('ghoul', 'gravekeeper', '서쪽 언덕 묘지에서 올라온다. 작년 장마 이후로 부쩍 늘었다.', '머리가 커서 맞으면 오래 비틀거린다.'),
   mobPage('bat', 'dancer', '종탑에 산다. 한두 마리면 상대할 만한데 떼로 오면 성가시다.', '달려들기 직전에 잠깐 멈춘다.'),
-  mobPage('skull', 'plague', '열병으로 죽은 환자들이오. 머릿속에 아직 열이 남아 있어서 불덩이를 뱉소.', '불덩이는 칼로 쳐서 돌려보낼 수 있소.'),
+  mobPage('skull', 'plague', '열병으로 죽은 자들이오. 불을 뱉으니 가까이 가지 마시오.', '불덩이는 칼로 쳐서 돌려보낼 수 있소.'),
   mobPage('ghoulC', 'berserker', '구울 중에 다리가 성한 놈들. 앞으로만 달린다.', '벽 앞에서 피하면 벽에 머리를 박는다.'),
   mobPage('batX', 'witch', '누가 박쥐한테 화약을 매달아 놨어. 내가 한 거 아니야.', '구울이 몰린 데서 터지게 해.'),
-  mobPage('brute', 'headsman', '목이 없다.', '팔을 들면 물러설 것.'),
-  mobPage('elite', 'knight', '빨간 테를 두른 놈들입니다. 같은 적이라도 이쪽이 훨씬 질깁니다.', '혼석을 갖고 다닙니다.'),
+  mobPage('brute', 'headsman', '목이 어깨에 파묻혀서 칠 데가 없다.', '팔을 들면 내려찍는다는 뜻이다. 뒤로 물러설 것.'),
+  mobPage('elite', 'knight', '빨간 테를 두른 놈들입니다. 같은 적이라도 이쪽이 훨씬 질깁니다.', '처치하면 혼석을 떨어뜨립니다.'),
   mobPage('gold', 'gambler', '때릴 때마다 혼석을 흘린다. 스물다섯 대를 때리면 메달도 준다. 오래 안 있으니까 보이면 먼저 쫓아갈 것.', '가끔 두 마리가 같이 다닌다.'),
   knPage('b5', BOSS_NAME, '성기사단에서 쫓겨난 뒤로도 매일 정문을 지킨다. 출입증이 없으면 아무도 못 지나간다.', '칼을 높이 들면 부채꼴로 벤다.'),
   knPage('b10', '성기사단장', '오스발트를 쫓아낸 사람. 발이 빠르다.', '화가 나면 네 번 찌른다.'),
   knPage('b15', '성기사단장, 두 번째 목숨', '명부에서 분명히 지웠는데 다시 나왔다.', '갑자기 옆에서 나타난다.'),
   knPage('b20', '성기사단 총장', '명부에서 자기 이름을 지웠다. 그날부터 죽은 사람들이 돌아온다.', '바닥 전체에 칼을 깐다. 줄 사이로 피한다.'),
-  knPage('b25', '돌아온 오스발트', '금테 갑옷을 입고 다시 정문에 섰다.', '팔이 하나 더 길어진 것 같다. 전보다 멀리 닿는다.'),
+  knPage('b25', '돌아온 오스발트', '금테 갑옷을 입고 다시 정문에 섰다.', '전보다 칼이 멀리까지 닿는다.'),
   knPage('b30', '성기사단장, 세 번째 목숨', '이번에는 옆구리를 감싸고 싸운다.', '찌르고 나면 잠깐 선다.'),
   knPage('b35', '직위를 잃은 총장', '총장 자리는 없어졌는데 아직 총장실에 있다.', '지우개는 내가 가져왔다.'),
   nkPage('butcher', 'gravekeeper', '이 묘지에 제일 먼저 묻은 사람이다.', '앞을 썰고 나면 꼭 뒤도 썬다.'),
-  nkPage('spark', 'berserker', '대장간에서 일하던 놈. 몸에 붙은 불이 안 꺼진다.', '지나간 길을 밟으면 뜨겁다.'),
+  nkPage('spark', 'berserker', '대장간에서 일하던 놈. 몸에 붙은 불이 안 꺼진다.', '지나간 길에 불이 남는다. 밟으면 데니까 돌아서 갈 것.'),
   nkPage('early', 'doll', '다른 적보다 먼저 도착합니다.', '먼저 처리하면 주변 적이 느려집니다.'),
   nkPage('stay', 'witch', '한 번 잡아도 다시 일어나.', '두 번 잡으면 안 일어나.'),
-  nkPage('clerk', 'headsman', '바닥에 선을 긋는다.', '그은 줄 위로 친다.'),
+  nkPage('clerk', 'headsman', '명부를 적던 서기였다. 지금은 바닥에 선을 긋는다.', '선을 다 그으면 그 위를 내려친다. 선 밖으로 나가면 된다.'),
   nkPage('sigh', 'gambler', '숨을 들이쉬면 다 끌려간다.', '다 들이쉬고 나면 한동안 안 움직인다.'),
   elPage('reaper', 'gravekeeper', '첫 번째 사신. 언제부터 있었는지 아는 사람이 없다.', '쉬는 날 없이 일하다 그만두었다.'),
-  elPage('gravekeeper', 'headsman', '삽으로 싸운다.', '묫자리가 모자라 한 구덩이에 둘씩 묻다가 쫓겨났다.'),
+  elPage('gravekeeper', 'headsman', '40년째 묘지를 지키는 묘지기. 삽 하나로 구울을 때려잡는다.', '묫자리가 모자라 한 구덩이에 둘씩 묻다가 쫓겨났다.'),
   elPage('headsman', 'knight', '사형장이 문을 닫아서 오신 분입니다.', '줄 선 사람을 확인하지 않고 베어 감봉을 받았습니다.'),
   elPage('knight', 'plague', '성기사단에서 온 사람이오. 돌아갈 날이 지났는데 안 갔소.', '단장이 직접 데리러 왔소.'),
   elPage('plague', 'berserker', '역병을 고치러 왔다가 못 고친 의사.', '약이 독하다. 환자가 더 빨리 죽었다.'),
@@ -156,7 +156,7 @@ function ledArt(p, live, shut) {
 }
 // the picture in a window of w x h around (cx, cy): whole when it fits, else the face in the middle. px: screen pixels per texel
 // FACE: where the face is on the first frame, texels from the frame's corner
-const FACE = { knight_walk: [70, 28], knightC_walk: [90, 32], knightF_walk: [124, 40], brute_walk: [52, 20], ghoulG_walk: [48, 26], batX_walk: [24, 14], bat_walk: [24, 14], ghoulC_walk: [26, 20], ex_idle: [41, 30], kn_idle: [55, 30],
+const FACE = { knight_walk: [70, 28], knightC_walk: [90, 32], knightF_walk: [124, 40], brute_walk: [52, 20], ghoulG_walk: [48, 26], batX_walk: [24, 14], bat_walk: [24, 14], ghoulC_walk: [29, 19], ex_idle: [41, 30], kn_idle: [55, 30],
   bz_idle: [52, 28], dn_idle: [60, 26], gk_idle: [44, 24], pd_idle: [46, 22], dl_idle: [47, 25], gb_idle: [55, 27], wt_idle: [44, 30] };
 function ledPic(p, cx, cy, w, h, px, shut, live) {
   if (p.g === 1) px /= 2;   // the knights are drawn twice as large as the rest: at the same size only a cheek of the helmet fits
@@ -195,7 +195,7 @@ function drawPage(p) {   // a page of the folder: ruled paper, the picture taped
   const px = L, py = y + 24; box(px - 4, py - 4, 156, 176, PAL.bone2); box(px + 152, py, 2, 172, PAL.bone0); well(px, py, 148, 168);
   ctx.save(); ctx.beginPath(); ctx.rect(px + 4, py + 4, 140, 160); ctx.clip(); if (ready) ledPic(p, px + 74, py + 84, 140, 160, 4, !l, true); ctx.restore();
   for (const [tx, ty] of [[px - 14, py - 10], [px + 124, py + 156]]) { box(tx, ty, 40, 18, '#a08662'); box(tx + 2, ty, 36, 18, '#e4d2aa'); box(tx + 2, ty + 14, 36, 2, '#c7b08b'); }
-  const nx = L + 172; setFont(24, 700); let ny = y + 58; for (const t of wrapLines(l ? p.name : p.g ? '못 이긴 상대' : '아직 못 만남', R - nx)) { ptext(t, nx, ny, INKED.text); ny += 30; }
+  const nx = L + 172; setFont(24, 700); let ny = y + 58; for (const t of wrapLines(l ? p.name : p.g ? '못 이긴 상대' : '미발견', R - nx)) { ptext(t, nx, ny, INKED.text); ny += 30; }
   setFont(15, 400);
   if (l && p.n) ptext(p.g ? `이긴 횟수 ${p.n().toLocaleString()}` : `처치 ${p.n().toLocaleString()}`, nx, ny, INKED.dim);
   if (l && p.hero) plines(wrapLines(beaten(p.hero) ? `보스로 만나 이긴 횟수 ${beaten(p.hero)}` : SAVE.chars[p.hero] ? `숙련 ${heroLv(p.hero)}` : '', R - nx), nx, ny, INKED.dim, 22);

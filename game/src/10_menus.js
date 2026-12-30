@@ -70,7 +70,7 @@ function shopBar(id) {
   const s = shop;
   if (id === 'back') { SFX.ui(); closeShop(); return true; }
   if (id === 'start') { SFX.ui(); shop = null; startRun(); return true; }
-  if (id === 'refundAll') { s.bar = 1; if (s.refundT > 0) { refundAll(); s.refundT = 0; } else { s.refundT = 1e9; shopMsg('한 번 더 누르면 전액 환불'); } }
+  if (id === 'refundAll') { s.bar = 1; if (s.refundT > 0) { refundAll(); s.refundT = 0; } else { s.refundT = 1e9; shopMsg('한 번 더 누르면 강화가 전부 환불됩니다.'); } }
   return false;
 }
 function updateShop(dt) {
@@ -309,9 +309,10 @@ function drawChars() {
     ctx.save(); ctx.beginPath(); ctx.rect(x + 4, y + (closed ? 4 : -20), CHW - 8, CHH + (closed ? -8 : 16)); ctx.clip();   // a tall hood stands out over the frame instead of losing its tip (a black silhouette would only cut the frame)
     ctx.imageSmoothingEnabled = false;
     if (closed) {
-      if (st !== 'soon' && atlasDark) drawA(atlasDark, pa, 0, hx, fy, 1, { s: ps });
+      // himself in the dark of the cell. A flat silhouette behind five bars was a torn brown stain, the same nine times (2026-12-30)
+      if (st !== 'soon' && atlasDark) { drawA(atlasDark, pa, 0, hx, fy + 6, 1, { s: ps }); drawA(atlasImg, pa, 0, hx, fy + 6, 1, { s: ps, alpha: 0.45 }); }
       for (let k = 0; k < 5; k++) { const bx = px2(cx - 66 + k * 30), top = y + [44, 24, 18, 24, 44][k]; box(bx, top, 8, fy + 4 - top, PAL.ink); box(bx + 2, top, 4, fy + 4 - top, '#3d3d3d'); box(bx + 2, top, 2, fy + 4 - top, '#5d5d5d'); }
-      for (const by of [56, 112]) { box(cx - 72, y + by, 144, 8, PAL.ink); box(cx - 72, y + by + 2, 144, 4, '#3d3d3d'); box(cx - 72, y + by + 2, 144, 2, '#5d5d5d'); } box(cx - 18, y + 74, 36, 36, PAL.ink); box(cx - 16, y + 76, 32, 32, '#3d3d3d'); box(cx - 16, y + 76, 32, 2, '#5d5d5d'); drawPadlock(cx, y + 92);
+      for (const by of [104]) { box(cx - 72, y + by, 144, 8, PAL.ink); box(cx - 72, y + by + 2, 144, 4, '#3d3d3d'); box(cx - 72, y + by + 2, 144, 2, '#5d5d5d'); } box(cx - 18, y + 90, 36, 36, PAL.ink); box(cx - 16, y + 92, 32, 32, '#3d3d3d'); box(cx - 16, y + 92, 32, 2, '#5d5d5d'); drawPadlock(cx, y + 108);
     } else drawA(atlasImg, pa, fi, hx, fy, 1, { s: ps });
     ctx.restore();
     plate('board', x - 2, y + CHH - 26, CHW + 4, 28, { tone: st === 'picked' ? 'red' : closed ? 'dark' : 'oak' }); if (on) focusRim(x, y, CHW, CHH);
@@ -332,13 +333,13 @@ function drawChars() {
   heroTraits(c.id, lv).forEach((t, k) => ptext(t, dx + 32, dy + 74 + k * 24, PAL.bone, { sh: PAL.ink }));
   // what suits the hand, and whether the weapon in it now does
   const hd = HERO[c.id], w = WPN_BY[gachaSave().eq] || WPN_BY.reaper, ok = heroFit(c.id, w);
-  setFont(15, 700); const tw0 = ptext(`궁합 ${FIT_NM[hd.tag]}`, dx + 32, dy + 154, PAL.candle, { sh: PAL.ink });
-  setFont(12, 400); ptext(ok ? `궁합 무기 장착 중: ${w.name}. 기본 공격과 무기 능력 피해 ${pctS(FIT)}% 증가.` : `${FIT_NM[hd.tag]} 무기를 장착하면 기본 공격과 무기 능력 피해 ${pctS(FIT)}% 증가.`, dx + 32 + tw0 + 16, dy + 153, ok ? PAL.moss : PAL.bone0, { sh: PAL.ink });
+  setFont(15, 700); const tw0 = ptext(`시너지: ${FIT_NM[hd.tag]}`, dx + 32, dy + 154, PAL.candle, { sh: PAL.ink });
+  setFont(12, 400); ptext(ok ? `${w.name} 장착 중: 기본 공격과 무기 능력 피해 +${pctS(FIT)}%` : `${FIT_NM[hd.tag]} 무기를 장착하면 기본 공격과 무기 능력 피해 ${pctS(FIT)}% 증가`, dx + 32 + tw0 + 16, dy + 153, ok ? PAL.moss : PAL.bone0, { sh: PAL.ink });
   if (st === 'picked' || st === 'owned') {   // level: waves fought with this hero
     const rx = dx + dw - 32, x = heroXp(c.id), a = HLV[lv - 1], b = HLV[lv];
     setFont(15, 700); ptext(`숙련 ${lv}`, rx, dy + 42, PAL.bone2, { align: 'right', sh: PAL.ink });
     bar(rx - 160, dy + 52, 160, 6, b ? clamp01((x - a) / (b - a)) : 1, null, b ? PAL.teal2 : PAL.candle);
-    setFont(12, 400); ptext(b ? `다음까지 ${b - x}웨이브` : '최고 숙련', rx, dy + 76, PAL.bone0, { align: 'right', sh: PAL.ink });
+    setFont(12, 400); ptext(b ? `다음 숙련까지 ${b - x}웨이브` : '숙련도 최대', rx, dy + 76, PAL.bone0, { align: 'right', sh: PAL.ink });
     ptext(lv > 1 ? `피해 +${Math.round(HUP.dmg * (lv - 1) * 100)}%, 체력 +${HUP.hp * (lv - 1)}` : `함께한 웨이브 ${x}`, rx, dy + 96, PAL.bone0, { align: 'right', sh: PAL.ink });
     // the unfinished job (10l_ledger.js DUE)
     const D = DUE[c.id], done = dueDone(c.id), best = dueBest(c.id);

@@ -9,8 +9,8 @@ const KN_SAY = {
   b15: ['아까 그건 무효다.', '또 왔군.', '오늘 일은 보고서에 안 쓰겠다.', '이것도 무효다.'],
   b20: ['자네 명부에 내 이름이 있나.', '찾아봤나. 없을 걸세.', '지우개는 못 주네.', '펜으로 썼군.'],
   b25: ['오늘부로 복직했네.', '결재가 아직 안 났다는군.', '이 금테는 내 돈으로 했네.', '퇴근해도 되나.'],
-  b30: ['세 번째는 다르다.', '이번이 네 번째인가.', '옆구리는 치지 말게.', '조의금은 돌려주게.'],
-  b35: ['총장실은 못 비워 주네.', '아직 짐을 못 쌌네.', '전 총장이라고 부르게.', '이번엔 내 이름을 적게.'],
+  b30: ['세 번 졌으면 됐지.', '이번이 네 번째인가.', '옆구리는 치지 말게.', '조의금은 돌려주게.'],
+  b35: ['총장실은 못 내주네.', '아직 짐을 못 쌌네.', '전 총장이라고 부르게.', '이번엔 내 이름을 적게.'],
 };
 // said once, the first time these two meet
 const KN_KNOWS = { knight_b5: '자네 파견 나간 지가 언젠데.', knight_b10: '복귀하게. 기한이 지났네.', witch_b20: '그 별, 자네 짓이지.', headsman_b15: '구경꾼도 줄은 서야지.' };
@@ -27,13 +27,13 @@ const auditSay = i => KN_SAY['b' + (25 + i * 5)][Math.min(2, wonOver('audit'))];
 // ---- the cause of death. Names of enemies as the ledger writes them (10l_ledger.js)
 const MOB_NAME = { ghoul: '구울', bat: '박쥐', skull: '해골', ghoulC: '돌진 구울', batX: '자폭 박쥐', brute: '거한', elite: '엘리트', gold: '황금 구울' };
 const DIED = {
-  ghoul: ['구울에게 물렸다.', '구울에게 둘러싸였다.'], bat: ['박쥐한테 졌다.', '박쥐를 못 봤다.'],
-  skull: ['불덩이에 맞았다.'], ghoulC: ['돌진에 치였다.'],
-  batX: ['자폭에 휘말렸다.'], brute: ['내려찍기에 맞았다.', '거한에게 깔렸다.'],
-  elite: ['엘리트를 못 이겼다.'], rage: ['시간이 다 됐다.'],
-  b5: ['출입증이 없었다.'], b10: ['네 번 찔렸다.'], b15: ['성기사단장에게 졌다.'], b20: ['명부에서 지워졌다.'],
-  audit: ['감사에 걸렸다.'], elder: ['선배한테 졌다.'], heir: ['후임한테 졌다.'], me: ['지난번의 나한테 졌다.'],
-  works: ['가시를 밟았다.'],
+  ghoul: ['구울에게 물려서 사망', '구울 떼에 둘러싸여 사망'], bat: ['뒤에서 날아온 박쥐에게 물려서 사망', '박쥐한테 피를 너무 많이 빨려서 사망'],
+  skull: ['해골이 뱉은 불덩이에 맞아 사망'], ghoulC: ['돌진 구울에게 치여서 사망'],
+  batX: ['자폭 박쥐 옆에 서 있다가 사망'], brute: ['거한의 내려찍기를 못 피해서 사망', '거한에게 깔려서 사망'],
+  elite: ['엘리트를 졸개인 줄 알고 덤볐다가 사망'], rage: ['광란한 적에게 쫓기다가 사망'],
+  b5: ['출입증 없이 정문을 지나가려다 사망'], b10: ['성기사단장의 네 번째 찌르기에 맞아 사망'], b15: ['두 번째로 만난 성기사단장에게 사망'], b20: ['총장이 명부에서 이름을 지워서 사망'],
+  audit: ['합동 감사를 받다가 사망'], elder: ['전임자에게 인수인계를 받다가 사망'], heir: ['후임에게 자리를 뺏기고 사망'], me: ['지난 판의 나에게 맞아서 사망'],
+  works: ['공사 중인 바닥의 가시를 밟고 사망'],
 };
 // who did it: [what it counts under, its name]
 function causeOf(e) {
@@ -47,18 +47,18 @@ function causeOf(e) {
 }
 // once, before the tally is built: P.by is whoever landed the last blow (05_enemies.js hurtPlayer). how: 'dead', 'quit', 'home'
 function writeCause(how) {
-  if (how !== 'dead') { run.cause = how === 'home' ? { txt: '정시에 퇴근했다.' } : { txt: run.win ? `웨이브 ${wave}까지 야근` : '조퇴했다.' }; return; }
+  if (how !== 'dead') { run.cause = how === 'home' ? { txt: '정시 퇴근' } : { txt: run.win ? `웨이브 ${wave}까지 야근` : '중간에 조퇴' }; return; }
   const [id, name] = causeOf(P.by), T = SAVE.totals, b = SAVE.best, first = !T.runs, odd = [];
   if (!run.test) { T['d_' + id] = (T['d_' + id] | 0) + 1; const l = SAVE.last || []; SAVE.last = l[0] === id ? [id, l[1] + 1] : [id, 1]; }
-  if (wave <= 3) odd.push('너무 빨리 죽었다.');
-  if (wave === FINAL_WAVE - 1) odd.push('하나 남기고 죽었다.');
-  if (boss && !boss.dead && boss.hp < boss.maxHp * 0.05) odd.push('보스가 거의 죽어 있었다.');
-  if ((SAVE.last || [])[1] >= 3) odd.push(`또 ${name}한테 졌다.`);
-  if (run.revived > 1) odd.push('부활은 두 번까지다.');
-  if (!run.free && b.wave > 0 && wave > b.wave) odd.push('제일 멀리 왔다.');
-  if (boneAhead()) odd.push('지난번 무덤까지 못 갔다.');
-  if (run.win) odd.push('제때 퇴근을 못 했다.');
-  run.cause = { name, txt: first ? '첫 근무가 끝났다.' : odd.length && Math.random() < 0.5 ? pick(odd) : pick(DIED[id] || DIED.elder) };
+  if (wave <= 3) odd.push('웨이브 3도 못 넘기고 사망');
+  if (wave === FINAL_WAVE - 1) odd.push('마지막 보스를 한 웨이브 앞두고 사망');
+  if (boss && !boss.dead && boss.hp < boss.maxHp * 0.05) odd.push(`${bossName(boss)}의 체력을 ${Math.max(1, Math.ceil(boss.hp / boss.maxHp * 100))}% 남기고 사망`);
+  if ((SAVE.last || [])[1] >= 3) odd.push(`${name}에게 ${SAVE.last[1]}판 연속으로 사망`);
+  if (run.revived > 1) odd.push('부활을 두 번 다 쓰고 사망');
+  if (!run.free && b.wave > 0 && wave > b.wave) odd.push(`최고 기록 웨이브 ${b.wave}을 넘기고 사망`);
+  if (boneAhead()) odd.push('지난번 무덤까지도 못 가고 사망');
+  if (run.win) odd.push('이기고도 퇴근하지 않다가 사망');
+  run.cause = { name, txt: first ? '첫 출근 날 사망' : odd.length && Math.random() < 0.5 ? pick(odd) : pick(DIED[id] || DIED.elder) };
 }
 // above the word on the result screen (11_render.js drawOver)
 function drawCause(x, y, w) {   // the cause in bold, what is written under it wrapped to w

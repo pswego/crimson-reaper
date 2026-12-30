@@ -80,9 +80,7 @@ function render() {
   // light effects are laid on plainly, not added up: added, a crowd's worth of them burned to white and hid the boss
   // (build.py leaves out their texels darker than the floor)
   for (const f of fxs) drawFx(f, true);
-  ctx.globalCompositeOperation = 'lighter';
   for (const q of parts) if (q.t !== 'spark' || inView(q.x, q.y)) drawPart(q);
-  ctx.globalCompositeOperation = 'source-over';
   if (!onMenu()) drawScythes(); drawShots();
   // telegraph outlines and the player marker sit above every effect so they are never buried
   drawTelegraphs(true);
@@ -221,7 +219,7 @@ function drawEnemy(e) {
   if (e.elite && !e.dead) {
     ctx.globalCompositeOperation = 'lighter';
     const pul = ((time * 3 + e.wob) | 0) % 2 ? 0.45 : 0.3;   // two-step pulse
-    for (const [ox, oy] of OUTLINE) drawA(atlasRed, an, fi, x + ox * sx, y + oy * sy, e.face, { sx, sy, alpha: pul });
+    for (const [ox, oy] of OUTLINE) drawA(atlasRed, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: pul });
     pxEllipse(e.x, e.y, e.r * 2, e.r * 0.8, `rgba(219,164,99,${pul * 0.25})`, ATLAS_PX);
     ctx.globalCompositeOperation = 'source-over';
   }
@@ -233,10 +231,10 @@ function drawEnemy(e) {
   if (e.bt && e.bt.scale !== 1 && !e.bt.own) { o.sx *= e.bt.scale; o.sy *= e.bt.scale; sx = o.sx; sy = o.sy; }
   if (e.bt && e.bt.tint === 'gold' && atlasGold && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: 0.6 * alpha });
   if ((e.bt && e.bt.rim || e.me) && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasWhite, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: 0.85 * alpha });   // the successor: my own face, so a white edge
-  if (gilt && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox * 1.5, y + oy * 1.5, e.face, { sx, sy, alpha });
+  if (gilt && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha });
   // about to strike: a red rim that blinks (a red wash over the whole figure turned a brute into a pink shape). A dozen a frame at most
   if (flashT0 !== time) { flashT0 = time; flashBudget = 4; flashBig = 2; rimBudget = 12; }
-  if (e.atk > 0 && !e.dead && (time * 14 | 0) % 2 === 0 && rimBudget-- > 0) for (const [ox, oy] of OUTLINE) drawA(atlasRed, an, fi, x + ox * (e.boss ? sx : 1), y + oy * (e.boss ? sy : 1), e.face, { sx, sy, alpha });
+  if (e.atk > 0 && !e.dead && (time * 14 | 0) % 2 === 0 && rimBudget-- > 0) for (const [ox, oy] of OUTLINE) drawA(atlasRed, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha });
   drawA(atlasImg, e.nick ? nickSkin(an, e) : an, fi, x, y, e.face, o);
   if (gilt) drawA(atlasGold, an, fi, x, y, e.face, { sx, sy, alpha: (blink(4) ? 0.6 : 0.45) * alpha });
   if (e.gold && !e.dead) goldenBar(e, e.x, y - e.hgt - 14);
@@ -288,9 +286,7 @@ function drawPlayer() {
 }
 function drawGhost(g) {
   if (WPN.def.trait && WPN.def.trait.k === 'sande') return drawNeonGhost(g);
-  ctx.globalCompositeOperation = 'lighter';
-  charA(atlasRed, g.anim, g.fi, g.x, g.y, g.face, { alpha: (g.life / g.max) * 0.45 });
-  ctx.globalCompositeOperation = 'source-over';
+  charA(atlasRed, g.anim, g.fi, g.x, g.y, g.face, { alpha: Math.ceil(g.life / g.max * 3) / 3 * 0.4 });
 }
 function drawOrb(o) {
   const y = o.y - o.z;
@@ -335,7 +331,7 @@ function drawPart(q) {
     case 'bolt': {
       if (ATLAS.sk_bolt) {
         const f = ATLAS.sk_bolt, i = Math.min(f.length - 1, ((1 - k) * f.length) | 0);
-        drawA(atlasImg, 'sk_bolt', i, q.x, q.y + 20, 1, { s: 320 / f[0][3], alpha: fxVal() });
+        drawA(atlasImg, 'sk_bolt', i, q.x, q.y + 20, q.seed & 1 ? 1 : -1, { s: 320 / f[0][3], alpha: optVal('fx') });
         break;
       }
       // jagged lightning from above the screen down to the target
@@ -531,9 +527,9 @@ function drawHUD() {
   }
   drawKeeps();
   const first = wave === 1 && !SAVE.totals.runs && !run.go;   // nothing comes before the first key: say which keys until then
-  if ((time < 14 || first) && state === 'play' && time > 0.3) {
+  if ((time < 14 && SAVE.totals.runs < 3 || first) && state === 'play' && time > 0.3) {
     if (!PTR.on && !TOUCH.on && !COARSE) plate('iron', W / 2 - 218, H - 46, 436, 40, { seed: 4 }); hintRow([['WASD', '이동'], ['J', '공격'], ['K', '대시'], ['L', '필살기'], ['P/Esc', '일시정지']], W / 2, H - 26, 11);
-  } else if (time < 28 && state === 'play' && !heroXp(P.char) && !run.test) {
+  } else if (time < 28 && state === 'play' && !heroXp(P.char) && !run.test && wave < 5) {
     setFont(12, 700); ptext(heroTraits(P.char)[0], W / 2, H - 22, PAL.candle, { align: 'center', out: PAL.ink });   // the first run with a hero: what is special about the hand
   }
   ctx.restore();

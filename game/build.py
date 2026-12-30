@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fx_art
-import tone, bat_art
+import tone, bat_art, ghoul_art
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -567,12 +567,6 @@ def mon(name, y0, y1, mode, sc, take=None, reg=False):
 def big(name, y0, y1, sc, take=None, reg=False, **pix):
     add(name, anim('boss', y0, y1, 0, 1254, 6, 'feet', sc, take=take, reg=reg, who=name.split('_')[0], **pix))
 GS, BS, SS = 0.70, 0.65, 0.72
-mon('ghoul_walk', 15, 150, 'bottom', GS, reg=True)
-# 걷기 줄의 다리 움직임이 작아서, 두 걸음마다 몸을 1텍셀씩 들어 절뚝이는 느낌을 준다
-A['ghoul_walk'] = [(im, ax, ay + (PX if i % 4 in (1, 2) else 0), k) for i, (im, ax, ay, k) in enumerate(A['ghoul_walk'][:4] + A['ghoul_walk'][4:7] + A['ghoul_walk'][:1])]
-mon('ghoul_atk', 155, 285, 'bottom', GS, A6)
-mon('ghoul_hurt', 292, 420, 'bottom', GS, [0, 1])
-mon('ghoul_death', 428, 550, 'bottom', GS, D6)
 mon('bat_walk', 565, 675, 'center', BS)
 mon('bat_atk', 690, 790, 'center', BS, A6)
 # 시트의 날갯짓 줄은 날개가 거의 멈춰 있다. 날개를 접은 공격 칸과 섞어 위 → 중간 → 접음 → 중간으로 친다
@@ -619,7 +613,7 @@ def tidy(names):
                     got[id(f[0])] = tone.reaper_face(got[id(f[0])], not nm.endswith('_s'), tone.EYE_AT.get((nm, i), 0))
         A[nm] = [(got[id(f[0])],) + tuple(f[1:]) for f in A[nm]]
 tidy(list(A))
-for nm, fl in bat_art.frames().items():                    # 박쥐는 텍셀로 새로 찍은 그림(bat_art.py)
+for nm, fl in [*bat_art.frames().items(), *ghoul_art.frames().items()]:   # 박쥐와 구울은 텍셀로 새로 찍은 그림(bat_art.py, ghoul_art.py)
     A[nm] = [(im, ax * PX, ay * PX, PX) for im, ax, ay in fl]
 
 # ---------------- 색 바꾼 변종(palette swap): 같은 그림을 다른 램프로 다시 칠한다. 48색 팔레트 안의 색만 쓴다.
@@ -655,9 +649,6 @@ def ramp_swap(src, dst, keep, tones, accent=None, keep_red=False):
     lut = ramp_lut(keep, tones, accent, keep_red)
     for an in [n for n in A if n.startswith(src + '_')]:
         add(dst + an[len(src):], [(recolor(fr[0], lut),) + tuple(fr[1:]) for fr in A[an]])
-# 돌진형 구울: 녹슨 주황(어두운 갈색 → 녹 → 주황, 눈은 노랑)
-ramp_swap('ghoul', 'ghoulC', 0.2, [(0.29, '322b28'), (0.40, '71413b'), (0.52, '8e5252'), (0.62, 'bb7547'), (0.75, 'fa6a0a'), (9, 'f9a31b')],
-          accent=[(0.55, 'f9a31b'), (9, 'ffd541')])
 # 자폭형 박쥐: 독 빛 몸에 화약통을 매단 그림(bat_art.py)
 for nm, fl in bat_art.frames(True).items():
     A[nm] = [(im, ax * PX, ay * PX, PX) for im, ax, ay in fl]
@@ -2221,6 +2212,29 @@ def hue_near(lab, ok=np.arange(len(PAL))):
 # 소품: 4×4 칸, 줄 = 보스 구간, 넷째 칸은 불이 있는 것. 키(텍셀)는 물건마다, 누운 관·분수처럼 넓은 것은 폭 PROP_W 에서 멈춘다
 PROP_W = 84
 PROP_H = [60, 74, 60, 76,  70, 78, 64, 78,  60, 60, 78, 70,  78, 62, 74, 68]
+# 촛대의 불꽃은 줄이면서 붉은 조각으로 뭉갠다. 초마다 같은 불꽃을 손으로 찍는다
+FLAME = ['...o...', '..ooo..', '..oyo..', '.oyyoo.', '.oywyo.', '.oywyo.', '..oyo..']
+def candle_flames(img):
+    """돌려주는 것: 그림, 위로 늘어난 줄 수"""
+    a = np.array(img); a = np.vstack([np.zeros((9, a.shape[1], 4), a.dtype), a])
+    q = nearest(a[..., :3].reshape(-1, 3)).reshape(a.shape[:2]); q[a[..., 3] == 0] = -1
+    hot = np.isin(q, [PAL_HEX.index(h) for h in ('fa6a0a', 'f9a31b', 'ffd541', 'df3e23', 'b4202a')])
+    lab, sizes = components(dilate(hot, 1)); tone_of = {'o': 'f9a31b', 'y': 'ffd541', 'w': 'fef3c0'}
+    ch, cw = len(FLAME), len(FLAME[0])
+    for k in range(1, len(sizes)):
+        yy, xx = np.nonzero((lab == k) & hot)
+        if len(yy) < 4:
+            continue
+        cx, low = int(round((xx.min() + xx.max()) / 2)), yy.max()
+        a[:low + 1, max(0, cx - 5):cx + 6] = 0                # 옛 불꽃과 그 테두리
+        f = np.zeros(a.shape[:2], bool)
+        for y, row in enumerate(FLAME):
+            for x, c in enumerate(row):
+                if c != '.' and 0 <= cx - cw // 2 + x < a.shape[1]:
+                    h = tone_of[c]; at = low - ch + 1 + y, cx - cw // 2 + x
+                    a[at] = [int(h[j:j + 2], 16) for j in (0, 2, 4)] + [255]; f[at] = True
+        a[dilate(f, 1) & (a[..., 3] == 0)] = [6, 6, 8, 255]
+    n = int(np.nonzero(a[..., 3].any(1))[0].min()); return Image.fromarray(a[n:]), 9 - n
 def prop_sheet(fname):
     path = os.path.join(SRC, fname)
     if not os.path.exists(path):
@@ -2248,6 +2262,8 @@ def prop_sheet(fname):
         use_paint(f'prop{i}', sub, 10)
         img, tx, ty = pixelate(sub, (low.min() + low.max() + 1) / 2, yy.max() + 1, max(h / (PROP_H[i] - 2), w / (PROP_W - 2)))
         use_paint()
+        if i in (3, 11):
+            img, up = candle_flames(img); ty += up
         out.append((img, tx * PX, ty * PX, PX)); base.append(round(np.ptp(low) / w * img.width / 2 * PX))
         if c == 3:                                     # 불빛의 가운데와 색: 불꽃 색 텍셀이 모인 곳. 못 찾으면 꼭대기 근처의 따뜻한 빛
             a = np.array(img); q = nearest(a[..., :3].reshape(-1, 3)).reshape(a.shape[:2]); q[a[..., 3] == 0] = -1

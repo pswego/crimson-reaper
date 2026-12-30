@@ -126,9 +126,9 @@ const METAL = [['#3d3d3d', '#5d5d5d', '#1b1b1b'], ['#71413b', '#bb7547', '#42243
 PLATE.card = (a, o) => {
   const { w, h, R, ri, odds, cut } = a, k = o.rank || 0, m = METAL[k], [py, ph, by] = o.at, big = w > 80, t = big ? 4 : 3;
   R(0, 0, w, h, PAL.ink); R(1, 1, w - 2, h - 2, m[0]); R(1, 1, w - 2, 1, m[1]); R(1, 1, 1, h - 2, m[1]); R(1, h - 2, w - 2, 1, m[2]); R(w - 2, 1, 1, h - 2, m[2]); R(t, t, w - 2 * t, h - 2 * t, PAL.ink); R(t + 1, t + 1, w - 2 * t - 2, h - 2 * t - 2, m[2]);
-  R(t + 1, py, w - 2 * t - 2, ph, PAL.ink); R(t + 2, py + 1, w - 2 * t - 4, ph - 2, '#141013');   // the window, a floor in it
-  if (big) { a.wall(t + 2, py + 1, w - 2 * t - 4, ph - 2, ['#141013', '#221c1a', '#141013', '#060608'], { size: [16, 30], high: [9, 12] }); R(t + 2, py + ph - 9, w - 2 * t - 4, 8, '#221c1a'); R(t + 2, py + ph - 9, w - 2 * t - 4, 1, '#322b28'); }
-  const s = artist(w - 2 * t - 2, h - by - t - 1, w * 7 + h + by); PLATE.sheet(s, {}); a.g.drawImage(s.cv, t + 1, by); R(t + 1, by - 1, w - 2 * t - 2, 1, PAL.ink);
+  R(t + 1, py, w - 2 * t - 2, ph, '#1b1b1b');
+  if (big) { R(t + 1, t + 1, w - 2 * t - 2, h - 2 * t - 2, '#1b1b1b'); R(t + 5, by - 2, w - 2 * t - 10, 1, m[0]); }
+  else { const s = artist(w - 2 * t - 2, h - by - t - 1, w * 7 + h + by); PLATE.sheet(s, {}); a.g.drawImage(s.cv, t + 1, by); R(t + 1, by - 1, w - 2 * t - 2, 1, PAL.ink); }
   const n = Math.min(big ? 13 : 7, w / 5 | 0);
   for (const sx of [0, 1]) for (const sy of [0, 1]) {   // corners
     const P = (x, y, l, q, c) => R(sx ? w - x - l : x, sy ? h - y - q : y, l, q, c);
@@ -167,7 +167,7 @@ function focusRim(x, y, w, h, col = PAL.candle) {
 }
 // what a screen's windows and buttons are made of: [kind, tone, tone of its buttons]
 const MAT = {
-  shop: ['wood', 'red', 'red'], chars: ['stone', 'ash', 'oak'], armory: ['wood', 'oak', 'oak'], gacha: ['stone', 'cold', 'oak'], arcade: ['wood', 'red', 'red'], options: ['wood', 'oak', 'oak'], paused: ['wood', 'oak', 'oak'],
+  shop: ['wood', 'red', 'red'], chars: ['stone', 'ash', 'oak'], armory: ['wood', 'oak', 'oak'], gacha: ['wood', 'oak', 'oak'], arcade: ['wood', 'red', 'red'], options: ['wood', 'oak', 'oak'], paused: ['wood', 'oak', 'oak'],
   ledger: ['stone', 'bone', 'oak'], ach: ['wood', 'oak', 'oak'], chest: ['wood', 'red', 'red'], area: ['wood', 'pale', 'red'], play: ['iron', 'ash', 'oak'], levelup: ['wood', 'oak', 'oak'],
 };
 const matOf = () => MAT[state] || ['wood', 'oak', 'oak'];
@@ -192,11 +192,10 @@ const ROOMS = {
   }),
   shop: { lights: [[318, 40]], paint(a) { const { R, ri, of } = a; a.planks(0, 0, 640, 318, WOOD.room, { dir: 'v', size: [22, 34] }); a.planks(0, 318, 640, 42, WOOD.dark, { size: [20, 22] }); R(0, 316, 640, 2, PAL.ink); R(0, 312, 640, 4, '#423934'); sconce(a, 318, 40); } },
   arcade: { lights: [[300, 24], [630, 200]], paint(a) { const { R } = a; a.planks(0, 0, 640, 360, ['#3b1725', '#422433', '#221c1a', '#141013', '#221c1a'], { dir: 'v', size: [26, 40] }); R(0, 318, 640, 3, PAL.ink); a.planks(0, 320, 640, 40, WOOD.dark, { size: [20, 22] }); for (const [x, y] of this.lights) sconce(a, x, y); } },
-  desk: { lights: [], paint(a) {   // seen from above: broad boards, rings of wet cups, ink, crumbs of wax
+  desk: { lights: [], paint(a) {   // seen from above: broad boards, rings of a wet cup
     const { R, ri, odds, g } = a; a.planks(0, 0, 640, 360, WOOD.room, { size: [44, 58], grain: 1.4 });
     const oval = (x, y, q, c, hole) => { for (let j = -q; j <= q; j++) { const s = Math.round(Math.sqrt(q * q - j * j)), t = hole && Math.abs(j) < hole ? Math.round(Math.sqrt(hole * hole - j * j)) : 0; R(x - s, y + j, s - t, 1, c); R(x + t, y + j, s - t, 1, c); } };
-    oval(588, 52, 15, '#141013', 13); oval(600, 66, 15, '#141013', 13); oval(118, 300, 13, '#141013', 11); for (const [x, y, q] of [[44, 330, 7], [53, 338, 3], [36, 341, 2], [606, 262, 5], [614, 270, 2]]) oval(x, y, q, '#060608');
-    for (let i = 0; i < 12; i++) { const x = ri(500, 632), y = ri(8, 40); R(x, y, ri(2, 4), 2, '#5a4e44'); } R(560, 316, 46, 3, PAL.ink); R(561, 316, 44, 1, '#a08662'); R(561, 317, 44, 1, '#796755'); for (let k = 0; k < 22; k++) R(584 + k, 311 - (k < 16 ? k * 0.5 : 8 - (k - 16)) | 0, 1, 5, k % 4 ? '#858585' : '#5d5d5d');
+    oval(588, 52, 15, '#141013', 13); oval(600, 66, 15, '#141013', 13); 
   } },
 };
 const roomPics = new Map();

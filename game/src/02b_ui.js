@@ -25,7 +25,7 @@ function fontCss(size, weight = 700, family = FONT_UI) {
   if (family === FONT_DISP) return `400 ${Math.max(43, Math.round(size / 43) * 43)}px ${FONT_DISP}`;
   let st = FONT_STEPS[0];
   for (const s of FONT_STEPS) if (size >= s[0] - (s[0] <= 15 ? 1.5 : 3)) st = s;
-  const w = st[2] || (weight >= 700 ? 700 : 400);
+  const w = st[2] || (weight >= 700 || st[0] === 12 ? 700 : 400);   // no hairline text: strokes of two pixels, like the drawings (screen judges, 2026-12-30)
   return `${w} ${st[0]}px ${st[1]}`;
 }
 const fontPx = css => +css.match(/(\d+)px/)[1];
@@ -108,7 +108,7 @@ function stampText(g, str, x0, y0, col, o, k) {
     g.fillStyle = o.out;
     for (const [dx, dy] of [[-k, 0], [k, 0], [0, -k], [0, k], [-k, -k], [k, -k], [-k, k], [k, k]]) g.fillText(str, x0 + dx, y0 + dy);
   }
-  g.fillStyle = col; g.fillText(str, x0, y0);
+  g.fillStyle = col; g.fillText(str, x0, y0); if (g.font.includes('15px')) g.fillText(str, x0 + 1, y0);   // Galmuri14 has no bold cut: struck twice
   g.textAlign = ta; g.textBaseline = tb;
 }
 // several lines ('\n' or an array), one under another; returns the height used

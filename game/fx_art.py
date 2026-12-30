@@ -128,7 +128,14 @@ def drops(c, f, seed, n=17):
         if s > 4.6 and f < 4: c.disc(x - s * 0.22, y - s * 0.3, s * 0.26, 3)
 
 
-ZIG = [(6, -100), (-9, -80), (3, -66), (-7, -47), (8, -31), (-2, -16), (0, 0)]
+# 번개: 길게 내려오고 짧게 되꺾인다. 마디를 가로로 잘라 모서리가 선다(둥근 막대로 이으면 소시지처럼 보였다)
+ZIG = [((9, -102), (-7, -66)), ((1, -70), (-9, -38)), ((1, -42), (-5, -17)), ((3, -21), (0, 0))]
+def zig(c, w, side, k, col, fork=0):
+    for i, ((xa, ya), (xb, yb)) in enumerate(ZIG):
+        t = np.clip((c.y - ya) / (yb - ya), 0, 1); h = w * (1.05 - 0.22 * i) * (1 - 0.35 * t * (i % 2 == 0)) * (1 - 0.75 * t * (i == 3))
+        c.put((c.y >= ya) & (c.y <= yb) & (np.abs(c.x * side - xa - (xb - xa) * t) < h * k), col)
+    if fork:                                                # 가지 하나
+        t = np.clip((c.y + 58) / 26, 0, 1); c.put((c.y >= -58) & (c.y <= -32) & (np.abs(c.x * side - 2 - 17 * t) < w * 0.42 * (1 - 0.8 * t) * k), col)
 
 
 def frames(nm, b):
@@ -178,9 +185,8 @@ def frames(nm, b):
             c.a[:] = -1; body = ed & ~inner; c.put(body, 1); c.put(body & ((c.x - 11) ** 2 / (60 ** 2) + (c.y / (24 + j)) ** 2 < 1), 3); c.put(body & ((c.x + 3) ** 2 / (56 ** 2) + (c.y / 25) ** 2 < 1), 2)
             for i, (y, l) in enumerate(((-15, 30), (-3, 44), (9, 36), (17, 22))): s = ((f + i * 2) % 6) * 5; c.stick(-l - s * 0.4, y, 12 - s, y, 0.3, 2.0, 1 if i % 2 else 2)
         elif nm == 'sk_bolt':
-            w = (3, 5.5, 8, 10, 6, 2.6)[f]; p = [(x * (1 if f % 2 else -1), y) for x, y in ZIG]
-            for k, g in ((1, 1.0), (2, 0.72), (3, 0.42)):
-                for i, ((xa, ya), (xb, yb)) in enumerate(zip(p, p[1:])): c.stick(xa, ya, xb, yb, w * g * (1.15 if i % 2 else 0.6), w * g * (0.6 if i % 2 else 1.15), k)
+            w = (2, 4, 6, 7.5, 4.5, 1.8)[f]
+            for k, g in ((1, 1.0), (3, 0.5)): zig(c, w, 1 if f in (0, 2, 3) else -1, g, k, 1 < f < 5)
             if 0 < f < 5: r = (0, 18, 30, 38, 26)[f]; [c.stick(0, -2, np.cos(a) * r, -abs(np.sin(a)) * r * 0.6 - 1, w * 0.5, 0.5, 2) for a in np.radians((8, 38, 70, 110, 142, 172))]; c.disc(0, -2, w * 0.8, 3, 0.6)
             c.put(c.y > 0, -1)
         elif nm == 'sk_pool':

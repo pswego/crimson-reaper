@@ -20,6 +20,7 @@ const STONES = {
   brick: { gap: '#221c1a', t: [['#423934', '#5a4e44'], ['#5a4e44', '#796755'], ['#796755', '#a08662']], alt: ['#5b3138', '#71413b', '#8e5252'], old: ['#322b28', '#423934', '#5a4e44'] },
   slate: { gap: '#141013', t: [['#333941', '#4a5462'], ['#4a5462', '#6d758d'], ['#477d85', '#8b93af']], alt: ['#242234', '#333941', '#4a5462'], old: ['#242234', '#333941', '#4a5462'] },
   soot: { gap: '#141013', t: [['#272727', '#3d3d3d'], ['#423934', '#5a4e44'], ['#5a4e44', '#796755']], alt: ['#322b28', '#5a4e44', '#796755'], old: ['#1b1b1b', '#322b28', '#423934'] },
+  wine2: { gap: '#141013', t: [['#3b1725', '#422433'], ['#422433', '#5b3138'], ['#5b3138', '#8e5252']], alt: ['#422433', '#5b3138', '#71413b'], old: ['#3b1725', '#422433', '#5b3138'] },
   wine: { gap: '#141013', t: [['#422433', '#5b3138'], ['#5b3138', '#8e5252'], ['#71413b', '#ba756a']], alt: ['#3b1725', '#422433', '#5b3138'], old: ['#3b1725', '#422433', '#5b3138'] },
 };
 function groundPainter(seed, fires) {
@@ -66,6 +67,21 @@ function groundPainter(seed, fires) {
       y += hh;
     }
   };
+  // slabs of six sizes fitted into one grid of cells, no long rows: a floor seen from above
+  const flags = (x0, y0, x1, y1, S, { cell = [17, 14], sizes = [[2, 1], [1, 1], [1, 2], [2, 2], [3, 2], [2, 1]], on } = {}) => {
+    const nx = Math.ceil((x1 - x0) / cell[0]), ny = Math.ceil((y1 - y0) / cell[1]), full = new Uint8Array(nx * ny);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      if (full[j * nx + i]) continue; let [a, b] = of(sizes); b = Math.min(b, ny - j); let m = 1; while (m < a && i + m < nx && !full[j * nx + i + m]) m++;
+      for (let v = 0; v < b; v++) for (let u = 0; u < m; u++) full[(j + v) * nx + i + u] = 1;
+      const x = x0 + i * cell[0], y = y0 + j * cell[1], w = m * cell[0], h = b * cell[1]; if (!on || on(x + w / 2, y + h / 2)) stone(x, y, w - 1, h - 1, S);
+    }
+  };
+  // bricks laid in twos, one pair across and the next pair along
+  const weave = (x0, y0, x1, y1, S, n = 26, m = 22) => {
+    for (let y = y0, j = 0; y < y1; y += m, j++) for (let x = x0, i = 0; x < x1; x += n, i++) for (let k = 0; k < 2; k++) (i + j) % 2 ? stone(x + k * (n / 2), y, n / 2 - 1, m - 1, S) : stone(x, y + k * (m / 2), n - 1, m / 2 - 1, S);
+  };
+  // square tiles in two colours
+  const checks = (x0, y0, x1, y1, S, T, w = 32, h = 26) => { for (let y = y0, j = 0; y < y1; y += h, j++) for (let x = x0, i = 0; x < x1; x += w, i++) stone(x, y, w - 1, h - 1, (i + j) % 2 ? S : T); };
   // stones set in rings round a point, from radius a to b
   const ring = (cx, cy, a, b, S, n = 12, every = 14) => {
     const N = Math.ceil(b), id = g.getImageData(cx - N + GMX, cy - N + GMT, 2 * N, 2 * N), d = id.data, memo = new Map(), rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), gap = rgb(S.gap);
@@ -145,7 +161,7 @@ function groundPainter(seed, fires) {
     for (const x of [-15, GW + 1]) { R(x - 1, foot, 16, GH, PAL.ink); for (let y = foot; y < GH + 8;) { const n = ri(18, 27); stone(x, y, 13, n - 1, S, true); y += n; } }
     R(-16, GH - 4, GW + 32, 18, PAL.ink); for (let x = -15; x < GW + 14;) { const n = Math.min(ri(18, 30), GW + 15 - x); stone(x, GH - 3, n - 1, 11, S, true); x += n; }
   };
-  return { cv, g, r, ri, odds, of, R, lit, mark, blob, stone, pave, ring, soil, scatter, mound, pit, kerb, rug, deck, grate, coals, gutter, walls };
+  return { cv, g, r, ri, odds, of, R, lit, mark, blob, stone, pave, flags, weave, checks, ring, soil, scatter, mound, pit, kerb, rug, deck, grate, coals, gutter, walls };
 }
 
 // ---- the places. set(p): what stands there, [picture of PROP2, x, y, flip]; paint(p): the ground under it.
@@ -171,7 +187,7 @@ const PLACES = {
       const near = (x, y, m = 0) => Math.abs(y - CY - wave1(x, k)) < 32 + m || Math.abs(x - CX - wave1(y, k + 2)) < 30 + m || Math.hypot(x - CX, y - CY) < 100 + m;
       p.soil('#322b28', '#423934', '#5a4e44');
       p.scatter(70, ['tuft', 'tuft2', 'tuft3', 'tuft3'], '#5a4e44', '#221c1a', (x, y) => !near(x, y, 10)); p.scatter(26, ['peb', 'peb2', 'peb3'], '#5d5d5d', '#272727', (x, y) => near(x, y, 30) && !near(x, y));
-      p.pave(0, CY - 60, GW, CY + 60, STONES.ash, { on: (x, y) => Math.abs(x - CX) > 40 && on(x, y) }); p.pave(CX - 60, 16, CX + 60, GH, STONES.ash, { on: (x, y) => Math.hypot(x - CX, y - CY) > 88 && on(x, y) });
+      p.flags(0, CY - 60, GW, CY + 60, STONES.ash, { cell: [14, 11], on: (x, y) => Math.abs(x - CX) > 40 && on(x, y) }); p.flags(CX - 60, 16, CX + 60, GH, STONES.ash, { cell: [14, 11], on: (x, y) => Math.hypot(x - CX, y - CY) > 88 && on(x, y) });
       p.ring(CX, CY, 14, 92, STONES.ash, 13, 15); p.ring(CX, CY, 0, 14, STONES.brick, 14, 9);
       for (const q of this.plots) {
         const w = q.n * 70 + 14, h = 132; p.blob(q.x + (w >> 1), q.y + 86, w * 0.42 | 0, 34, '#221c1a', 0.15); p.kerb(q.x, q.y, w, h, STONES.ash);
@@ -190,7 +206,7 @@ const PLACES = {
       l.push([11, 330, 90], [11, 330, 560], [11, 900, 90], [11, 1300, 300], [11, 1000, 800], [11, 640, 640], [11, 1540, 420]); return l;
     },
     paint(p) {
-      const { ri, R } = p; R(0, 0, GW, GH, STONES.brick.gap); p.pave(0, 10, GW, GH, STONES.brick, { h: [11, 13], w: [20, 28] });
+      const { ri, R } = p; R(0, 0, GW, GH, STONES.brick.gap); p.weave(0, 10, GW, GH, STONES.brick);
       for (const [x, y, a, b] of [[150, 820, 130, 60], [1470, 650, 96, 44], [430, 700, 80, 30], [1180, 160, 90, 26]]) { p.blob(x, y, a, b, '#322b28', 0.2); for (let i = 0; i < 9; i++) p.mark(p.of(['tuft', 'tuft2', 'peb3', 'bone', 'rib']), x + ri(-a + 10, a - 16), y + ri(-b + 6, b - 8), '#a08662', '#5a4e44', p.odds(0.5)); }
       p.gutter(0, CY + 40, 760, 7, '#3b1725'); p.gutter(860, CY + 40, GW - 860, 7, '#3b1725'); p.gutter(806, 16, 7, CY - 16, '#3b1725'); p.grate(772, CY + 10, 76, 66);
       p.deck(360, 270, 210, 58); p.deck(1130, 700, 190, 56);
@@ -205,7 +221,7 @@ const PLACES = {
       l.push(['S', 780, 96], ['S', 1460, 540], ['S', 150, 560], [15, 375, 250], [15, 375, 720], [15, 1255, 250], [15, 1255, 720], [15, CX - 128, 72], [1, 90, 120], [1, 1532, 190], [9, 470, 70], [9, 512, 82], [9, 1090, 74], [9, 1424, 262], [9, 556, 742]); return l;
     },
     paint(p) {
-      const { ri, R } = p; R(0, 0, GW, GH, STONES.soot.gap); p.pave(0, 10, GW, GH, STONES.soot, { h: [18, 24], w: [26, 46] });
+      const { ri, R } = p; R(0, 0, GW, GH, STONES.soot.gap); p.flags(0, 10, GW, GH, STONES.soot, { cell: [19, 15] });
       for (const [x, y] of [[375, 470], [1255, 470]]) { p.blob(x, y, 120, 52, '#1b1b1b', 0.14); p.coals(x - 46, y - 15, 92, 30); }
       p.rug(CX - 130, CY - 40, 260, 88, ['#71413b', '#422433', '#bb7547', '#5b3138']);
       for (let i = 0; i < 12; i++) { const x = ri(60, GW - 60), y = ri(60, GH - 60); p.blob(x, y, ri(20, 44), ri(6, 12), '#1b1b1b', 0.3); }
@@ -220,7 +236,7 @@ const PLACES = {
       l.push(['S', 640, 86], ['S', 120, 470], ['S', 1500, 480], [6, 170, 200], [6, 1455, 200], [6, 170, 820], [6, 1455, 820], [7, CX - 330, CY - 130], [7, CX + 330, CY - 130], [7, CX - 330, CY + 200], [7, CX + 330, CY + 200], [7, CX - 70, 70], [7, CX + 70, 70]); return l;
     },
     paint(p) {
-      const { R } = p, S = STONES.slate; R(0, 0, GW, GH, S.gap); p.pave(0, 10, GW, GH, S, { h: [20, 26], w: [30, 52] });
+      const { R } = p, S = STONES.slate; R(0, 0, GW, GH, S.gap); p.flags(0, 10, GW, GH, S, { cell: [23, 18] });
       p.ring(CX, CY, 300, 316, STONES.ash, 16, 22); p.ring(CX, CY, 236, 300, { ...S, t: [['#242234', '#333941'], ['#333941', '#4a5462'], ['#4a5462', '#6d758d']] }, 32, 44); p.ring(CX, CY, 222, 236, STONES.ash, 14, 20); p.ring(CX, CY, 30, 222, S, 24, 30); p.ring(CX, CY, 0, 30, STONES.ash, 15, 12);
       const bar = (x0, y0, x1, y1, w, c) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)); for (let i = 0; i <= n; i++) R(x0 + (x1 - x0) * i / n - w / 2, y0 + (y1 - y0) * i / n - w / 2, w, w, c); };
       const NUM = ['III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'I', 'II'];
@@ -243,7 +259,7 @@ const PLACES = {
     },
     paint(p) {
       const { ri, R } = p; p.soil('#423934', '#5a4e44', '#796755'); p.scatter(60, ['peb', 'peb2', 'peb3', 'tuft2'], '#5a4e44', '#322b28');
-      p.pave(CX - 44, 260, CX + 44, GH, STONES.brick, { h: [12, 15], w: [18, 30], on: (x, y) => p.r() > 0.06 + (y > GH - 80 ? 0.3 : 0) });
+      p.flags(CX - 42, 260, CX + 42, GH, STONES.brick, { cell: [12, 10], on: (x, y) => p.r() > 0.06 + (y > GH - 80 ? 0.3 : 0) });
       p.deck(CX - 250, 128, 500, 104); p.deck(CX - 40, 240, 80, 16);
       for (let i = 0; i < 9; i++) {                                // where to stand: two feet and a number on a plate, in a line that turns at the rope
         const x = CX + (i < 5 ? 0 : (i - 4) * 84), y = 330 + Math.min(i, 5) * 92; if (y > GH - 40) continue; const a = i < 5 ? 0 : 1;
@@ -257,12 +273,12 @@ const PLACES = {
   // the archive: desks in rows on a wine-red floor, a runner from the door to the head clerk's table
   files: {
     set() {
-      const l = [['S', 380, 78], ['S', 460, 78], ['S', 1160, 78], ['S', 1240, 78], ['S', 760, 90], [13, CX, 150], [12, CX - 96, 132], [12, CX + 96, 132, -1]]; l.push([13, 300, 330], [13, 520, 336], [13, 1104, 330], [13, 300, 668], [13, 1104, 654], [13, 1324, 664]);
+      const l = [['S', 380, 78], ['S', 460, 78, -1], ['S', 1160, 78, -1], ['S', 1240, 78], ['S', 760, 90, -1], [13, CX, 150], [12, CX - 96, 132], [12, CX + 96, 132, -1]]; l.push([13, 300, 330], [13, 520, 336], [13, 1104, 330], [13, 300, 668], [13, 1104, 654], [13, 1324, 664]);
       l.push([15, 410, 330], [15, 1214, 660], [15, 1340, 346], [15, CX - 150, CY + 6], [15, CX + 158, CY - 14]);
       l.push([14, 110, 180], [14, 110, 512], [14, 128, 826], [14, 1515, 196], [14, 1504, 808]); l.push([12, 230, 72], [12, 640, 72], [12, 985, 72, -1], [12, 1395, 72, -1]); return l;
     },
     paint(p) {
-      const { ri, R } = p; R(0, 0, GW, GH, STONES.wine.gap); p.pave(0, 10, GW, GH, STONES.wine, { h: [22, 28], w: [34, 58] });
+      const { ri, R } = p; R(0, 0, GW, GH, STONES.wine.gap); p.checks(0, 10, GW, GH, STONES.wine, STONES.wine2);
       p.rug(CX - 34, 160, 68, GH - 170, ['#73172d', '#3b1725', '#a08662', '#5b3138']); for (const x of [250, 1054]) for (const y of [300, 630]) p.rug(x, y, 320, 66, ['#5b3138', '#3b1725', '#796755', '#422433']);
       p.ring(CX, CY, 92, 104, STONES.brick, 12, 20); p.ring(CX, CY, 58, 92, STONES.wine, 17, 24); p.ring(CX, CY, 46, 58, STONES.brick, 12, 18); p.ring(CX, CY, 0, 46, STONES.wine, 15, 16);
       for (let i = 0; i < 13; i++) { const [X, Y] = p.of([[1324, 330], [1324, 330], [520, 660], [300, 668]]), x = X + ri(-34, 34), y = Y + ri(4, 30); R(x, y, 9, 11, '#141013'); R(x, y, 8, 10, p.odds(0.3) ? '#c7b08b' : '#a08662'); for (let j = 2; j < 8; j += 2) R(x + 1, y + j, ri(3, 6), 1, '#5a4e44'); }   // dropped pages
@@ -277,7 +293,8 @@ const placeNow = () => run && run.area ? run.area : SEG_PLACE[floorSeg(wave)];
 let groundSeed = 1, groundPics = new Map(), propList = [];
 function groundOf(id) {
   let q = groundPics.get(id); if (q) return q;
-  while (groundPics.size > 2) { const [k, o] = groundPics.entries().next().value; o.cv.width = 0; groundPics.delete(k); }   // 7 MB each: the one stood on and the two on offer
+  // 7 MB each: the one stood on and the two on offer. The one stood on is never thrown away: a card for the same place made it anew and left the floor on a dead canvas
+  while (groundPics.size > 2) { const [k, o] = [...groundPics].find(([, v]) => v !== groundCur); o.cv.width = 0; groundPics.delete(k); }
   const P0 = PLACES[id], seed = groundSeed + id.length * 977 + id.charCodeAt(0), r = mulberry(seed), ri = (a, b) => a + Math.floor(r() * (b - a + 1));
   const props = P0.set({ ri, odds: p => r() < p, of: a => a[Math.floor(r() * a.length)] }).map(([p, x, y, f]) => ({ p, pic: p === 'S' && id, x: Math.round(x) * ATLAS_PX, y: Math.round(y) * ATLAS_PX, f: f || 1, fire: p % 4 === 3 }));
   const pt = groundPainter(seed, props.filter(o => o.fire).map(o => [o.x / ATLAS_PX, o.y / ATLAS_PX])); P0.paint(pt);
@@ -291,10 +308,10 @@ const propHalf = o => o.pic ? 56 : PROP2.base[o.p];
 function propShade(o) { pxEllipse(o.x, o.y, propHalf(o) + 8, (propHalf(o) + 8) * 0.35, 'rgba(0,0,0,0.45)', ATLAS_PX); }
 function drawProp(o, al = 1) {
   if (!o.pic) { drawA(atlasImg, 'prop2', o.p, o.x, o.y, o.f, al < 1 ? { alpha: al } : undefined); return; }
-  const c = scenePic(o.pic), u = ATLAS_PX; ctx.globalAlpha = al; ctx.drawImage(c, Math.round(o.x / u - c.width / 2) * u, (Math.round(o.y / u) - c.height) * u, c.width * u, c.height * u); ctx.globalAlpha = 1;
+  const c = scenePic(o.pic, o.f), u = ATLAS_PX; ctx.globalAlpha = al; ctx.drawImage(c, Math.round(o.x / u - c.width / 2) * u, (Math.round(o.y / u) - c.height) * u, c.width * u, c.height * u); ctx.globalAlpha = 1;
 }
 // once per frame: the ground stood on, and its scenery
 let groundCur = null;
-function groundNow() { const id = placeNow(); if (!groundCur || groundCur.id !== id || !groundPics.has(id)) { groundCur = groundOf(id); propList = groundCur.props; } return groundCur; }
+function groundNow() { const id = placeNow(); if (!groundCur || groundCur.id !== id || groundPics.get(id) !== groundCur) { groundCur = groundOf(id); propList = groundCur.props; } return groundCur; }
 // a new run: the same places, their small things set anew
 function placeProps() { groundSeed = 1 + (Math.random() * 1e6 | 0); for (const q of groundPics.values()) q.cv.width = 0; groundPics.clear(); groundCur = null; if (typeof PROP2 !== 'undefined') groundNow(); }
