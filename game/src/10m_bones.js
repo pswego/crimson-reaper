@@ -22,7 +22,7 @@ function boneRoll() {   // end of nextWave
     run.boneSay = b;
   }
 }
-const boneName = b => `${CHAR_BY[b[4]].name}, ${b[0]}웨이브`;
+const boneName = b => `${CHAR_BY[b[4]].name}, 웨이브 ${b[0]}`;
 function boneTick() {   // updateWaves
   if (run.boneSay && !banner && !run.nickSay) { banner = { text: '지난 판 무덤', sub: boneName(run.boneSay), t: 0, dur: 2.6, thin: true }; run.boneSay = null; }
   for (const g of run.bones || []) if (!g.paid && gDist(P.x, P.y, g.x, g.y) < BONE.r) {

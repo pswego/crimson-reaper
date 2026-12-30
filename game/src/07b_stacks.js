@@ -89,7 +89,7 @@ function kinSay(o, k) {
   SFX.chain(kinN);
   if (kinN < 6 || banner && banner.boss) return;   // the boss is speaking
   if (!kinW || kinW.life <= 0 || !nums.includes(kinW)) nums.push(kinW = { x: o.x, y: hitY(o) - 60, life: 0.7, max: 0.7, vy: 0, c: true, col: '#ff8a5a', txt: '', ev: true });
-  const w = kinW; w.txt = `${kinN.toLocaleString()}대`; w.size = 24 + Math.min(30, kinN * 0.7); w.life = w.max;
+  const w = kinW; w.txt = `연좌제 ${kinN.toLocaleString()}대`; w.size = 24 + Math.min(30, kinN * 0.7); w.life = w.max;
   w.x = lerp(w.x, clamp(o.x, P.x - 260, P.x + 260), 0.12); w.y = lerp(w.y, Math.min(hitY(o) - 70, P.y - 200), 0.12);   // never over the hero
 }
 function tickPiles(dt) {
@@ -121,7 +121,7 @@ function drawPiles() {
   if (!e) for (const q of enemies) if (!q.dead && (q.ven || 0) + (q.grd || 0) > (e ? (e.ven || 0) + (e.grd || 0) : 24)) e = q;
   if (!e) return;
   const [x, y] = toScreen(e.x, e.y - e.z - e.hgt - 26), rows = [];
-  if (e.ven >= 5) rows.push([`독 ${manTxt(e.ven)}겹`, '#a6ec4c']);
+  if (e.ven >= 5) rows.push([`독 ${manTxt(e.ven)}중첩`, '#a6ec4c']);
   if (e.grd >= 5) rows.push([`${e.grd.toLocaleString()}대째`, '#ffb13a']);
   // a boss: on his bar, under nobody's feet. The numbers and what he says already share the room over his head
   if (e === boss) { let rx = W / 2 + 280; for (const [t, c] of rows) { setFont(15, 400); rx -= ptext(t, rx, H - 72, c, { align: 'right', out: PAL.ink }) + 14; } return; }

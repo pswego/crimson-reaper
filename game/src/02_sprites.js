@@ -344,6 +344,10 @@ function buildWorld() {
   }
   const tmp = document.createElement('canvas'); tmp.width = cw; tmp.height = ch; tmp.getContext('2d').putImageData(id, 0, 0);
   vg.imageSmoothingEnabled = false; vg.drawImage(tmp, 0, 0, W, H);
+  placeProps();
+}
+// the scenery, set out anew for every run (startRun, 12_main.js): it used to stand in the same places until the page was loaded again
+function placeProps() {
   propList = [];
   const far = (x, y) => Math.hypot(x - ARENA.w / 2, y - ARENA.h / 2) > 320 && !propList.some(p => Math.abs(p.x - x) < 130 && Math.abs(p.y - y) < 120);   // nor one statue on another
   for (let i = 0; i < 30; i++) {

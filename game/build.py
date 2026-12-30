@@ -2020,6 +2020,20 @@ def fx_sheet(fname, names):
 for c in MANIFEST['fx']:
     fx_sheet(c['file'], [tuple(r) for r in c['rows']])
 
+# 빛 이펙트는 가산 합성 대신 그냥 겹쳐 그린다(겹칠수록 하얗게 타서 보스까지 가리던 것, 화면 심사 2026-12-30).
+# 그래서 바닥보다 어두운 점은 빼 둔다: 남기면 빛 둘레에 검은 얼룩이 생긴다
+LIT = 0.33
+def lit_only(fr):
+    im, ax, ay, k = fr
+    a = np.array(im)
+    m = a[..., 3] > 0
+    if m.any():
+        a[m & (oklab(a[..., :3].reshape(-1, 3)).reshape(*m.shape, 3)[..., 0] < LIT)] = 0
+    return Image.fromarray(a), ax, ay, k
+for nm in A:
+    if nm.split('@')[0] in ('fx_slashH', 'fx_slashU', 'fx_slashX', 'fx_spark', 'fx_burst', 'fx_ring', 'sk_scythe', 'sk_bolt', 'sk_boom', 'sk_wave'):
+        A[nm] = [lit_only(f) for f in A[nm]]
+
 # ---------------- 배경 그림 셋(2026-12-29). 원본이 있을 때만 들어가고, 없으면 게임이 예전 바닥·소품·타이틀을 그린다
 EXTRA_JS = []                                          # atlas.js 뒤에 붙는 줄(그림이 있을 때만)
 def flat_texels(rgb, xs, ys):

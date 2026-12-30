@@ -212,7 +212,7 @@ function drawTestKeep(line, btn, chip, lab, reg, kb) {
   };
   const rel = b.rel || {}, fus = b.fus || {};
   line(); lab(`유품과 버릇 ${testOn('rel').length}개`, 44, 184); btn('relAll', 1018, 164, 110, 28, '전부 챙기기'); btn('relNone', 1136, 164, 100, 28, '전부 빼기', !!testOn('rel').length);
-  [...RELICS, ...HABITS].forEach((k, i) => { if (i % 5 === 0) line(); cell('rel:' + k.id, 44 + i % 5 * 240, 200 + (i / 5 | 0) * 70, 232, 62, !!rel[k.id], k.name, k.txt, (x, y) => drawIcon(k.ic, '', x, y, 32, '#fff')); });
+  [...RELICS, ...HABITS].forEach((k, i) => { if (i % 5 === 0) line(); cell('rel:' + k.id, 44 + i % 5 * 240, 200 + (i / 5 | 0) * 70, 232, 62, !!rel[k.id], k.name, k.txt, (x, y) => keepIcon(k, x, y, 32)); });
   line(); lab(`합체 ${testOn('fus').length}개`, 44, 508); setFont(12, 400); ptext('재료 기술도 같이 진화', 130, 507, PAL.bone0); btn('fusAll', 1018, 488, 110, 28, '전부 합체'); btn('fusNone', 1136, 488, 100, 28, '전부 빼기', !!testOn('fus').length);
   FUSIONS.forEach((q, i) => { if (i % 3 === 0) line(); cell('fus:' + q.id, 44 + i % 3 * 400, 524 + (i / 3 | 0) * 60, 392, 54, !!fus[q.id], `${q.name} (${SK_BY[q.a].name} + ${SK_BY[q.b].name})`, q.desc, (x, y) => { drawIcon(q.a, SK_BY[q.a].ic, x - 6, y, 26, '#fff'); drawIcon(q.b, SK_BY[q.b].ic, x + 9, y + 6, 20, '#fff'); }); });
 }

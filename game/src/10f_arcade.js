@@ -161,7 +161,7 @@ function drawArcade() {
     const r = rpsWin(u.me, u.cpu); setFont(24, 700); ptext(roll ? '?' : ['무', '승', '패'][r], cx, y + 178, roll ? PAL.bone0 : r === 1 ? PAL.flame : r ? PAL.blood3 : PAL.bone2, { align: 'center', sh: PAL.ink });
   } else { setFont(15, 400); ptext('손을 고르면 시작', cx, y + 176, PAL.bone, { align: 'center' }); }
   for (let k = 0; k < 3; k++) uiButton('rps' + k, x + 24 + k * 154, y + 304, 144, 56, RPS.name[k], u.ph === 'idle');
-  setFont(12, 400); ptext(u.free ? '이번 판은 공짜' : '한 판에 메달 1개, 이기면 불이 멈춘 수만큼 획득', cx, y + 392, u.free ? PAL.flame : PAL.bone0, { align: 'center' });
+  setFont(12, 400); ptext(u.free ? '비겨서 이번 판은 무료' : '한 판에 메달 1개, 이기면 불이 멈춘 칸의 숫자만큼 메달 획득', cx, y + 392, u.free ? PAL.flame : PAL.bone0, { align: 'center' });
   // the board
   const left = PAPER.prize.map((_, g) => board.filter(v => v === g).length), over = slipAt(mx, my);
   paper(KX - 18, 118, 680, 484);

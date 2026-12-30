@@ -134,9 +134,37 @@ function drawHorn(h, x, y, dx, dy, w, out, thin, bow = 0) {
   ctx.drawImage(c, sx, sy, cw, ch, (Math.round(x / u) + x0 + sx) * u, (Math.round(y / u) + y0 + sy) * u, cw * u, ch * u);
   return true;
 }
+// a letter picture shown big: its steps are rounded off twice (Scale2x) and it is drawn on the world's texels. Blown up plainly, a flame's
+// texel was six times the hero's (first-player test, 2026-12-30)
+const fineRows = {};
+function scale2x(g) {
+  const h = g.length, w = g[0].length, at = (i, j) => (g[j] && g[j][i]) || '.', o = [];
+  for (let j = 0; j < h; j++) {
+    const a = [], b = [];
+    for (let i = 0; i < w; i++) {
+      const p = at(i, j), A = at(i, j - 1), B = at(i + 1, j), C = at(i - 1, j), D = at(i, j + 1);
+      a.push(C === A && C !== D && A !== B ? A : p, A === B && A !== C && B !== D ? B : p); b.push(D === C && D !== B && C !== A ? C : p, B === D && B !== A && D !== C ? D : p);
+    }
+    o.push(a, b);
+  }
+  return o;
+}
+function fineBig(name, x, y, q, s, flip, alpha) {
+  const key = 'big' + name + q + '|' + s + (flip ? 'f' : ''), u = ATLAS_PX;
+  let c = pixPics.get(key);
+  if (!c) {
+    const p = PIX[name], w = Math.max(...p.map(r => r.length)), h = p.length, ca = Math.cos(q * Math.PI / 16), sa = Math.sin(q * Math.PI / 16);
+    const g = fineRows[name] || (fineRows[name] = scale2x(scale2x(p.map(r => [...r.padEnd(w, '.')]))));
+    c = bakePix(key, 2 * Math.ceil(Math.hypot(w, h) * s / 2) + 2, (i, j) => { const a = Math.floor(((i * ca + j * sa) * (flip ? -1 : 1) / s + w / 2) * 4), b = Math.floor(((j * ca - i * sa) / s + h / 2) * 4); return g[b] && PIX_COL[g[b][a]]; });
+  }
+  const ga = ctx.globalAlpha; if (alpha !== 1) ctx.globalAlpha = ga * alpha;
+  ctx.drawImage(c, (Math.round(x / u) - (c.width >> 1)) * u, (Math.round(y / u) - (c.width >> 1)) * u, c.width * u, c.width * u);
+  if (alpha !== 1) ctx.globalAlpha = ga;
+}
 function drawPix(name, x, y, ang = 0, s = 1, alpha = 1, flip = false) {
   const q = ((Math.round(ang / 6.28319 * 32) % 32) + 32) % 32, key = name + q + (flip ? 'f' : '');
   if (ATLAS['px_' + name] && ready) { const ga = ctx.globalAlpha; if (alpha !== 1) ctx.globalAlpha = ga * alpha; drawArt(name, x, y, q, s, flip); if (alpha !== 1) ctx.globalAlpha = ga; return; }
+  if (s >= 3 && typeof PIX[name] !== 'function') { fineBig(name, x, y, q, s, flip, alpha); return; }
   let c = pixPics.get(key);
   if (!c) {
     const p = PIX[name], ca = Math.cos(q * Math.PI / 16), sa = Math.sin(q * Math.PI / 16);
@@ -162,7 +190,7 @@ function drawStar(x, y, R, col) {
 }
 // ring on the floor (squashed like every hit area), one kept picture per size, width and colour
 function pxRing(x, y, r, w, col) {
-  const u = ATLAS_PX, R = Math.max(3, Math.round(r / u / 6) * 6), h = Math.round(R / 1.4), W1 = Math.max(1, Math.round(w)), key = 'ring' + R + '|' + W1 + col;
+  const u = ATLAS_PX, R = Math.max(3, Math.round(r / u / 6) * 6), h = Math.round(R / 1.4), W1 = Math.max(2, Math.round(w)), key = 'ring' + R + '|' + W1 + col;
   let c = pixPics.get(key);
   if (!c) {
     c = document.createElement('canvas'); c.width = 2 * R; c.height = 2 * h; const g = c.getContext('2d');

@@ -90,8 +90,10 @@ function render() {
   // effects
   for (const f of fxs) drawFx(f, false);
   for (const q of parts) if (!inView(q.x, q.y)) continue; else if (q.t === 'chunk' || q.t === 'blood' || q.t === 'dust') drawPartNormal(q);
-  ctx.globalCompositeOperation = 'lighter';
+  // light effects are laid on plainly, not added up: added, a crowd's worth of them burned to white and hid the boss
+  // (build.py leaves out their texels darker than the floor)
   for (const f of fxs) drawFx(f, true);
+  ctx.globalCompositeOperation = 'lighter';
   for (const q of parts) if (q.t !== 'spark' || inView(q.x, q.y)) drawPart(q);
   ctx.globalCompositeOperation = 'source-over';
   if (!onMenu()) drawScythes(); drawShots();
@@ -493,8 +495,6 @@ function drawHUD() {
   const chestWait = waveState === 'clear' && chests.length > 0;
   const brk = waveState === 'clear' ? (chestWait ? '보스 상자를 열면 다음 웨이브' : `다음 웨이브까지 ${Math.max(1, Math.ceil(waveTimer))}초`) : `남은 적 ${toSpawn + alive}`;
   setFont(12, 400); ptext(brk, W / 2, 50, PAL.bone, { align: 'center', out: PAL.ink });
-  // the chest holds the next wave: once the clear banner is gone, a plain prompt under the wave line
-  if (chestWait && !banner && state === 'play' && blink(2)) { setFont(15, 400); ptext('보스 상자 열기', W / 2, 74, PAL.candle, { align: 'center', out: PAL.ink }); }
   // ---- kills / score (top right)
   setFont(12, 700); ptext('처치', W - 150, 30, PAL.bone0, { out: PAL.ink }); ptext('점수', W - 150, 50, PAL.bone0, { out: PAL.ink });
   setFont(15, 400); ptext(kills.toLocaleString(), W - 16, 31, PAL.bone2, { align: 'right', out: PAL.ink });
@@ -607,7 +607,10 @@ const toScreen = (x, y) => [(x - cam.x) * cam.zoom + W / 2, (y - cam.y) * cam.zo
 function thinBox() { setFont(15, 700); let w = ctx.measureText(banner.text).width + 60; setFont(12, 400); w = px2(Math.max(340, w + ctx.measureText(banner.sub || '').width)); return [px2(W / 2 - w / 2), 78, w]; }
 const BANNER_Y = 104;   // was 196: a boss walking in from above, his line and the hero stood behind it (blind test 2026-12-29)
 function bannerY() {
-  if (banner && banner.boss) return H - 176;   // he comes in from the side or from above and starts at once: the band stood over him (blind test 2026-12-29)
+  if (banner && banner.boss) {   // the farthest of three heights from the hero and from him, kept while it shows
+    if (banner.y == null) { const at = [P, boss].filter(Boolean).map(o => toScreen(o.x, o.y - 60)[1]), far = y => Math.min(...at.map(v => Math.abs(v - y))); banner.y = [H - 176, 170, H * 0.5].sort((a, b) => far(b) - far(a))[0]; }
+    return banner.y;
+  }   // he comes in from the side or from above and starts at once: the band stood over him (blind test 2026-12-29)
   for (const c of chests) {
     const [sx, sy] = toScreen(c.x, c.y);
     const top = sy - (c.z + 110) * cam.zoom;
@@ -747,8 +750,10 @@ function telePic(s, st, top, hot) {
     const n = j * w + i, q = V[n];
     if (!q) continue;
     const gi = i0 + i, gj = j0 + j;
+    if (!top && !(V[n - 1] && V[n + 1] && V[n - w] && V[n + w] && V[n - w - 1] && V[n - w + 1] && V[n + w - 1] && V[n + w + 1] && F[n - 2] < 9 && F[n + 2] < 9 && F[Math.max(0, n - 2 * w)] < 9 && F[Math.min(V.length - 1, n + 2 * w)] < 9)) { px[n] = C.fill; continue; }
     if (!top) { if (q === 2 ? ((gi + gj) & 1) === 0 : (gi & 1) === 0 && (gj & 1) === 0) px[n] = q === 2 ? C.fill : C.dot; continue; }
-    if (!V[n - 1] || !V[n + 1] || !V[n - w] || !V[n + w]) px[n] = hot ? C.hot : C.rim;
+    // the outline over everything is dashed (whole, a crowd's worth of them looked like debug lines); the whole line lies on the floor, two texels thick
+    if (!V[n - 1] || !V[n + 1] || !V[n - w] || !V[n + w]) { if (hot || (gi + gj & 15) < 10) px[n] = hot ? C.hot : C.rim; }
     else if (q === 2 && f < 1 && (V[n - 1] === 1 || V[n + 1] === 1 || V[n - w] === 1 || V[n + w] === 1)) px[n] = C.front;
   }
   g.putImageData(img, 0, 0);
@@ -909,9 +914,10 @@ function drawTitle() {
   // (the title's own picture is painted lighter than the graveyard: only the menu side, darker, and a strip under the key hints)
   if (!bg) { ctx.fillStyle = 'rgba(6,6,8,0.4)'; ctx.fillRect(0, 0, W, H); }
   const dk = `rgba(6,6,8,${bg ? 0.84 : 0.62})`;
-  ctx.fillStyle = dk; ctx.fillRect(0, 0, 520, H);
-  dither(520, 0, 64, H, dk);
-  if (bg && !PTR.on && !TOUCH.on) { ctx.fillStyle = dk; ctx.fillRect(520, H - 48, W - 520, 48); dither(520, H - 56, W - 520, 8, dk); }
+  // (three bands that thin out: one straight edge cut a pillar and a candle down the middle)
+  ctx.fillStyle = dk; ctx.fillRect(0, 0, 488, H);
+  [0.84, 0.56, 0.28].forEach((a, i) => dither(488 + i * 52, 0, 52, H, `rgba(6,6,8,${a})`));
+  if (bg && !PTR.on && !TOUCH.on) { ctx.fillStyle = dk; ctx.fillRect(488, H - 48, W - 488, 48); dither(488, H - 56, W - 488, 8, dk); }
   // hero showcase
   if (ready) {
     // 2.5x of a world sprite = 4 screen pixels per texel: twice the world and UI grid (2px), so it still matches
@@ -929,7 +935,7 @@ function drawTitle() {
   if (!ready) { setFont(15, 400); ptext('불러오는 중…', 104, 380, PAL.bone0); return; }
   // menu
   const items = titleItems();
-  const act = vMenu('title', items, 98, 300 - Math.min(items.length - 5, 1.5) * 20, 330, items.length > 7 ? 46 : items.length > 6 ? 48 : items.length > 5 ? 52 : 56, titleUI.sel, { size: 28, bare: items.length > 7 ? 32 : 0,
+  const act = vMenu('title', items, 98, 300 - Math.min(items.length - 5, 1.5) * 20, 330, items.length > 7 ? 46 : items.length > 6 ? 48 : items.length > 5 ? 52 : 56, titleUI.sel, { size: 28, inline: 358, bare: items.length > 7 ? 32 : 0,
     onHover: i => { if (titleUI.sel !== i) { titleUI.sel = i; SFX.hover(); } } });
   if (act) titleUI.click = act;
   // footer: currency, records, start-wave picker
@@ -950,7 +956,7 @@ function drawTitle() {
   if (NEWER.id && PC) { setFont(12, 700); ptext('새 버전이 있습니다. 설치 파일을 다시 받아 주세요.', W - 24, 34, PAL.candle, { align: 'right', sh: PAL.ink }); }
 }
 // damage by source (Vampire Survivors / Halls of Torment results): the top rows with icon, name, total and share
-const DMG_SRC = { atk: ['dmg', '기본 공격'], relic: ['meatHook', '유품과 버릇'], mob: ['skullp', '적끼리'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], wpn: ['scythe', '무기 능력'], hero: ['rage', '캐릭터 능력'], dash: ['dash', '대시'], etc: ['more', '그 밖에'] };
+const DMG_SRC = { atk: ['dmg', '기본 공격'], relic: ['meatHook', '유품과 버릇'], mob: ['skullp', '적의 오폭'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], wpn: ['scythe', '무기 능력'], hero: ['rage', '캐릭터 능력'], dash: ['dash', '대시'], etc: ['more', '그 밖에'] };
 function dmgRows(n) {
   // a fused pair (07d_fusions.js) is one row under its new name
   const d = {}; for (const [k, v] of Object.entries(run.dmg || {})) { const f = k.endsWith('_evo') && fusName(k.slice(0, -4)) && fusOf(k.slice(0, -4)), q = f ? f.a + '_evo' : k; d[q] = (d[q] || 0) + v; }
@@ -1012,7 +1018,7 @@ function drawOver() {
   const b0 = run.best0, recW = b0 && b0.wave > 0 && wave > b0.wave, recS = b0 && b0.score > 0 && score > b0.score;
   if ((recW || recS) && !run.duty && !run.free && tl.t > tl.rowsEnd + 0.8) {
     stamp('신기록', OVX + headW + 84, 96, 24, PAL.candle, PAL.ink);
-    const recL = [recW && `이전 웨이브 ${b0.wave}`, recS && `이전 점수 ${b0.score.toLocaleString()}`].filter(Boolean);
+    const recL = [recW && `이전 최고 웨이브 ${b0.wave}`, recS && `이전 최고 점수 ${b0.score.toLocaleString()}`].filter(Boolean);
     setFont(12, 400); recL.forEach((t, i) => ptext(t, OVX + headW + 84, 134 + i * 16, PAL.candle, { align: 'center', sh: PAL.ink }));
   }
   drawCause(OVX, 172, SLIP.x - OVX - 28);   // 05f_words.js
@@ -1062,7 +1068,7 @@ function drawOver() {
       const x = W - 40 - (n - i) * bw - (n - 1 - i) * 14;
       if (mouseMoved && mx >= x && mx <= x + bw && my >= by && my <= by + 44) overUI.sel = i;
       uiButton(id, x, by, bw, 44, label, true, undefined, overUI.sel === i);
-      if (id === 'shop' && tl.afford > 0) { setFont(12, 700); ptext(`살 수 있는 강화 ${tl.afford}개`, x + bw / 2, by + 62, PAL.candle, { align: 'center', sh: PAL.ink }); }
+      if (id === 'shop' && tl.afford > 0) { setFont(12, 700); ptext(`구매 가능한 강화 ${tl.afford}개`, x + bw / 2, by + 62, PAL.candle, { align: 'center', sh: PAL.ink }); }
     });
     hintRow(overUI.sel < 0 ? [['A/D', '이동'], ['Esc', '타이틀']] : [['A/D', '이동'], ['Enter', '선택'], ['Esc', '타이틀']], OVX + 150, H - 22, 11);
   } else if (tl.t > 0) hintRow([['Enter', '건너뛰기']], OVX + 150, H - 22, 11);
@@ -1117,7 +1123,7 @@ function drawPaused() {
   // it in the middle of the screen stay visible while paused (final player test, item 6)
   ctx.fillStyle = 'rgba(6,6,8,0.42)'; ctx.fillRect(0, 0, W, H);
   const pw = 420, ph = cf ? 280 : 330 + (pauseItems().length - 3) * 58, px = 40, py = 176;
-  panel(px, py, pw, ph); setFont(24, 700); ptext(cf ? '이 판을 끝낼까?' : '일시정지', px + 48, py + 50, PAL.bone2, { sh: PAL.ink });
+  panel(px, py, pw, ph); setFont(24, 700); ptext(cf ? '포기하고 정산' : '일시정지', px + 48, py + 50, PAL.bone2, { sh: PAL.ink });
   const items = pauseItems();
   const act = vMenu(cf ? 'pauseq' : 'pause', items, px + 70, py + 78, pw - 110, 58, pauseUI.sel, { size: 22,
     onHover: i => { if (pauseUI.sel !== i) { pauseUI.sel = i; SFX.hover(); } } });

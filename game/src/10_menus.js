@@ -23,7 +23,7 @@ function upReq(u) { return u.req ? u.req[Math.min(rk(u.id), u.req.length - 1)] :
 function openShop(from) {
   shop = { from, c: 0, r: 0, bar: -1, t: 0, pop: {}, refundT: 0, msg: '', msgT: 0, good: false, lockId: null, lockT: 0, fly: [] }; state = 'shop';
   // once, after a save from before the 2026-12-22 price lists had its shop refunded (03_state.js refundOldShop)
-  if (SAVE.refund) { shopMsg(`상점 개편으로 강화를 되돌리고 혈정 +${SAVE.refund.toLocaleString()}`, true); shop.msgT = 5; delete SAVE.refund; persist(); }
+  if (SAVE.refund) { shopMsg(`상점이 개편되어 강화를 모두 환불했습니다. 혈정 +${SAVE.refund.toLocaleString()}`, true); shop.msgT = 5; delete SAVE.refund; persist(); }
 }
 function shopMsg(m, good = false) { shop.msg = m; shop.msgT = 1.8; shop.good = good; }
 function shopRowAt(x, y) {
@@ -35,7 +35,7 @@ function shopRowAt(x, y) {
   return null;
 }
 // a second confirm on the item just bought is ignored for a moment, so a double press doesn't buy two ranks
-const SHOP_REBUY_LOCK = 0.5;
+const SHOP_REBUY_LOCK = 0.12;   // half a second swallowed every other press of someone buying ranks in a row
 function buyUp(u) {
   if (shop.lockT > 0 && shop.lockId === u.id) return;
   if (u.free) { SAVE.curse = (SAVE.curse + 1) % (curseMax() + 1); persist(); SFX.card(SAVE.curse ? 2 : 0); shop.pop[u.id] = 1; shop.lockId = u.id; shop.lockT = SHOP_REBUY_LOCK; return; }
@@ -117,7 +117,7 @@ function updateShop(dt) {
 // every row: three choices, strongest first (보통 / 약하게 / 끄기 or the closest fit)
 const LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const OPTS = [
-  { id: 'nums', name: '피해 숫자', labels: ['전체', '치명타만', '끄기'], vals: [0, 1, 2], note: '' },
+  { id: 'nums', name: '피해량 표시', labels: ['전체', '치명타만', '끄기'], vals: [0, 1, 2], note: '' },
   { id: 'fx', name: '효과 불투명도', labels: ['100%', '65%', '35%'], vals: [1, 0.65, 0.35], note: '' },
   // volumes: 0-100% in 10% steps (Brotato's sound sliders); stored as the step 0..10
   { id: 'vol', name: '효과음', level: true, labels: LEVELS.map(v => v * 10 + '%'), vals: LEVELS.map(v => v / 10), note: '' },
@@ -285,7 +285,7 @@ function updateChars(dt) {
   for (let i = 0; i < CHARS.length; i++) { const [x, y] = charAt(i); if (mx >= x && mx <= x + CHW && my >= y && my <= y + CHH) hov = i; }
   if (mouseMoved && hov >= 0) { u.sel = hov; u.bar = -1; }
   if (hov >= 0 && okHit('Mouse0')) { u.sel = hov; u.bar = -1; chooseChar(hov); }
-  if (u.sel !== prev[0]) u.buy = -1;
+  if (u.sel !== prev[0] && u.buy !== u.sel) u.buy = -1;   // a tap picks and asks in one go: the question stands
   if (u.sel !== prev[0] || u.bar !== prev[1]) SFX.hover();
 }
 let atlasDark = null;
@@ -334,7 +334,7 @@ function drawChars() {
   // what suits the hand, and whether the weapon in it now does
   const hd = HERO[c.id], w = WPN_BY[gachaSave().eq] || WPN_BY.reaper, ok = heroFit(c.id, w);
   setFont(15, 700); const tw0 = ptext(`궁합 ${FIT_NM[hd.tag]}`, dx + 32, dy + 154, PAL.candle, { sh: PAL.ink });
-  setFont(12, 400); ptext(ok ? `${w.name} 궁합 적용 중. 공격과 무기 능력 피해 +${pctS(FIT)}%` : `${FIT_NM[hd.tag]} 무기 장착 시 공격과 무기 능력 피해 +${pctS(FIT)}%`, dx + 32 + tw0 + 16, dy + 153, ok ? PAL.moss : PAL.bone0, { sh: PAL.ink });
+  setFont(12, 400); ptext(ok ? `${w.name} 궁합 적용 중. 기본 공격과 무기 능력 피해 +${pctS(FIT)}%` : `${FIT_NM[hd.tag]} 무기 장착 시 기본 공격과 무기 능력 피해 +${pctS(FIT)}%`, dx + 32 + tw0 + 16, dy + 153, ok ? PAL.moss : PAL.bone0, { sh: PAL.ink });
   if (st === 'picked' || st === 'owned') {   // level: waves fought with this hero
     const rx = dx + dw - 32, x = heroXp(c.id), a = HLV[lv - 1], b = HLV[lv];
     setFont(15, 700); ptext(`숙련 ${lv}`, rx, dy + 42, PAL.bone2, { align: 'right', sh: PAL.ink });
@@ -372,8 +372,8 @@ function upLine(u) {
   if (upLocked(u)) return [`웨이브 ${upReq(u)}에서 해금`, `웨이브 ${upReq(u)}부터`];
   const z = upEff(u, 0), c = lv ? upEff(u, lv * u.per) : (/(^|[^0-9.])0(?![0-9])/.test(z) || /없음/.test(z) ? '없음' : z), n = upEff(u, (lv + 1) * u.per);
   if (u.max === 1) return n === '있음' || n === '보유' ? ['없음'] : [n];
-  // bought: what it gives now; not bought: what the first rank gives (the detail panel shows both)
-  return lv ? [c] : [n];
+  // both, so the number moves with every rank bought (it used to change its meaning after the first)
+  return lv ? [`${c}, 다음 ${n}`, c] : [`다음 ${n}`, n];
 }
 // first candidate that fits maxW (shrinking the font a step), else the last one cut with an ellipsis
 function fitLine(cands, maxW, size = 11) {

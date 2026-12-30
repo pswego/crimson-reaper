@@ -149,7 +149,7 @@ const WEAPONS = [
   { id: 'millionVolt', name: '백만 볼트 낫', g: 5, fit: 'fast crit', mul: 1.82, boss: 1.02, ic: 'bolt', c: '#ffe03a', spd: 1.15, reach: 1.05, kb: 0.9, crit: 0.1, trait: { k: 'volt', n: 4, dmg: 18, finN: 10 }, desc: '적중할 때마다 벼락이 적 4마리에게 이어져 {dmg} 피해. 3타는 10마리까지' },
   { id: 'moonPestle', name: '우나야하', g: 6, fit: 'heavy fin', mul: 2.55, boss: 1.19, ic: 'u_curse', c: '#ff9fd0', spd: 1.15, reach: 1, kb: 1.4, trait: { k: 'quake', r: 240, dmg: 45, slow: 0.8 }, desc: '3타마다 떡메가 두 번 내려찍는다. 첫 번째는 반경 240에 {dmg} 피해와 0.8초 둔화, 두 번째는 더 넓은 범위에 절반 피해' },
   { id: 'wiggleHammer', name: '씰룩씰룩 엉덩이 망치', g: 7, fit: 'heavy fin', mul: 3.23, boss: 1.98, ic: 'hunter', c: '#ff5a3a', spd: 1.05, reach: 1.15, kb: 1.2, trait: { k: 'vortex', r: 420, dmg: 35, slow: 1.5 }, desc: '3타마다 망치가 씰룩거리며 반경 420 안의 적을 끌어모은 뒤 내려찍는다. {dmg} 피해, 1.5초 둔화' },
-  { id: 'dawnUmbrella', name: '현우', g: 8, fit: 'fast far', mul: 4.2, boss: 0.688, ic: 'letter', c: '#4ff0d0', spd: 1.2, reach: 1.2, kb: 1, crit: 0.08, trait: { k: 'mail', n: 2, finN: 9, r: 75, dmg: 14, push: 210 }, desc: '공격할 때마다 편지 2통, 3타에는 9통을 날린다. 편지는 적을 끝까지 쫓아가 반경 75에 {dmg} 피해. 주변 적을 밀쳐 내는 3타는 전투 중에 켜고 끈다.' },
+  { id: 'dawnUmbrella', name: '현우', g: 8, fit: 'fast far', mul: 4.2, boss: 0.688, ic: 'letter', c: '#4ff0d0', spd: 1.2, reach: 1.2, kb: 1, crit: 0.08, trait: { k: 'mail', n: 2, finN: 9, r: 75, dmg: 14, push: 210 }, desc: '공격할 때마다 편지 2통, 3타에는 9통을 날린다. 편지는 적을 끝까지 쫓아가 반경 75에 {dmg} 피해. 3타는 주변 적을 밀쳐 낸다. 3타를 쓸지는 전투 중에 고른다.' },
   { id: 'pocketHammer', name: '공기포', g: 9, fit: 'far crit', mul: 5.67, boss: 0.772, ic: 'u_overcrit', c: '#6fd0ff', spd: 1.1, reach: 1.35, kb: 1.3, cdm: 0.5, trait: { k: 'cannon', n: 3, dmg: 70, r: 230 }, desc: '3타마다 압축 공기 3발을 쏴 일직선의 적을 모두 관통하고 {dmg} 피해. 쏘는 순간 반경 230 안의 적도 밀려난다. 치명타 피해 +50%' },
   { id: 'rubberScythe', name: '고무고무', g: 10, fit: 'fast far', mul: 7.84, boss: 0.845, ic: 'dash', c: 'rainbow', spd: 1.3, reach: 1.9, kb: 1.5, crit: 0.12, cdm: 0.6, trait: { k: 'gatling', echo: 2, r: 320, dmg: 110 }, desc: '팔이 늘어나 사거리 1.9배. 공격할 때마다 주먹이 두 번 더 때린다. 3타는 커다란 주먹으로 반경 320에 {dmg} 피해' },
   { id: 'miranHorn', name: '미란이의 뿔', g: 11, fit: 'crit heavy fin', mul: 10, boss: 0.696, ic: 'u_crit', c: '#7dff5a', spd: 1.25, reach: 1.8, kb: 1.4, crit: 0.15, cdm: 0.6, trait: { k: 'horn', len: 640, w: 74, dmg: 100, side: 50, slow: 1.2 }, desc: '3타마다 거대한 뿔이 앞으로 솟아 한 줄에 선 적에게 반드시 치명타로 {dmg} 피해, 1.2초 둔화. 양옆의 작은 뿔은 {side} 피해' },
@@ -545,7 +545,7 @@ function lvPick(d) {
 }
 function rewardTake(id) {
   const n = id == null ? rewardClaimAll() : rewardClaim(id);
-  if (!n) { SFX.deny(); if (id === 'swap') gMsg(`혈정 ${SWAP.blood}개가 있어야 교환`); return; }
+  if (!n) { SFX.deny(); if (id === 'swap') gMsg(`혈정 ${SWAP.blood}개부터 교환`); return; }
   SFX.lvl(); gMsg(`보상: 혼석 +${n.toLocaleString()}`); gBurst(24, PAL.teal2, 200, 300, 380);
 }
 function gMsg(m) { gUI.msg = m; gUI.msgT = 2.2; }
@@ -884,7 +884,7 @@ function drawRise(x, y, w = 300) {
   const up = riseOf(), g = bestOwned() + 1; if (g > G_TOP || !RISE[g]) return;
   // still shut: count down to the level that opens it, from the level that opened the best weapon in hand
   const at = LV_PULLS[openLv(g) - 1], xp = gachaSave().xp, from = LV_PULLS[openLv(g - 1) - 1], col = gradeCol(g), name = GRADES[g].name;
-  const t = up ? `${name} 확정까지 ${up.left.toLocaleString()}회` : xp < at ? `${name} 등장까지 ${(at - xp).toLocaleString()}회` : `${name}: 레벨 ${openLv(g)} 이상 확률에서 등장`;
+  const t = up ? `${name} 확정까지 ${up.left.toLocaleString()}회` : xp < at ? `${name} 등장까지 ${(at - xp).toLocaleString()}회` : `${name}: 확률을 레벨 ${openLv(g)} 이상으로 올리면 등장`;
   setFont(12, 700); ptext(t, x, y, col, { align: 'center', sh: PAL.ink });
   const k = up ? 1 - up.left / up.n : xp < at ? clamp01((xp - from) / (at - from)) : 0;
   box(px2(x - w / 2), y + 6, w, 6, PAL.stone3); box(px2(x - w / 2), y + 6, px2(w * k), 6, up ? col : PAL.iron2);
@@ -911,7 +911,7 @@ function drawGachaBody(u, s) {
     // summon level: the bar to the next one, and the level in use
     const nx = LV_PULLS[top], lx = cx - 150, k0 = nx ? (s.xp - LV_PULLS[top - 1]) / (nx - LV_PULLS[top - 1]) : 1;
     setFont(15, 700); ptext(`소환 레벨 ${top}`, lx, 146, PAL.candle, { sh: PAL.ink });
-    setFont(12, 400); ptext(nx ? `${(nx - s.xp).toLocaleString()}회 더 뽑으면 혼석 +${lvGift(top + 1).toLocaleString()}` : '최고 레벨', lx + 300, 146, PAL.bone0, { align: 'right' });
+    setFont(12, 400); ptext(nx ? `${(nx - s.xp).toLocaleString()}회 더 소환하면 혼석 +${lvGift(top + 1).toLocaleString()}` : '최고 레벨', lx + 300, 146, PAL.bone0, { align: 'right' });
     box(lx, 154, 300, 8, PAL.stone3); box(lx, 154, px2(300 * k0), 8, PAL.candle);
     uiButton('lvDn', cx - 150, 174, 44, 40, '−', lv > 1); uiButton('lvUp', cx + 106, 174, 44, 40, '+', lv < top);
     setFont(15, 700); ptext(`레벨 ${lv} 확률로 소환`, cx, 200, lv < top ? PAL.teal2 : PAL.bone2, { align: 'center', sh: PAL.ink });
@@ -939,12 +939,12 @@ function drawGachaBody(u, s) {
       box(qx + 12, y + 34, bw, 6, PAL.stone3); box(qx + 12, y + 34, px2(bw * clamp01(r.k)), 6, gold ? PAL.candle : PAL.teal);
     });
     const rn = rewardReady(); uiButton('rwAll', qx, 140 + 6 * (qh + 6) + 2, 300, 40, rn ? `모두 받기  ${rn}` : '모두 받기', rn > 0);
-    const bw = 190, by = 560, fl = freeLeft();
-    [fl ? `무료  ${mmss(fl)}` : `무료 ${freeN()}회`, `10+1회  ${PULL10_COST.toLocaleString()}`, `100+10회  ${PULL100_COST.toLocaleString()}`, '혼석 다 쓸 때까지', `무기고  ${Object.keys(s.owned).length}/${WEAPONS.length}`, `오락실  메달 ${s.medal > 99999 ? manTxt(s.medal) : s.medal}`]
-      .forEach((t, i) => uiButton(MENU_BTN[i], 45 + i * (bw + 10), by, bw, 52, t, i !== 0 || !fl, null, u.sel === i));
+    const bw = 290, by = 560, fl = freeLeft();   // the four that summon in the row; the way to the other two rooms is down with '뒤로'
+    [fl ? `무료  ${mmss(fl)}` : `무료 ${freeN()}회`, `10+1회  ${PULL10_COST.toLocaleString()}`, `100+10회  ${PULL100_COST.toLocaleString()}`, '자동 소환', `무기고  ${Object.keys(s.owned).length}/${WEAPONS.length}`, `오락실  메달 ${s.medal > 99999 ? manTxt(s.medal) : s.medal}`]
+      .forEach((t, i) => i < 4 ? uiButton(MENU_BTN[i], 45 + i * (bw + 10), by, bw, 52, t, i !== 0 || !fl, null, u.sel === i) : uiButton(MENU_BTN[i], W - 444 + (i - 4) * 204, H - 58, 196, 40, t, true, null, u.sel === i));
     uiButton('back', 44, H - 58, 160, 40, '뒤로', true);
     if (u.msgT > 0) { setFont(15, 700); ptext(u.msg, cx, 546, PAL.candle, { align: 'center', sh: PAL.ink }); }
-    hintRow([['A/D', '이동'], ['Enter', '소환'], ['W/S', '레벨'], ['E', '모두 받기'], ['Esc', '뒤로']], W / 2, H - 22, 11);
+    hintRow([['A/D', '이동'], ['Enter', '소환'], ['W/S', '레벨'], ['E', '모두 받기'], ['Esc', '뒤로']], W / 2 - 100, H - 30, 11);
     drawGFx();
     return;
   }
@@ -965,7 +965,7 @@ function drawGachaBody(u, s) {
     // the letters are kept for the new grades (and '???' just before one is the tell); the others show by colour alone
     if (stalled || g >= G_NEW) gBig(stalled ? '???' : GRADES[g].name, W / 2, 140, 48 + Math.min(g, 12) * 3 + pop * 50, stalled ? '#ffffff' : col, pop * 14);
     if (g >= G_NEW && u.up < 0.45) gBig('등급 상승', W / 2, 190 - u.up * 40, 24, PAL.bone2);
-    setFont(15, 400); ptext(u.step < u.steps.length - 1 ? '탭' : '...', W / 2, H - 80, PAL.bone, { align: 'center' });
+    setFont(15, 400); ptext(u.step < u.steps.length - 1 ? '누르기' : '...', W / 2, H - 80, PAL.bone, { align: 'center' });
     hintRow([['Enter', '빨리'], ['Esc', '건너뛰기']], W / 2, H - 22, 11);
     drawGFx();
     return;
@@ -1021,7 +1021,7 @@ function drawGachaBody(u, s) {
     else {
       uiButton('again10', W / 2 - 482, by, 230, 48, `10+1회 더  ${PULL10_COST.toLocaleString()}`, s2.gems >= PULL10_COST);
       uiButton('again100', W / 2 - 237, by, 230, 48, `100+10회 더  ${PULL100_COST.toLocaleString()}`, s2.gems >= PULL100_COST);
-      uiButton('auto', W / 2 + 8, by, 230, 48, '혼석 다 쓸 때까지', s2.gems >= PULL10_COST);
+      uiButton('auto', W / 2 + 8, by, 230, 48, '자동 소환', s2.gems >= PULL10_COST);
       uiButton('ok', W / 2 + 253, by, 230, 48, '확인', true);
     }
   } else if (u.auto && u.auto.on) uiButton('stop', W / 2 - 115, 590, 230, 48, '멈춤', true);
@@ -1080,7 +1080,7 @@ function drawSplash(sp) {
   if (sp.t > 0.5 && (r.sure || r.p)) gBig(r.sure ? '확정' : `확률 ${pct(r.p)}`, W / 2 - 300, H / 2 + 20, 30 * pulse, col);
   if (r.isNew) gBig('NEW!', W / 2 + 300, H / 2 + 20, 44 * pulse, '#ff4a2a');
   else gBig(r.back ? `혼석 +${r.back}` : `강화 +${r.ref}`, W / 2 + 300, H / 2 + 20, 30, PAL.candle);
-  if (sp.t > 0.7) { setFont(12, 400); ptext('탭해서 계속', W / 2, H - 22, PAL.bone0, { align: 'center' }); }
+  if (sp.t > 0.7) { setFont(12, 400); ptext('눌러서 계속', W / 2, H - 22, PAL.bone0, { align: 'center' }); }
 }
 // one frame of the hero as a flat colour, cached
 const NEON = ['#fcee0a', '#00f0ff', '#ff2a6d'], tintC = {};
@@ -1189,8 +1189,8 @@ function drawArmory() {
     const x = ARM_X + (i % ARM_COLS) * (ARM_CW + ARM_G), y = ARM_Y + ((i / ARM_COLS) | 0) * (ARM_CH + ARM_G);
     const own = s.owned[w.id];
     if (own) wCard({ w, g: w.g, isNew: false, ref: refineOf(w.id), back: 0 }, x, y, ARM_CW, ARM_CH, true, 0.8);
-    else { pframe(x, y, ARM_CW, ARM_CH, { edge: PAL.ink, hi: PAL.iron, fill: PAL.ink }); setFont(12, 700); ptext(GRADES[w.g].name, x + ARM_CW / 2, y + 18, PAL.iron2, { align: 'center' }); setFont(24, 700); ptext('?', x + ARM_CW / 2, y + ARM_CH / 2 + 10, PAL.iron, { align: 'center' }); }
-    if (s.eq === w.id) tag('장착', x + 8, y + ARM_CH - 41, PAL.candle);
+    else { pframe(x, y, ARM_CW, ARM_CH, { edge: PAL.iron, hi: PAL.iron, fill: PAL.ink }); setFont(12, 700); ptext(GRADES[w.g].name, x + ARM_CW / 2, y + 18, PAL.iron2, { align: 'center' }); setFont(24, 700); ptext('?', x + ARM_CW / 2, y + ARM_CH / 2 + 10, PAL.iron, { align: 'center' }); }
+    if (s.eq === w.id) { setFont(12, 700); ptext('장착', x + 8, y + ARM_CH - 36, PAL.candle, { out: PAL.ink }); }
     if (i === u.sel) { ctx.fillStyle = PAL.bone2; const b = 4; ctx.fillRect(x - b, y - b, ARM_CW + b * 2, 2); ctx.fillRect(x - b, y + ARM_CH + b - 2, ARM_CW + b * 2, 2); ctx.fillRect(x - b, y - b, 2, ARM_CH + b * 2); ctx.fillRect(x + ARM_CW + b - 2, y - b, 2, ARM_CH + b * 2); }
   });
   // detail panel
@@ -1234,7 +1234,7 @@ function drawGemGain() {
   if (!run || !(run.gems > 0) || overT < 1) return;
   const x = W / 2, y = 34;
   setFont(15, 700);
-  const q = rewardReady(), t = `혼석 +${run.gems.toLocaleString()}${run.medals ? `, 메달 +${run.medals}` : ''}${q ? `. 받을 보상 ${q}개` : ''}`, w = ctx.measureText(t).width + 60;
+  const q = rewardReady(), t = `혼석 +${run.gems.toLocaleString()}${run.medals ? `, 메달 +${run.medals}` : ''}${q ? `. 받을 보상 ${q}개` : ''}`, w = ctx.measureText(t).width + 40;
   pframe(px2(x - w / 2), 12, px2(w), 34, { fill: PAL.ink2, edge: PAL.teal, hi: PAL.teal2 });
-  ptext(t, x + 10, y + 3, PAL.bone2, { align: 'center' });
+  ptext(t, x, y + 3, PAL.bone2, { align: 'center' });
 }

@@ -52,10 +52,10 @@ const SKILLS = [
     desc: lv => `엘리트와 보스에게 주는 피해 +${pctS(SKL.hunter.pct[lv - 1])}%` },
   { id: 'wound', name: '벌어진 상처', ic: '⚔', evoCard: 'dmg', evoName: '아물지 않는 상처', evoDesc: `적중할 때마다 반드시 상처를 입힌다. 상처는 사라지지 않고 무한 중첩된다.`,
     desc: lv => `적중 시 ${pctS(SKL.wound.ch[lv - 1])}% 확률로 상처를 입힌다. 초당 ${SKL.wound.dps[lv - 1]} 피해, 최대 ${SKL.wound.max[lv - 1]}중첩` },
-  { id: 'spat', name: '튀는 피', ic: '✴', evoCard: 'magnet', evoName: '피보라', evoDesc: '튄 피가 한 번 더 튄다. 상처 난 적에게는 반드시 발동',
+  { id: 'spat', name: '튀는 피', ic: '✴', evoCard: 'magnet', evoName: '피보라', evoDesc: '튄 피가 한 번 더 튄다. 상처 난 적을 때리면 반드시 튄다.',
     desc: lv => `적중 시 ${pctS(SKL.spat.ch[lv - 1])}% 확률로 피가 튀어 주변 적 ${SKL.spat.n[lv - 1]}마리에게 ${SKL.spat.dmg[lv - 1]} 피해와 상처` },
   { id: 'brand', name: '사형수 낙인', ic: '⊗', evoCard: 'kb', evoName: '집행일', evoDesc: `낙인이 ${SKL.brand.evoHits}회 적중마다 터지고 범위가 2배로 넓어진다.`,
-    desc: lv => `${SKL.brand.hits[lv - 1]}회 적중마다 낙인이 터져 주변에 ${SKL.brand.dmg[lv - 1]} 피해. 상처 하나당 +${pctS(WOUND_UP)}%` },
+    desc: lv => `${SKL.brand.hits[lv - 1]}회 적중마다 낙인이 터져 주변에 ${SKL.brand.dmg[lv - 1]} 피해. 상처 1중첩마다 피해 +${pctS(WOUND_UP)}%` },
   { id: 'venom', name: '독 위에 독', ic: '☣', evoCard: 'hp', evoName: '흑사병', evoDesc: `적중할 때마다 쌓인 독이 ${pctS(SKL.venom.up)}% 늘어난다. 죽으면 전부 주변 적에게 옮는다.`,
     desc: lv => `적중 시 독 ${SKL.venom.add[lv - 1]}중첩, 중첩당 초당 ${SKL.venom.dps[lv - 1]} 피해. 죽으면 절반이 주변 적에게 옮는다.` },
   { id: 'kin', name: '연좌제', ic: '⛓', evoCard: 'area', evoName: '멸문', evoDesc: `연쇄가 이어져 최대 ${SKL.kin.evoN}마리까지 함께 맞는다.`,
@@ -310,14 +310,13 @@ function updateSkills(dt) {
   // boss chests
   for (const c of chests) {
     c.t += dt; c.vz -= 1200 * dt; c.z = Math.max(0, c.z + c.vz * dt); if (c.z === 0) c.vz = 0;
-    if (c.t > 0.8 && Math.hypot(c.x - p.x, (c.y - p.y) * 1.4) < 50) { c.open = true; openChest(); }
+    if (c.t > 0.8 && Math.hypot(c.x - p.x, (c.y - p.y) * 1.4) < 72) { c.open = true; openChest(); }   // 50 left it shut for a hero walking along the lower wall
   }
   chests = chests.filter(c => !c.open);
 }
 function drawScythes() {
   const n = scytheCount();
   if (!n) return;
-  ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < n; i++) {
     const [sx, sy] = scythePos(i, n), y = sy - 40, spin = time * 14 + i;
     if (ATLAS.sk_scythe) {
@@ -351,7 +350,6 @@ function drawSkillGround() {
 }
 function drawShots() {
   wpnDraw();
-  ctx.globalCompositeOperation = 'lighter';
   for (const s of shots) {
     if (s.pix) continue;   // a weapon's own picture (10d_weaponfx.js drawWFx)
     const a = Math.min(1, s.life / 0.15);

@@ -17,20 +17,20 @@ const AREAS = [
   { id: 'clock', name: '고장 난 시계방', mat: '시계방', cards: ['aspd', 'spd', 'comboT'], floor: 1, props: [5, 6, 4],
     num: '적 이동 속도 +12%, 대시 쿨타임 -25%', set: { spd: 1.12, dash: 0.75 } },
   { id: 'gallows', name: '처형장 대기실', mat: '처형장', cards: ['crit', 'critDmg', 'rage'], floor: 2, props: [10, 9, 10],
-    num: '엘리트 2배, 엘리트 경험치와 혼석 -33%', set: { elite: 2, eliteTo: 0.2, drop: 2 / 3, stE: 2 / 3 } },
+    num: '엘리트 수 2배, 엘리트 경험치와 혼석 -33%', set: { elite: 2, eliteTo: 0.2, drop: 2 / 3, stE: 2 / 3 } },
   { id: 'files', name: '명부 창고', mat: '명부 창고', cards: ['area', 'magnet', 'xp'], floor: 3, props: [12, 13, 14],
-    num: '해골 비율 12%에서 20%, 경험치 +20%', set: { skull: 0.2, xp: 1.2 } },
+    num: '해골 비율 12%에서 20%로 증가, 경험치 +20%', set: { skull: 0.2, xp: 1.2 } },
 ];
 const AREA_BY = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const RULES = [
   { id: 'cut', name: '인원 감축', num: '적 체력 +40%, 적 수 -25%', set: { hp: 1.4, n: 0.75 } },
-  { id: 'hire', name: '엘리트 우대 채용', num: '엘리트 비율 10%에서 18%, 적 수 -15%, 엘리트 혼석 2배', set: { elite: 1.8, eliteTo: 0.18, n: 0.85, stE: 2 } },
+  { id: 'hire', name: '엘리트 우대 채용', num: '엘리트 비율 10%에서 18%로 증가, 적 수 -15%, 엘리트 혼석 2배', set: { elite: 1.8, eliteTo: 0.18, n: 0.85, stE: 2 } },
   { id: 'risk', name: '위험 수당', num: '받는 피해 +20%, 웨이브 혼석 +40%', set: { hurt: 1.2, stW: 1.4 } },
   { id: 'early', name: '조기 출근', num: '광란 5초 일찍 시작, 경험치 +15%', set: { rage: 5, xp: 1.15 } },
   { id: 'bonus', name: '보스 성과급', num: '보스 체력 +30%, 보스 혼석 3배', set: { boss: 1.3, stB: 3 } },
-  { id: 'kit', name: '구급함 철수', num: '웨이브 회복량 -50%, 회복 구슬 회복량 10에서 25', set: { heal: 0.5, orbH: 25 } },
-  { id: 'over', name: '야근 수당', num: '적 이동 속도 +15%, 콤보 피해 한도 60%에서 80%', set: { spd: 1.15, heat: 0.8 } },
-  { id: 'shift', name: '격일 근무', num: '홀수 웨이브 적 수 +15%, 짝수 웨이브 -30%', set: { odd: 1.15, even: 0.7 } },
+  { id: 'kit', name: '구급함 철수', num: '웨이브 회복량 -50%, 회복 구슬 회복량 10에서 25로 증가', set: { heal: 0.5, orbH: 25 } },
+  { id: 'over', name: '야근 수당', num: '적 이동 속도 +15%, 콤보 피해 한도 60%에서 80%로 증가', set: { spd: 1.15, heat: 0.8 } },
+  { id: 'shift', name: '격일 근무', num: '홀수 웨이브 적 수 +15%, 짝수 웨이브 적 수 -30%', set: { odd: 1.15, even: 0.7 } },
 ];
 const RULE_BY = Object.fromEntries(RULES.map(r => [r.id, r]));
 const areaNow = () => run && run.area ? AREA_BY[run.area] : null;
@@ -162,8 +162,8 @@ function drawAreaCard(o, i, n) {
   // the rule: a sentence for the place's own, the name for a house rule, then the numbers
   if (o.r) { setFont(15, 700); ptext(`사규: ${o.r.name}`, cx, y + 216, PAL.candle, { align: 'center', sh: PAL.ink }); }
   const nl = r.num.split(', '); setFont(nl.length > 2 || o.r ? 12 : 15, 400); nl.forEach((t, j) => ptext(t, cx, y + (o.r ? 233 : 221) + j * (o.r ? 14 : 22), PAL.bone2, { align: 'center', sh: PAL.ink }));
-  divider(cx, y + 264, PLW - 48);
-  setFont(12, 700); ptext('레벨 업마다 하나는 반드시 등장', cx, y + 286, PAL.bone0, { align: 'center' });
+  divider(cx, y + 260, PLW - 48);
+  setFont(12, 700); ptext('레벨 업마다 하나는 반드시 등장', cx, y + 279, PAL.bone0, { align: 'center' });
   a.cards.forEach((id, j) => {
     const c = CARDS.find(c => c.id === id), k = areaFor(id)[0], cnt = Math.min(3, P.cnt[id] || 0), bx = px2(cx + (j - 1) * 110 - 26), by = y + 298;
     if (k) pframe(bx - 4, by - 4, 60, 60, { edge: PAL.candle, hi: PAL.flame, fill: PAL.stone3 });
@@ -175,9 +175,9 @@ function drawAreaCard(o, i, n) {
   });
   // what the named elite of its fourth wave carries (05d_nicks.js, 07c_relics.js)
   const who = NICKS.find(k => k.area === a.id), ry = y + 408; divider(cx, ry - 6, PLW - 48);
-  setFont(12, 700); ptext(`4번째 웨이브: ${who.name}의 유품`, x + 76, ry + 20, PAL.candle, { sh: PAL.ink });
+  setFont(12, 700); ptext(`네 번째 웨이브: ${who.name}`, x + 76, ry + 20, PAL.candle, { sh: PAL.ink });
   well(x + 24, ry + 8, 44, 44);
-  if (o.k) { keepIcon(o.k, x + 46, ry + 30, 32); setFont(15, 700); ptext(o.k.name, x + 76, ry + 38, PAL.bone2, { sh: PAL.ink }); setFont(12, 400); ptext(o.k.txt, x + 76, ry + 55, PAL.bone); }
+  if (o.k) { keepIcon(o.k, x + 46, ry + 30, 32); setFont(15, 700); ptext(`유품: ${o.k.name}`, x + 76, ry + 38, PAL.bone2, { sh: PAL.ink }); setFont(12, 400); plines(wrapText(o.k.txt, PLW - 100), x + 76, ry + 55, PAL.bone, 15); }
   else { drawIcon('xp', '', x + 46, ry + 30, 32, '#fff'); setFont(15, 700); ptext('전설 재료 카드', x + 76, ry + 38, RAR[4].col, { sh: PAL.ink }); }
   setFont(15, 400); ptext(String(i + 1), x + PLW - 20, y + PLH - 14, sel ? PAL.bone2 : PAL.bone0, { align: 'center' });
 }

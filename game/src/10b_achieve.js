@@ -151,7 +151,7 @@ function updateAch(dt) {
     if (achClaim(a)) { SFX.pick(); achMsg(`혈정 +${a.reward.toLocaleString()}, 혼석 +${achStone(a).toLocaleString()} 획득`, true); }
     else if (a.unlock && achDone(a)) achMsg(`${josa(CHAR_BY[a.unlock].name, '은', '는')} 캐릭터 화면에서 해금`, true);
     else if (SAVE.ach[a.id]) achMsg('이미 받은 보상');
-    else { SFX.deny(); achMsg('아직 미달성'); }
+    else { SFX.deny(); achMsg('조건 미달성'); }
   };
   const c = u.sel < ACH_ROWS ? 0 : 1, r = u.sel % ACH_ROWS, colN = cc => Math.min(ACH_ROWS, ACH.length - cc * ACH_ROWS);
   if (u.bar >= 0) {

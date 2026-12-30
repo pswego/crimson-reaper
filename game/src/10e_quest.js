@@ -6,7 +6,7 @@ const QUEST = [
   { k: 'kill', mul: 1, n: b => Math.max(100, Math.round(b * b * 3 / 50) * 50), t: n => `적 ${n.toLocaleString()}마리 처치`, add: () => kills },
   { k: 'elite', mul: 1, n: b => Math.max(2, Math.round(b * 0.5)), t: n => `엘리트 ${n}마리 처치`, add: () => run.elites || 0 },
   { k: 'boss', mul: 1.2, n: b => Math.max(1, Math.round(b / 7)), t: n => `보스 ${n}마리 처치`, add: () => run.bossKills },
-  { k: 'wave', mul: 1, n: b => Math.max(4, Math.round(b * 0.9)), t: n => `웨이브 ${n}개 돌파`, add: () => Math.max(0, wave - 1 - run.skipped) },
+  { k: 'wave', mul: 1, n: b => Math.max(4, Math.round(b * 0.9)), t: n => `웨이브 ${n}개 완료`, add: () => Math.max(0, wave - 1 - run.skipped) },
   { k: 'combo', mul: 0.8, max: true, n: b => clamp(Math.round(b * 0.5) * 10, 30, 200), t: n => `한 판에서 콤보 ${n} 달성`, add: () => bestCombo },
   { k: 'run', mul: 0.8, n: () => 1, t: n => `출격 ${n}회`, add: () => 1 },
 ];
@@ -57,7 +57,7 @@ function rewardRows() {
   return [
     ...questList().map((q, i) => ({ id: 'q' + i, name: QUEST_BY[q.k].t(q.n), gems: q.r, k: q.p / q.n, sub: `${q.p.toLocaleString()}/${q.n.toLocaleString()}`, ok: q.p >= q.n })),
     { id: 'afk', name: '제단에 쌓인 혼석', gems: a, k: h / AFK.cap, sub: h >= AFK.cap ? '가득 참' : `시간당 ${afkRate().toLocaleString()}`, ok: a >= 100 },
-    { id: 'mile', name: `최고 웨이브 ${m} 달성`, gems: mileGems(), k: bw / m, sub: `${Math.min(bw, m)}/${m}`, ok: bw >= m },
+    { id: 'mile', name: `웨이브 ${m} 도달`, gems: mileGems(), k: bw / m, sub: `${Math.min(bw, m)}/${m}`, ok: bw >= m },
     { id: 'swap', name: `혈정 ${SWAP.blood}개 교환`, gems: SWAP.gems, k: SAVE.blood / SWAP.blood, sub: `보유 ${SAVE.blood.toLocaleString()}`, ok: SAVE.blood >= SWAP.blood },
   ];
 }

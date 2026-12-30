@@ -264,16 +264,19 @@ function vMenu(key, items, x, y, w, rowH, sel, opts = {}) {
   let act = null, iy = y;
   const big = (opts.size || 26) >= 22, full = rowH;
   items.forEach((it, i) => {
-    rowH = it.sub ? full : opts.bare || full;      // bare: the height of a row with no second line
+    const line = it.sub && !opts.inline;   // inline (the title): one line a row, what it says about itself at the right end, a badge in its place
+    rowH = line || opts.inline ? full : opts.bare || full;      // bare: the height of a row with no second line
     const on = it.on !== false, cur = i === sel;
     const hov = mx >= x - 30 && mx <= x + w && my >= iy && my <= iy + rowH;
     if (hov && mouseMoved && on) opts.onHover && opts.onHover(i);
-    const ly = iy + Math.round(rowH / 2) + (it.sub ? 0 : big ? 9 : 6);
+    const ly = iy + Math.round(rowH / 2) + (line ? 0 : big ? 9 : 6);
     if (cur) pointer(x - 22 + ((time * 3 | 0) % 2) * 2, ly - (big ? 9 : 6));
     setFont(big ? 24 : 15, 700);
     const lw = ptext(it.label, x, ly, !on ? PAL.iron2 : cur ? PAL.bone2 : PAL.bone, { sh: PAL.ink });
-    if (it.sub) { setFont(12, 400); ptext(it.sub, x, ly + 18, cur ? PAL.bone2 : PAL.bone0); }
-    if (it.badge) tag(it.badge, x + lw + 14, ly - (big ? 9 : 6), PAL.candle);
+    if (line) { setFont(12, 400); ptext(it.sub, x, ly + 18, cur ? PAL.bone2 : PAL.bone0); }
+    else if (it.sub && !it.badge) { setFont(12, 400); ptext(it.sub, x + opts.inline, ly - 2, cur ? PAL.bone2 : PAL.bone0, { align: 'right' }); }
+    if (it.badge && opts.inline) { setFont(12, 700); ptext(it.badge, x + opts.inline, ly - 2, PAL.candle, { align: 'right', sh: PAL.ink }); }
+    else if (it.badge) tag(it.badge, x + lw + 14, ly - (big ? 9 : 6), PAL.candle);
     if (on && hov && okHit('Mouse0')) act = it.id;
     iy += rowH;
   });

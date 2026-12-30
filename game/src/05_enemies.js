@@ -378,7 +378,7 @@ function edgeSpot() {
 // (alive: cap, first: delay of the first group, gap: seconds between groups, size: group size,
 //  spd: enemy speed, inv: the player's invulnerability after a hit, normally 0.8s)
 const EARLY = {
-  1: { alive: 12, first: 2.6, gap: 2.1, size: [3, 5], spd: 0.85, inv: 1.1 },
+  1: { alive: 12, first: 1.4, gap: 1.8, size: [3, 5], spd: 0.85, inv: 1.1 },
   2: { alive: 22, first: 1.6, gap: 1.6, size: [4, 7], spd: 0.93, inv: 0.95 },
 };
 // enemies per wave, 1-20, set by hand (boss waves: the adds that come with the boss). It goes up and down like Vampire

@@ -31,7 +31,8 @@ function keepRun() {
   keepDry = true;
   try {
     SAVE = JSON.parse(JSON.stringify(save)); run = { ...r, st: { ...r.st } };
-    const from = JSON.parse(JSON.stringify(save));
+    // against the save on disk, not the one in hand: bosses, named elites and relics are counted as they fall and were left out (2026-12-30)
+    const from = JSON.parse(localStorage.getItem(SAVE_KEY)) || JSON.parse(JSON.stringify(save));
     buildTally();
     localStorage.setItem(KEEP_KEY, JSON.stringify({ wave, blood: tally.total, gems: run.gems, d: keepDiff(from, SAVE) }));
   } catch (e) {} finally { SAVE = save; run = r; tally = t; keepDry = false; }

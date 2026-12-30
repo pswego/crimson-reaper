@@ -35,7 +35,7 @@ const navBack = () => hit('Escape');
 // play time of the current run: counts only while the run is live (not paused, not after death)
 let runClock = 0, runClockOf = null;
 const fmtClock = t => `${(t / 60) | 0}:${String((t % 60) | 0).padStart(2, '0')}`;
-function startRun(d = null) { duty = d; resetGame(); state = 'play'; time = 0; }
+function startRun(d = null) { duty = d; placeProps(); resetGame(); state = 'play'; time = 0; }
 function toTitle() { duty = null; resetGame(); state = 'title'; titleUI.sel = 0; }
 
 // ---------------------------------------------------------------- title & pause menus
@@ -66,7 +66,7 @@ function titleGo(id) {
   if (id === 'start') { if (isTest()) openTest('title'); else startRun(); }
   else if (id === 'chars') openChars();
   else if (id === 'shop') openShop('title');
-  else if (id === 'ledger') { if (achClaimable().length) openAch(); else openLedger(); }
+  else if (id === 'ledger') openLedger();
   else if (id === 'gacha') openGacha();
   else if (id === 'armory') openArmory('title');
   else if (id === 'options') openOptions('title');
@@ -239,7 +239,7 @@ function updateOver(dt) {
 // ---------------------------------------------------------------- first run: a few tips during wave 1
 // only on the very first run (no run finished yet), one at a time in the free strip above the key hints.
 const FIRST_TIPS = [
-  [3, 'K  대시, 이동 중 무적'],
+  [3, 'K  대시, 대시하는 동안 무적'],
   [10, 'J  길게 누르면 연속 공격'],
   [17, 'L  게이지가 가득 차면 필살기'],
   [24, '경험치 구슬은 다가가면 자동 획득'],
@@ -355,9 +355,12 @@ function tick(dt) {
   const menu = state === 'title' || state === 'shop' || state === 'chars' || state === 'duty' || state === 'ledger' || state === 'ach' || state === 'acct' || state === 'test' && TEST.from === 'title' || state === 'gacha' || state === 'armory' || state === 'arcade' || state === 'options' && optUI && optUI.from === 'title';
   // with thumbs on the screen the view goes on past the right and lower wall, or the hero stood under the buttons there
   const pad = TOUCH.on && !menu ? 300 / cam.zoom : 0;
-  const tx = clamp(menu ? ARENA.w / 2 + Math.sin(titleT * 0.05) * 700 : P.x, hw, ARENA.w - hw + pad);
+  // everywhere the view goes a little past the side walls and the lower one: a hero with his back to a wall was cut in half by the
+  // screen's edge or stood under the boss's bar (first-player test, 2026-12-30)
+  const side = menu ? 0 : 170 / cam.zoom, low = menu ? 0 : 90 / cam.zoom;
+  const tx = clamp(menu ? ARENA.w / 2 + Math.sin(titleT * 0.05) * 700 : P.x, hw - side, ARENA.w - hw + Math.max(side, pad));
   // and past the upper wall everywhere: the gauges and the wave line lay over a hero who fought there
-  const ty = clamp(menu ? ARENA.h / 2 + Math.cos(titleT * 0.037) * 380 : P.y - 50, hh - (menu ? 0 : 140 / cam.zoom), ARENA.h - hh + pad * 0.4);
+  const ty = clamp(menu ? ARENA.h / 2 + Math.cos(titleT * 0.037) * 380 : P.y - 50, hh - (menu ? 0 : 140 / cam.zoom), ARENA.h - hh + Math.max(low, pad * 0.4));
   const k = 1 - Math.exp(-(menu ? 0.8 : 7) * dt);
   cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   cam.shake = Math.max(0, cam.shake - dt * 45);

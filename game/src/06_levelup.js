@@ -21,14 +21,14 @@ const CARDS = [
   { id: 'critDmg', name: '충혈된 눈', ic: '✸', t: [0.20, 0.25, 0.35, 0.45, 0.60], lab: '치명타 피해', val: v => `+${pc(v)}`, tot: t => pc(1.8 + t), base: true },
   { id: 'hp', name: '소 심장 한 근', ic: '♥', t: [15, 20, 25, 30, 45], lab: '최대 체력', val: v => `+${Math.round(v)}`, tot: t => String(Math.round(P.maxHp - P.st.hp + t)), base: true, note: '늘어난 만큼 체력도 회복' },
   { id: 'spd', name: '깃털 장화', ic: '➤', t: [0.05, 0.10, 0.15, 0.25, 0.30], cap: 0.6, lab: '이동 속도', val: v => `+${pc(v)}` },
-  { id: 'area', name: '공격 범위', ic: '◠', t: [0.05, 0.10, 0.20, 0.25, 0.35], cap: 0.8, lab: '모든 범위', val: v => `+${pc(v)}`, note: '기술과 무기 능력에도 적용' },
+  { id: 'area', name: '공격 범위', ic: '◠', t: [0.05, 0.10, 0.20, 0.25, 0.35], cap: 0.8, lab: '공격 범위', val: v => `+${pc(v)}`, note: '기술과 무기 능력에도 적용' },
   { id: 'comboT', name: '모래 한 줌 더', ic: '♪', t: [0.36, 0.48, 0.6, 0.72, 1.08], cap: 3, lab: '콤보 유지 시간', val: v => `+${Math.round(v / 2.4 * 100)}%` },
   { id: 'heat', name: '불붙은 해골', ic: '♨', t: [0.010, 0.015, 0.020, 0.025, 0.035], lab: '콤보 피해', val: v => `+${pc(v * 10)}`, note: '콤보 100당 증가량, 최대 +60%' },
   { id: 'steal', name: '송곳니 빨대', ic: '✚', t: [0.02, 0.03, 0.04, 0.05, 0.10], cap: 0.15, lab: '흡혈 확률', val: v => `+${pc(v)}`, note: '적중할 때 이 확률로 체력 1 회복' },
   { id: 'armor', name: '사슬 방패', ic: '⛨', t: [5, 10, 15, 20, 30], lab: '방어력', val: v => `+${Math.round(v)}`, totLab: '받는 피해', tot: t => `-${Math.round(t / (t + 50) * 100)}%` },
   { id: 'magnet', name: '말굽 자석', ic: '◉', t: [0.20, 0.25, 0.35, 0.45, 0.70], cap: 2, lab: '획득 범위', val: v => `+${pc(v)}` },
   { id: 'xp', name: '제3의 눈', ic: '✦', t: [0.05, 0.10, 0.15, 0.20, 0.35], lab: '경험치 획득량', val: v => `+${pc(v)}` },
-  { id: 'rage', name: '움켜쥔 주먹', ic: '⚡', t: [0.10, 0.15, 0.20, 0.25, 0.35], cap: 1, lab: '필살기 충전량', val: v => `+${pc(v)}` },
+  { id: 'rage', name: '움켜쥔 주먹', ic: '⚡', t: [0.10, 0.15, 0.20, 0.25, 0.35], cap: 1, lab: '필살기 게이지 획득량', val: v => `+${pc(v)}` },
   { id: 'kb', name: '묵직한 일격', ic: '✺', t: [0.15, 0.20, 0.25, 0.35, 0.50], lab: '넉백 거리', val: v => `+${pc(v)}` },
 ];
 for (const c of CARDS) c.fmt = v => `${c.lab} ${c.val(v)}`;
@@ -180,7 +180,7 @@ function cardView(k) {
     // owned: both levels ('Lv3' alone read as 'needs Lv3'); a small pointer between them, not an arrow (C-32)
     w.tag = own ? `Lv${from} ▸ Lv${to}` : to > 1 ? `새 기술 Lv${to}` : '새 기술';
     w.tagCol = own ? PAL.blood : PAL.teal;
-    const mate = !own && fusMate(c.id); if (mate) { w.tag = `${mate.name}의 짝`; w.tagCol = PAL.candle0; }   // evolved, the two fuse (07d_fusions.js)
+    const mate = !own && fusMate(c.id); if (mate) { w.tag = `합체 짝: ${mate.name}`; w.tagCol = PAL.candle0; }   // evolved, the two fuse (07d_fusions.js)
     w.head = k.plain ? '' : R.name;
     w.desc = c.desc(to);
     const card = CARDS.find(x => x.id === c.evoCard), cnt = Math.min(3, P.cnt[c.evoCard] || 0);
@@ -407,8 +407,8 @@ function drawCard(u, k, i, n) {
     pframe(-CW / 2, -CH / 2, CW, CH, { edge: on ? PAL.blood2 : PAL.blood, hi: on ? PAL.blood3 : PAL.blood2, fill: 'rgba(0,0,0,0)' });
     const my0 = -CH / 2 + ART_Y + ART_H / 2;   // over the art window, clear of the text
     box(-CW / 2 + 16, my0 - 30, CW - 32, 62, PAL.ink);
-    setFont(12, 700); ptext('다시 누르면 제거', 0, my0 - 4, PAL.blood3, { align: 'center' });
-    setFont(12, 400); ptext('이번 판의 후보에서 제외', 0, my0 + 18, PAL.bone, { align: 'center' });
+    setFont(12, 700); ptext('다시 누르면 지우기', 0, my0 - 4, PAL.blood3, { align: 'center' });
+    setFont(12, 400); ptext('이번 판에서 제외', 0, my0 + 18, PAL.bone, { align: 'center' });
   }
   ctx.restore();
 }

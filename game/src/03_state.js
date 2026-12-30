@@ -45,7 +45,7 @@ function refundOldShop(s) {
 function curseMaxOf(s) { return Math.min(5, Math.max(s.best.winCurse + 1, s.curseKeep || 0)); }
 let SAVE = loadSave(), OPEN_ALL = false;   // OPEN_ALL: the owner's account is signed in
 const curseMax = () => curseMaxOf(SAVE);
-function persist() { if (SIM || typeof keepDry !== 'undefined' && keepDry) return; if (OPEN_ALL) openAll(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) {} if (typeof cloudDirty === 'function') cloudDirty(); }
+function persist() { if (SIM || typeof keepDry !== 'undefined' && keepDry) return; if (OPEN_ALL) openAll(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); if (typeof midRun === 'function' && localStorage.getItem(KEEP_KEY) && midRun()) keepRun(); } catch (e) {} if (typeof cloudDirty === 'function') cloudDirty(); }
 const fmtPct = v => Math.round(v * 100) + '%';
 // Korean particle after a name or a number: josa('광전사', '을', '를') -> '광전사를'. A number reads by its last digit
 // (0 영/십/백, 1 일, 3 삼, 6 육, 7 칠, 8 팔 end in a consonant).

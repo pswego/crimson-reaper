@@ -23,14 +23,14 @@ const HERO = {
 // what the hero does, in words, with the numbers of the level it has (lv; 1 when nothing is given)
 const HTXT = {
   reaper: (H, v) => [`적을 처치해 혼 ${H.need}개를 모으면 다음 3타가 주변의 적을 모두 수확한다.`, `수확에 맞은 적은 체력 ${pctS(H.cull)}% 이하면 즉사`, `수확할 때마다 이번 판 피해 +${pc1(H.grow * v * 100)}%, 무한 중첩`],
-  berserker: (H, v) => [`최대 체력 -30%, 잃은 체력 10%당 피해 +10%, 공격 속도 +${pctS(H.spd / 10)}%`, `웨이브마다 한 번, 죽을 피해를 받으면 쓰러지지 않고 ${pc1(H.rage * v)}초 동안 폭주`, `폭주 중에는 공격 속도 +${pctS(H.rageSpd)}%, 적중할 때마다 체력 회복`],
-  gravekeeper: (H, v) => [`낫 대신 쇠뇌를 쏜다. 기본 공격은 화살 ${H.n}발, 3타는 관통 화살 ${H.n * H.fin}발. 최대 체력 -20%`, `적중할 때마다 공격 속도 +${pc1(H.ramp * 100)}%, 최대 +${pctS(H.max * v)}%. 이동 중에도 사격 가능`, `${H.need}회 적중하면 화살 +1발, 늘 때마다 필요 횟수 증가. 중첩 기술은 화살 3발을 1회로 계산`],
-  dancer: (H, v) => ['대시 2회 충전, 치명타 확률 30%', `대시 후 ${pc1(H.t * v)}초 동안 공격과 무기 능력이 모두 치명타`, `치명타로 처치할 때마다 대시 쿨타임 ${H.back}초 감소`],
+  berserker: (H, v) => [`최대 체력 -30%. 잃은 체력 10%마다 피해 +10%, 공격 속도 +${pctS(H.spd / 10)}%`, `웨이브마다 한 번, 죽을 피해를 받으면 쓰러지지 않고 ${pc1(H.rage * v)}초 동안 폭주`, `폭주 중에는 공격 속도 +${pctS(H.rageSpd)}%, 적중할 때마다 체력 회복`],
+  gravekeeper: (H, v) => [`낫 대신 쇠뇌를 쏜다. 기본 공격은 화살 ${H.n}발, 3타는 관통 화살 ${H.n * H.fin}발. 최대 체력 -20%`, `적중할 때마다 공격 속도 +${pc1(H.ramp * 100)}%, 최대 +${pctS(H.max * v)}%. 이동 중에도 사격 가능`, `${H.need}회 적중하면 화살 +1발. 화살이 늘수록 필요 횟수도 증가. 독처럼 쌓이는 기술은 화살 3발을 적중 1회로 계산`],
+  dancer: (H, v) => ['대시 2회 충전, 치명타 확률 30%', `대시 후 ${pc1(H.t * v)}초 동안 기본 공격과 무기 능력이 모두 치명타`, `치명타로 처치할 때마다 대시 쿨타임 ${H.back}초 감소`],
   knight: (H, v) => [`방패 ${H.max}장. 한 장이 피해를 1회 막고 ${pc1(H.cd / v)}초 뒤 회복된다. 웨이브 ${FINAL_WAVE}부터는 회복이 느려진다.`, `방패로 막으면 충격파가 터지고 ${H.t}초 동안 피해 +${pctS(H.up)}%`, '받는 피해 -25%, 대시로 지나간 적에게 20 피해'],
-  headsman: (H, v) => [`체력 ${pc1(H.cull * (0.6 + 0.4 * v) * 100)}% 이하인 적은 무엇에 맞아도 참수. 치명타로 처치해도 참수된다.`, `참수할 때마다 이번 판 치명타 피해 +${(H.grow * v * 100).toFixed(2)}%, 무한 중첩`, '단두대 기술을 가지고 시작'],
+  headsman: (H, v) => [`체력 ${pc1(H.cull * (0.6 + 0.4 * v) * 100)}% 이하인 적은 무엇에 맞아도 참수. 치명타로 처치한 적도 참수로 센다.`, `참수할 때마다 이번 판 치명타 피해 +${(H.grow * v * 100).toFixed(2)}%, 무한 중첩`, '단두대 기술을 가지고 시작'],
   plague: (H, v) => [`독, 상처, 화상 피해 +${pctS(H.dot * v)}%, 기본 공격 피해 -${pctS(1 - H.atk)}%`, '중독된 적이 죽으면 터지면서 주변에 독을 퍼뜨린다.', `'독 위에 독' 기술을 가지고 시작, 적중할 때마다 독 1중첩 추가`],
   doll: (H, v) => [`분신의 3타에도 무기 능력이 ${pctS(H.again * v)}% 위력으로 발동`, `${H.need}회 적중하면 태엽이 풀려 ${pc1(H.t * v)}초 동안 공격 속도 +${pctS(H.spd)}%`, '도플갱어 기술을 가지고 시작'],
-  gambler: (H, v) => [`공격할 때마다 주사위를 굴린다. 1이 나오면 피해 ${H.face[0]}배, 6이 나오면 ${H.face[5]}배`, `세 눈이 모두 같으면 잭팟. 3타 피해 ${pc1(H.jack * v)}배, 무기 능력 2회 추가, 체력과 게이지 회복`, `세 눈이 연속이면 스트레이트. 3타 피해 ${pc1(H.row * v)}배`],
+  gambler: (H, v) => [`공격할 때마다 주사위를 굴린다. 1이 나오면 피해 ${H.face[0]}배, 6이 나오면 ${H.face[5]}배`, `세 번 굴린 눈이 모두 같으면 잭팟. 3타 피해 ${pc1(H.jack * v)}배, 무기 능력 2회 추가, 체력과 게이지 회복`, `세 눈이 이어지면 스트레이트. 3타 피해 ${pc1(H.row * v)}배`],
   witch: (H, v) => [`무기 능력 피해 +${pctS(H.wpn * v)}%, 기본 공격 피해 -${pctS(1 - H.atk)}%`, `${H.need}회 적중마다 별똥별 ${H.n}개 낙하`, '붉은 번개 기술을 가지고 시작'],
 };
 const heroTraits = (id, lv = 1) => HTXT[id](heroNum(id), 1 + HUP.own * (lv - 1));
@@ -69,7 +69,7 @@ const HACT = {
     hit(e, h, H, crit, wp) { const p = P; if (p.ht > 0 && wp && p.hcd <= 0 && p.hp < p.maxHp) { p.hcd = 0.08; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.02); } },
     kill() { const p = P; if (p.ht > 0) run.rageBest = Math.max(run.rageBest || 0, ++p.rageN); },
     save(H) { const p = P; if (p.endWave === wave) return false; p.endWave = wave; p.hp = 1; p.inv = 1.6; p.ht = H.rage * p.hv; p.rageN = 0; slowT = 0.5; slowScale = 0.25; addShake(16); SFX.special(); if (!SIM) { fxRing(p.x, p.y, 260, '#ff3a5a', { w: 10 }); heroSay('아직', '#ff3a5a', 36); } for (const e of enemies) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 240) e.stun = Math.max(e.stun, 0.6); return true; },
-    meter: H => P.ht > 0 ? ['폭주', P.ht / (H.rage * P.hv), '흡혈'] : ['버티기', P.endWave === wave ? 0 : 1, P.endWave === wave ? '씀' : '웨이브마다 한 번'],
+    meter: H => P.ht > 0 ? ['폭주', P.ht / (H.rage * P.hv), '흡혈'] : ['버티기', P.endWave === wave ? 0 : 1, P.endWave === wave ? '사용함' : '웨이브마다 한 번'],
   },
   // 야경꾼: no blade. Every blow of the combo is a volley (shootBolts), every hit makes the next one come sooner, and the
   // quiver grows for as long as he keeps hitting
@@ -123,7 +123,7 @@ const HACT = {
       for (const o of wpnNear(8, e, r)) if (o !== e) addVenom(o, n);
       if (!SIM && wFx.length < 44) { fxRing(e.x, e.y, r, '#8fdc3c', { w: 6 }); burstPix(['slime', 'bub'], 5, e.x, hitY(e), { g: 500 }); }
     },
-    meter: () => { let n = 0; for (const e of enemies) if (!e.dead && e.ven > 0) n++; return ['감염', null, `${n}마리`]; },
+    meter: () => { let n = 0; for (const e of enemies) if (!e.dead && e.ven > 0) n++; return ['중독', null, `${n}마리`]; },
   },
   // 태엽 인형: its doubles use the weapon's ability too; blows wind the spring, and a wound spring lets go
   doll: {

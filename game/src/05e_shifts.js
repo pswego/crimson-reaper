@@ -11,7 +11,7 @@ const MIXES = [
   { id: 'range', name: '해골 사격장', sub: '해골 불덩이 피해 증가', n: 0.5, hp: 2, type: () => Math.random() < 0.6 && count('skull') < 14 ? 'skull' : 'ghoul' },
   { id: 'feast', name: '거한 회식', sub: '거한 8마리, 구울 30마리', n: 0, hp: 2.5, type: () => run.mix.b < 8 && Math.random() < 0.3 ? (run.mix.b++, 'brute') : 'ghoul' },
   { id: 'leave', name: '퇴근 시간', sub: '35초 뒤 남은 적 귀가, 그 전까지 경험치 1.5배', n: 1.15, hp: 1 },
-  { id: 'works', name: '바닥 공사', sub: '가시 함정 등장, 적도 피해', n: 1, hp: 1.4 },
+  { id: 'works', name: '바닥 공사', sub: '가시 함정 등장, 적도 밟으면 피해', n: 1, hp: 1.4 },
   { id: 'swap', name: '인사 이동', sub: '처치한 구울 일부가 박쥐로 부활', n: 0.85, hp: 1 },
 ];
 // leave: at t seconds everybody still there turns round and runs for home, no reward for those. What falls before that gives xp times the usual
@@ -19,8 +19,8 @@ const MIXES = [
 // swap: a ghoul that falls is moved to another department
 const MIX = { leaveT: 35, leaveXp: 1.5, homeT: 1.7, homeSpd: 330, gap: 1.15, warn: 0.95, r: 98, cut: 0.5, cutBig: 0.12, dmg: 14, back: 1 / 3 };
 const JOBS = [
-  { id: 'help', name: '옆 부서 지원', sub: '더 많이 처치하면 혼석과 체력 지급' },
-  { id: 'altar', name: '현장 보존', sub: '제단 주변을 12초 동안 방어' },
+  { id: 'help', name: '옆 부서 지원', sub: '지원 온 동료보다 많이 처치하면 혼석과 체력 지급' },
+  { id: 'altar', name: '현장 보존', sub: '제단 주변 원 안에 모두 합쳐 12초 서 있기' },
   { id: 'gold', name: '황금 구울 단속', sub: '황금 구울 3마리가 차례로 등장' },
   { id: 'chief', name: '담당자 한 명', sub: '구울 40마리를 데리고 등장', from: 23 },
 ];
@@ -154,7 +154,7 @@ function drawJobText() {
   const j = run.job, put = (x, y, t, c, s = 15) => { setFont(s, 700); ptext(t, x, y, c, { align: 'center', out: PAL.ink }); };
   if (j && j.id === 'altar' && !j.done) { const [x, y] = toScreen(j.x, j.y - 104); const s = `${Math.ceil(JOB.altarT - j.t)}초`; if (!inRects(hudRects(), x, y, 10)) put(x, y, s, j.in ? PAL.moss : PAL.bone); jobBox('제단 지키기', s, j.in ? PAL.moss : PAL.bone0, j.in ? PAL.moss : PAL.bone0, j.t / JOB.altarT); }
   if (run.mix && run.mix.id === 'leave' && !run.mix.out && waveState === 'fight') { const s = Math.max(0, MIX.leaveT - waveT); jobBox('퇴근까지', `${Math.ceil(s)}초`, PAL.bone, s < 10 ? PAL.candle : PAL.bone2, 1 - s / MIX.leaveT); }
-  if (j && j.id === 'help' && helper) { const m = mineOf(j); jobBox(`나 ${m.toLocaleString()}`, `${helper.c.name} ${j.n.toLocaleString()}`, m >= j.n ? PAL.candle : PAL.bone0, m >= j.n ? PAL.bone0 : PAL.teal2, 0); }
+  if (j && j.id === 'help' && helper) { const m = mineOf(j); jobBox(`나 ${m.toLocaleString()}마리`, `${helper.c.name} ${j.n.toLocaleString()}마리`, m >= j.n ? PAL.candle : PAL.bone0, m >= j.n ? PAL.bone0 : PAL.teal2, 0); }
   if (helper) { const [x, y] = toScreen(helper.x, helper.y - 128); if (x > 0 && x < W && y > 0 && y < H && !inRects(hudRects(), x, y, 10)) { setFont(12, 700); ptext(helper.bye > 0 ? helper.won ? '먼저 갑니다.' : '졌네.' : helper.c.name, x, y, PAL.teal2, { align: 'center', out: PAL.ink }); } }
 }
 // arrows at the edge: the side they come from, the altar while it is out of sight

@@ -169,7 +169,7 @@ async function cloudLogin() {
       await L.signInWithCredential(L.auth, L.GoogleAuthProvider.credential(r.id, r.access)); return;
     }
     const g = new L.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' }); await L.signInWithPopup(L.auth, g); }
-  catch (e) { if (n !== C.ask) return; C.note = LOGIN_ERR[e.code] || `로그인하지 못했습니다. (오류 ${e.code || e.name})`; SFX.deny(); }
+  catch (e) { if (n !== C.ask) return; C.note = LOGIN_ERR[e.code] || `로그인하지 못했습니다. 오류: ${e.code || e.name}`; SFX.deny(); }
 }
 // the Windows app is closing: what the account does not have yet goes up now
 const cloudBye = () => CLOUD.user && cloudSnap() !== cMeta.base ? cloudSync() : 0;
@@ -213,17 +213,23 @@ function updateAcct() {
   if (id === 'logout') cloudLogout();
 }
 function drawAcct() {
-  const C = CLOUD, u = C.user, pw = 720, ph = 300, px = W / 2 - pw / 2, py = 190;
-  menuBackdrop(0.8); screenHeader('계정', '구글 로그인과 클라우드 저장'); panel(px, py, pw, ph);
-  setFont(24, 700); ptext(u ? u.name : '로그인 전', px + 40, py + 56, PAL.bone2, { sh: PAL.ink });
+  // the staff card: his picture on the left, whose it is and how the records are kept on the right
+  const C = CLOUD, u = C.user, pw = 760, ph = 360, px = W / 2 - pw / 2, py = 160, tx = px + 252, hero = curChar();
+  menuBackdrop(0.8); screenHeader('계정', '구글 로그인과 클라우드 저장'); paper(px, py, pw, ph);
+  box(px + 2, py + 24, pw - 4, 44, PAL.blood); setFont(24, 700); ptext('사원증', px + 40, py + 55, PAL.bone2, { sh: PAL.ink });
+  box(px + 40, py + 92, 180, 208, PAL.ink); box(px + 44, py + 96, 172, 200, PAL.stone2);
+  ctx.save(); ctx.beginPath(); ctx.rect(px + 44, py + 96, 172, 200); ctx.clip(); ctx.imageSmoothingEnabled = false; if (ready) charA(atlasImg, 'idle', ((acUI.t = (acUI.t || 0) + uiDt) * 6 | 0) % NF('idle'), px + 114, py + 330, -1, { s: 2.5 }, hero); ctx.restore();
+  setFont(24, 700); ptext(u ? u.name : '로그인 전', tx, py + 120, INKED.text);
+  setFont(12, 400); ptext(`${hero.name}, 최고 웨이브 ${SAVE.best.wave}`, tx, py + 142, INKED.dim); box(tx, py + 154, pw - 292, 2, INKED.text);
   const ago = C.at ? Math.floor((Date.now() - C.at) / 60000) : 0, lines = u ? [
     { busy: '저장 중입니다.', ok: ago ? `${ago}분 전에 저장했습니다.` : '방금 저장했습니다.', wait: '인터넷에 연결되면 저장됩니다.', denied: '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.', newer: '게임 버전이 낮아 저장할 수 없습니다. 게임을 다시 실행해 주세요.' }[C.st] || '',
     '판이 끝나거나 구매, 소환을 하면 자동으로 저장됩니다.', OPEN_ALL ? '모든 항목이 열린 계정입니다.' : '다른 기기에서도 같은 계정으로 이어서 할 수 있습니다.'] : [
     '기록이 이 기기에만 저장되어 있습니다.', '로그인하면 다른 기기에서도 이어서 할 수 있습니다.', IN_APP ? '앱 내 브라우저에서는 로그인할 수 없습니다. 사파리나 크롬에서 열어 주세요.' : '계정에 있던 기록은 이 기기의 기록과 합쳐집니다.'];
-  setFont(15, 400); lines.forEach((t, i) => ptext(t, px + 40, py + 104 + i * 30, PAL.bone, { sh: PAL.ink }));
+  setFont(15, 400); lines.forEach((t, i) => ptext(t, tx, py + 184 + i * 26, INKED.text));
   const note = C.note || (!u && !C.lib ? C.st === 'wait' ? '서버에 연결하지 못했습니다.' : '연결 중입니다.' : '');
-  if (note) { setFont(15, 400); ptext(note, px + 40, py + 212, PAL.candle, { sh: PAL.ink }); }
-  const L = { google: ['구글로 로그인', 240], save: ['지금 저장', 180], logout: ['로그아웃', 180], back: ['뒤로', 140] }; let x = px + 40;
-  acctBtns().forEach((id, i) => { const [t, w] = L[id]; uiButton(id, x, py + ph - 64, w, 44, t, id === 'google' ? !!C.lib : id === 'save' ? !C.busy : true, null, acUI.sel === i); x += w + 16; });
+  if (note) { setFont(15, 400); ptext(note, tx, py + 268, PAL.blood); }
+  for (let i = 0, bx = tx; bx < px + pw - 44; i++) { const w = [2, 4, 2, 6, 2, 2, 4][i * 5 % 7]; box(bx, py + ph - 52, w, 28, PAL.ink); bx += w + [2, 4, 2][i % 3]; }
+  const L = { google: ['구글로 로그인', 240], save: ['지금 저장', 180], logout: ['로그아웃', 180], back: ['뒤로', 140] }; let x = px;
+  acctBtns().forEach((id, i) => { const [t, w] = L[id]; uiButton(id, x, py + ph + 24, w, 44, t, id === 'google' ? !!C.lib : id === 'save' ? !C.busy : true, null, acUI.sel === i); x += w + 16; });
   hintRow([['A/D', '이동'], ['Enter', '선택'], ['Esc', '뒤로']], W / 2, H - 30, 11);
 }
