@@ -12,7 +12,7 @@ const SKL = {
   exec:   { pct: [0.04, 0.05, 0.10, 0.15, 0.20] },
   boom:   { ch: [0.10, 0.15, 0.20, 0.25, 0.35], dmg: [18, 18, 24, 26, 32] },
   clone:  { mul: [0.30, 0.40, 0.50, 0.65, 0.65] },   // Lv5: a 2nd clone
-  dash:   { dmg: [15, 20, 25, 32, 42] },
+  dash:   { dmg: [24, 32, 40, 50, 64] },
   pool:   { ch: [0.25, 0.35, 0.35, 0.40, 0.45], dmg: [5, 5, 7, 8, 9], r: [55, 60, 70, 70, 90] },   // dmg every 0.4s
   ring:   { dmg: [30, 35, 50, 60, 70] },
   hunter: { pct: [0.15, 0.25, 0.30, 0.40, 0.50] },
@@ -21,8 +21,9 @@ const SKL = {
   spat:   { ch: [0.15, 0.20, 0.20, 0.25, 0.30], n: [2, 2, 3, 3, 4], dmg: [12, 14, 16, 20, 26], r: 190 },
   brand:  { hits: [9, 8, 8, 7, 6], evoHits: 4, dmg: [22, 26, 26, 32, 38], r: 90, evoR: 125 },
   // the ones without a ceiling (07b_stacks.js). add = layers a blow leaves, dps = a second for each, carry = share handed on at death,
-  // up = growth of the whole pile with every blow (evolved), t = seconds it lasts without a new blow
-  venom:  { add: [1, 1, 2, 2, 3], dps: [0.8, 1.1, 1.1, 1.4, 1.4], carry: 0.5, up: 0.02, t: 5, r: 260 },
+  // up = growth of the whole pile with every blow (evolved), mate = added to it for each of the other three that has evolved too
+  // (venomUp), t = seconds it lasts without a new blow
+  venom:  { add: [1, 1, 2, 2, 3], dps: [0.8, 1.1, 1.1, 1.4, 1.4], carry: 0.5, up: 0.01, mate: 0.004, t: 5, r: 260 },
   kin:    { n: [1, 2, 2, 3, 4], f: [0.35, 0.35, 0.40, 0.45, 0.50], r: 210, evoN: 9, rate: 120, burst: 30 },
   grudge: { up: [0.010, 0.012, 0.015, 0.020, 0.025], evo: 0.015, t: 4 },
   ledger: { up: [0.012, 0.014, 0.018, 0.020, 0.025], evo: 0.022, need: 40, more: 8 },
@@ -56,13 +57,13 @@ const SKILLS = [
     desc: lv => `적중 시 ${pctS(SKL.spat.ch[lv - 1])}% 확률로 피가 튀어 주변 적 ${SKL.spat.n[lv - 1]}마리에게 ${SKL.spat.dmg[lv - 1]} 피해와 상처` },
   { id: 'brand', name: '사형수 낙인', ic: '⊗', evoCard: 'kb', evoName: '집행일', evoDesc: `낙인이 ${SKL.brand.evoHits}회 적중마다 터지고 범위가 2배로 넓어진다.`,
     desc: lv => `${SKL.brand.hits[lv - 1]}회 적중마다 낙인이 터져 주변에 ${SKL.brand.dmg[lv - 1]} 피해. 상처 1중첩마다 피해 +${pctS(WOUND_UP)}%` },
-  { id: 'venom', name: '독 위에 독', ic: '☣', evoCard: 'hp', evoName: '흑사병', evoDesc: `적중할 때마다 쌓인 독이 ${pctS(SKL.venom.up)}% 늘어난다. 죽으면 전부 주변 적에게 옮는다.`,
+  { id: 'venom', name: '독 위에 독', ic: '☣', evoCard: 'hp', evoName: '흑사병', evoDesc: `적중할 때마다 쌓인 독 +${pctS(SKL.venom.up)}%. 연좌제, 한 놈만 팬다, 살생부가 진화하면 각각 +${(SKL.venom.mate * 100).toFixed(1)}%`,
     desc: lv => `적중 시 독 ${SKL.venom.add[lv - 1]}중첩, 중첩당 초당 ${SKL.venom.dps[lv - 1]} 피해. 죽으면 절반이 주변 적에게 옮는다.` },
   { id: 'kin', name: '연좌제', ic: '⛓', evoCard: 'area', evoName: '멸문', evoDesc: `연쇄가 이어져 최대 ${SKL.kin.evoN}마리까지 함께 맞는다.`,
     desc: lv => `적중 시 주변 적 ${SKL.kin.n[lv - 1]}마리에게도 ${pctS(SKL.kin.f[lv - 1])}% 피해와 적중 효과` },
   { id: 'grudge', name: '한 놈만 팬다', ic: '✊', evoCard: 'critDmg', evoName: '죽을 때까지 팬다', evoDesc: `적중할 때마다 그 적이 받는 피해가 ${(SKL.grudge.evo * 100).toFixed(1)}%씩 곱연산으로 증가`,
     desc: lv => `적중할 때마다 그 적이 받는 피해 +${(SKL.grudge.up[lv - 1] * 100).toFixed(1)}%, 무한 중첩` },
-  { id: 'ledger', name: '살생부', ic: '✎', evoCard: 'xp', evoName: '저승 명부', evoDesc: `이름 하나당 모든 피해가 ${pctS(SKL.ledger.evo)}%씩 곱연산으로 증가`,
+  { id: 'ledger', name: '살생부', ic: '✎', evoCard: 'xp', evoName: '저승 명부', evoDesc: `이름 하나당 모든 피해가 ${(SKL.ledger.evo * 100).toFixed(1)}%씩 곱연산으로 증가`,
     desc: lv => `${SKL.ledger.need}회 적중하면 이름이 적힌다. 하나당 피해 +${(SKL.ledger.up[lv - 1] * 100).toFixed(1).replace('.0', '')}%, 필요 횟수는 매번 ${SKL.ledger.more}씩 증가` },
 ];
 const SK_BY = Object.fromEntries(SKILLS.map(s => [s.id, s]));

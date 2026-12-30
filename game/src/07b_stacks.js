@@ -6,19 +6,23 @@
 // hundred and more, and the numbers leave the game behind. That is wanted: luck may break the balance, one card may not
 //   venom  layers of poison on whoever is hit, handed on at death     kin     the blow itself passes to those beside, and is a blow there too
 //   grudge the same enemy takes more with every blow                  ledger  so many blows, and everything hurts more until the run ends
-const PILE_MAX = 1e15;     // far past anything a run reaches; only keeps a number a number
+const PILE_MAX = 1e15;     // reached by a finished set at the top grade past wave 80; there only so that a number stays a number
+// how fast the evolved poison multiplies: slowly by itself, faster for each of the other three that has evolved too. Alone it stays
+// near what any evolved skill is worth, together they run away (2026-12-30: at a flat 2% this one card carried runs)
+const venomUp = () => { let n = 0; for (const k of ['kin', 'grudge', 'ledger']) if (P.sk[k] && P.sk[k].evo) n++; return SKL.venom.up + SKL.venom.mate * n; };
 const venomAdd = v => SKL.venom.add[v.lv - 1] + (P.char === 'plague' ? 1 : 0);
 function addVenom(e, n, k = 1) {
   const v = P.sk.venom; if (!v || e.dead || e.gold || !(n > 0)) return;
   if (!(e.ven > 0)) { e.ven = 0; e.venTick = 0.4; }
   // k blows at once grow it k times over
-  if (v.evo) { const g = 1 + SKL.venom.up, G = g ** k; e.ven = Math.min(PILE_MAX, e.ven * G + n * g * (G - 1) / (g - 1)); } else e.ven = Math.min(PILE_MAX, e.ven + n * k);
+  if (v.evo) { const g = 1 + venomUp(), G = g ** k; e.ven = Math.min(PILE_MAX, e.ven * G + n * g * (G - 1) / (g - 1)); } else e.ven = Math.min(PILE_MAX, e.ven + n * k);
   e.venT = SKL.venom.t;
 }
-// the dead hand their poison to the nearest one standing: a crowd's poison ends up on fewer and fewer backs
+// the dead hand their poison to the nearest one standing: a crowd's poison ends up on fewer and fewer backs. Half is lost on the way,
+// evolved too (2026-12-30): handed on whole, it grew from back to back through a wave
 function passVenom(e) {
   const v = P.sk.venom; if (!v || !(e.ven >= 1)) return;
-  const n = e.ven * (v.evo ? 1 : SKL.venom.carry), o = wpnNear(2, e, SKL.venom.r * areaMul()).find(q => q !== e && !q.gold);
+  const n = e.ven * SKL.venom.carry, o = wpnNear(2, e, SKL.venom.r * areaMul()).find(q => q !== e && !q.gold);
   e.ven = 0; if (!o) return;
   if (!(o.ven > 0)) { o.ven = 0; o.venTick = 0.4; }
   o.ven = Math.min(PILE_MAX, o.ven + n); o.venT = SKL.venom.t;

@@ -67,6 +67,7 @@ let bad = 0; const ok = (name, v, info = '') => { if (!v) bad++; console.log((v 
   await sync(B); await B.evaluate(() => { SAVE.blood += 1; persist(); openOptions('title'); optUI.row = optRows().findIndex(o => o.id === 'reset'); setOpt('reset'); }); await Promise.all([B.waitForNavigation({ timeout: 10000 }), B.evaluate(() => { setTimeout(() => setOpt('reset'), 50); })]); await B.waitForFunction(() => ready); await settled(B);
   ok('reset empties the account too', (await get(B)).blood === 0); await sync(A); a = await get(A); ok('and the other device follows', a.blood === 0 && !a.owned.cqc, JSON.stringify(a));
   // the owner's account: everything open, and it stays so after spending; the next account on the same device has nothing of it
+  for (const p of [A, B, C]) await p.x.close();   // with four devices open the hidden frame of the next sign-in often never finishes
   const D = await device('D', '?emu&money'), open = p => p.evaluate(() => { const s = gachaSave(); return { all: OPEN_ALL, shop: UPG.every(u => u.free || rk(u.id) === u.max), chars: CHARS.every(c => SAVE.chars[c.id]), weapons: WEAPONS.every(w => s.owned[w.id] > 0), blood: SAVE.blood, gems: s.gems, medal: s.medal }; });
   d = await open(D); ok('the old cheat address gives nothing', !d.all && !d.shop && d.blood === 0 && d.gems === 0, JSON.stringify(d));
   await login(D, 'owner@example.com'); d = await open(D); ok('the owner\'s account: shop, heroes, weapons, money', d.all && d.shop && d.chars && d.weapons && d.blood === 999999999 && d.gems === 999999999 && d.medal === 999999999, JSON.stringify(d)); await shot(D, 'cloud_owner');
@@ -74,6 +75,10 @@ let bad = 0; const ok = (name, v, info = '') => { if (!v) bad++; console.log((v 
   ok('any start wave, through the setup screen', await D.evaluate(() => { toTitle(); stepStartWave(10); stepStartWave(10); titleGo('start'); const s = state; testGo('sk:venom'); testGo('start'); const r = s === 'test' && wave === 20 && pendingLv === 0 && P.lv > 10 && P.sk.venom.evo; toTitle(); return r; }));
   await settled(D); await D.reload(); await D.waitForFunction(() => ready); await settled(D); ok('and after a reload, with the setup', (await open(D)).all && await D.evaluate(() => SAVE.test.b[0].sk.venom === 6));
   await D.evaluate(() => cloudLogout()); await D.waitForFunction(() => !CLOUD.user); ok('signed out: no longer refilled', !(await open(D)).all); await login(D, 'two@example.com'); d = await open(D); ok('another account has nothing of it', !d.all && !d.shop && d.blood < 1000 && !d.weapons, JSON.stringify(d));
-  const E = await device('E'); await E.x.route('**127.0.0.1:8080/**', q => q.abort()); await login(E, 'owner@example.com', false); await E.waitForTimeout(1500); d = await open(E); ok('open even when the account cannot be reached for the save', d.all && d.shop && d.chars && d.weapons, JSON.stringify(d));
+  const E = await device('E');
+  // cut off inside the page: Playwright's own route() also holds up the hidden frame, and then nobody can sign in
+  await E.evaluate(() => { const no = u => String(u && u.url || u).includes('127.0.0.1:8080'), f = window.fetch, o = XMLHttpRequest.prototype.open; window.cut = 0;
+    window.fetch = (u, ...r) => no(u) ? (window.cut++, Promise.reject(new TypeError('Failed to fetch'))) : f(u, ...r); XMLHttpRequest.prototype.open = function (m, u, ...r) { if (no(u)) window.cut++; return o.call(this, m, no(u) ? 'http://127.0.0.1:9/' : u, ...r); }; });
+  await login(E, 'owner@example.com', false); await E.waitForTimeout(1500); d = await open(E); const cut = await E.evaluate(() => [window.cut, CLOUD.st]); ok('open even when the account cannot be reached for the save', cut[0] > 0 && cut[1] !== 'ok' && d.all && d.shop && d.chars && d.weapons, JSON.stringify([cut, d]));
   await b.close(); console.log(bad ? `${bad} FAILED` : 'all ok'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('FAIL', e.message.split('\n').slice(0, 4).join(' ')); process.exit(1); });

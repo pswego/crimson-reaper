@@ -29,7 +29,7 @@ function elderFrame(e) {
 const elder = (hero, name, hp, sig, kit, say, o) => ({ hero, name, hp, sig, kit, say, fast: 0.14, scale: 1.5, gap: [0.6, 1], hold: true, ...o });
 const ELDERS = [
   elder('reaper', '만근한 사신', 1, 'reap', { swing: [0, 0, 215], reap: [0, 0, 300, 7, 9], toss: [0, 180, 460, 5, 7] }, ['사흘만 봐 달라고 했는데.', '낫은 놓고 가라.'], { blade: 'P' }),
-  elder('gravekeeper', '전임 묘지기', 1.1, 'coffins', { swing: [0, 0, 215], coffins: [0, 0, 440, 8, 10], quake: [0, 0, 560, 6, 8] }, ['자리는 봐 뒀네.', '옆자리는 비워 두게.']),
+  elder('gravekeeper', '전임 묘지기', 1.1, 'coffins', { swing: [0, 0, 215], coffins: [0, 0, 440, 8, 10], quake: [0, 0, 560, 6, 8] }, ['자리는 봐 뒀네.', '옆자리는 비워두게.']),
   elder('headsman', '전임 집행인', 1, 'still', { swing: [0, 0, 215], still: [0, 0, 420, 6, 8], quake: [0, 0, 560, 6, 8], lanes: [2, 0, FAR, 8, 10] }, ['줄 서시오.', '다음.'], { blade: 'red' }),
   elder('knight', '파견 나온 흑기사', 1.1, 'guard', { swing: [0, 0, 215], guard: [0, 0, 260, 6, 8], charge: [0, 290, FAR, 4, 6], cross: [2, 0, 330, 6, 8] }, ['파견 연장하러 왔습니다.', '복귀하겠습니다.']),
   elder('plague', '전임 역병의', 0.95, 'spill', { thrust: [0, 0, 310], spill: [0, 0, FAR, 3, 4], cork: [0, 0, FAR, 7, 9], inout: [2, 0, 430, 7, 9] }, ['어디가 아파서 오셨소.', '내 약은 내가 못 먹겠소.'], { blade: 'P' }),

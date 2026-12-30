@@ -7,7 +7,7 @@
 // Counts: SAVE.totals (k_*, ghoulC, batX, brutes, n_*, v_*, b5 .. b20, audit, d_*), the run in progress in run.k. A run in the test setup adds nothing
 const KNACK = {
   ghoul: { n: 1000, txt: '구울 경직 시간 1.5배' }, bat: { n: 1500, txt: '박쥐 처치 시 필살기 게이지 획득량 2배' },
-  skull: { n: 1000, txt: '베어 낸 불덩이가 해골에게 돌아간다.' }, ghoulC: { n: 1500, txt: '돌진 구울에 치인 적은 최대 체력의 20% 피해' },
+  skull: { n: 1000, txt: '베어낸 불덩이가 해골에게 돌아간다.' }, ghoulC: { n: 1500, txt: '돌진 구울에 치인 적은 최대 체력의 20% 피해' },
   batX: { n: 500, txt: '자폭 박쥐가 터지면 주변 적도 최대 체력의 30% 피해' }, brute: { n: 1000, txt: '거한이 회복 구슬을 떨어뜨릴 확률 50%' },
   elite: { n: 1500, txt: '엘리트가 주는 혼석 +25%' }, gold: { n: 50, txt: '황금 구울이 가끔 2마리씩 등장' },
 };
@@ -75,8 +75,8 @@ const knPage = (id, name, a, b) => page(1, id, name, 'me', a, b, +id.slice(1) > 
 const nkPage = (id, by, a, b) => page(2, 'n_' + id, NICK_BY[id].name, by, a, b, { n: () => SAVE.totals['n_' + id] | 0, need: 5, nick: id });
 const elPage = (id, by, a, b) => page(3, id, `${ELDERS.findIndex(t => t.hero === id) + 1}대 ${nameOf(id)}`, by, a, b, { hero: id });
 const LED = [
-  mobPage('ghoul', 'gravekeeper', '서쪽 언덕에 내가 묻은 사람들이다. 작년 장마에 흙이 쓸려서 반은 저절로 나왔고 나머지는 먼저 나온 것들이 파 줬다.', '머리가 커서 한번 휘청이면 오래간다.'),
-  mobPage('bat', 'dancer', '연습할 때 한두 마리 풀어 놓으면 박자 맞추기 좋은데 셋이 넘어가면 시끄러워서 못 쓴다.', '달려들기 전에 꼭 한 번 멈춘다.'),
+  mobPage('ghoul', 'gravekeeper', '서쪽 언덕에 내가 묻은 사람들이다. 작년 장마에 흙이 쓸려서 반은 저절로 나왔고 나머지는 먼저 나온 것들이 파줬다.', '머리가 커서 한번 휘청이면 오래간다.'),
+  mobPage('bat', 'dancer', '연습할 때 한두 마리 풀어놓으면 박자 맞추기 좋은데 셋이 넘어가면 시끄러워서 못 쓴다.', '달려들기 전에 꼭 한 번 멈춘다.'),
   mobPage('skull', 'plague', '재작년 겨울에 열병으로 실려 온 내 환자들이오. 해열제를 두 배로 써도 열이 안 내리더니 결국 저렇게 되었소.', '불덩이는 칼로 치면 임자한테 돌아가오. 진작 알았으면 모자를 세 개나 태우지 않았을 거요.'),
   mobPage('ghoulC', 'berserker', '앞만 보고 뛰는 게 마음에 들어서 한 마리 데려다 키웠는데 마구간 벽을 뚫고 나갔다.', '부딪히기 직전에 비키면 자기들끼리 박는다.'),
   mobPage('batX', 'witch', '폭탄만 보면 다들 나한테 따지러 오는데 이건 내가 만든 게 아니야. 내 건 불꽃이 초록색이거든.', '구울 사이에서 터지게 두면 청소가 빨리 끝난다.'),
@@ -97,7 +97,7 @@ const LED = [
   nkPage('clerk', 'headsman', '자도 안 대고 긋는데 반듯하다.', '그은 줄 위로 친다.'),
   nkPage('sigh', 'gambler', '들이쉬는 한숨이라 이쪽이 빨려 들어간다.', '다 들이쉬고 나면 한참 멍하다.'),
   elPage('reaper', 'gravekeeper', '뽑은 사람이 없는데 이미 일하고 있었다. 낫도 자기 것이다.', '하루도 안 쉬었다기에 내가 대신 들어갔다.'),
-  elPage('gravekeeper', 'headsman', '사흘만 봐 달라고 해서 들어온 묘지기인데 삼 년을 있었다.', '자리가 모자라 한 구덩이에 둘씩 묻었다. 성묘 날 유족끼리 만나서 들켰다.'),
+  elPage('gravekeeper', 'headsman', '사흘만 봐달라고 해서 들어온 묘지기인데 삼 년을 있었다.', '자리가 모자라 한 구덩이에 둘씩 묻었다. 성묘 날 유족끼리 만나서 들켰다.'),
   elPage('headsman', 'knight', '사형장이 문을 닫아서 오신 분입니다. 손이 빨라 하루치를 오전에 끝냈습니다.', '명부를 확인하지 않고 줄 선 순서대로 처리하다가 구경 온 사람까지 베어 감봉 석 달을 받았습니다.'),
   elPage('knight', 'plague', '성기사단에서 파견 나온 사람이오. 봉급을 양쪽에서 받았소.', '기한이 지나도 안 돌아가니 단장이 데리러 왔소. 방패로 문을 막고 사흘을 버텼다 하오.'),
   elPage('plague', 'berserker', '의사다. 환자가 다 죽어서 직장을 옮겼는데 손님이 똑같았다.', '살리려고 약을 썼는데 그달 실적이 역대 1위였다.'),
@@ -106,7 +106,7 @@ const LED = [
   elPage('witch', 'doll', '화형당한 날 채용되었습니다. 출근 0회. 집에서 별을 떨어뜨려 처리했습니다.', '별이 교회 지붕에 네 번 떨어졌습니다. 네 번째가 총장실이었습니다.'),
   elPage('doll', 'gambler', '밤낮없이 돌리려고 들여온 인형. 밥도 안 먹는데 월급은 누가 가져갔을까.', '태엽 감을 사람을 안 뽑았더라. 열흘째에 칼을 든 채로 멈춰 있는 걸 내가 찾았다.'),
   elPage('gambler', 'me', '멈춘 인형한테서 사원증을 떼어 달고 들어온 여우. 석 달 동안 아무도 몰랐다.', '퇴직금을 받으러 들른 나한테 내기를 걸었다. 지는 쪽이 일하기로. 666이 나왔다. 그래서 내가 여기 있다.'),
-  page(4, 'me', '11대, 지금 사신', '', '', '사흘만 봐 주면 된다.', {}),
+  page(4, 'me', '11대, 지금 사신', '', '', '사흘만 봐주면 된다.', {}),
 ];
 const LED_BY = Object.fromEntries(LED.map(p => [p.id, p]));
 const deaths = () => Object.keys(SAVE.totals).filter(k => k.startsWith('d_')).map(k => [k.slice(2), SAVE.totals[k]]).sort((a, b) => b[1] - a[1]);

@@ -11,7 +11,7 @@ const FUSIONS = [
   { id: 'shift', a: 'clone', b: 'wave', name: '전 직원 야근', desc: '분신도 공격할 때마다 검기를 날린다.' },
   { id: 'spread', a: 'venom', b: 'kin', name: '집단 감염', desc: '연좌제로 맞은 적에게도 독이 3분의 1만큼 쌓인다.' },
 ];
-const FUS = { donor: 20, purge: 0.25, spillDmg: 90, door: 2 * Math.PI / 3.6, doorDmg: 85, wave: 0.35, shots: 60, venom: 1 / 3 };   // measured with tools/balance/fusions.js
+const FUS = { donor: 20, purge: 0.25, spillDmg: 90, door: 2 * Math.PI / 3.6, doorDmg: 72, wave: 0.29, shots: 60, venom: 1 / 3 };   // measured with tools/balance/fusions.js
 const fusOf = id => FUSIONS.find(f => f.a === id || f.b === id), evolved = id => !!(P.sk[id] && P.sk[id].evo);
 const canFuse = f => !P.fus[f.id] && evolved(f.a) && evolved(f.b);
 function fuse(f) { P.fus[f.id] = 1; P.skOrder = P.skOrder.filter(id => id !== f.b); SAVE.totals.fus = (SAVE.totals.fus || 0) + 1; return { kind: 'evo', fus: f, id: f.a, ic: SK_BY[f.a].ic, title: f.name, sub: f.desc }; }
