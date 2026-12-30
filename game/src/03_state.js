@@ -60,44 +60,44 @@ const UPG = [
   { id: 'crit', col: 0, name: '치명타 확률', max: 4, per: 0.05, cost: [60, 560, 1100, 2000], fmt: v => `치명타 확률 +${fmtPct(v)}` },
   { id: 'critDmg', col: 0, name: '치명타 피해', max: 5, per: 0.2, cost: [30, 110, 450, 1100, 1800], fmt: v => `치명타 피해 +${fmtPct(v)}` },
   { id: 'aspd', col: 0, name: '공격 속도', max: 5, per: 0.05, cost: [45, 340, 700, 1200, 2000], fmt: v => `공격 속도 +${fmtPct(v)}`,
-    desc: '레벨 업 카드와 합쳐 최대 +60%' },
+    desc: '레벨 업 카드로 얻은 것까지 합쳐 60%까지 오릅니다.' },
   { id: 'heat', col: 0, name: '콤보 피해', max: 4, per: 0.005, cost: [45, 280, 650, 1100], fmt: v => `콤보 피해 +${fmtPct(v * 10)}`,
-    desc: '콤보 100당 증가량, 최대 +60%' },
+    desc: '콤보 100마다 이만큼 늘어나고, 60%까지 오릅니다.' },
   { id: 'spc', col: 0, name: '필살기 피해', max: 4, per: 0.1, cost: [30, 170, 650, 1100], fmt: v => `필살기 피해 +${fmtPct(v)}` },
   { id: 'boss', col: 0, name: '엘리트 피해', max: 3, per: 0.1, cost: [100, 480, 1100], fmt: v => `엘리트 피해 +${fmtPct(v)}`,
-    desc: '보스에게도 적용' },
+    desc: '보스를 때릴 때도 적용됩니다.' },
   { id: 'overcrit', col: 0, name: '이중 치명타', max: 1, per: 1, cost: [1500], req: [8],
     fmt: v => `이중 치명타 ${v ? '보유' : '없음'}`,
-    desc: '치명타 확률이 100%를 넘으면 넘은 만큼의 확률로 치명타가 한 번 더 터진다.' },
+    desc: '치명타 확률이 100%를 넘으면 넘은 만큼 치명타가 한 번 더 터집니다.' },
   { id: 'hp', col: 1, name: '최대 체력', max: 8, per: 10, cost: [20, 70, 180, 420, 900, 1300, 1800, 2400], fmt: v => `최대 체력 +${v}` },
   { id: 'regen', col: 1, name: '체력 재생', max: 3, per: 0.5, cost: [100, 450, 1000], fmt: v => `체력 재생 10초마다 +${Math.round(v * 10)}` },
   { id: 'dashHit', col: 1, name: '스쳐 베기', max: 3, per: 10, cost: [120, 450, 1000], fmt: v => v ? `스쳐 베기 피해 ${v}` : '없음',
-    desc: '대시로 지나간 적에게 피해를 준다.' },
+    desc: '대시로 지나간 적에게 피해를 줍니다.' },
   { id: 'armor', col: 1, name: '방어력', max: 5, per: 4, cost: [30, 100, 250, 700, 1200], fmt: v => `방어력 +${v}`,
-    desc: '방어력 50이면 받는 피해가 절반이 된다.' },
+    desc: '방어력이 50이면 받는 피해가 절반으로 줄어듭니다.' },
   { id: 'dashCd', col: 1, name: '대시 쿨타임', max: 2, per: 0.1, cost: [150, 600], fmt: v => `대시 쿨타임 ${v ? '-' + fmtPct(v) : '0%'}` },
   { id: 'revive', col: 1, name: '부활', max: 2, per: 1, cost: [800, 1600], req: [5, 10], fmt: v => `부활 ${v}회`,
-    desc: '쓰러지면 체력 50%로 부활' },
+    desc: '쓰러져도 체력 절반으로 다시 일어납니다.' },
   { id: 'xp', col: 2, name: '경험치', max: 5, per: 0.1, cost: [30, 110, 400, 1100, 1800], fmt: v => `경험치 +${fmtPct(v)}` },
   { id: 'comboKeep', col: 2, name: '콤보 유지', max: 3, per: 0.36, cost: [40, 220, 600], fmt: v => `콤보 유지 시간 +${fmtPct(v / 2.4)}`,
-    desc: '적을 때리지 못해도 콤보가 유지되는 시간' },
+    desc: '적을 못 때려도 콤보가 끊기지 않고 버티는 시간입니다.' },
   { id: 'greed', col: 2, name: '탐욕', max: 6, per: 0.1, cost: [60, 320, 650, 1100, 1700, 2500], fmt: v => `혈정 +${fmtPct(v)}` },
   { id: 'third', col: 2, name: '3타 위력', max: 4, per: 0.15, cost: [80, 400, 900, 1600], fmt: v => `3타 피해 +${fmtPct(v)}` },
   { id: 'startLv', col: 2, name: '시작 카드', max: 3, per: 1, cost: [200, 500, 1200], fmt: v => `시작 카드 ${v}장`,
-    desc: '레벨 업 카드를 고르고 시작한다.' },
+    desc: '시작하자마자 레벨 업 카드를 고릅니다.' },
   { id: 'gauge', col: 2, name: '시작 필살기 게이지', max: 4, per: 0.25, cost: [35, 200, 500, 950], fmt: v => `시작 필살기 게이지 ${fmtPct(v)}` },
   { id: 'choices', col: 3, name: '카드 선택지', max: 1, per: 1, cost: [1200], req: [8], fmt: v => `레벨 업 카드 ${3 + v}장`,
-    desc: '레벨 업 카드가 4장씩 나온다.' },
+    desc: '레벨 업 카드가 한 번에 4장씩 나옵니다.' },
   { id: 'reroll', col: 3, name: '다시 뽑기', max: 4, per: 1, cost: [60, 200, 450, 900], fmt: v => `다시 뽑기 ${v}회`,
-    desc: '레벨 업 카드를 모두 새로 뽑는다.' },
+    desc: '마음에 드는 카드가 없으면 전부 새로 뽑습니다.' },
   { id: 'banish', col: 3, name: '지우기', max: 3, per: 1, cost: [60, 250, 550], fmt: v => `지우기 ${v}회`,
-    desc: '고른 카드가 이번 판에 다시 나오지 않는다.' },
+    desc: '고른 카드가 이번 판에는 다시 나오지 않습니다.' },
   { id: 'skip', col: 3, name: '건너뛰기', max: 3, per: 1, cost: [40, 100, 300], fmt: v => `건너뛰기 ${v}회`,
-    desc: '카드를 받지 않고 체력 20 회복' },
+    desc: '카드를 받지 않는 대신 체력을 20 회복합니다.' },
   { id: 'march', col: 3, name: '시작 웨이브', max: 3, per: 1, cost: [300, 700, 1800], req: [10, 15, 20], fmt: v => v ? `웨이브 ${[1, 4, 7, 11][v]}까지 선택` : '없음',
-    desc: '건너뛴 웨이브의 혈정은 절반만 받는다.' },
+    desc: '건너뛴 웨이브에서는 혈정을 절반만 받습니다.' },
   { id: 'curse', col: 3, name: '저주', max: 5, free: true, per: 1, fmt: v => v ? `적 +${v * 10}%, 혈정 +${v * 15}%` : '꺼짐',
-    desc: '단계마다 적 체력과 수 +10%, 경험치 +10%, 혈정 +15%' },
+    desc: '한 단계마다 적이 10%씩 튼튼해지고 많아집니다. 대신 경험치는 10%, 혈정은 15%씩 더 받습니다.' },
 ];
 const UPG_BY = Object.fromEntries(UPG.map(u => [u.id, u]));
 const rk = id => id === 'curse' ? SAVE.curse : SAVE.up[id] || 0;
@@ -152,22 +152,24 @@ const sheetMap = pre => (an, fi) => {
 };
 // character-select portraits: two screen pixels per texel, like the world sprites (02_sprites.js drawA rounds any scale)
 const PORTRAIT_S = 2 / ATLAS_PX;
+// what opens a hero says something about him. was: his note was shown under the rule before (2026-12-30), and stays shown
+const opens = (was, now, need, txt) => { const n = () => SAVE.achSeen && SAVE.achSeen[was] ? need : Math.min(need, now() | 0); return { cond: () => n() >= need, condTxt: () => `${txt} (${n()}/${need})` }; };
 const newHero = (id, pre, name, price, now, need, txt) => ({ id, name, price, ready: !!ATLAS[pre + '_idle'], pre: pre + '_', map: sheetMap(pre), scale: 1, portrait: [pre + '_idle', 0, PORTRAIT_S],
   cond: () => now() >= need, condTxt: () => `${txt} (${Math.min(need, now()).toLocaleString()}/${need.toLocaleString()})` });
 const CHARS = [
   { id: 'reaper', name: '사신', price: 0, ready: true,
     cond: () => true, condTxt: () => '' },
   { id: 'berserker', name: '광전사', price: 500, ready: !!ATLAS.bz_idle, pre: 'bz_', map: sheetMap('bz'), scale: 1, portrait: ['bz_idle', 0, PORTRAIT_S],
-    cond: () => SAVE.best.combo >= 100, condTxt: () => `콤보 100 달성 (${Math.min(100, SAVE.best.combo)}/100)`,
-    mod: p => { p.maxHp = p.hp = Math.round(p.maxHp * 0.7); p.lowHpDmg = 1; } },
+    ...opens('unlockBz', () => SAVE.totals.lowBoss, 1, '체력이 30% 이하일 때 보스를 잡으세요.'),
+    mod: p => { p.lowHpDmg = 1.2; } },
   { id: 'gravekeeper', name: '야경꾼', price: 800, ready: !!ATLAS.nw_idle, pre: 'nw_', map: sheetMap('nw'), scale: 1, portrait: ['nw_idle', 0, PORTRAIT_S],
-    cond: () => SAVE.totals.brutes >= 100, condTxt: () => `거한 100마리 처치 (${Math.min(100, SAVE.totals.brutes)}/100)`,
+    ...opens('unlockGk', () => (SAVE.totals.k_skull | 0) + (runLive() ? run.k.skull | 0 : 0), 300, '해골을 300마리 잡으세요.'),
     mod: p => { p.maxHp = p.hp = Math.round(p.maxHp * 0.8); p.shoots = true; } },   // the id stays: it is in every save
   { id: 'dancer', name: '칼춤꾼', price: 1200, ready: !!ATLAS.dn_idle, pre: 'dn_', map: sheetMap('dn'), scale: 1, portrait: ['dn_idle', 0, PORTRAIT_S],
-    cond: () => SAVE.best.wave >= 15, condTxt: () => `웨이브 15 도달 (${Math.min(15, SAVE.best.wave)}/15)`,
+    ...opens('unlockDn', () => SAVE.totals.cleanWave, 10, '한 대도 안 맞고 웨이브를 10번 넘기세요.'),
     mod: p => { p.st.crit += 0.15; p.dash2 = true; } },
   { id: 'knight', name: '흑기사', price: 2000, ready: true,
-    cond: () => SAVE.totals.bosses >= 10, condTxt: () => `보스 10마리 처치 (${Math.min(10, SAVE.totals.bosses)}/10)`,
+    cond: () => SAVE.totals.bosses >= 10, condTxt: () => `보스를 10마리 잡으세요. (${Math.min(10, SAVE.totals.bosses)}/10)`,
     mod: p => { p.hurtMul = 0.75; p.dashSlash += 20; },
     ...(ATLAS.kn_idle ? { pre: 'kn_', map: sheetMap('kn'), scale: 1, portrait: ['kn_idle', 0, PORTRAIT_S] } : { scale: 0.6, portrait: ['knight_walk', 0, 0.95], map: (an, fi) => {
       switch (an) {
@@ -181,11 +183,11 @@ const CHARS = [
       }
     } }) },
   // the five of 2026-12-29: repainted from the others until they get sheets of their own (hero_art.py)
-  newHero('headsman', 'ex', '집행인', 1500, () => SAVE.totals.kills, 3000, '적 3,000마리 처치'),
-  newHero('plague', 'pd', '역병의', 1500, () => SAVE.totals.evos, 5, '기술 진화 5번'),
-  newHero('doll', 'dl', '태엽 인형', 2500, () => SAVE.totals.wins, 1, '웨이브 20 승리'),
-  newHero('gambler', 'gb', '여우 도박꾼', 3000, () => gachaSave().pulls, 1000, '무기 소환 1,000번'),
-  newHero('witch', 'wt', '마녀', 4000, () => SAVE.best.wave, 25, '웨이브 25 도달'),
+  newHero('headsman', 'ex', '집행인', 1500, () => SAVE.totals.critKill | 0, 1500, '치명타로 적을 1,500마리 잡으세요.'),
+  newHero('plague', 'pd', '역병의', 1500, () => SAVE.totals.dotKill | 0, 500, '독이나 상처, 웅덩이로 적을 500마리 잡으세요.'),
+  newHero('doll', 'dl', '태엽 인형', 2500, () => SAVE.totals.wins, 1, '웨이브 20의 보스를 이기세요.'),
+  newHero('gambler', 'gb', '여우 도박꾼', 3000, () => gachaSave().pulls, 1000, '무기를 1,000번 소환하세요.'),
+  newHero('witch', 'wt', '마녀', 4000, () => SAVE.best.wave, 25, '웨이브 25까지 가세요.'),
 ];
 const CHAR_BY = Object.fromEntries(CHARS.map(c => [c.id, c]));
 // the character picked in the save (menus); the one being played is CHAR_BY[P.char]

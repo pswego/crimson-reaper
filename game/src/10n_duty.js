@@ -14,13 +14,13 @@ const DUTY = { g: 'usagi_x', pay: 15000, wave: 600,
     berserker: '예비군이다.', dancer: '오늘만 행사가 세 건이다.', witch: '집에서 안 나온다.', doll: '수리 맡겼다.', gambler: '연락이 안 된다.' },
   // by weekday, sunday first. end: the wave of the last boss
   day: [
-    { name: '당직', txt: '부활 불가, 필살기 게이지 획득량 2배', noRev: true, gauge: 2 },
-    { name: '월요일', txt: '웨이브 3까지 적 2배', first: 2 },
-    { name: '화장하는 날', txt: '시체 폭발을 가지고 시작, 회복 구슬 미등장', skill: ['boom', 3], noOrb: true },
-    { name: '가정의 날', txt: '적 체력 2.5배', end: 15, hp: 2.5 },
-    { name: '회식', txt: '모든 웨이브에서 적이 한꺼번에 등장', horde: true },
-    { name: '월급날', txt: '웨이브마다 황금 구울 등장', gold: true },
-    { name: '특근', txt: '적 체력 +30%, 혼석 1.5배', hp: 1.3, stone: 1.5 },
+    { name: '당직', txt: '부활이 없는 대신 필살기 게이지가 두 배로 찹니다.', noRev: true, gauge: 2 },
+    { name: '월요일', txt: '웨이브 3까지 적이 두 배로 나옵니다.', first: 2 },
+    { name: '화장하는 날', txt: '시체 폭발을 들고 시작합니다. 회복 구슬은 나오지 않습니다.', skill: ['boom', 3], noOrb: true },
+    { name: '가정의 날', txt: '웨이브 15에서 끝나지만 적 체력이 2.5배입니다.', end: 15, hp: 2.5 },
+    { name: '회식', txt: '웨이브마다 적이 한꺼번에 몰려옵니다.', horde: true },
+    { name: '월급날', txt: '웨이브마다 황금 구울이 나옵니다.', gold: true },
+    { name: '특근', txt: '적 체력이 30% 많고, 혼석도 1.5배로 받습니다.', hp: 1.3, stone: 1.5 },
   ] };
 // n: days since 1970 by the clock of the device
 function dayNo() { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };

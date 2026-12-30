@@ -66,7 +66,12 @@ function textWidth(font, str) {
   if (w === undefined) { w = ctx.measureText(str).width; if (fontsOk) { if (textW.size > 3000) textW.clear(); textW.set(key, w); } }
   return w;
 }
+// on paper the same words are written in ink: inked(draw) turns every light colour of ptext into a dark one, without outline or shadow
+let inkOn = false;
+const INKC = { [PAL.bone2]: PAL.ink2, [PAL.bone]: PAL.ink2, [PAL.bone0]: PAL.iron, [PAL.iron2]: PAL.iron2, [PAL.candle]: PAL.blood0, [PAL.candle0]: PAL.blood0, [PAL.flame]: PAL.blood0, [PAL.moss]: '#333941', [PAL.teal2]: '#333941', [PAL.blood2]: PAL.blood, [PAL.blood3]: PAL.blood, '#fff': PAL.ink2, '#d9c4cb': PAL.ink2, '#a8949c': PAL.iron, '#e8c27a': PAL.blood0 };
+function inked(draw) { inkOn = true; draw(); inkOn = false; }
 function ptext(str, x, y, col, o = {}) {
+  if (inkOn) { col = INKC[col] || col; if (o.sh || o.out) o = { ...o, sh: null, out: null }; }
   str = String(str);
   if (o.size) setFont(o.size, o.weight == null ? 700 : o.weight, o.family);
   const font = ctx.font, align = o.align || 'left', w = textWidth(font, str);
@@ -133,22 +138,15 @@ function wrapText(str, maxW) {
 function prect(x, y, w, h) { ctx.beginPath(); ctx.rect(px2(x), px2(y), px2(w), px2(h)); }
 const rrect = prect;   // old name, for any caller left
 const box = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
-// a framed box in the sprites' 2px texels: dark outline with the corner texel cut, an iron band with light top-left /
-// darker bottom-right edge, a dark inner line, a flat fill. o.edge = band colour (rarity, focus), o.fill, o.thin = no band.
+// a window, a card or a cell, made of what this screen is made of (02d_plates.js MAT). o.edge = a strip of colour let into the frame
+// (rarity), or the cursor when it is candle yellow; o.fill = its inside; o.mat, o.tone = another material than the screen's; o.thin = a bare box
 function pframe(x, y, w, h, o = {}) {
   x = px2(x); y = px2(y); w = px2(w); h = px2(h);
-  const u = 2, edge = o.edge || PAL.iron, hi = o.hi || (o.edge ? o.edge : PAL.iron2), lo = o.lo || (o.edge && o.edge === hi ? hi : o.edge || PAL.iron);   // all four sides show (the lower two were black: a frame half drawn, 2026-12-30)
-  // outline (corners notched)
-  box(x + u, y, w - 2 * u, u, PAL.ink); box(x + u, y + h - u, w - 2 * u, u, PAL.ink);
-  box(x, y + u, u, h - 2 * u, PAL.ink); box(x + w - u, y + u, u, h - 2 * u, PAL.ink);
-  if (o.thin) { box(x + u, y + u, w - 2 * u, h - 2 * u, o.fill || PAL.stone); return; }
-  // band: light on top and left, a step darker on bottom and right
-  box(x + u, y + u, w - 2 * u, h - 2 * u, edge);
-  box(x + u, y + u, w - 2 * u, u, hi); box(x + u, y + u, u, h - 2 * u, hi);
-  box(x + 2 * u, y + h - 2 * u, w - 3 * u, u, lo); box(x + w - 2 * u, y + 2 * u, u, h - 3 * u, lo);
-  // inner line + fill
-  box(x + 2 * u, y + 2 * u, w - 4 * u, h - 4 * u, PAL.ink);
-  box(x + 3 * u, y + 3 * u, w - 6 * u, h - 6 * u, o.fill || PAL.stone);
+  if (o.thin) { box(x, y, w, h, PAL.ink); box(x + 2, y + 2, w - 4, h - 4, o.fill || PAL.stone); return; }
+  const cur = o.edge === PAL.candle0 || o.edge === PAL.candle, m = matOf(), fill = o.fill === PAL.stone || o.fill === PAL.ink2 && !o.edge ? undefined : o.fill;
+  plate(o.mat || m[0], x, y, w, h, { tone: o.mat ? o.tone : o.tone || m[1], fill, t: o.t });
+  if (cur) focusRim(x, y, w, h);
+  else if (o.edge && o.edge !== PAL.iron) { const d = w < 180 || h < 120 ? 2 : 4; box(x + d, y + d, w - 2 * d, 2, o.edge); box(x + d, y + h - d - 2, w - 2 * d, 2, o.edge); box(x + d, y + d, 2, h - 2 * d, o.edge); box(x + w - d - 2, y + d, 2, h - 2 * d, o.edge); }
 }
 // sunken well (icon boxes, bar troughs): dark top-left edge, light bottom-right
 function well(x, y, w, h, fill = PAL.ink2) {
@@ -189,6 +187,7 @@ function titlePlate(str, cx, y, size = 24, col = PAL.bone2) {
 // a groove between two parts of a window: a dark line with a light line under it
 function divider(cx, y, w) {
   const x = px2(cx - w / 2); y = px2(y); w = px2(w);
+  if (inkOn) { box(x, y, w, 2, INKED.line); return; }
   box(x, y, w, 2, PAL.ink); box(x, y + 2, w, 2, PAL.stone3);
 }
 // small tag, for the few states that need one ('보유', '해금 가능'): a flat box with a 2px outline
@@ -202,10 +201,10 @@ function pill(str, x, y, col = PAL.blood, size = 12, align = 'center') {
 }
 // key cap like [J]: a small key with a darker bottom edge
 function keycap(str, x, y, size = 12) {
-  setFont(10, 400);
+  setFont(10, 400); const was = inkOn; inkOn = false;
   const w = px2(Math.max(18, ctx.measureText(str).width + 10)), h = 18, x0 = px2(x), y0 = px2(y - h / 2);
   box(x0, y0, w, h, PAL.ink); box(x0 + 2, y0 + 2, w - 4, h - 6, PAL.stone3); box(x0 + 2, y0 + h - 4, w - 4, 2, PAL.iron);
-  ptext(str, x0 + w / 2, y0 + 12, PAL.bone2, { align: 'center' });
+  ptext(str, x0 + w / 2, y0 + 12, PAL.bone2, { align: 'center' }); inkOn = was;
   return w;
 }
 // a row of hints: [['J','공격'], ['K','대시']] centred at (cx, y). Shown only while the keyboard is the last input: with
@@ -223,15 +222,14 @@ function hintRow(items, cx, y, size = 12) {
 }
 
 // clickable UI buttons: drawn each frame into uiBtns, clicks are checked against last frame's list.
-// hover and keyboard focus look the same on every button: the iron band turns candle-yellow and the face lightens.
-// A click sinks the face 2px for a moment. col is no longer used (one button look everywhere).
+// a board nailed on at both ends. Hover and keyboard focus look the same: a candle-yellow line round it. A click sinks it 2px for a moment
 function uiButton(id, x, y, w, h, label, on, col, focus = false) {
   const hov = on && (focus || PTR.on && mx >= x && mx <= x + w && my >= y && my <= y + h);
   const down = (UIA['btnp:' + id] || 0) > 0.5 ? 2 : 0;
   UIA['btnp:' + id] = Math.max(0, (UIA['btnp:' + id] || 0) - uiDt * 8);
-  pframe(x, y + down, w, h - down, { edge: hov || focus ? PAL.candle0 : PAL.iron, hi: hov || focus ? PAL.candle : PAL.iron2, fill: !on ? PAL.ink2 : hov ? PAL.stone3 : PAL.stone2 });
-  setFont(h >= 40 ? 15 : 12, 700);
-  ptext(label, x + w / 2, y + down + Math.round(h / 2) + (h >= 40 ? 6 : 5), !on ? PAL.iron2 : hov ? PAL.bone2 : PAL.bone, { align: 'center', sh: PAL.ink });
+  plate('board', x, y + down, w, h, { tone: on ? matOf()[2] : 'dark' }); if (hov || focus) focusRim(x, y + down, w, h);
+  setFont(h >= 40 ? 20 : 12, 700); const wide = h >= 40 && ctx.measureText(label).width > w - 28; if (wide) setFont(12, 700);
+  ptext(label, x + w / 2, y + down + Math.round(h / 2) + (h >= 40 && !wide ? 7 : 5), !on ? PAL.iron2 : hov ? PAL.bone2 : PAL.bone, { align: 'center', sh: PAL.ink });
   uiBtns.push({ id, x, y, w, h, on });
 }
 function clickedBtn() {
@@ -350,10 +348,8 @@ function drawTransition() {
   const k = Math.ceil(ease.in(transT / 0.32) * 4) / 4;
   ctx.fillStyle = `rgba(6,6,8,${k * 0.95})`; ctx.fillRect(0, 0, W, H);
 }
-// full-screen backdrop for menu screens: the graveyard stays behind a flat dark veil
-function menuBackdrop(dim = 0.72) {
-  ctx.fillStyle = `rgba(6,6,8,${dim})`; ctx.fillRect(0, 0, W, H);
-}
+// what is behind a menu: the room it is in (02d_plates.js)
+function menuBackdrop() { drawRoom(); }
 // screen header: the title at top-left in the large pixel face, a 2px rule under it, the subtitle under that
 function screenHeader(title, sub) {
   setFont(36, 700);
@@ -373,12 +369,13 @@ function bloodReadout(x, y, size = 30) {
 const PIXMAPS = {
   crystal: ['...o...', '..oHo..', '.oHLMo.', 'oHLMMDo', 'oLMMMDo', 'oLMMDDo', '.oMDDo.', '..oDo..', '...o...'],
   crystalS: ['..o..', '.oHo.', 'oLMDo', 'oLMDo', 'oMMDo', '.oDo.', '..o..'],
+  skull: ['..ooooo..', '.oBBBBBo.', 'oBBBBBBBo', 'oBBBBBBBo', 'oBooBooBo', 'oBooBooBo', 'oDBBoBBDo', '.oDBBBDo.', '.oBoBoBo.', '..o.o.o..'],
   check: ['......ooo', '.....oCCo', 'oo..oCCo.', 'oCooCCo..', 'oCCCCo...', '.oCCo....', '..oo.....'],
   lock: ['.oooooo.', '.oIIIIo.', '.oIooIo.', '.oIooIo.', 'oooooooo', 'oBBBBBBo', 'oBBooBBo', 'oBBooBBo', 'oBBBBBBo', 'oooooooo'],
 };
 const PIXCOL = {
   crystal: { o: PAL.ink, H: '#f5a097', L: PAL.blood2, M: PAL.blood, D: PAL.blood0 },
-  lock: { o: PAL.ink, I: PAL.iron2, B: PAL.iron },
+  lock: { o: PAL.ink, I: PAL.iron2, B: PAL.iron }, skull: { o: PAL.ink, B: PAL.bone2, D: PAL.bone0 },
   check: { o: PAL.ink, C: PAL.candle },
 };
 const pixCache = {};
@@ -393,58 +390,34 @@ function pixmap(name, x, y, t = 2, cols) {
   }
   ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2));
 }
-// 50% checkerboard in 2px cells (pixel-art dithering), for a soft edge between a dark area and the scene
-const ditherPat = {};
-function dither(x, y, w, h, col) {
-  let p = ditherPat[col];
-  if (!p) {
-    const c = document.createElement('canvas'); c.width = c.height = 4;
-    const g = c.getContext('2d'); g.fillStyle = col; g.fillRect(0, 0, 2, 2); g.fillRect(2, 2, 2, 2);
-    p = ditherPat[col] = ctx.createPattern(c, 'repeat');
-  }
-  ctx.fillStyle = p; ctx.fillRect(px2(x), px2(y), px2(w), px2(h));
-}
 // filled ellipse made of rows u high on a u grid (a pixel shadow / disc instead of an anti-aliased arc).
 // u = 2 on screen; in the world pass give ATLAS_PX so it sits on the sprites' texel grid.
 // Drawn from a small picture (one pixel per u) kept per size and colour: a shadow or a candle's light was 5 to 60
-// fillRects, dithered ones a pattern fill per row, which an iPad could not keep up with. rx is taken to a quarter of u.
+// fillRects, which an iPad could not keep up with. rx is taken to a quarter of u.
 const ellPics = new Map();
 function pxEllipse(cx, cy, rx, ry, col, u = 2) {
   const r = Math.max(1, Math.round(ry / u)), q = Math.round(rx / u * 4) / 4, R = Math.round(q);
   if (!(R > 0) || r > 2000 || R > 2000) return;
-  const gx = Math.round(cx / u), gy = Math.round(cy / u), pat = typeof col !== 'string';
-  // dithered: the dots sit on the grid of the world, so the picture depends on odd / even position too
-  const ox = pat ? (gx - R) & 1 : 0, oy = pat ? (gy - r) & 1 : 0, key = q + '|' + r + '|' + (pat ? col.key + ox + oy : col);
+  const gx = Math.round(cx / u), gy = Math.round(cy / u), key = q + '|' + r + '|' + col;
   let c = ellPics.get(key);
   if (!c) {
     if (ellPics.size >= 700) { let n = 200; for (const [kk, cc] of ellPics) { cc.width = 0; ellPics.delete(kk); if (!--n) break; } }
     c = document.createElement('canvas'); c.width = 2 * R; c.height = 2 * r;
-    const g = c.getContext('2d'); g.fillStyle = pat ? col.rgb : col;
+    const g = c.getContext('2d'); g.fillStyle = col;
     for (let j = 0; j < 2 * r; j++) {
       const yy = (j - r + 0.5) / r, hw = Math.round(q * Math.sqrt(Math.max(0, 1 - yy * yy)));
-      if (hw <= 0) continue;
-      if (!pat) { g.fillRect(R - hw, j, hw * 2, 1); continue; }
-      const odd = (j + oy) & 1;
-      if (odd && col.kind !== 'h') continue;
-      for (let i = R - hw; i < R + hw; i++) if (((i + ox) & 1) === odd) g.fillRect(i, j, 1, 1);
+      if (hw > 0) g.fillRect(R - hw, j, hw * 2, 1);
     }
     ellPics.set(key, c);
   }
   ctx.drawImage(c, (gx - R) * u, (gy - r) * u, 2 * R * u, 2 * r * u);
 }
-// light as dithered bands on the texel grid, the way pixel-art lighting is painted: sparse dots on the outside, a
-// checkerboard inside that, solid at the centre. The caller draws it with 'lighter', so rgb is how much each lit texel
-// brightens (an opaque colour, no translucent disc). sy squashes it for the floor.
-const lightPat = {};
-function lightFill(kind, rgb) {   // kind 'q' = one texel in four, 'h' = checkerboard; read by pxEllipse
-  const key = kind + rgb;
-  return lightPat[key] || (lightPat[key] = { key, kind, rgb: `rgb(${rgb})` });
-}
-function pxLight(cx, cy, r, rgb, u = 2, sy = 1) {
-  if (Array.isArray(rgb)) rgb = rgb.map(v => Math.max(0, Math.round(v))).join(',');
-  pxEllipse(cx, cy, r, r * sy, lightFill('q', rgb), u);
-  pxEllipse(cx, cy, r * 0.66, r * 0.66 * sy, lightFill('h', rgb), u);
-  pxEllipse(cx, cy, r * 0.36, r * 0.36 * sy, `rgb(${rgb})`, u);
+// a glint: four points of light that open and close in three steps, on the texel grid (chests, prizes)
+function glint(x, y, t, u = 2, col = PAL.flame) {
+  const n = [1, 2, 3, 2, 1, 0, 0, 0, 0, 0][((t * 10) | 0) % 10]; if (!n) return;
+  x = Math.round(x / u) * u; y = Math.round(y / u) * u;
+  ctx.fillStyle = col; ctx.fillRect(x - n * u, y, (2 * n + 1) * u, u); ctx.fillRect(x, y - n * u, u, (2 * n + 1) * u);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(x - (n > 1 ? u : 0), y, (n > 1 ? 3 : 1) * u, u); if (n > 1) ctx.fillRect(x, y - u, u, 3 * u);
 }
 // direction arrow in 2px texels: oct = 0..7 (eighths of a turn, 0 = right, 2 = down). A triangle for the four sides,
 // a corner wedge for the diagonals, turned by whole quarter turns only so the texels stay square.
@@ -467,11 +440,11 @@ function pixArrow(x, y, oct, col) {
   ctx.drawImage(c, -c.width / 2 | 0, -c.height / 2 | 0);
   ctx.restore();
 }
-// red screen border (hit taken, low HP): a 16px band and a dithered 16px band inside it
+// red screen border (hit taken, low HP): two flat bands
 function edgeTint(rgb, a) {
   const c = `rgb(${rgb})`;
   ctx.save(); ctx.globalAlpha *= Math.round(a * 20) / 20;
   ctx.fillStyle = c; ctx.fillRect(0, 0, W, 16); ctx.fillRect(0, H - 16, W, 16); ctx.fillRect(0, 16, 16, H - 32); ctx.fillRect(W - 16, 16, 16, H - 32);
-  dither(16, 16, W - 32, 16, c); dither(16, H - 32, W - 32, 16, c); dither(16, 32, 16, H - 64, c); dither(W - 32, 32, 16, H - 64, c);
+  ctx.globalAlpha *= 0.45; ctx.fillRect(16, 16, W - 32, 12); ctx.fillRect(16, H - 28, W - 32, 12); ctx.fillRect(16, 28, 12, H - 56); ctx.fillRect(W - 28, 28, 12, H - 56);
   ctx.restore();
 }

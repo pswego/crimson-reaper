@@ -134,7 +134,7 @@ function startDash(ix, iy) {
   p.dashMax = cd;
   // flash (evolved dash slash): two charges, each with its own cooldown
   if (p.dashCd <= 0) p.dashCd = cd; else p.dashCd2 = cd;
-  p.state = 'dash'; p.dashT = 0.2; p.dashHit = new Set(); heroDash(); relDash(); p.dx = dx; p.dy = dy; p.inv = Math.max(p.inv, 0.24);
+  p.state = 'dash'; run.bossDash = true; p.dashT = 0.2; p.dashHit = new Set(); heroDash(); relDash(); p.dx = dx; p.dy = dy; p.inv = Math.max(p.inv, 0.24);
   SFX.dash();
   spawnFx('fx_dust', p.x - p.face * 10, p.y + 2, -p.face, 0.35, 0.6, { add: false, rt: true, alpha: 0.8 });
 }
@@ -328,6 +328,7 @@ function pushDmgNum(e, dmg, crit, y, minor, dcol) {
   for (let k = 0; k < 4 && nums.some(n => n.e && Math.abs(n.x - nx) < 36 && Math.abs(n.y - ny) < 22); k++) { ny -= 22; nx += rand(-8, 8); }
   nums.push({ e, x: nx, y: ny, v: dmg, dcol, crit, t0: time, popT: time, life: 0.5, max: 0.5, vy: -150 });
 }
+const DOTS = new Set(['venom', 'wound', 'pool', 'burn']);
 function killEnemy(e, dir, h, o = P, crit = 0) {
   if (nickRises(e)) return;
   const over = Math.max(0, -e.hp);   // what went through him
@@ -350,6 +351,13 @@ function killEnemy(e, dir, h, o = P, crit = 0) {
     parts.push({ t: 'chunk', x: e.x, y: e.y, z: Math.max(4, e.z + e.hgt * 0.4), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.5, vz: rand(150, 450), r: rand(2, 5), life: rand(0.6, 1.1), max: 1.1, c: pick(e.gib) });
   }
   if (e.type === 'brute') run.brutes++;
+  if (mine && !run.test) {   // what the unlocks and the style goals count (03_state.js CHARS, 10b_achieve.js)
+    const T = SAVE.totals;
+    if (crit) T.critKill = (T.critKill | 0) + 1;
+    if (DOTS.has(h.src)) T.dotKill = (T.dotKill | 0) + 1;
+    if (e.type === 'ghoulC' && e.wkind === 'charge' && e.dash > 0) T.bull = (T.bull | 0) + 1;
+    if (e.type === 'batX' && e.wkind === 'blow' && e.atk > 0) T.pop = (T.pop | 0) + 1;
+  }
   if (e.nick) nickFell(e);
   ledgerKill(e);   // 10l_ledger.js
   mixFell(e);   // 05e_shifts.js
@@ -357,6 +365,10 @@ function killEnemy(e, dir, h, o = P, crit = 0) {
     haz = []; boss = null; run.bossKills++; run.bossDown = { w: wave, name: bossName(e) }; bossFell(e);
     freeze = Math.max(freeze, 0.22);   // a beat of stillness before the slow motion
     if (!run.bossHit) SAVE.totals.cleanBoss++;
+    if (!run.test) {
+      const T = SAVE.totals, add = (k, ok) => { if (ok) T[k] = (T[k] | 0) + 1; };
+      add('lowBoss', P.hp <= P.maxHp * 0.3); add('noDash', !run.bossDash); add('fastBoss', runClock - (run.bossT0 || 0) <= 15);
+    }
     if ((e.bt && e.bt.final || run.duty && wave === run.duty.end) && !run.win) winRun(e);
     slowT = 1.6; slowScale = 0.15; flashT = 0.3; addShake(26); cam.zoomKick = 0.18;
     SFX.boss(); SFX.special();
@@ -367,7 +379,7 @@ function killEnemy(e, dir, h, o = P, crit = 0) {
     // and the next wave waits for the chest (seen in bot runs that stalled at wave 10)
     chests.push({ x: clamp(e.x + 40, 80, ARENA.w - 80), y: clamp(e.y + 10, 100, ARENA.h - 60), z: 40, vz: 420, t: 0 });
   }
-  if (e.type === 'brute' && wave <= BRUTE_EARLY.to) orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 15, heal: BRUTE_EARLY.orb });
+  if (e.type === 'brute' && wave <= BRUTE_ORB.to) orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 15, heal: BRUTE_ORB.hp });
   else if (Math.random() < (e.type === 'brute' && knack('brute') ? KN.orb : e.type === 'brute' || e.elite ? 0.3 : AR.orb)) orbs.push({ x: e.x, y: e.y, z: 20, vz: 300, life: 12, heal: AR.orbH });
 }
 function finishDeath(e) {

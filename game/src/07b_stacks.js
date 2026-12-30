@@ -106,7 +106,7 @@ function tickPiles(dt) {
     if ((e.venT -= dt) <= 0) { e.ven = 0; continue; }
     if ((e.venTick -= dt) > 0) continue;
     e.venTick += 0.4;
-    damageEnemy(e, { dmg: SKL.venom.dps[s.venom ? s.venom.lv - 1 : 0] * e.ven * 0.4, kb: 0, radius: 1, stop: 0, gauge: 0.1, skill: true, src: 'venom', dot: true, soft: true, col: '#a6ec4c' }, { x: e.x, y: e.y - 1, ax: 0, ay: 0 });
+    damageEnemy(e, { dmg: SKL.venom.dps[s.venom ? s.venom.lv - 1 : 0] * e.ven * 0.4, kb: 0, radius: 1, stop: 0, gauge: 0.1, skill: true, src: 'venom', dot: true, soft: true, col: '#8fdc3c' }, { x: e.x, y: e.y - 1, ax: 0, ay: 0 });
   }
 }
 // what has piled up so far, on the skill's slot in the HUD (11_render.js)
@@ -125,8 +125,8 @@ function drawPiles() {
   if (!e) for (const q of enemies) if (!q.dead && (q.ven || 0) + (q.grd || 0) > (e ? (e.ven || 0) + (e.grd || 0) : 24)) e = q;
   if (!e) return;
   const [x, y] = toScreen(e.x, e.y - e.z - e.hgt - 26), rows = [];
-  if (e.ven >= 5) rows.push([`독 ${manTxt(e.ven)}중첩`, '#a6ec4c']);
-  if (e.grd >= 5) rows.push([`${e.grd.toLocaleString()}대째`, '#ffb13a']);
+  if (e.ven >= 5) rows.push([`독 ${manTxt(e.ven)}중첩`, '#8fdc3c']);
+  if (e.grd >= 5) rows.push([`${e.grd.toLocaleString()}대째`, PAL.candle]);
   // a boss: on his bar, under nobody's feet. The numbers and what he says already share the room over his head
   if (e === boss) { let rx = W / 2 + 280; for (const [t, c] of rows) { setFont(15, 400); rx -= ptext(t, rx, H - 72, c, { align: 'right', out: PAL.ink }) + 14; } return; }
   if (inRects(hudRects(), x, y, 14)) return;

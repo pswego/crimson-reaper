@@ -5,24 +5,24 @@
 // the boss. One rolled lately does not come again: the last three of the five, the last two of the four.
 // n: × how many come, hp: × their health, type: who (nothing: the usual crowd)
 const MIXES = [
-  { id: 'door', name: '단체 입장', sub: '한쪽에서만 몰려오는 적', n: 0.9, hp: 1 },
-  { id: 'bats', name: '박쥐 철', sub: '박쥐와 자폭 박쥐', n: 0.8, hp: 2.2, type: () => Math.random() < 0.6 ? 'bat' : 'batX' },
-  { id: 'drill', name: '돌진 연수', sub: '적 대부분이 돌진 구울', n: 0.6, hp: 2, type: () => Math.random() < 0.8 ? 'ghoulC' : 'ghoul' },
-  { id: 'range', name: '해골 사격장', sub: '해골 불덩이 피해 증가', n: 0.5, hp: 2, type: () => Math.random() < 0.6 && count('skull') < 14 ? 'skull' : 'ghoul' },
-  { id: 'feast', name: '거한 회식', sub: '거한 8마리, 구울 30마리', n: 0, hp: 2.5, type: () => run.mix.b < 8 && Math.random() < 0.3 ? (run.mix.b++, 'brute') : 'ghoul' },
-  { id: 'leave', name: '퇴근 시간', sub: '35초 뒤 남은 적 귀가, 그 전까지 경험치 1.5배', n: 1.15, hp: 1 },
-  { id: 'works', name: '바닥 공사', sub: '가시 함정 등장, 적도 밟으면 피해', n: 1, hp: 1.4 },
-  { id: 'swap', name: '인사 이동', sub: '처치한 구울 일부가 박쥐로 부활', n: 0.85, hp: 1 },
+  { id: 'door', name: '단체 입장', sub: '적이 전부 한쪽에서만 들어옵니다.', n: 0.9, hp: 1 },
+  { id: 'bats', name: '박쥐 철', sub: '박쥐와 자폭 박쥐만 나옵니다.', n: 0.8, hp: 2.2, type: () => Math.random() < 0.6 ? 'bat' : 'batX' },
+  { id: 'drill', name: '돌진 연수', sub: '거의 다 돌진 구울입니다.', n: 0.6, hp: 2, type: () => Math.random() < 0.8 ? 'ghoulC' : 'ghoul' },
+  { id: 'range', name: '해골 사격장', sub: '해골이 던지는 불덩이가 더 아픕니다.', n: 0.5, hp: 2, type: () => Math.random() < 0.6 && count('skull') < 14 ? 'skull' : 'ghoul' },
+  { id: 'feast', name: '거한 회식', sub: '거한 8마리가 구울 30마리를 데리고 왔습니다.', n: 0, hp: 2.5, type: () => run.mix.b < 8 && Math.random() < 0.3 ? (run.mix.b++, 'brute') : 'ghoul' },
+  { id: 'leave', name: '퇴근 시간', sub: '35초가 지나면 다들 집에 갑니다. 그 전까지는 경험치를 1.5배로 줍니다.', n: 1.15, hp: 1 },
+  { id: 'works', name: '바닥 공사', sub: '바닥에서 가시가 올라옵니다. 적도 밟으면 다칩니다.', n: 1, hp: 1.4 },
+  { id: 'swap', name: '인사 이동', sub: '구울을 잡으면 셋 중 하나는 박쥐가 되어 돌아옵니다.', n: 0.85, hp: 1 },
 ];
 // leave: at t seconds everybody still there turns round and runs for home, no reward for those. What falls before that gives xp times the usual
 // works: every gap seconds blades come up under a crowd and, every other time, under the player: they hurt whoever stands there
 // swap: a ghoul that falls is moved to another department
-const MIX = { leaveT: 35, leaveXp: 1.5, homeT: 1.7, homeSpd: 330, gap: 1.15, warn: 0.95, r: 98, cut: 0.5, cutBig: 0.12, dmg: 14, back: 1 / 3 };
+const MIX = { leaveT: 35, leaveXp: 1.5, homeT: 1.7, homeSpd: 330, gap: 1.15, warn: 0.95, r: 98, cut: 0.5, cutBig: 0.12, dmg: 20, back: 1 / 3 };
 const JOBS = [
-  { id: 'help', name: '옆 부서 지원', sub: '지원 온 동료보다 많이 처치하면 혼석과 체력 지급' },
-  { id: 'altar', name: '현장 보존', sub: '제단 주변 원 안에 모두 합쳐 12초 서 있기' },
-  { id: 'gold', name: '황금 구울 단속', sub: '황금 구울 3마리가 차례로 등장' },
-  { id: 'chief', name: '담당자 한 명', sub: '구울 40마리를 데리고 등장', from: 23 },
+  { id: 'help', name: '옆 부서 지원', sub: '지원 나온 동료보다 많이 잡으면 혼석과 체력을 줍니다.' },
+  { id: 'altar', name: '현장 보존', sub: '제단 옆 원 안에서 모두 합쳐 12초를 버티세요.' },
+  { id: 'gold', name: '황금 구울 단속', sub: '황금 구울 3마리가 차례로 지나갑니다.' },
+  { id: 'chief', name: '담당자 한 명', sub: '담당자가 구울 40마리를 데리고 직접 나왔습니다.', from: 23 },
 ];
 const JOB = { from: 8, altarR: 170, altarT: 12, helpRate: 0.85, helpSpd: 330, swing: 0.5, stone: w => 300 + 20 * w, chiefStone: w => 300 + 15 * w, chiefHp: 0.6, chiefN: 40 };
 const DOORS = [[-760, 0], [760, 0], [0, -480], [0, 480]];

@@ -6,10 +6,10 @@
 // gets better. Nothing here is a plain +% damage, and nothing has to be claimed.
 // Counts: SAVE.totals (k_*, ghoulC, batX, brutes, n_*, v_*, b5 .. b20, audit, d_*), the run in progress in run.k. A run in the test setup adds nothing
 const KNACK = {
-  ghoul: { n: 1000, txt: '구울 경직 시간 1.5배' }, bat: { n: 1500, txt: '박쥐 처치 시 필살기 게이지 획득량 2배' },
-  skull: { n: 1000, txt: '베어낸 불덩이가 해골에게 돌아간다.' }, ghoulC: { n: 1500, txt: '돌진 구울에 치인 적은 최대 체력의 20% 피해' },
-  batX: { n: 500, txt: '자폭 박쥐가 터지면 주변 적도 최대 체력의 30% 피해' }, brute: { n: 1000, txt: '거한이 회복 구슬을 떨어뜨릴 확률 50%' },
-  elite: { n: 1500, txt: '엘리트가 주는 혼석 +25%' }, gold: { n: 50, txt: '황금 구울이 가끔 2마리씩 등장' },
+  ghoul: { n: 1000, txt: '구울이 맞고 비틀거리는 시간이 1.5배로 길어집니다.' }, bat: { n: 1500, txt: '박쥐를 잡으면 필살기 게이지가 두 배로 찹니다.' },
+  skull: { n: 1000, txt: '불덩이를 베면 쏜 해골에게 돌아갑니다.' }, ghoulC: { n: 1500, txt: '돌진 구울이 자기편을 들이받으면 최대 체력의 20%가 깎입니다.' },
+  batX: { n: 500, txt: '자폭 박쥐가 터지면 옆에 있던 적도 최대 체력의 30%를 잃습니다.' }, brute: { n: 1000, txt: '거한이 절반의 확률로 회복 구슬을 떨어뜨립니다.' },
+  elite: { n: 1500, txt: '엘리트가 혼석을 25% 더 떨어뜨립니다.' }, gold: { n: 50, txt: '황금 구울이 가끔 둘씩 붙어 나옵니다.' },
 };
 const KN = { stun: 1.5, gauge: 2, ram: 0.2, blast: 0.3, shot: 0.5, elite: 0.5, orb: 0.5, stone: 1.25, pair: 0.25 };   // elite: the share of ram, blast and shot an elite takes. A boss takes none
 const T_KEY = { ghoulC: 'ghoulC', batX: 'batX', brute: 'brutes' }, tKey = id => T_KEY[id] || 'k_' + id;
@@ -44,16 +44,16 @@ function shotHome(pr, dt) {
 // ---- the unfinished jobs, one for each hero, each within a single run. up: what gets better, in HERO (10h_heroes.js); n: how far this run is.
 // Goals: about half of the bot's runs that got past wave 20 with a jjangu weapon reach them (tools/balance/dues.js)
 const DUE = {
-  reaper: { goal: 50, txt: '한 판에 수확 50번', gain: '수확에 필요한 혼 24개', up: { need: 24 }, n: () => run.reaps },
-  gravekeeper: { goal: 15000, txt: '한 판에 15,000번 적중', gain: '기본 공격 화살 4발', up: { n: 4 }, n: () => run.shotHits },
-  headsman: { goal: 2000, txt: '한 판에 참수 2,000번', gain: '참수 기준 체력 13%', up: { cull: 0.13 }, n: () => run.heads },
-  knight: { goal: 20, txt: '한 판에 방패로 20번 막기', gain: '막은 뒤 피해 증가 5초', up: { t: 5 }, n: () => run.blocks },
-  plague: { goal: 80, txt: '동시에 80마리 중독', gain: '시체가 퍼뜨리는 독 2배', up: { spill: 0.1 }, n: () => { let n = 0; for (const e of enemies) if (!e.dead && e.ven > 0) n++; return n; } },
-  berserker: { goal: 15, txt: '폭주 한 번에 15마리 처치', gain: '폭주 6초', up: { rage: 6 }, n: () => run.rageBest },
-  dancer: { goal: 80, txt: '대시 한 번에 80마리 적중', gain: '대시 후 치명타 3초', up: { t: 3 }, n: () => run.dashBest },
-  witch: { goal: 400, txt: '한 판에 별똥별 400개', gain: '별똥별 8개', up: { n: 8 }, n: () => run.stars },
-  doll: { goal: 25, txt: '한 판에 태엽 발동 25번', gain: '태엽에 필요한 적중 90회', up: { need: 90 }, n: () => run.springs },
-  gambler: { goal: 1, txt: '6을 연달아 세 번 굴려 잭팟', gain: '잭팟 때 3타 피해 7배', up: { jack: 7 }, n: () => run.six },
+  reaper: { goal: 50, txt: '한 판에 50번 거두기', gain: '혼이 24개만 모여도 거둡니다', up: { need: 24 }, n: () => run.reaps },
+  gravekeeper: { goal: 15000, txt: '한 판에 화살 15,000발 맞히기', gain: '한 번에 4발씩 쏩니다', up: { n: 4 }, n: () => run.shotHits },
+  headsman: { goal: 2000, txt: '한 판에 목 2,000개 치기', gain: '체력 13%부터 목이 떨어집니다', up: { cull: 0.13 }, n: () => run.heads },
+  knight: { goal: 20, txt: '한 판에 방패로 20번 막기', gain: '막고 나서 5초 동안 피해가 오릅니다', up: { t: 5 }, n: () => run.blocks },
+  plague: { goal: 80, txt: '80마리를 한꺼번에 중독시키기', gain: '시체가 독을 두 배로 퍼뜨립니다', up: { spill: 0.1 }, n: () => { let n = 0; for (const e of enemies) if (!e.dead && e.ven > 0) n++; return n; } },
+  berserker: { goal: 15, txt: '한 번 날뛰는 동안 15마리 처치하기', gain: '6초 동안 날뜁니다', up: { rage: 6 }, n: () => run.rageBest },
+  dancer: { goal: 80, txt: '대시 한 번으로 80마리 베기', gain: '대시하고 3초 동안 치명타가 납니다', up: { t: 3 }, n: () => run.dashBest },
+  witch: { goal: 400, txt: '한 판에 별똥별 400개 떨구기', gain: '별똥별이 8개씩 떨어집니다', up: { n: 8 }, n: () => run.stars },
+  doll: { goal: 25, txt: '한 판에 태엽 25번 풀기', gain: '태엽이 9초마다 감깁니다', up: { need: 9 }, n: () => run.springs },
+  gambler: { goal: 1, txt: '6만 세 번 굴려서 잭팟 터뜨리기', gain: '잭팟이 터지면 3타 피해가 7배', up: { jack: 7 }, n: () => run.six },
 };
 const dueBest = id => (SAVE.best.job || {})[id] | 0, dueDone = id => dueBest(id) >= DUE[id].goal;
 const heroNum = id => dueDone(id) ? { ...HERO[id], ...DUE[id].up } : HERO[id];
@@ -75,37 +75,37 @@ const knPage = (id, name, a, b) => page(1, id, name, 'me', a, b, +id.slice(1) > 
 const nkPage = (id, by, a, b) => page(2, 'n_' + id, NICK_BY[id].name, by, a, b, { n: () => SAVE.totals['n_' + id] | 0, need: 5, nick: id });
 const elPage = (id, by, a, b) => page(3, id, `${ELDERS.findIndex(t => t.hero === id) + 1}대 ${nameOf(id)}`, by, a, b, { hero: id });
 const LED = [
-  mobPage('ghoul', 'gravekeeper', '서쪽 언덕에 내가 묻은 사람들이다. 작년 장마에 흙이 쓸려서 반은 저절로 나왔고 나머지는 먼저 나온 것들이 파줬다.', '머리가 커서 한번 휘청이면 오래간다.'),
-  mobPage('bat', 'dancer', '연습할 때 한두 마리 풀어놓으면 박자 맞추기 좋은데 셋이 넘어가면 시끄러워서 못 쓴다.', '달려들기 전에 꼭 한 번 멈춘다.'),
-  mobPage('skull', 'plague', '재작년 겨울에 열병으로 실려 온 내 환자들이오. 해열제를 두 배로 써도 열이 안 내리더니 결국 저렇게 되었소.', '불덩이는 칼로 치면 임자한테 돌아가오. 진작 알았으면 모자를 세 개나 태우지 않았을 거요.'),
-  mobPage('ghoulC', 'berserker', '앞만 보고 뛰는 게 마음에 들어서 한 마리 데려다 키웠는데 마구간 벽을 뚫고 나갔다.', '부딪히기 직전에 비키면 자기들끼리 박는다.'),
-  mobPage('batX', 'witch', '폭탄만 보면 다들 나한테 따지러 오는데 이건 내가 만든 게 아니야. 내 건 불꽃이 초록색이거든.', '구울 사이에서 터지게 두면 청소가 빨리 끝난다.'),
-  mobPage('brute', 'headsman', '목이 없다.', '허리띠 버클 뒤에 약을 넣고 다닌다.'),
-  mobPage('elite', 'knight', '기사단에는 빨간 테 갑옷이 없습니다. 어디서 났는지 물어보니 자기들이 직접 칠했다고 합니다.', '긁어 보니 물감이 아니었습니다.'),
-  mobPage('gold', 'gambler', '한 대 때릴 때마다 혼석을 흘리고 스물다섯 대를 채우면 메달까지 내놓는다. 금방 도망가니까 보이면 하던 싸움도 접고 쫓아갈 것.', '네 번에 한 번은 친구를 데려온다.'),
-  knPage('b5', BOSS_NAME, '성기사단에서 쫓겨난 기사. 그 뒤로도 매일 정문에 나와 근무를 선다.', '회의 때 단장 말을 세 번 잘랐다가 쫓겨났다고 한다. 지금도 인사를 끝까지 듣는 법이 없다.'),
-  knPage('b10', '성기사단장', '오스발트를 쫓아낸 사람. 도망친 단원을 잡으러 다녀서 발이 빠르다.', '화가 나면 네 번 찌른다.'),
-  knPage('b15', '성기사단장, 두 번째 목숨', '지난번에 분명히 서명을 받았는데 또 왔다.', '갑자기 옆에서 나타난다.'),
-  knPage('b20', '성기사단 총장', '명부에서 자기 이름을 지운 사람. 그날부터 죽은 사람들이 자꾸 돌아온다.', '총장실 서랍을 다 뒤졌는데 지우개는 안 나왔다. 본인이 들고 다니는 것 같다.'),
-  knPage('b25', '돌아온 오스발트', '본인 말로는 복직했다고 한다. 총장도 없는데 결재는 누가 했냐고 물었더니 대답을 안 했다.', '금테 두른 게 잘 어울린다고 했다가 팔을 베였다.'),
-  knPage('b30', '성기사단장, 세 번째 목숨', '이제 본인도 몇 번째인지 헷갈려 한다.', '부하들 말로는 올해만 조의금을 세 번 냈다고 한다.'),
-  knPage('b35', '직위를 잃은 총장', '총장 자리는 없어졌는데 총장실에서 안 나간다.', '지우개를 뺏어 왔다. 앞으로 명부는 펜으로만 쓰기로 했다.'),
-  nkPage('butcher', 'gravekeeper', '이 자리에 제일 먼저 묻은 사람이다.', '앞을 썰고 나면 꼭 뒤도 썬다.'),
-  nkPage('spark', 'berserker', '대장간 견습공인데 심부름 갔다가 불을 붙인 채로 돌아왔다고 한다.', '지나간 길을 밟으면 뜨겁다.'),
-  nkPage('early', 'doll', '출근 시각보다 두 시간 일찍 옵니다.', '먼저 처리하면 주변 적이 느려집니다.'),
-  nkPage('stay', 'witch', '분명히 잡았는데 뒤돌아서면 또 서 있어. 퇴근 처리를 누가 빼먹은 모양이야.', '두 번 잡으면 안 일어나.'),
-  nkPage('clerk', 'headsman', '자도 안 대고 긋는데 반듯하다.', '그은 줄 위로 친다.'),
-  nkPage('sigh', 'gambler', '들이쉬는 한숨이라 이쪽이 빨려 들어간다.', '다 들이쉬고 나면 한참 멍하다.'),
-  elPage('reaper', 'gravekeeper', '뽑은 사람이 없는데 이미 일하고 있었다. 낫도 자기 것이다.', '하루도 안 쉬었다기에 내가 대신 들어갔다.'),
-  elPage('gravekeeper', 'headsman', '사흘만 봐달라고 해서 들어온 묘지기인데 삼 년을 있었다.', '자리가 모자라 한 구덩이에 둘씩 묻었다. 성묘 날 유족끼리 만나서 들켰다.'),
-  elPage('headsman', 'knight', '사형장이 문을 닫아서 오신 분입니다. 손이 빨라 하루치를 오전에 끝냈습니다.', '명부를 확인하지 않고 줄 선 순서대로 처리하다가 구경 온 사람까지 베어 감봉 석 달을 받았습니다.'),
-  elPage('knight', 'plague', '성기사단에서 파견 나온 사람이오. 봉급을 양쪽에서 받았소.', '기한이 지나도 안 돌아가니 단장이 데리러 왔소. 방패로 문을 막고 사흘을 버텼다 하오.'),
-  elPage('plague', 'berserker', '의사다. 환자가 다 죽어서 직장을 옮겼는데 손님이 똑같았다.', '살리려고 약을 썼는데 그달 실적이 역대 1위였다.'),
-  elPage('berserker', 'dancer', '명부에 자기 이름이 있는 걸 보고 따지러 왔다가 취직했다.', '자기 이름이 적힌 장을 뜯어 먹어서 잘 안 죽는다.'),
-  elPage('dancer', 'witch', '장례식마다 춤추러 다니던 애야. 어차피 가는 길이라면서 사신 일도 같이 맡았어.', '앙코르 받느라 혼을 두고 온 적이 세 번 있는데 그때마다 내가 대신 가지러 갔어.'),
-  elPage('witch', 'doll', '화형당한 날 채용되었습니다. 출근 0회. 집에서 별을 떨어뜨려 처리했습니다.', '별이 교회 지붕에 네 번 떨어졌습니다. 네 번째가 총장실이었습니다.'),
-  elPage('doll', 'gambler', '밤낮없이 돌리려고 들여온 인형. 밥도 안 먹는데 월급은 누가 가져갔을까.', '태엽 감을 사람을 안 뽑았더라. 열흘째에 칼을 든 채로 멈춰 있는 걸 내가 찾았다.'),
-  elPage('gambler', 'me', '멈춘 인형한테서 사원증을 떼어 달고 들어온 여우. 석 달 동안 아무도 몰랐다.', '퇴직금을 받으러 들른 나한테 내기를 걸었다. 지는 쪽이 일하기로. 666이 나왔다. 그래서 내가 여기 있다.'),
+  mobPage('ghoul', 'gravekeeper', '서쪽 언덕 묘지에서 올라온다. 작년 장마 이후로 부쩍 늘었다.', '머리가 커서 맞으면 오래 비틀거린다.'),
+  mobPage('bat', 'dancer', '종탑에 산다. 한두 마리면 상대할 만한데 떼로 오면 성가시다.', '달려들기 직전에 잠깐 멈춘다.'),
+  mobPage('skull', 'plague', '열병으로 죽은 환자들이오. 머릿속에 아직 열이 남아 있어서 불덩이를 뱉소.', '불덩이는 칼로 쳐서 돌려보낼 수 있소.'),
+  mobPage('ghoulC', 'berserker', '구울 중에 다리가 성한 놈들. 앞으로만 달린다.', '벽 앞에서 피하면 벽에 머리를 박는다.'),
+  mobPage('batX', 'witch', '누가 박쥐한테 화약을 매달아 놨어. 내가 한 거 아니야.', '구울이 몰린 데서 터지게 해.'),
+  mobPage('brute', 'headsman', '목이 없다.', '팔을 들면 물러설 것.'),
+  mobPage('elite', 'knight', '빨간 테를 두른 놈들입니다. 같은 적이라도 이쪽이 훨씬 질깁니다.', '혼석을 갖고 다닙니다.'),
+  mobPage('gold', 'gambler', '때릴 때마다 혼석을 흘린다. 스물다섯 대를 때리면 메달도 준다. 오래 안 있으니까 보이면 먼저 쫓아갈 것.', '가끔 두 마리가 같이 다닌다.'),
+  knPage('b5', BOSS_NAME, '성기사단에서 쫓겨난 뒤로도 매일 정문을 지킨다. 출입증이 없으면 아무도 못 지나간다.', '칼을 높이 들면 부채꼴로 벤다.'),
+  knPage('b10', '성기사단장', '오스발트를 쫓아낸 사람. 발이 빠르다.', '화가 나면 네 번 찌른다.'),
+  knPage('b15', '성기사단장, 두 번째 목숨', '명부에서 분명히 지웠는데 다시 나왔다.', '갑자기 옆에서 나타난다.'),
+  knPage('b20', '성기사단 총장', '명부에서 자기 이름을 지웠다. 그날부터 죽은 사람들이 돌아온다.', '바닥 전체에 칼을 깐다. 줄 사이로 피한다.'),
+  knPage('b25', '돌아온 오스발트', '금테 갑옷을 입고 다시 정문에 섰다.', '팔이 하나 더 길어진 것 같다. 전보다 멀리 닿는다.'),
+  knPage('b30', '성기사단장, 세 번째 목숨', '이번에는 옆구리를 감싸고 싸운다.', '찌르고 나면 잠깐 선다.'),
+  knPage('b35', '직위를 잃은 총장', '총장 자리는 없어졌는데 아직 총장실에 있다.', '지우개는 내가 가져왔다.'),
+  nkPage('butcher', 'gravekeeper', '이 묘지에 제일 먼저 묻은 사람이다.', '앞을 썰고 나면 꼭 뒤도 썬다.'),
+  nkPage('spark', 'berserker', '대장간에서 일하던 놈. 몸에 붙은 불이 안 꺼진다.', '지나간 길을 밟으면 뜨겁다.'),
+  nkPage('early', 'doll', '다른 적보다 먼저 도착합니다.', '먼저 처리하면 주변 적이 느려집니다.'),
+  nkPage('stay', 'witch', '한 번 잡아도 다시 일어나.', '두 번 잡으면 안 일어나.'),
+  nkPage('clerk', 'headsman', '바닥에 선을 긋는다.', '그은 줄 위로 친다.'),
+  nkPage('sigh', 'gambler', '숨을 들이쉬면 다 끌려간다.', '다 들이쉬고 나면 한동안 안 움직인다.'),
+  elPage('reaper', 'gravekeeper', '첫 번째 사신. 언제부터 있었는지 아는 사람이 없다.', '쉬는 날 없이 일하다 그만두었다.'),
+  elPage('gravekeeper', 'headsman', '삽으로 싸운다.', '묫자리가 모자라 한 구덩이에 둘씩 묻다가 쫓겨났다.'),
+  elPage('headsman', 'knight', '사형장이 문을 닫아서 오신 분입니다.', '줄 선 사람을 확인하지 않고 베어 감봉을 받았습니다.'),
+  elPage('knight', 'plague', '성기사단에서 온 사람이오. 돌아갈 날이 지났는데 안 갔소.', '단장이 직접 데리러 왔소.'),
+  elPage('plague', 'berserker', '역병을 고치러 왔다가 못 고친 의사.', '약이 독하다. 환자가 더 빨리 죽었다.'),
+  elPage('berserker', 'dancer', '명부에 자기 이름이 있는 걸 보고 찾아왔다.', '그 장을 뜯어서 삼켰다. 그래서 잘 안 죽는다.'),
+  elPage('dancer', 'witch', '장례식에서 춤추던 애야.', '박수를 받으면 할 일을 잊어버려.'),
+  elPage('witch', 'doll', '화형당한 날 채용되었습니다. 집에서 별을 떨어뜨립니다.', '별이 총장실에 떨어져 그만두었습니다.'),
+  elPage('doll', 'gambler', '태엽으로 움직인다. 밤에도 일한다.', '태엽 감을 사람이 없어서 멈췄다.'),
+  elPage('gambler', 'me', '사원증이 가짜다. 인형 것을 달고 다녔다.', '주사위로 졌다. 그래서 내가 이 일을 하고 있다.'),
   page(4, 'me', '11대, 지금 사신', '', '', '사흘만 봐주면 된다.', {}),
 ];
 const LED_BY = Object.fromEntries(LED.map(p => [p.id, p]));
@@ -172,10 +172,10 @@ function drawLedger() {
   for (const [t, r, c] of LED_G) { setFont(12, 700); ptext(t, LEDX + c * LEDPX, LEDY + r * LEDPY - 8, PAL.bone, { sh: PAL.ink }); }
   LED.forEach((p, i) => {
     const [x, y] = ledXY(i), l = linesOf(p), on = u.sel === i && u.bar < 0;
-    pframe(x, y, LEDW, LEDH, { edge: on ? PAL.candle0 : PAL.iron, hi: on ? PAL.candle : PAL.iron2, fill: u.sel === i ? PAL.stone2 : PAL.stone });
+    box(x + 3, y + 3, LEDW, LEDH, PAL.ink); plate('sheet', x, y, LEDW, LEDH, { dark: !l, seed: i % 4 }); box(x + 4, y + 4, LEDW - 8, LEDH - 18, l ? PAL.stone2 : PAL.stone); if (on) focusRim(x, y, LEDW, LEDH); else if (u.sel === i) focusRim(x, y, LEDW, LEDH, PAL.bone0);
     ctx.save(); ctx.beginPath(); ctx.rect(x + 4, y + 4, LEDW - 8, LEDH - 18); ctx.clip(); if (ready) ledPic(p, x + LEDW / 2, y + (LEDH - 10) / 2, LEDW - 8, LEDH - 18, 2, !l); ctx.restore();
-    for (let k = 0; k < 2; k++) box(x + LEDW / 2 - 14 + k * 16, y + LEDH - 10, 12, 4, k < l ? p.g === 0 && l > 1 ? PAL.candle : PAL.bone0 : PAL.ink2);   // the two lines of the page
-    if (l > ledSeen(p.id)) { box(x + LEDW - 14, y + 4, 10, 10, PAL.ink); box(x + LEDW - 12, y + 6, 6, 6, PAL.candle); }
+    for (let k = 0; k < 2; k++) box(x + LEDW / 2 - 14 + k * 16, y + LEDH - 10, 12, 4, k < l ? p.g === 0 && l > 1 ? PAL.blood : PAL.iron : l ? PAL.bone0 : PAL.iron2);   // the two lines of the page
+    if (l > ledSeen(p.id)) { box(x + LEDW - 16, y - 2, 12, 14, PAL.ink); box(x + LEDW - 14, y, 8, 10, PAL.blood); box(x + LEDW - 14, y, 8, 2, PAL.blood2); }
   });
   drawPage(LED[u.sel]);
   uiButton('back', 44, H - 58, 160, 40, '뒤로', true, null, u.bar === 0);

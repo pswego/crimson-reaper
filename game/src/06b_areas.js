@@ -8,17 +8,17 @@
 const AR0 = { hp: 1, boss: 1, hurt: 1, fin: 1, spd: 1, dash: 1, elite: 1, eliteTo: 0.1, drop: 1, skull: 0.12, xp: 1, n: 1, odd: 1, even: 1,
   stW: 1, stB: 1, stE: 1, orb: 0.04, orbH: 10, heal: 1, rage: 0, heat: 0.6 };
 let AR = AR0;
-// cards: the three that come more often. floor: FLOORS row, props: PROP2 pictures standing about (the flame is the floor's own)
+// cards: the three that come more often. What the place looks like is in 02c_ground.js PLACES
 const AREAS = [
-  { id: 'meat', name: '푸줏간 뒷마당', mat: '푸줏간', cards: ['dmg', 'hp', 'steal'], floor: 2, props: [8, 9, 8],
+  { id: 'meat', name: '푸줏간 뒷마당', mat: '푸줏간', cards: ['dmg', 'hp', 'steal'],
     num: '적 체력 +12%, 회복 구슬 2.5배', set: { hp: 1.12, boss: 1.12, orb: 0.1 } },
-  { id: 'forge', name: '대장간 휴게실', mat: '대장간', cards: ['heat', 'armor', 'kb'], floor: 0, props: [4, 1, 4],
+  { id: 'forge', name: '대장간 휴게실', mat: '대장간', cards: ['heat', 'armor', 'kb'],
     num: '받는 피해 +15%, 3타 피해 +25%', set: { hurt: 1.15, fin: 1.25 } },
-  { id: 'clock', name: '고장 난 시계방', mat: '시계방', cards: ['aspd', 'spd', 'comboT'], floor: 1, props: [5, 6, 4],
+  { id: 'clock', name: '고장 난 시계방', mat: '시계방', cards: ['aspd', 'spd', 'comboT'],
     num: '적 이동 속도 +12%, 대시 쿨타임 -25%', set: { spd: 1.12, dash: 0.75 } },
-  { id: 'gallows', name: '처형장 대기실', mat: '처형장', cards: ['crit', 'critDmg', 'rage'], floor: 2, props: [10, 9, 10],
+  { id: 'gallows', name: '처형장 대기실', mat: '처형장', cards: ['crit', 'critDmg', 'rage'],
     num: '엘리트 수 2배, 엘리트 경험치와 혼석 -33%', set: { elite: 2, eliteTo: 0.2, drop: 2 / 3, stE: 2 / 3 } },
-  { id: 'files', name: '명부 창고', mat: '명부 창고', cards: ['area', 'magnet', 'xp'], floor: 3, props: [12, 13, 14],
+  { id: 'files', name: '명부 창고', mat: '명부 창고', cards: ['area', 'magnet', 'xp'],
     num: '해골 비율 12%에서 20%로 증가, 경험치 +20%', set: { skull: 0.2, xp: 1.2 } },
 ];
 const AREA_BY = Object.fromEntries(AREAS.map(a => [a.id, a]));
@@ -142,22 +142,22 @@ function scenePic(id) {
   const q = k.getContext('2d'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) q.drawImage(c, dx, dy); q.globalCompositeOperation = 'source-in'; q.fillStyle = PAL.ink; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'source-over'; q.drawImage(c, 0, 0);
   return scenePics[id] = k;
 }
+// the place as it is: the part of its ground where the most stands, at the size it has in play
 function areaPic(a, x, y, w, h) {
+  const q = groundOf(a.id), [fx, fy] = AREA_LOOK[a.id], sx = Math.round(fx - w / 4), sy = Math.round(fy - h / 4);
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.imageSmoothingEnabled = false;
-  const T = floorSets[a.floor]; for (let j = 0; j * 120 < h; j++) for (let i = 0; i * 120 < w; i++) ctx.drawImage(T[tileHash(i + a.floor * 7, j + 3) % T.length], x + i * 120, y + j * 120, 120, 120);
-  if (PROP_ART) {
-    ctx.save(); ctx.translate(x + w / 2, y + h - 10); ctx.scale(cam.zoom, cam.zoom);
-    for (const [k, px] of [[a.props[0], -100], [a.floor * 4 + 3, 104]]) { pxEllipse(px, 0, PROP2.base[k] + 6, (PROP2.base[k] + 6) * 0.3, 'rgba(0,0,0,0.45)', ATLAS_PX); drawA(atlasImg, 'prop2', k, px, 0, 1); }
-    ctx.restore();
-  }
-  const c = scenePic(a.id), px = px2(x + w / 2 - c.width), py = px2(y + h - 6 - c.height * 2); pxEllipse(x + w / 2 - 6, y + h - 10, 74, 9, 'rgba(0,0,0,0.5)'); ctx.drawImage(c, px, py, c.width * 2, c.height * 2);
+  ctx.drawImage(q.cv, sx + GMX, sy + GMT, Math.ceil(w / 2), Math.ceil(h / 2), px2(x), px2(y), Math.ceil(w / 2) * 2, Math.ceil(h / 2) * 2);
+  ctx.translate(px2(x) - sx * 2, px2(y) - sy * 2); ctx.scale(cam.zoom, cam.zoom);
+  for (const o of [...q.props].sort((m, n) => m.y - n.y)) { const px = o.x * cam.zoom - sx * 2, py = o.y * cam.zoom - sy * 2; if (px < -120 || px > w + 120 || py < -10 || py > h + 170) continue; propShade(o); drawProp(o); }
   ctx.restore();
 }
 function drawAreaCard(o, i, n) {
   const u = areaUI, a = o.a, r = o.r || a, sel = u.sel === i, [x, y0] = areaRect(i, n), y = y0 - (sel ? 4 : 0), cx = x + PLW / 2;
   if (u.picked >= 0 && u.picked !== i) return;
-  pframe(x, y, PLW, PLH, { edge: sel ? PAL.candle : PAL.iron, hi: sel ? PAL.flame : PAL.iron2, fill: PAL.stone });
-  well(x + 16, y + 16, PLW - 32, 144); areaPic(a, x + 18, y + 18, PLW - 36, 140);
+  paper(x, y, PLW, PLH, { flat: 1 }); if (sel) focusRim(x, y, PLW, PLH);   // a posting slip, the place taped to it
+  box(x + 14, y + 14, PLW - 28, 148, PAL.bone2); box(x + 14, y + 160, PLW - 28, 2, PAL.bone0); box(x + 18, y + 18, PLW - 36, 140, PAL.ink); areaPic(a, x + 20, y + 20, PLW - 40, 136);
+  for (const [tx, ty] of [[x + 2, y + 8], [x + PLW - 42, y + 146]]) { box(tx, ty, 40, 18, '#a08662'); box(tx + 2, ty, 36, 18, '#e4d2aa'); box(tx + 2, ty + 14, 36, 2, '#c7b08b'); }
+  inkOn = true;
   setFont(24, 700); ptext(a.name, cx, y + 192, PAL.bone2, { align: 'center', sh: PAL.ink });
   // the rule: a sentence for the place's own, the name for a house rule, then the numbers
   if (o.r) { setFont(15, 700); ptext(`사규: ${o.r.name}`, cx, y + 216, PAL.candle, { align: 'center', sh: PAL.ink }); }
@@ -166,7 +166,7 @@ function drawAreaCard(o, i, n) {
   setFont(12, 700); ptext('레벨 업마다 하나는 반드시 등장', cx, y + 279, PAL.bone0, { align: 'center' });
   a.cards.forEach((id, j) => {
     const c = CARDS.find(c => c.id === id), k = areaFor(id)[0], cnt = Math.min(3, P.cnt[id] || 0), bx = px2(cx + (j - 1) * 110 - 26), by = y + 298;
-    if (k) pframe(bx - 4, by - 4, 60, 60, { edge: PAL.candle, hi: PAL.flame, fill: PAL.stone3 });
+    if (k) box(bx - 4, by - 4, 60, 60, PAL.blood);
     well(bx, by, 52, 52); drawIcon(id, c.ic, bx + 26, by + 26, 48, '#fff');
     // the skill in hand that this card evolves, in the corner, and how far the cards are
     if (k) { well(bx + 34, by - 12, 28, 28); drawIcon(k.id, k.ic, bx + 48, by + 2, 24, '#fff'); }
@@ -178,8 +178,8 @@ function drawAreaCard(o, i, n) {
   setFont(12, 700); ptext(`네 번째 웨이브: ${who.name}`, x + 76, ry + 20, PAL.candle, { sh: PAL.ink });
   well(x + 24, ry + 8, 44, 44);
   if (o.k) { keepIcon(o.k, x + 46, ry + 30, 32); setFont(15, 700); ptext(`유품: ${o.k.name}`, x + 76, ry + 38, PAL.bone2, { sh: PAL.ink }); setFont(12, 400); plines(wrapText(o.k.txt, PLW - 100), x + 76, ry + 55, PAL.bone, 15); }
-  else { drawIcon('xp', '', x + 46, ry + 30, 32, '#fff'); setFont(15, 700); ptext('전설 재료 카드', x + 76, ry + 38, RAR[4].col, { sh: PAL.ink }); }
-  setFont(15, 400); ptext(String(i + 1), x + PLW - 20, y + PLH - 14, sel ? PAL.bone2 : PAL.bone0, { align: 'center' });
+  else { drawIcon('xp', '', x + 46, ry + 30, 32, '#fff'); setFont(15, 700); ptext('전설 재료 카드', x + 76, ry + 38, PAL.blood, { sh: PAL.ink }); }
+  setFont(15, 400); ptext(String(i + 1), x + PLW - 20, y + PLH - 14, sel ? PAL.bone2 : PAL.bone0, { align: 'center' }); inkOn = false;
 }
 function drawArea() {
   const u = areaUI; if (!u) return;

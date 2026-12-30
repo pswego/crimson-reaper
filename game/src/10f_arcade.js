@@ -159,9 +159,13 @@ function drawArcade() {
     drawPix(RPS.pic[u.me], cx - 90, y + 164, 0, 2); drawPix(RPS.pic[cpu], cx + 90, y + 164, 0, 2, 1, true);
     setFont(12, 400); ptext('나', cx - 90, y + 222, PAL.bone0, { align: 'center' }); ptext('기계', cx + 90, y + 222, PAL.bone0, { align: 'center' });
     const r = rpsWin(u.me, u.cpu); setFont(24, 700); ptext(roll ? '?' : ['무', '승', '패'][r], cx, y + 178, roll ? PAL.bone0 : r === 1 ? PAL.flame : r ? PAL.blood3 : PAL.bone2, { align: 'center', sh: PAL.ink });
-  } else { setFont(15, 400); ptext('손을 고르면 시작', cx, y + 176, PAL.bone, { align: 'center' }); }
-  for (let k = 0; k < 3; k++) uiButton('rps' + k, x + 24 + k * 154, y + 304, 144, 56, RPS.name[k], u.ph === 'idle');
-  setFont(12, 400); ptext(u.free ? '비겨서 이번 판은 무료' : '한 판에 메달 1개, 이기면 불이 멈춘 칸의 숫자만큼 메달 획득', cx, y + 392, u.free ? PAL.flame : PAL.bone0, { align: 'center' });
+  } else { drawPix(RPS.pic[(u.t * 1.6 | 0) % 3], cx, y + 160, 0, 2, 1, true); setFont(12, 400); ptext('손을 고르면 시작', cx, y + 220, PAL.bone, { align: 'center' }); }
+  for (let k = 0; k < 3; k++) {
+    const bx = x + 24 + k * 154, by = y + 292, on = u.ph === 'idle', dn = (UIA['btnp:rps' + k] || 0) > 0.5 ? 2 : 0;
+    uiButton('rps' + k, bx, by, 144, 76, '', on); drawPix(RPS.pic[k], bx + 40, by + 38 + dn, 0, 1.5, on ? 1 : 0.5);
+    setFont(20, 400); ptext(RPS.name[k], bx + 98, by + 45 + dn, on ? PAL.bone2 : PAL.iron2, { align: 'center', sh: PAL.ink });
+  }
+  setFont(12, 400); ptext(u.free ? '비겼습니다. 이번 판은 공짜입니다.' : '메달 1개로 한 판. 이기면 불이 멈춘 칸의 숫자만큼 메달을 받습니다.', cx, y + 392, u.free ? PAL.flame : PAL.bone0, { align: 'center' });
   // the board
   const left = PAPER.prize.map((_, g) => board.filter(v => v === g).length), over = slipAt(mx, my);
   paper(KX - 18, 118, 680, 484);
@@ -173,9 +177,10 @@ function drawArcade() {
     if (!open) {
       const hv = v >= 0 && i === over;
       if (art) {   // the one under the pointer gets a bright edge along its scallops
-        const x1 = sx + KW / 2 - 1, y1 = sy + KH / 2 - 1;
+        const z = (i * 7919 + 13) % 97, x1 = sx + KW / 2 - 1 + (z % 3 - 1) * 2, y1 = sy + KH / 2 - 1 + (z % 5 - 2);   // pasted on by hand
         if (hv) for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) drawA(atlasGold, 'px_ticket', 0, x1 + dx, y1 + dy, 1);
-        drawA(atlasImg, 'px_ticket', 0, x1, y1, 1); setFont(12, 700); ptext(i + 1, sx + KW / 2, sy + 34, hv ? PAL.candle : PAL.bone2, { align: 'center', sh: PAL.ink }); return;
+        drawA(atlasImg, 'px_ticket', 0, x1, y1, 1); if (z % 9 === 4) for (let q = 0; q < 7; q++) { const rx = x1 + 26, ty = y1 - 28 + q * 2; box(rx - 14 + q * 2, ty, 14 - q * 2, 2, PAL.bone); box(rx - 14, ty, q * 2, 2, q === 6 ? PAL.ink : '#e86a73'); }   // some have come loose at a corner
+        setFont(12, 700); ptext(i + 1, x1 + 1, y1 + 7, hv ? PAL.candle : PAL.bone2, { align: 'center', sh: PAL.ink }); return;
       }
       box(sx, sy, KW, KH, hv ? PAL.candle : PAL.blood0); box(sx + 2, sy + 2, KW - 4, KH - 4, hv ? PAL.blood2 : PAL.blood);
       box(sx + 8, sy + 8, KW - 16, 2, PAL.blood0); box(sx + 8, sy + KH - 10, KW - 16, 2, PAL.blood0);

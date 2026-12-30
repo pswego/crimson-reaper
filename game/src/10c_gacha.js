@@ -135,27 +135,27 @@ const gradeCol = g => ANIM_COL[GRADES[g].col] ? ANIM_COL[GRADES[g].col]() : GRAD
 // spd: swing speed ×, reach: hit length ×, crit: chance +, cdm: crit damage +, kb: knockback ×
 // c: the weapon's colour (slash, rings, sparks). trait k: its entry in TRAITS (10d_weaponfx.js); g sorts the damage too
 const WEAPONS = [
-  { id: 'rustyHoe', name: '녹슨 괭이', g: 0, fit: 'fin heavy', mul: 0.612, boss: 1.09, ic: 'dmg', c: '#b98a5a', spd: 0.92, reach: 0.9, kb: 1, trait: { k: 'dirt', r: 95, dmg: 8, slow: 0.8 }, desc: '3타로 흙을 퍼 올려 반경 95 안의 적에게 {dmg} 피해, 0.8초 둔화' },
-  { id: 'boneClub', name: '정강이뼈 몽둥이', g: 0, fit: 'heavy fin', mul: 0.87, boss: 0.46, ic: 'kb', c: '#e8dcc0', spd: 1.05, reach: 0.82, kb: 1.5, trait: { k: 'shard', dmg: 9 }, desc: '넉백 1.5배. 3타마다 뼛조각 3개가 부채꼴로 튀어 적 2마리를 관통하고 {dmg} 피해' },
-  { id: 'reaper', name: '사신의 낫', g: 1, fit: 'far', mul: 1, boss: 1, ic: 'scythe', spd: 1, reach: 1, kb: 1, trait: { k: 'soul', n: 25 }, desc: '처음부터 들고 있던 낫이다. 25마리를 처치할 때마다 체력 1 회복' },
-  { id: 'twinSickle', name: '쌍낫', g: 1, fit: 'fast crit', mul: 0.952, boss: 0.767, ic: 'clone', c: '#9fe07a', spd: 1.2, reach: 0.85, kb: 0.8, crit: 0.05, trait: { k: 'twin', mul: 0.2 }, desc: '공격할 때마다 왼손 낫이 20% 위력으로 한 번 더 벤다. 공격 속도 1.2배' },
-  { id: 'longScythe', name: '장대 낫', g: 1, fit: 'far heavy', mul: 0.77, boss: 1.55, ic: 'area', c: '#a8d0c0', spd: 0.85, reach: 1.35, kb: 1.1, trait: { k: 'tip', min: 130, dmg: 5 }, desc: '사거리가 긴 대신 느리다. 낫 끝에 맞은 적에게 {dmg} 추가 피해' },
-  { id: 'frostHook', name: '서리 갈고리', g: 2, fit: 'fin', mul: 0.981, boss: 1.05, ic: 'comboT', c: '#7fd0ff', spd: 1, reach: 1.05, kb: 0.9, trait: { k: 'frost', t: 0.7, dmg: 22 }, desc: '3타마다 가까운 적 5마리의 발밑에서 얼음이 솟아 {dmg} 피해, 0.7초 둔화' },
-  { id: 'leechBlade', name: '거머리 칼', g: 2, fit: 'fast fin', mul: 1.03, boss: 0.941, ic: 'steal', c: '#e0314f', spd: 1.1, reach: 0.95, kb: 1, trait: { k: 'leech', p: 0.06, v: 1, dmg: 26 }, desc: '적중 시 6% 확률로 체력 1 회복. 3타는 가까운 적 4마리를 끌어당기며 {dmg} 피해' },
-  { id: 'emberAxe', name: '불씨 도끼', g: 3, fit: 'heavy fin', mul: 0.794, boss: 1.51, ic: 'heat', c: '#ff8a2a', spd: 1, reach: 1.05, kb: 1.3, trait: { k: 'burn', dps: 6, t: 3, dmg: 18 }, desc: '맞은 적은 3초 동안 불타며 초당 {dps} 피해를 입는다. 3타는 앞에 불기둥 4개를 세워 {dmg} 피해' },
-  { id: 'chainFlail', name: '사슬 도리깨', g: 3, fit: 'fin far', mul: 1.13, boss: 1.2, ic: 'ring', c: '#a9b8ff', spd: 1.1, reach: 1.2, kb: 1, trait: { k: 'chain', n: 6, dmg: 28 }, desc: '3타에 맞은 적에게서 전류가 번져 최대 6마리에게 {dmg} 피해' },
-  { id: 'moonCleaver', name: '월식 대낫', g: 4, fit: 'fin crit far', mul: 1.38, boss: 0.712, ic: 'wave', c: '#f2c044', spd: 1.15, reach: 1.15, kb: 1.1, cdm: 0.3, trait: { k: 'wave', n: 5, dmg: 22, pierce: 8 }, desc: '3타마다 초승달 5개가 날아가 적 8마리를 관통하고 {dmg} 피해. 치명타 피해 +30%' },
-  { id: 'gravebell', name: '조종 망치', g: 4, fit: 'heavy fin', mul: 1.41, boss: 1.09, ic: 'boom', c: '#d9a63a', spd: 1.1, reach: 1, kb: 1.6, trait: { k: 'bell', r: 170, dmg: 32, echo: 13 }, desc: '3타마다 커다란 종이 떨어져 {dmg} 피해. 종소리가 두 번 더 퍼지며 {echo} 피해' },
-  { id: 'millionVolt', name: '백만 볼트 낫', g: 5, fit: 'fast crit', mul: 1.82, boss: 1.02, ic: 'bolt', c: '#ffe03a', spd: 1.15, reach: 1.05, kb: 0.9, crit: 0.1, trait: { k: 'volt', n: 4, dmg: 18, finN: 10 }, desc: '적중할 때마다 벼락이 적 4마리에게 이어져 {dmg} 피해. 3타는 10마리까지' },
-  { id: 'moonPestle', name: '우나야하', g: 6, fit: 'heavy fin', mul: 2.55, boss: 1.19, ic: 'u_curse', c: '#ff9fd0', spd: 1.15, reach: 1, kb: 1.4, trait: { k: 'quake', r: 240, dmg: 45, slow: 0.8 }, desc: '3타마다 떡메가 두 번 내려찍는다. 첫 번째는 반경 240에 {dmg} 피해와 0.8초 둔화, 두 번째는 더 넓은 범위에 절반 피해' },
-  { id: 'wiggleHammer', name: '씰룩씰룩 엉덩이 망치', g: 7, fit: 'heavy fin', mul: 3.23, boss: 1.98, ic: 'hunter', c: '#ff5a3a', spd: 1.05, reach: 1.15, kb: 1.2, trait: { k: 'vortex', r: 420, dmg: 35, slow: 1.5 }, desc: '3타마다 망치가 씰룩거리며 반경 420 안의 적을 끌어모은 뒤 내려찍는다. {dmg} 피해, 1.5초 둔화' },
-  { id: 'dawnUmbrella', name: '현우', g: 8, fit: 'fast far', mul: 4.2, boss: 0.688, ic: 'letter', c: '#4ff0d0', spd: 1.2, reach: 1.2, kb: 1, crit: 0.08, trait: { k: 'mail', n: 2, finN: 9, r: 75, dmg: 14, push: 210 }, desc: '공격할 때마다 편지 2통, 3타에는 9통을 날린다. 편지는 적을 끝까지 쫓아가 반경 75에 {dmg} 피해. 3타는 주변 적을 밀쳐낸다. 3타를 쓸지는 전투 중에 고른다.' },
-  { id: 'pocketHammer', name: '공기포', g: 9, fit: 'far crit', mul: 5.67, boss: 0.772, ic: 'u_overcrit', c: '#6fd0ff', spd: 1.1, reach: 1.35, kb: 1.3, cdm: 0.5, trait: { k: 'cannon', n: 3, dmg: 70, r: 230 }, desc: '3타마다 압축 공기 3발을 쏴 일직선의 적을 모두 관통하고 {dmg} 피해. 쏘는 순간 반경 230 안의 적도 밀려난다. 치명타 피해 +50%' },
-  { id: 'rubberScythe', name: '고무고무', g: 10, fit: 'fast far', mul: 7.84, boss: 0.845, ic: 'dash', c: 'rainbow', spd: 1.3, reach: 1.9, kb: 1.5, crit: 0.12, cdm: 0.6, trait: { k: 'gatling', echo: 2, r: 320, dmg: 110 }, desc: '팔이 늘어나 사거리 1.9배. 공격할 때마다 주먹이 두 번 더 때린다. 3타는 커다란 주먹으로 반경 320에 {dmg} 피해' },
-  { id: 'miranHorn', name: '미란이의 뿔', g: 11, fit: 'crit heavy fin', mul: 10, boss: 0.696, ic: 'u_crit', c: '#7dff5a', spd: 1.25, reach: 1.8, kb: 1.4, crit: 0.15, cdm: 0.6, trait: { k: 'horn', len: 640, w: 74, dmg: 100, side: 50, slow: 1.2 }, desc: '3타마다 거대한 뿔이 앞으로 솟아 한 줄에 선 적에게 반드시 치명타로 {dmg} 피해, 1.2초 둔화. 양옆의 작은 뿔은 {side} 피해' },
-  { id: 'rasengan', name: '나선환', g: 12, fit: 'fin fast', mul: 12.9, boss: 1.2, ic: 'xp', c: '#4fb4ff', spd: 1.3, reach: 1.6, kb: 1.2, crit: 0.15, cdm: 0.8, trait: { k: 'spiral', r: 120, tick: 14, dmg: 130, palm: 30, slow: 1 }, desc: '1타와 2타에 회오리 피해 {palm} 추가. 3타로 던진 구슬은 닿는 동안 {tick}씩 피해를 주다가 터지면서 {dmg} 피해, 1초 둔화' },
-  { id: 'cqc', name: 'CQC', g: 13, fit: 'fast crit', mul: 19, boss: 0.635, ic: 'rage', c: '#c4d0ff', spd: 1.6, reach: 1.45, kb: 0.8, crit: 0.2, cdm: 0.9, trait: { k: 'cqc', stun: 0.3, dmg: 65, r: 260, slam: 95 }, desc: '맞은 적은 0.3초 기절한다. 공격할 때마다 가장 가까운 적을 메쳐 {dmg} 피해, 3타는 반경 260에 {slam} 피해' },
-  { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, fit: 'crit fast fin', mul: 31.7, boss: 0.3, ic: 'u_aspd', c: 'neon', spd: 1.7, reach: 1.8, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, over: 24, dmg: 200, again: 140, slow: 2 }, desc: '잔상이 두 번 더 벤다. 3타마다 적 14마리 사이를 질주해 {dmg} 피해. 벨 때마다 보유한 기술이 차례로 발동한다. 기술 적중으로 과부하가 차면 다음 질주는 24마리' },
+  { id: 'rustyHoe', name: '녹슨 괭이', g: 0, fit: 'fin heavy', mul: 0.612, boss: 1.09, ic: 'dmg', c: '#b98a5a', spd: 0.92, reach: 0.9, kb: 1, trait: { k: 'dirt', r: 95, dmg: 8, slow: 0.8 }, desc: '3타로 흙을 퍼 올려 가까이 있는 적에게 {dmg}의 피해를 줍니다. 흙을 뒤집어쓴 적은 0.8초 동안 느려집니다.' },
+  { id: 'boneClub', name: '정강이뼈 몽둥이', g: 0, fit: 'heavy fin', mul: 0.87, boss: 0.46, ic: 'kb', c: '#e8dcc0', spd: 1.05, reach: 0.82, kb: 1.5, trait: { k: 'shard', dmg: 9 }, desc: '맞은 적이 1.5배 멀리 날아갑니다. 3타를 치면 뼛조각 3개가 튀어 적을 2마리까지 뚫고 {dmg}의 피해를 줍니다.' },
+  { id: 'reaper', name: '사신의 낫', g: 1, fit: 'far', mul: 1, boss: 1, ic: 'scythe', spd: 1, reach: 1, kb: 1, trait: { k: 'soul', n: 25 }, desc: '처음부터 들고 있던 낫입니다. 적을 25마리 처치할 때마다 체력을 1 회복합니다.' },
+  { id: 'twinSickle', name: '쌍낫', g: 1, fit: 'fast crit', mul: 0.952, boss: 0.767, ic: 'clone', c: '#9fe07a', spd: 1.2, reach: 0.85, kb: 0.8, crit: 0.05, trait: { k: 'twin', mul: 0.2 }, desc: '양손에 하나씩 듭니다. 1.2배 빠르고, 공격할 때마다 왼손 낫이 20% 위력으로 한 번 더 벱니다.' },
+  { id: 'longScythe', name: '장대 낫', g: 1, fit: 'far heavy', mul: 0.77, boss: 1.55, ic: 'area', c: '#a8d0c0', spd: 0.85, reach: 1.35, kb: 1.1, trait: { k: 'tip', min: 130, dmg: 5 }, desc: '길고 느립니다. 낫 끝에 맞은 적은 {dmg}의 피해를 더 입습니다.' },
+  { id: 'frostHook', name: '서리 갈고리', g: 2, fit: 'fin', mul: 0.981, boss: 1.05, ic: 'comboT', c: '#7fd0ff', spd: 1, reach: 1.05, kb: 0.9, trait: { k: 'frost', t: 0.7, dmg: 22 }, desc: '3타를 치면 가까운 적 5마리의 발밑에서 얼음이 솟아 {dmg}의 피해를 주고 0.7초 동안 붙잡아 둡니다.' },
+  { id: 'leechBlade', name: '거머리 칼', g: 2, fit: 'fast fin', mul: 1.03, boss: 0.941, ic: 'steal', c: '#e0314f', spd: 1.1, reach: 0.95, kb: 1, trait: { k: 'leech', p: 0.06, v: 1, dmg: 26 }, desc: '때릴 때 6% 확률로 체력을 1 회복합니다. 3타는 가까운 적 4마리를 끌어당기면서 {dmg}의 피해를 줍니다.' },
+  { id: 'emberAxe', name: '불씨 도끼', g: 3, fit: 'heavy fin', mul: 0.794, boss: 1.51, ic: 'heat', c: '#ff8a2a', spd: 1, reach: 1.05, kb: 1.3, trait: { k: 'burn', dps: 6, t: 3, dmg: 18 }, desc: '맞은 적은 3초 동안 불이 붙어 1초마다 {dps}의 피해를 입습니다. 3타를 치면 앞으로 불기둥 4개가 솟아 {dmg}의 피해를 줍니다.' },
+  { id: 'chainFlail', name: '사슬 도리깨', g: 3, fit: 'fin far', mul: 1.13, boss: 1.2, ic: 'ring', c: '#a9b8ff', spd: 1.1, reach: 1.2, kb: 1, trait: { k: 'chain', n: 6, dmg: 28 }, desc: '3타에 맞은 적에게서 전류가 옆으로 튀어 6마리까지 {dmg}의 피해를 줍니다.' },
+  { id: 'moonCleaver', name: '월식 대낫', g: 4, fit: 'fin crit far', mul: 1.38, boss: 0.712, ic: 'wave', c: '#f2c044', spd: 1.15, reach: 1.15, kb: 1.1, cdm: 0.3, trait: { k: 'wave', n: 5, dmg: 22, pierce: 8 }, desc: '3타를 치면 초승달 5개가 날아가 적을 8마리까지 꿰뚫고 {dmg}의 피해를 줍니다. 들고 있으면 치명타 피해가 30% 늘어납니다.' },
+  { id: 'gravebell', name: '조종 망치', g: 4, fit: 'heavy fin', mul: 1.41, boss: 1.09, ic: 'boom', c: '#d9a63a', spd: 1.1, reach: 1, kb: 1.6, trait: { k: 'bell', r: 170, dmg: 32, echo: 13 }, desc: '3타를 치면 커다란 종이 떨어져 {dmg}의 피해를 줍니다. 종소리도 두 번 더 퍼져 {echo}의 피해를 줍니다.' },
+  { id: 'millionVolt', name: '백만 볼트 낫', g: 5, fit: 'fast crit', mul: 1.82, boss: 1.02, ic: 'bolt', c: '#ffe03a', spd: 1.15, reach: 1.05, kb: 0.9, crit: 0.1, trait: { k: 'volt', n: 4, dmg: 18, finN: 10 }, desc: '때릴 때마다 벼락이 옆의 적 4마리에게 옮겨붙어 {dmg}의 피해를 줍니다. 3타를 치면 10마리까지 옮겨붙습니다.' },
+  { id: 'moonPestle', name: '우나야하', g: 6, fit: 'heavy fin', mul: 2.55, boss: 1.19, ic: 'u_curse', c: '#ff9fd0', spd: 1.15, reach: 1, kb: 1.4, trait: { k: 'quake', r: 240, dmg: 45, slow: 0.8 }, desc: '3타를 치면 떡메가 두 번 떨어집니다. 처음에는 {dmg}의 피해를 주고 0.8초 동안 느리게 만들고, 두 번째에는 더 넓게 절반의 피해를 줍니다.' },
+  { id: 'wiggleHammer', name: '씰룩씰룩 엉덩이 망치', g: 7, fit: 'heavy fin', mul: 3.23, boss: 1.98, ic: 'hunter', c: '#ff5a3a', spd: 1.05, reach: 1.15, kb: 1.2, trait: { k: 'vortex', r: 420, dmg: 35, slow: 1.5 }, desc: '3타를 치면 망치가 씰룩거리면서 멀리 있는 적까지 끌어모은 다음 내려찍어 {dmg}의 피해를 줍니다. 맞은 적은 1.5초 동안 느려집니다.' },
+  { id: 'dawnUmbrella', name: '현우', g: 8, fit: 'fast far', mul: 4.2, boss: 0.688, ic: 'letter', c: '#4ff0d0', spd: 1.2, reach: 1.2, kb: 1, crit: 0.08, trait: { k: 'mail', n: 2, finN: 9, r: 75, dmg: 14, push: 210 }, desc: '공격할 때마다 편지를 2통씩, 3타에는 9통을 날립니다. 편지는 적을 끝까지 쫓아가 터지면서 {dmg}의 피해를 줍니다. 3타는 주변 적을 밀쳐내고, 싸우는 도중에 끌 수도 있습니다.' },
+  { id: 'pocketHammer', name: '공기포', g: 9, fit: 'far crit', mul: 5.67, boss: 0.772, ic: 'u_overcrit', c: '#6fd0ff', spd: 1.1, reach: 1.35, kb: 1.3, cdm: 0.5, trait: { k: 'cannon', n: 3, dmg: 70, r: 230 }, desc: '3타를 치면 압축 공기를 3발 쏴서 한 줄로 선 적을 전부 뚫고 {dmg}의 피해를 줍니다. 쏘는 순간 옆에 있던 적도 밀려납니다. 치명타 피해가 50% 늘어납니다.' },
+  { id: 'rubberScythe', name: '고무고무', g: 10, fit: 'fast far', mul: 7.84, boss: 0.845, ic: 'dash', c: 'rainbow', spd: 1.3, reach: 1.9, kb: 1.5, crit: 0.12, cdm: 0.6, trait: { k: 'gatling', echo: 2, r: 320, dmg: 110 }, desc: '팔이 늘어나 1.9배 먼 곳까지 닿고, 공격할 때마다 주먹이 두 번 더 때립니다. 3타를 치면 커다란 주먹이 떨어져 {dmg}의 피해를 줍니다.' },
+  { id: 'miranHorn', name: '미란이의 뿔', g: 11, fit: 'crit heavy fin', mul: 10, boss: 0.696, ic: 'u_crit', c: '#7dff5a', spd: 1.25, reach: 1.8, kb: 1.4, crit: 0.15, cdm: 0.6, trait: { k: 'horn', len: 640, w: 74, dmg: 100, side: 50, slow: 1.2 }, desc: '3타를 치면 거대한 뿔이 앞으로 솟아 한 줄에 선 적에게 치명타로 {dmg}의 피해를 주고 1.2초 동안 느리게 만듭니다. 양옆으로 솟는 작은 뿔은 {side}의 피해를 줍니다.' },
+  { id: 'rasengan', name: '나선환', g: 12, fit: 'fin fast', mul: 12.9, boss: 1.2, ic: 'xp', c: '#4fb4ff', spd: 1.3, reach: 1.6, kb: 1.2, crit: 0.15, cdm: 0.8, trait: { k: 'spiral', r: 120, tick: 14, dmg: 130, palm: 30, slow: 1 }, desc: '1타와 2타에는 회오리가 붙어 {palm}의 피해를 더 줍니다. 3타로 던진 구슬은 닿는 동안 {tick}씩 갈아 대다가 터지면서 {dmg}의 피해를 줍니다.' },
+  { id: 'cqc', name: 'CQC', g: 13, fit: 'fast crit', mul: 19, boss: 0.635, ic: 'rage', c: '#c4d0ff', spd: 1.6, reach: 1.45, kb: 0.8, crit: 0.2, cdm: 0.9, trait: { k: 'cqc', stun: 0.3, dmg: 65, r: 260, slam: 95 }, desc: '맞은 적은 0.3초 동안 기절합니다. 공격할 때마다 가장 가까운 적을 메쳐 {dmg}의 피해를 주고, 3타를 치면 주변 전체에 {slam}의 피해를 줍니다.' },
+  { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, fit: 'crit fast fin', mul: 31.7, boss: 0.3, ic: 'u_aspd', c: 'neon', spd: 1.7, reach: 1.8, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, over: 24, dmg: 200, again: 140, slow: 2 }, desc: '잔상이 두 번 더 벱니다. 3타를 치면 적 14마리 사이를 질주하며 {dmg}의 피해를 주고, 벨 때마다 가진 기술이 차례로 터집니다. 기술이 맞을수록 과부하가 차고, 다 차면 다음 질주는 24마리까지 이어집니다.' },
 ];
 // a weapon's own picture (weapons_1.png, weapons_2.png) once the atlas has it; until then the icon it borrows above
 for (const w of WEAPONS) if (ATLAS['ic_w_' + w.id]) w.ic = 'w_' + w.id;
@@ -220,18 +220,18 @@ function stoneAdd(k, n, x, y, small) {
   if (!small) play('gem', { rate: 0.8 });
 }
 function stoneKill(e) {
-  if (e.boss) stoneAdd('drop', Math.round((STONE.boss + STONE.bossW * wave) * AR.stB), e.x, hitY(e) - 50);
-  else if (e.elite || e.type === 'brute') stoneAdd('drop', Math.round((STONE.elite + STONE.eliteW * wave) * (e.elite ? AR.stE + (knack('elite') ? KN.stone - 1 : 0) : 1)), e.x, hitY(e) - 50);
-  else if (Math.random() < STONE.bitP) stoneAdd('drop', STONE.bit + wave, e.x, hitY(e) - 30, true);
+  if (e.boss) stoneAdd('drop', Math.round((STONE.boss[wave] || STONE.bossX) * AR.stB), e.x, hitY(e) - 50);
+  else if (e.elite || e.type === 'brute') stoneAdd('drop', Math.round((wave > FINAL_WAVE ? STONE.eliteX : STONE.elite) * (e.elite ? AR.stE + (knack('elite') ? KN.stone - 1 : 0) : 1)), e.x, hitY(e) - 50);
+  else if (Math.random() < STONE.bitP) stoneAdd('drop', wave > FINAL_WAVE ? STONE.bitX : STONE.bit, e.x, hitY(e) - 30, true);
 }
-const stoneWave = w => STONE.clear + STONE.clearW * w;
-const stoneChest = n => n * (STONE.chest + STONE.chestW * wave);
+const stoneWave = w => STONE.clear * (1 + Math.floor(w / 10));
+const stoneChest = n => n * (STONE.chest[wave] || STONE.chestX);
 // every 50 combo, each step once a run: 50 stones for 50, 100 for 100, up to 500
 function stoneCombo() {
   if (combo % 50 || combo > 500 || combo <= (run.comboSt || 0)) return;
   run.comboSt = combo; stoneAdd('combo', combo, P.x, P.y - 170);
 }
-const STONE = { base: 600, wave: 90, exp: 1.2, elite: 20, eliteW: 2, boss: 400, bossW: 20, bitP: 0.08, bit: 5, clear: 60, clearW: 12, chest: 100, chestW: 10, win: 2000, rec: 200, curse: 0.25 };
+const STONE = { base: 600, wave: 90, exp: 1.2, elite: 50, eliteX: 100, boss: { 5: 500, 10: 700, 15: 700, 20: 1500 }, bossX: 1200, bitP: 0.08, bit: 20, bitX: 40, clear: 100, chest: { 5: 150, 10: 200, 15: 250, 20: 500 }, chestX: 500, win: 2000, rec: 200, curse: 0.25 };
 // at the end (09_player.js buildTally, before the records are updated): waves, new-record waves, a win; curse adds 20% a step
 function gachaPayout() {
   if (SIM && !simWpn) return;
@@ -813,17 +813,18 @@ function wCard(r, x, y, w, h, up, k = 1) {
     setFont(24, 700); ptext('?', x + w / 2, y + h / 2 + 8, PAL.iron2, { align: 'center' });
     return;
   }
-  pframe(x, y, w, h, { edge: col, hi: col, fill: PAL.ink2 });
-  if (r.g >= G_S) { ctx.save(); ctx.globalAlpha = 0.18 + 0.1 * Math.sin(time * 6); ctx.fillStyle = col; ctx.fillRect(x + 3, y + 3, w - 6, h - 6); ctx.restore(); }
-  setFont(12, 700); ptext(GRADES[r.g].name, x + w / 2, y + 18, col, { align: 'center', sh: PAL.ink });
-  drawIcon(r.w.ic === 'chest' ? 'scythe' : r.w.ic, '⚔', x + w / 2, y + h / 2, (w >= 130 ? 96 : Math.min(64, w - 20) * k), col);   // a big card shows the icon three pixels to the texel
+  const tw = w / 2, th = h / 2, nh = 20, at = [15, Math.round(th - 19 - nh), Math.round(th - nh - 3)];
+  plate('card', x, y, w, h, { rank: r.g >= G_NEW ? 4 : r.g >= G_S ? 3 : r.g > 2 ? 2 : r.g > 0 ? 1 : 0, at, seed: 1 }); x = px2(x); y = px2(y);
+  // the grade's own colour, let into the frame and washed over the wall behind the weapon
+  for (const [a, b, q, e] of [[4, 4, w - 8, 2], [4, h - 6, w - 8, 2], [4, 4, 2, h - 8], [w - 6, 4, 2, h - 8]]) box(x + a, y + b, q, e, col);
+  ctx.save(); ctx.globalAlpha = r.g >= G_S ? 0.3 + 0.08 * Math.sin(time * 6) : 0.14; box(x + 10, y + 32, w - 20, at[1] * 2 - 4, col); ctx.restore();
+  setFont(12, 700); ptext(GRADES[r.g].name, x + w / 2, y + 24, col, { align: 'center', sh: PAL.ink });
+  drawIcon(r.w.ic === 'chest' ? 'scythe' : r.w.ic, '⚔', x + w / 2, y + 30 + at[1], (w >= 130 ? 96 : Math.min(64, w - 20) * k), col);   // a big card shows the icon three pixels to the texel
   const nf = w >= 130 ? 15 : 10; setFont(nf, 400);
-  const nm = r.w.name, cut = nm.lastIndexOf(' '), one = fitLine([nm], w - 8, nf);   // a long name takes two lines
-  if (one !== nm && cut > 0) { ptext(nm.slice(0, cut), x + w / 2, y + h - 10 - nf, PAL.bone2, { align: 'center' }); ptext(nm.slice(cut + 1), x + w / 2, y + h - 9, PAL.bone2, { align: 'center' }); }
-  else ptext(one, x + w / 2, y + h - 12, PAL.bone2, { align: 'center' });
-  if (r.isNew) tag('NEW', x + 6, y + h - 40, PAL.blood);
-  else if (r.back) { setFont(10, 400); ptext(`${w > 90 ? '혼석 ' : ''}+${r.back}`, x + w - 6, y + h - 36, PAL.candle, { align: 'right' }); }
-  else { setFont(10, 400); ptext(`+${r.ref}`, x + w - 8, y + h - 36, PAL.candle, { align: 'right' }); }
+  const nm = r.w.name, sp = nm.lastIndexOf(' '), one = fitLine([nm], w - 24, nf), by = y + h - 12;   // a long name takes two lines
+  if (one !== nm && sp > 0) { setFont(12, 400); ptext(nm.slice(0, sp), x + w / 2, by - 16, INKED.text, { align: 'center' }); ptext(nm.slice(sp + 1), x + w / 2, by - 1, INKED.text, { align: 'center' }); }
+  else ptext(one, x + w / 2, by - 8, INKED.text, { align: 'center' });
+  setFont(12, 700); const ty = y + h - 56, tag2 = r.isNew ? 'NEW' : r.back ? `${w > 90 ? '혼석 ' : ''}+${r.back}` : r.ref ? `+${r.ref}` : ''; if (tag2) ptext(tag2, x + w - 14, ty, r.isNew ? PAL.blood2 : PAL.candle, { align: 'right', out: PAL.ink });
 }
 function gemReadout(x, y) {
   const s = gachaSave();
@@ -903,13 +904,15 @@ function drawGachaBody(u, s) {
     const top = myLv(), lv = useLv(), best = bestOwned(), R = liveRates(lv, best), PG = pityG(R), cx = W / 2 - 10;
     screenHeader('소환', `${GRADES[PG].name} 이상 확정까지 ${Math.max(1, PITY - s.pity)}회, 전투력 ${power().toLocaleString()}`);
     gemReadout(W - 48, 76);
+    plate('stone', cx - 172, 464, 344, 72, { tone: 'cold' });
     // the altar: the boss chest on its stone, blood in the groove
     drawAltar(cx, 378, 228, Math.sin(u.t * 3) > 0 ? PAL.blood : PAL.blood0);
     if (ATLAS.it_chest) drawA(atlasImg, 'it_chest', 0, cx, 380, 1, { s: 1.8 });
     setFont(15, 400); ptext(`10+1회 소환은 ${GRADES[floorG(R)].name} 이상 1장 확정`, cx, 520, PAL.bone, { align: 'center' });
-    drawRise(cx, 484);
+    drawRise(cx, 488);
     // summon level: the bar to the next one, and the level in use
     const nx = LV_PULLS[top], lx = cx - 150, k0 = nx ? (s.xp - LV_PULLS[top - 1]) / (nx - LV_PULLS[top - 1]) : 1;
+    plate('iron', lx - 20, 118, 340, 106);
     setFont(15, 700); ptext(`소환 레벨 ${top}`, lx, 146, PAL.candle, { sh: PAL.ink });
     setFont(12, 400); ptext(nx ? `${(nx - s.xp).toLocaleString()}회 더 소환하면 혼석 +${lvGift(top + 1).toLocaleString()}` : '최고 레벨', lx + 300, 146, PAL.bone0, { align: 'right' });
     box(lx, 154, 300, 8, PAL.stone3); box(lx, 154, px2(300 * k0), 8, PAL.candle);
@@ -918,7 +921,7 @@ function drawGachaBody(u, s) {
     // rates: what a pull really gives now. Grades that cannot come out are not listed; the line below says when the next one opens
     const rx = W - 330, ry = 140, rows = GRADES.map((g, i) => i).filter(i => R[i] > 0), ng = rows.at(-1) + 1;
     const shut = ng <= G_TOP ? ratesAt(lv)[ng] > 0 ? `${GRADES[ng].name}: ${GRADES[ng - JUMP].name} 무기를 얻으면 등장` : `${GRADES[ng].name}: 레벨 ${openLv(ng)}부터 등장` : '';
-    pframe(rx, ry, 290, 40 + rows.length * 25 + (shut ? 24 : 0), { fill: PAL.ink2 });
+    pframe(rx - 8, ry - 8, 306, 58 + rows.length * 25 + (shut ? 24 : 0), { mat: 'wood', tone: 'oak', fill: PAL.ink2 });
     setFont(12, 700); ptext('등급별 확률', rx + 16, ry + 24, PAL.bone2); ptext(`레벨 ${lv}`, rx + 274, ry + 24, PAL.candle, { align: 'right' });
     rows.forEach((g, i) => {
       const y = ry + 50 + i * 25;
@@ -932,11 +935,11 @@ function drawGachaBody(u, s) {
     rewardRows().forEach((r, i) => {
       const y = 140 + i * (qh + 6), gold = r.ok && r.id !== 'swap', col = gold ? PAL.candle : r.ok ? PAL.bone0 : PAL.iron;   // blood for stones is a trade, not something to collect
       if (r.ok) uiButton('quest' + r.id, qx, y, 300, qh, '', true);
-      pframe(qx, y, 300, qh, { fill: r.ok ? PAL.stone : PAL.ink2, edge: col, hi: gold ? PAL.flame : PAL.iron2 });
-      setFont(12, 700); ptext(r.name, qx + 12, y + 21, r.ok ? PAL.bone2 : PAL.bone, { sh: PAL.ink });
+      box(qx + 4, y + 4, 300, qh, PAL.ink); plate('sheet', qx, y, 300, qh, { dark: !gold, seed: i }); if (gold) { box(qx + 140, y - 4, 10, 12, PAL.ink); box(qx + 142, y - 2, 6, 8, PAL.blood2); } inkOn = true;
+      setFont(12, 700); ptext(r.name, qx + 12, y + 21, PAL.bone2);
       ptext(`+${r.gems.toLocaleString()}`, qx + 288, y + 21, PAL.teal2, { align: 'right', sh: PAL.ink });
       setFont(12, 400); const w = ptext(r.sub, qx + 288, y + 43, PAL.bone0, { align: 'right' }), bw = px2(260 - w);
-      box(qx + 12, y + 34, bw, 6, PAL.stone3); box(qx + 12, y + 34, px2(bw * clamp01(r.k)), 6, gold ? PAL.candle : PAL.teal);
+      box(qx + 12, y + 34, bw, 6, PAL.iron); box(qx + 12, y + 34, px2(bw * clamp01(r.k)), 6, gold ? PAL.blood : PAL.ink2); inkOn = false;
     });
     const rn = rewardReady(); uiButton('rwAll', qx, 140 + 6 * (qh + 6) + 2, 300, 40, rn ? `모두 받기  ${rn}` : '모두 받기', rn > 0);
     const bw = 290, by = 560, fl = freeLeft();   // the four that summon in the row; the way to the other two rooms is down with '뒤로'
@@ -1135,7 +1138,6 @@ function drawGFx() {
 // ---------------------------------------------------------------- armory (state 'armory'): every weapon, equip one
 let aUI = null;
 const ARM_COLS = 7, ARM_X = 48, ARM_Y = 140, ARM_CW = 98, ARM_CH = 128, ARM_G = 8;
-const pc1 = v => v.toFixed(1).replace(/\.0$/, '');
 function openArmory(from = 'title') { const s = gachaSave(); powerSeen = power(); aUI = { from, sel: Math.max(0, WEAPONS.findIndex(w => w.id === s.eq)), msg: '', msgT: 0 }; state = 'armory'; }
 function armAt(x, y) {
   for (let i = 0; i < WEAPONS.length; i++) {
@@ -1185,23 +1187,35 @@ function drawArmory() {
   menuBackdrop(0.82);
   screenHeader('무기고', `${WEAPONS.length}종 중 ${Object.keys(s.owned).filter(k => WPN_BY[k]).length}종 보유. 모든 보유 효과 합계 공격력 +${pc1(ownAll())}%`);
   gemReadout(W - 48, 76);
+  const RKX = ARM_X - 14, RKY = ARM_Y - 14, RKW = ARM_COLS * (ARM_CW + ARM_G) + 20, RKH = 3 * (ARM_CH + ARM_G) + 20;
+  plate('rack', RKX, RKY, RKW, RKH, { rows: 3, cols: ARM_COLS, x0: 7 + ARM_CW / 4, y0: 7, dx: (ARM_CW + ARM_G) / 2, dy: (ARM_CH + ARM_G) / 2, rail: 44 });
+  if (!atlasDark && ready) atlasDark = tintPages(PAL.stone3);
   WEAPONS.forEach((w, i) => {
-    const x = ARM_X + (i % ARM_COLS) * (ARM_CW + ARM_G), y = ARM_Y + ((i / ARM_COLS) | 0) * (ARM_CH + ARM_G);
-    const own = s.owned[w.id];
-    if (own) wCard({ w, g: w.g, isNew: false, ref: refineOf(w.id), back: 0 }, x, y, ARM_CW, ARM_CH, true, 0.8);
-    else { pframe(x, y, ARM_CW, ARM_CH, { edge: PAL.iron, hi: PAL.iron, fill: PAL.ink }); setFont(12, 700); ptext(GRADES[w.g].name, x + ARM_CW / 2, y + 18, PAL.iron2, { align: 'center' }); setFont(24, 700); ptext('?', x + ARM_CW / 2, y + ARM_CH / 2 + 10, PAL.iron, { align: 'center' }); }
-    if (s.eq === w.id) { setFont(12, 700); ptext('장착', x + 8, y + ARM_CH - 36, PAL.candle, { out: PAL.ink }); }
-    if (i === u.sel) { ctx.fillStyle = PAL.bone2; const b = 4; ctx.fillRect(x - b, y - b, ARM_CW + b * 2, 2); ctx.fillRect(x - b, y + ARM_CH + b - 2, ARM_CW + b * 2, 2); ctx.fillRect(x - b, y - b, 2, ARM_CH + b * 2); ctx.fillRect(x + ARM_CW + b - 2, y - b, 2, ARM_CH + b * 2); }
+    const x = ARM_X + (i % ARM_COLS) * (ARM_CW + ARM_G), y = ARM_Y + ((i / ARM_COLS) | 0) * (ARM_CH + ARM_G), cx = x + ARM_CW / 2, own = s.owned[w.id], col = gradeCol(w.g);
+    if (own) {
+      drawIcon(w.ic, '⚔', cx, y + 48, 64, '#fff');
+      if (w.g >= G_S) for (let k = 0; k < 3; k++) { const q = (time * 0.7 + k * 0.37 + i * 0.13) % 1.4; if (q < 0.4) glint(cx + [-22, 20, 4][k], y + 48 + [-14, 6, -28][k], q / 0.4, 2, col); }   // the good ones catch the light
+    } else if (atlasDark && ATLAS['ic_' + w.ic]) { const f = ATLAS['ic_' + w.ic][0]; drawA(atlasDark, 'ic_' + w.ic, 0, cx, y + 48, 1, { s: 2 / texOf(f) }); setFont(24, 700); ptext('?', cx, y + 57, PAL.iron2, { align: 'center', out: PAL.ink }); }
+    setFont(12, 700); ptext(GRADES[w.g].name, cx, y + 10, own ? col : PAL.iron2, { align: 'center', out: PAL.ink });
+    // the name on a tag pinned to the rail
+    if (own) {
+      plate('sheet', x + 2, y + 90, ARM_CW - 4, 30, { seed: i % 5 }); setFont(10, 400);
+      const nm = w.name, sp = nm.lastIndexOf(' '), two = ctx.measureText(nm).width > ARM_CW - 14 && sp > 0;
+      if (two) { ptext(nm.slice(0, sp), cx, y + 102, INKED.text, { align: 'center' }); ptext(nm.slice(sp + 1), cx, y + 115, INKED.text, { align: 'center' }); } else ptext(nm, cx, y + 109, INKED.text, { align: 'center' });
+      const rf = refineOf(w.id); if (rf) { setFont(12, 700); ptext(`+${rf}`, x + ARM_CW - 4, y + 82, PAL.candle, { align: 'right', out: PAL.ink }); }
+    }
+    if (s.eq === w.id) { box(x, y + 68, 40, 20, PAL.ink); box(x + 2, y + 70, 36, 16, PAL.blood); box(x + 2, y + 70, 36, 2, PAL.blood2); setFont(12, 700); ptext('장착', x + 20, y + 83, PAL.bone2, { align: 'center' }); }
+    if (i === u.sel) focusRim(x, y - 4, ARM_CW, ARM_CH - 2);
   });
   // detail panel
   const w = WEAPONS[u.sel], own = s.owned[w.id], px = 800, py = 140, pw = 432, ph = 400;
-  pframe(px, py, pw, ph, { fill: PAL.ink2 });
+  paper(px, py, pw, ph);
   const col = gradeCol(w.g);
-  setFont(15, 700); const gw = ptext(GRADES[w.g].name, px + 20, py + 34, col, { sh: PAL.ink }); setFont(12, 400); ptext(`${GRADES.length}등급 중 ${w.g + 1}번째`, px + 32 + gw, py + 34, PAL.bone0);
+  setFont(15, 700); const gw = ctx.measureText(GRADES[w.g].name).width; box(px + 14, py + 16, px2(gw + 16), 24, PAL.ink2); ptext(GRADES[w.g].name, px + 22, py + 34, col); inkOn = true; setFont(12, 400); ptext(`${GRADES.length}등급 중 ${w.g + 1}번째`, px + 42 + gw, py + 34, PAL.bone0);
   setFont(w.name.length > 9 ? 15 : 24, 700); ptext(w.name, px + 20, py + 66, own ? PAL.bone2 : PAL.bone0, { sh: PAL.ink });
-  if (!own) tag('미보유', px + pw - 74, py + 20, PAL.iron2);
-  else if (s.eq === w.id) tag('장착', px + pw - 62, py + 20, PAL.candle);
-  else uiButton('equip', px + pw - 124, py + 14, 108, 40, '장착', true, null);
+  if (!own) tag('미보유', px + pw - 90, py + 24, PAL.bone0);
+  else if (s.eq === w.id) tag('장착', px + pw - 76, py + 24, PAL.candle);
+  else { inkOn = false; uiButton('equip', px + pw - 138, py + 26, 108, 40, '장착', true, null); inkOn = true; }
   // what it does comes first, in the bigger letters; the numbers under it
   divider(px + pw / 2, py + 80, pw - 40);
   setFont(15, 400); const dl = wrapText(wDesc(w), pw - 40); plines(dl, px + 20, py + 106, PAL.bone2, 24);
@@ -1216,6 +1230,7 @@ function drawArmory() {
     const cx = px + 20 + (i % 2) * 206, y = py + 276 + (i >> 1) * 26;
     setFont(12, 400); ptext(k, cx, y, PAL.bone0); setFont(12, 700); ptext(v, cx + 186, y, PAL.bone2, { align: 'right' });
   });
+  inkOn = false;
   // fusion for the selected weapon's grade
   const g = w.g, fy = py + ph + 16;
   if (g < FUSE.length) {

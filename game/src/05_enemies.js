@@ -2,46 +2,43 @@
 // ================================================================ enemies
 // BOSS_NAME (the wave-5 boss) is defined with the other names in 03_state.js
 const MT = {
-  ghoul:  { name: '구울', hp: 30, speed: [75, 110], r: 20, dmg: 8, mass: 1, score: 10, fly: 0, fps: 9, deathDur: 0.6, rec: [3, 4, 5], blood: '#5a0a18', gib: ['#7d8a74', '#3c4436', '#4b3a5e', '#7a0f22'] },
-  bat:    { name: '박쥐', hp: 14, speed: [150, 190], r: 16, dmg: 5, mass: 0.7, score: 8, fly: 52, fps: 12, deathDur: 0.5, rec: [5], blood: '#4a0a20', gib: ['#4d2140', '#7d3a5e', '#2a1420'] },
-  skull:  { name: '해골', hp: 26, speed: [55, 75], r: 18, dmg: 7, mass: 0.9, score: 15, fly: 46, fps: 8, deathDur: 0.5, rec: [3, 4, 5], blood: '#3a1a50', gib: ['#e9e2d0', '#a99f8c', '#20d6c7'] },
+  ghoul:  { name: '구울', hp: 30, speed: [75, 110], r: 20, dmg: 11, mass: 1, score: 10, fly: 0, fps: 9, deathDur: 0.6, rec: [3, 4, 5], blood: '#5a0a18', gib: ['#7d8a74', '#3c4436', '#4b3a5e', '#7a0f22'] },
+  bat:    { name: '박쥐', hp: 14, speed: [150, 190], r: 16, dmg: 7, mass: 0.7, score: 8, fly: 52, fps: 12, deathDur: 0.5, rec: [5], blood: '#4a0a20', gib: ['#4d2140', '#7d3a5e', '#2a1420'] },
+  skull:  { name: '해골', hp: 26, speed: [55, 75], r: 18, dmg: 10, mass: 0.9, score: 15, fly: 46, fps: 8, deathDur: 0.5, rec: [3, 4, 5], blood: '#3a1a50', gib: ['#e9e2d0', '#a99f8c', '#20d6c7'] },
   // variants: the base sheet repainted (ghoulC_*, batX_*; 11_render.js skinAnim) and a move of their own.
   // ghoulC stops, shows a straight band and charges along it (wave 9 on); batX hovers over the player, shows a ring on
   // the floor and bursts (wave 13 on). Killed before it bursts, it gives its xp and score like any other kill
-  ghoulC: { name: '돌진 구울', base: 'ghoul', hp: 34, speed: [60, 85], r: 20, dmg: 9, mass: 1.1, score: 14, fly: 0, fps: 9, deathDur: 0.6, rec: [3, 4, 5], blood: '#5a0a18', gib: ['#bb7547', '#71413b', '#3c4436', '#7a0f22'] },
-  batX:   { name: '자폭 박쥐', base: 'bat', hp: 18, speed: [125, 155], r: 16, dmg: 12, mass: 0.7, score: 12, fly: 52, fps: 12, deathDur: 0.5, rec: [5], blood: '#122020', gib: ['#477d85', '#20d6c7', '#122020'] },
-  brute:  { name: '거한', hp: 260, speed: [48, 58], r: 42, dmg: 18, mass: 4, score: 60, fly: 0, fps: 7, deathDur: 0.9, rec: [4, 4, 5], armor: true, blood: '#5a0a18', gib: ['#8e5252', '#5b3138', '#c7b08b', '#3b1725', '#73172d'] },
-  knight: { name: BOSS_NAME, hp: 1500, speed: [72, 72], r: 46, dmg: 11, mass: 9, score: 500, fly: 0, fps: 7, deathDur: 1.4, rec: [3, 4, 5], armor: true, boss: true, blood: '#3a0612', gib: ['#2a1a26', '#5a1020', '#8a2030', '#151018'] },
+  ghoulC: { name: '돌진 구울', base: 'ghoul', hp: 34, speed: [60, 85], r: 20, dmg: 13, mass: 1.1, score: 14, fly: 0, fps: 9, deathDur: 0.6, rec: [3, 4, 5], blood: '#5a0a18', gib: ['#bb7547', '#71413b', '#3c4436', '#7a0f22'] },
+  batX:   { name: '자폭 박쥐', base: 'bat', hp: 18, speed: [125, 155], r: 16, dmg: 17, mass: 0.7, score: 12, fly: 52, fps: 12, deathDur: 0.5, rec: [5], blood: '#122020', gib: ['#477d85', '#20d6c7', '#122020'] },
+  brute:  { name: '거한', hp: 260, speed: [48, 58], r: 42, dmg: 25, mass: 4, score: 60, fly: 0, fps: 7, deathDur: 0.9, rec: [4, 4, 5], armor: true, blood: '#5a0a18', gib: ['#8e5252', '#5b3138', '#c7b08b', '#3b1725', '#73172d'] },
+  knight: { name: BOSS_NAME, hp: 1500, speed: [72, 72], r: 46, dmg: 15, mass: 9, score: 500, fly: 0, fps: 7, deathDur: 1.4, rec: [3, 4, 5], armor: true, boss: true, blood: '#3a0612', gib: ['#2a1a26', '#5a1020', '#8a2030', '#151018'] },
 };
-// enemy HP multiplier: x hpEarly a wave to 15, x hpExp to the last boss, then the endless waves (END)
-const hpCurve = w => w > FINAL_WAVE ? hpCurve(FINAL_WAVE) * END.jump * END.hp ** (w - FINAL_WAVE) : w <= 15 ? BAL.hpEarly ** (w - 1) : BAL.hpEarly ** 14 * BAL.hpExp ** (w - 15);
-// tuning knobs found with the balance simulator (simCampaign)
-// 2026-12-15: knight 22 -> 18 and dmgEarly 1.07 -> 1.085 together with MERCY, the brute cap and the wave-clear crystal pull:
-// the wave-5 boss is less of a wall for early runs, later waves hit a little harder so the campaign curve stays put
-// 2026-12-15 (3rd pass): dmgBase back to 1.4 with a steeper dmgEarly, so waves 1-5 hit softer and wave 12+ about the same
-// 2026-12-28: hpEarly 1.18 -> 1.195 and dmgEarly 1.1 -> 1.115: the boss chest gives 1, 3 or 5 rewards again and everyone fights with
-// summoned weapons; with the first scythe the bot is back at 8 / 12 / 14-15 waves
-// 2026-12-29: hpEarly 1.222 -> 1.234, END.hp 1.283 -> 1.32, END.jump 1.95 -> 2.18 for the skills that pile up without end (07b_stacks.js):
-// -> 1.24 for the ten heroes (10h_heroes.js), who all got stronger.
-// Ordinary bot runs stay where they were (tools/balance/ladder.js), a complete set goes 20-30 waves past them (tools/balance/sets.js)
-const BAL = { bossHp: 0.75, poise: 0.6, dmgBase: 1.4, dmgEarly: 1.115, dmgExp: 1.18, hpEarly: 1.24, hpExp: 1.32, windup: 0.85 };
-const dmgCurve = w => w > FINAL_WAVE ? dmgCurve(FINAL_WAVE) * END.dmg ** (w - FINAL_WAVE) : BAL.dmgBase * (w <= 15 ? BAL.dmgEarly ** (w - 1) : BAL.dmgEarly ** 14 * BAL.dmgExp ** (w - 15));
-// the endless waves (21+). hp, dmg: growth a wave, jump: one step up right after the win, n + nW a wave: enemies (boss: with a boss),
+// How much tougher and harder hitting the crowd is, wave by wave, written by hand (2026-12-30; before, two growth rates with factors
+// on top of them). The wave after a boss (6, 11, 16) hardly grows: a breath. Past the end of a row it grows by END a wave.
+// Checked with tools/balance: the first scythe reaches 8 / 12 / 14-15, a finished set goes 20-30 waves past the ordinary run
+const HP_AT = [0, 1, 1.2, 1.5, 1.9, 2.3, 2.6, 3.5, 4.5, 5.6, 7, 7.8, 10.5, 13, 16.5, 20, 24, 34, 47, 62, 80, 260, 365, 500, 700, 950];
+const DMG_AT = [0, 1, 1.1, 1.25, 1.4, 1.5, 1.7, 1.9, 2.2, 2.4, 2.6, 2.8, 3.2, 3.7, 4.2, 4.6, 5, 6.2, 7.5, 9, 10.5];
+const rowAt = (row, w, k) => w < row.length ? row[Math.max(1, w)] : row[row.length - 1] * k ** (w - row.length + 1);
+const hpCurve = w => rowAt(HP_AT, w, END.hp), dmgCurve = w => rowAt(DMG_AT, w, END.dmg);
+// the four bosses of the run proper, and what a brute's slam does while he is still new: numbers of their own
+const BOSS_HP = { 5: 1600, 10: 3400, 15: 9800, 20: 85000 }, BOSS_DMG = { 5: 20, 10: 40, 15: 70, 20: 130 };
+// five slams kill, then three, then two
+const BRUTE_DMG = { 3: 20, 4: 20, 5: 20, 6: 35, 7: 35, 8: 35, 9: 55, 10: 55 };
+const BAL = { bossHp: 0.75, poise: 0.6, windup: 0.85 };
+// the endless waves (21+). hp, dmg: growth a wave past the rows above, n + nW a wave: enemies (boss: with a boss),
 // rest: seconds between waves. After 'rage' seconds what is left of the wave stops flinching, moves 'spd' faster and hits harder by
 // 'dmgS' more every second. Without it a weapon that holds a crowd still fought one wave for 5 minutes and a run took 50
 // 2026-12-28: only wave 20 and later (and the short rest, QUICK) changed, so the first scythe's 8 / 12 / 14-15 waves stay
-// 2026-12-29 (places, relics, habits, fusions): hp 1.32 -> 1.38, jump 2.18 -> 2.35
-const END = { hp: 1.38, dmg: 1.05, jump: 2.35, n: 120, nW: 1, boss: 50, rest: 3, rage: 25, spd: 0.5, dmgS: 0.2 };
+const END = { hp: 1.38, dmg: 1.05, n: 120, nW: 1, boss: 50, rest: 3, rage: 25, spd: 0.5, dmgS: 0.2 };
 let waveT = 0;
 const rageT = () => wave > FINAL_WAVE && wave % 5 && waveState === 'fight' ? Math.max(0, waveT - END.rage + AR.rage) : 0;   // never in a boss wave (user, 2026-12-28)
 
 function spawnEnemy(type, x, y, elite = false) {
   const t = MT[type];
-  // boss: base HP at wave 5, grows with the curve; the first meeting (wave 5) gets extra HP so its phases get seen
-  const hpMul = (t.boss ? BAL.bossHp * hpCurve(wave) / hpCurve(5) * (wave <= 5 ? KNIGHT.hp5 : KNIGHT.hpLate) : hpCurve(wave)) * (1 + 0.1 * run.curse) * (t.boss ? AR.boss : AR.hp);
+  const hpMul = (t.boss ? BOSS_HP[wave] / t.hp || BAL.bossHp * hpCurve(wave) / hpCurve(5) : hpCurve(wave)) * (1 + 0.1 * run.curse) * (t.boss ? AR.boss : AR.hp);
   const e = {
     type, x, y, z: t.fly, baseZ: t.fly, vz: 0, kx: 0, ky: 0, face: -1,
-    hp: t.hp * hpMul, maxHp: t.hp * hpMul, r: t.r, dmg: Math.round(t.dmg * dmgCurve(wave)), mass: t.mass, score: t.score, fly: t.fly,
+    hp: t.hp * hpMul, maxHp: t.hp * hpMul, r: t.r, dmg: t.boss && BOSS_DMG[wave] || type === 'brute' && BRUTE_DMG[wave] || Math.round(t.dmg * dmgCurve(wave)), mass: t.mass, score: t.score, fly: t.fly,
     armor: !!t.armor, boss: !!t.boss, fps: t.fps * rand(0.82, 1.18), deathDur: t.deathDur, recSeq: t.rec,
     speed: rand(...t.speed) * (1 + Math.min(wave, 12) * 0.02) * (EARLY[wave] ? EARLY[wave].spd : 1) * (t.boss ? 1 : AR.spd), blood: t.blood, gib: t.gib,
     hgt: ATLAS[(t.base || type) + '_walk'][0][5], flash: 0, sq: 0, stun: 0,
@@ -57,18 +54,15 @@ function spawnEnemy(type, x, y, elite = false) {
   enemies.push(e);
   return e;
 }
-const MERCY = { at: 0.4, inv: 1.35 };
+const HURT_INV = 1;   // seconds nothing lands after a hit. The same in every wave and at any health (2026-12-30: it used to stretch when a lot had gone at once)
 function hurtPlayer(dmg, sx, by) {   // by: who landed it, for the cause of death (05f_words.js)
   const p = P;
   if (state !== 'play' || p.inv > 0 || p.state === 'dash' || p.state === 'sande' || p.state === 'special') return false;
   if (by) P.by = by;
   if (heroBlock(sx) || relBlock(sx)) return true;   // the knight's shield (10h_heroes.js), his habit (07c_relics.js)
   dmg *= (1 - p.st.armor / (p.st.armor + 50)) * p.hurtMul * WPN.hurt * AR.hurt * (1 + rageT() * END.dmgS);
-  // burst guard: once 40% of max HP has gone within ~2s, the next hits wait a little longer,
-  // so a pile-up drains HP over several seconds instead of 50 -> 9 -> 0 in a blink
-  p.burst = (p.burst || 0) + dmg;
-  if (boss && !boss.dead) run.bossHit = true;
-  p.hp -= dmg; p.inv = p.burst > p.maxHp * MERCY.at ? MERCY.inv : EARLY[wave] ? EARLY[wave].inv : 0.8; hurtFlash = 0.4;
+  if (boss && !boss.dead) run.bossHit = true; run.waveHit = true;
+  p.hp -= dmg; p.inv = HURT_INV; hurtFlash = 0.4;
   addShake(9); freeze = Math.max(freeze, 0.07);
   p.kx = (Math.sign(p.x - sx) || 1) * 420;
   combo = 0; comboT = 0;
@@ -103,8 +97,8 @@ function startWindup(e, kind, dur) { dur *= BAL.windup; e.atk = e.atkDur = dur; 
 function startRec(e, dur) { e.rec = e.recDur = dur; }
 // ---- bosses: numbers and who comes when. What they do is in 05b_bosses.js
 // ph: the HP shares where a boss roars and gets quicker. holdPh: from this phase on heavy blows never stop it, poise: before that
-// they stop a plain attack at most once in this many seconds. hp5, hpLate: x HP at wave 5 and later. addGap, alive: adds while it is up
-const KNIGHT = { ph: [0.67, 0.34], fanR: 235, fanHalf: 0.75, holdPh: 2, poise: 2.5, hp5: 1.45, hpLate: 1, addGap: 2.2, alive: 12 };
+// they stop a plain attack at most once in this many seconds. Their HP and damage: BOSS_HP, BOSS_DMG. addGap, alive: adds while it is up
+const KNIGHT = { ph: [0.6, 0.3], fanR: 235, fanHalf: 0.75, holdPh: 2, poise: 2.5, addGap: 2.2, alive: 12 };
 // kit: move -> [from phase, nearest, farthest (floor units), cooldown from, to]; without a cooldown it is the plain attack,
 // used when nothing else is ready. gap: seconds between moves. No two bosses share a plain attack and a special pair
 const FAR = 9999;
@@ -112,9 +106,9 @@ const FAR = 9999;
 const bossArt = (skin, old) => ATLAS[`knight${skin}_walk`] ? { skin, own: true, blade: old.skin || old.tint, ...(old.tint === 'gold' ? old : {}) } : old;
 const BOSS_TIERS = [
   // wave 5, the first boss anyone meets: two shapes to learn, and time between them
-  { name: BOSS_NAME, fast: 0, scale: 1, gap: [1.1, 1.6], kit: { swing: [0, 0, 215], cross: [0, 0, 330, 6, 8], charge: [0, 290, FAR, 4, 6] } },
+  { name: BOSS_NAME, fast: 0, scale: 1, ph: [0.5], gap: [1.1, 1.6], kit: { swing: [0, 0, 215], cross: [0, 0, 330, 6, 8], charge: [0, 290, FAR, 4, 6] } },
   // wave 10, the hunter: keeps the player's feet moving
-  { name: '성기사단장', fast: 0.08, scale: 1.08, ...bossArt('C', { tint: 'red' }), gap: [0.8, 1.2], kit: { thrust: [0, 0, 310], marks: [0, 0, FAR, 7, 9], wave: [0, 0, 430, 7, 9], chain: [0, 230, FAR, 5, 7] } },
+  { name: '성기사단장', fast: 0.08, scale: 1.08, ...bossArt('C', { tint: 'red' }), ph: [0.6, 0.2], gap: [0.8, 1.2], kit: { thrust: [0, 0, 310], marks: [0, 0, FAR, 7, 9], wave: [0, 0, 430, 7, 9], chain: [0, 230, FAR, 5, 7] } },
   // wave 15, back from the dead: strikes from where it is not
   { name: '성기사단장, 두 번째 목숨', fast: 0.14, scale: 1.14, ...bossArt('C', { tint: 'gold' }), gap: [0.7, 1.1], kit: { cut: [0, 0, FAR], blink: [0, 0, FAR, 3.5, 5], clones: [0, 0, FAR, 7, 9], arms: [0, 0, 280, 9, 11] } },
   // wave 20, the last boss (FINAL): takes the floor away. Its own sheet is drawn as it is; without it a pale copy (knightP_*) at 3 screen px per texel like elites
@@ -130,10 +124,11 @@ const FINAL_WAVE = 20;
 const bossTier = w => w > FINAL_WAVE ? endBoss(w) : BOSS_TIERS[clamp(Math.floor(w / 5) - 1, 0, 3)];   // 05c_elders.js
 // hp, dmg: x the usual boss HP and hit at wave 20 (bots that summon: first win around run 6 or 7; with the first scythe alone it is close to unbeatable).
 // q..: the line of bursts: qN per line, qR radius, q0 first one's distance, qGap between them, qDt seconds between them, qMul share of the hit, qFan angle between lines
-const FINAL = { hp: 2.2, dmg: 0.8, qN: 5, qR: 80, q0: 70, qGap: 115, qDt: 0.13, qMul: 0.6, qFan: 0.6 };
+const FINAL = { qN: 5, qR: 80, q0: 70, qGap: 115, qDt: 0.13, qMul: 0.6, qFan: 0.6 };
 // ghoulC: 140-420 away it stops (wind), a band shows its path, then it runs along it (spd, dur) and stands open (rec).
 // batX: within near it stops over the player, blinks over a ring on the floor (r) and bursts; a hit cancels the wind-up
 const CHARGER = { near: 140, far: 420, wind: 0.75, spd: 640, dur: 0.42, rec: 0.7, cd: [2.4, 3.4], share: [[9, 0.15], [11, 0.2], [14, 0.25]] };
+const ELITE = [[8, 0.03], [11, 0.05], [14, 0.08], [17, 0.1]];
 const BOMBER = { near: 115, wind: 1.1, r: 115, share: [[13, 0.3], [16, 0.4]] };
 // share of ghouls (bats) that come as the variant, by wave: the last row whose wave has been reached
 const varShare = tbl => tbl.reduce((v, [w, k]) => wave >= w ? k : v, 0);
@@ -292,13 +287,13 @@ function updateEnemy(e, dt) {
           spawnFx('fx_ring', sx, e.y, 1, 0.4, 1.8, { rt: true });
           spawnFx('fx_dust', sx + 30, e.y, 1, 0.45, 0.8, { add: false });
           spawnFx('fx_dust', sx - 30, e.y, -1, 0.45, 0.8, { add: false });
-          if (Math.hypot(P.x - sx, (P.y - e.y) * 1.5) < 135) hurtPlayer(Math.round(e.dmg * (1 - (1 - BRUTE_EARLY.dmg) * bruteSoft(wave))), e.x, e);
+          if (Math.hypot(P.x - sx, (P.y - e.y) * 1.5) < 135) hurtPlayer(e.dmg, e.x, e);
           startRec(e, 0.5);
         }
       } else {
         const hs = e.hunt ? HUNT.brute : 1;
         e.x += nx * e.speed * hs * dt; e.y += ny * e.speed * hs * 0.8 * dt;
-        if (dist < 145 && e.atkCd <= 0) startWindup(e, 'slam', 0.75 + (BRUTE_EARLY.wind - 0.75) * bruteSoft(wave));
+        if (dist < 145 && e.atkCd <= 0) startWindup(e, 'slam', 0.9);
       }
       break;
     case 'knight': bossTick(e, dt, nx, ny); break;   // 05b_bosses.js
@@ -376,23 +371,24 @@ function edgeSpot() {
 // the first two waves are a warm-up for someone who has never played: fewer and slower enemies in small groups,
 // the first group only after the wave banner, and a cap on how many are up at once
 // (alive: cap, first: delay of the first group, gap: seconds between groups, size: group size,
-//  spd: enemy speed, inv: the player's invulnerability after a hit, normally 0.8s)
+//  spd: enemy speed)
 const EARLY = {
-  1: { alive: 12, first: 1.4, gap: 1.8, size: [3, 5], spd: 0.85, inv: 1.1 },
-  2: { alive: 22, first: 1.6, gap: 1.6, size: [4, 7], spd: 0.93, inv: 0.95 },
+  1: { alive: 12, first: 1.4, gap: 1.8, size: [3, 5], spd: 0.85 },
+  2: { alive: 22, first: 1.6, gap: 1.6, size: [4, 7], spd: 0.93 },
 };
 // enemies per wave, 1-20, set by hand (boss waves: the adds that come with the boss). It goes up and down like Vampire
 // Survivors' minute table: a lighter wave after each boss, then a climb to the wave-20 boss, and two horde waves
 // that land on 7 or 8 and on 12 or 13, picked per run like Brotato's horde waves. Wave 20 is the peak.
 // After 20 the count hardly grows (END): more bodies only made the runs longer
 const WAVE_N = [0, 20, 36, 52, 68, 28, 60, 92, 96, 120, 45, 110, 140, 150, 160, 65, 145, 180, 195, 215, 90];
-// horde: more enemies (n: the first horde, the second), sent faster in bigger groups, with a higher cap on the field
-const HORDE = { at: [[7, 8], [12, 13]], n: [1.25, 1.6], gap: 0.6, size: 1.4, alive: 1.25 };
+// 떼초상: twice a run the whole crowd is ghouls, more of them (n: the first, the second), sent faster in bigger groups, with a higher cap on
+// the field. Whoever stands it gets the condolence money (stone)
+const HORDE = { name: '떼초상', at: [[7, 8], [12, 13]], n: [1.25, 1.6], stone: [300, 600], gap: 0.6, size: 1.4, alive: 1.25 };
 const waveCount = w => WAVE_N[w] != null ? WAVE_N[w] : w % 5 === 0 ? END.boss : END.n + END.nW * (w - FINAL_WAVE);
 const isHorde = w => (run.horde || []).includes(w) || !!dz('horde') && w % 5 > 0;
-const hordeMul = w => { const i = (run.horde || []).indexOf(w); return i < 0 ? 1 : HORDE.n[i]; };
+const hordeNo = w => (run.horde || []).indexOf(w), hordeMul = w => hordeNo(w) < 0 ? 1 : HORDE.n[hordeNo(w)];
 // boss waves: fewer adds, and while the boss is up at most KNIGHT.alive + wave enemies (boss included), no brutes or elites
-const WAVE_REST = 5, QUICK = 15, WAVE_HEAL = 0.15, WAVE_HEAL_EARLY = { to: 3, k: 0.3 };   // waves 1-3 give back 30%. QUICK: a wave (6+) gone within these seconds is followed by the short rest
+const WAVE_REST = 4, WAVE_HEAL = 0.2;   // after every wave: seconds of rest (END.rest past wave 20), and the share of max HP that comes back
 function nextWave() {
   wave++;
   const bossWave = wave % 5 === 0, ew = EARLY[wave];
@@ -402,16 +398,15 @@ function nextWave() {
   DBG.waves.push({ w: wave, t: time, lv: P.lv, hp: Math.round(P.hp), dps: dpsNow() });
   maxAlive = ew ? Math.round(ew.alive * (dz('first') ? 1.6 : 1)) : Math.round(Math.min(34 + wave * 12, 220) * (horde ? HORDE.alive : 1));
   spawnTimer = ew ? ew.first : bossWave ? 2.5 : 0.5; waveState = 'fight';
-  waveKills0 = kills; clearHold = 0; huntT = 0; waveT = 0; goldenRoll(); nickRoll();
-  banner = { text: `웨이브 ${wave}`, sub: waveInfo(wave, bossWave, horde), t: 0, dur: bossWave ? 2.8 : 2.4, boss: bossWave, thin: wave > 20 && !bossWave };   // one line at the top once the player knows the waves: the wide band hid the thick of it
+  waveKills0 = kills; run.waveHit = false; clearHold = 0; huntT = 0; waveT = 0; goldenRoll(); nickRoll();
+  banner = { text: `웨이브 ${wave}${hordeNo(wave) >= 0 ? ', ' + HORDE.name : ''}`, sub: waveInfo(wave, bossWave, horde), t: 0, dur: bossWave ? 2.8 : 2.4, boss: bossWave, thin: wave > 20 && !bossWave };   // one line at the top once the player knows the waves: the wide band hid the thick of it
   if (bossWave) {
     const [sx, sy] = edgeSpot();
     boss = spawnEnemy('knight', sx, sy);
     haz = []; guest = null; const bt = bossTier(wave); bossDress(boss, bt);
     boss.hp *= bt.hp || 1; boss.maxHp *= bt.hp || 1; boss.dmg = Math.round(boss.dmg * (bt.dmg || 1));
-    if (bt.final) { boss.hp *= FINAL.hp; boss.maxHp *= FINAL.hp; boss.dmg *= FINAL.dmg; run.fbT0 = runClock; }
-    if (wave === 5 && SAVE.best.wave < 6 && !run.free) boss.dmg = Math.round(boss.dmg * ROOKIE_BOSS);
-    run.bossHit = false; if (!SIM) teleAhead(fixedShapes(bt));
+    if (bt.final) { run.fbT0 = runClock; }
+    run.bossHit = run.bossDash = false; run.bossT0 = runClock; if (!SIM) teleAhead(fixedShapes(bt));
     SFX.boss(sx); bossSay(boss, sayIn(bt));
   } else SFX.wave();
   shiftRoll();   // 05e_shifts.js
@@ -437,29 +432,22 @@ function winRun(e) {
 // the wave-start subtitle is information: enemies that show up for the first time, the count, distance to the boss
 const FIRST_SEEN = { 2: ['bat'], 3: ['skull', 'brute'], [CHARGER.share[0][0]]: ['ghoulC'], [BOMBER.share[0][0]]: ['batX'] };
 let waveKills0 = 0, clearHold = 0, huntT = 0;
-// the last few enemies (n or fewer, none left to spawn): after 'after' seconds ('soon' before wave 'until': the first waves are
-// thin, and running after two skulls was the dull part of them, blind test 2026-12-29) they come at the player, brutes walk
+// the last few enemies (n or fewer, none left to spawn): after 'after' seconds they come at the player, brutes walk
 // 'brute' times faster, and any farther than 'far' is moved in to that distance (still off screen), so the end of a
 // wave is never a search of the whole arena (first-player test, 2026-12-22: a minute spent looking for the last two)
-const HUNT = { n: 3, after: 4, soon: 2.5, until: 5, brute: 1.6, far: 640 };
-// the first meetings with a brute (waves 3-4): a lighter slam with a longer wind-up, and it always drops a heal orb.
-// Before, the first brute came at the end of wave 2 and hit for 28 of 110 HP; 5 of 7 first-player runs broke there
-// full help up to wave 'to', none from wave 'end' on, evenly less between. It used to stop at once: in a first run brutes took
-// 4 HP in wave 4 and 36 in wave 6, and more people died there than at the first boss
-const BRUTE_EARLY = { to: 4, end: 11, dmg: 0.65, wind: 1.05, orb: 20 };
-const bruteSoft = w => clamp((BRUTE_EARLY.end - w) / (BRUTE_EARLY.end - BRUTE_EARLY.to), 0, 1);
-// the wave-5 boss hits this much softer until someone has once got past him: every first run used to end there (30%)
-const ROOKIE_BOSS = 0.75;
+const HUNT = { n: 3, after: 3, brute: 1.6, far: 640 };
+// the first brutes (waves 3-4) always drop a heal orb. What their slam does: BRUTE_DMG
+const BRUTE_ORB = { to: 4, hp: 20 };
 // the first run of a new save: no enemy before the first key press (the first player died reading the key hints)
 const FIRST_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyJ', 'KeyK', 'KeyL', 'KeyZ', 'KeyX', 'Space', 'Mouse0'];
 // one line under the wave banner, the most useful thing first: the boss, what is new, a horde wave, else how far the boss is
 function waveInfo(w, bossWave, horde) {
+  if (horde) return hordeNo(w) >= 0 ? `구울만 떼로 몰려옵니다. 다 치우면 조의금 혼석 ${HORDE.stone[hordeNo(w)]}개` : '한꺼번에 몰려옵니다.';
   if (bossWave) return `${bossTier(w).name} 등장`;
   const fresh = (FIRST_SEEN[w] || []).map(t => MT[t].name);
   if (w === 8) fresh.push('엘리트');
-  if (fresh.length) return `${fresh.join(', ')} 등장`;
-  if (horde) return '대규모 습격';
-  return 5 - w % 5 === 1 ? w > FINAL_WAVE ? `다음 웨이브 보스: ${bossTier(w + 1).name}` : '다음 웨이브에 보스 등장' : `${5 - w % 5}웨이브 뒤 보스 등장`;
+  if (fresh.length) return `이번 웨이브부터 ${josa(fresh.join(', '), '이', '가')} 나옵니다.`;
+  return 5 - w % 5 === 1 ? w > FINAL_WAVE ? `다음 웨이브 보스: ${bossTier(w + 1).name}` : '다음 웨이브에 보스가 나옵니다.' : `보스까지 ${5 - w % 5}웨이브`;
 }
 function spawnCluster(room = Infinity) {
   const ew = EARLY[wave], n = Math.min(toSpawn, room, (ew ? rand(ew.size[0], ew.size[1] + 1) : (rand(4, 9) + wave * 0.6) * (isHorde(wave) ? HORDE.size : 1)) | 0);
@@ -468,13 +456,14 @@ function spawnCluster(room = Infinity) {
     let type = 'ghoul';
     const r = Math.random(), mt = mixType();
     if (mt) type = mt;   // 05e_shifts.js
+    else if (hordeNo(wave) >= 0) type = 'ghoul';
     else if (wave >= 2 && r < 0.28) type = 'bat';
     else if (wave >= 3 && r < 0.28 + AR.skull) type = 'skull';
     if (!mt && type === 'ghoul' && Math.random() < varShare(CHARGER.share)) type = 'ghoulC';
     if (!mt && type === 'bat' && Math.random() < varShare(BOMBER.share)) type = 'batX';
     // brutes: at most 1 + wave/4 alive at once, so wave 6+ does not turn into a wall of slams
     if (!mt && wave >= 3 && !boss && Math.random() < 0.025 + wave * 0.006 && bruteCount() < 1 + Math.floor(wave / 4)) type = 'brute';
-    const elite = type !== 'brute' && !boss && wave >= 8 && Math.random() < Math.min(AR.eliteTo, (0.03 + Math.min(wave - 8, 12) * 0.006) * AR.elite);
+    const elite = type !== 'brute' && !boss && wave >= 8 && Math.random() < Math.min(AR.eliteTo, varShare(ELITE) * AR.elite);
     let ex = clamp(sx + rand(-80, 80), 40, ARENA.w - 40), ey = clamp(sy + rand(-60, 60), 60, ARENA.h - 30);
     const d = Math.hypot(ex - P.x, (ey - P.y) * 1.4);
     if (d < SPAWN_MIN - 120) { const k = (SPAWN_MIN - 120) / (d || 1); ex = clamp(P.x + (ex - P.x) * k, 40, ARENA.w - 40); ey = clamp(P.y + (ey - P.y) * k, 60, ARENA.h - 30); }
@@ -491,7 +480,7 @@ function updateWaves(dt) {
     if (wave === 1 && !SAVE.totals.runs && !run.go && !(run.go = P.state !== 'idle' || FIRST_KEYS.some(k => keys[k]))) return;
     spawnTimer -= dt; goldenTick(dt); guestTick(dt); nickCome(alive); shiftTick(dt, alive);
     const calm = !rageT(); waveT += dt;
-    if (calm && rageT()) { banner = { text: '광란', sub: '남은 적의 속도와 피해 증가', t: 0, dur: 2.4 }; SFX.roar(P.x); }
+    if (calm && rageT()) { banner = { text: '광란', sub: '남은 적이 빨라지고 점점 세게 때립니다.', t: 0, dur: 2.4 }; SFX.roar(P.x); }
     const cap = boss ? Math.min(maxAlive, KNIGHT.alive + wave) : maxAlive, ew = EARLY[wave];
     if (toSpawn > 0 && spawnTimer <= 0 && alive < cap) {
       spawnCluster(cap - alive);
@@ -499,7 +488,7 @@ function updateWaves(dt) {
     }
     // the last few enemies: after 10s they stop keeping their distance, come at the player and get outlined
     huntT = toSpawn <= 0 && alive <= HUNT.n ? huntT + dt : 0;
-    if (huntT >= (wave < HUNT.until ? HUNT.soon : HUNT.after)) for (const e of enemies) {
+    if (huntT >= HUNT.after) for (const e of enemies) {
       if (e.dead || e.gold) continue;
       e.hunt = true;
       const dx = e.x - P.x, dy = (e.y - P.y) * 1.4, d = Math.hypot(dx, dy);
@@ -508,11 +497,13 @@ function updateWaves(dt) {
     if (toSpawn <= 0 && alive === 0 && !run.nickDue && !jobHolds() && !enemies.some(e => e.nick && !e.dead)) {
       // breather: 5s with nothing on the field and some HP back (shown over the hero and on the HP bar);
       // leftover crystals fly to the player
-      waveState = 'clear'; waveTimer = wave > FINAL_WAVE || wave > 5 && waveT < QUICK ? END.rest : wave < 4 ? WAVE_REST - 1.5 : WAVE_REST; stoneAdd('wave', Math.round(stoneWave(wave) * AR.stW), P.x, P.y - 165);
+      waveState = 'clear'; waveTimer = wave > FINAL_WAVE ? END.rest : WAVE_REST; stoneAdd('wave', Math.round(stoneWave(wave) * AR.stW), P.x, P.y - 165);
       slowT = Math.max(slowT, 0.7); slowScale = Math.min(slowScale, 0.25);
-      const heal = Math.round(Math.min(P.maxHp - P.hp, Math.max(20, P.maxHp * (wave <= WAVE_HEAL_EARLY.to ? WAVE_HEAL_EARLY.k : WAVE_HEAL) * AR.heal)));
+      const heal = Math.round(Math.min(P.maxHp - P.hp, Math.max(20, P.maxHp * WAVE_HEAL * AR.heal)));
       if (!SIM) keepRun();
       run.jobSay = ''; shiftDone();
+      if (hordeNo(wave) >= 0) { const n = HORDE.stone[hordeNo(wave)]; stoneAdd('job', n, P.x, P.y - 190); run.jobSay = `조의금 혼석 ${n}개`; }
+      if (!run.waveHit && !run.test) SAVE.totals.cleanWave = (SAVE.totals.cleanWave | 0) + 1;
       if (heal > 0) {
         P.hp += heal; P.healT = time;
         nums.push({ x: P.x, y: P.y - 135, v: '+' + heal, heal: true, life: 1.3, max: 1.3, vy: -70 });

@@ -31,7 +31,7 @@ function updatePlayer(dt) {
   const p = P;
   p.inv -= dt; p.dashCd -= dt; p.dashCd2 -= dt; p.buf -= dt; p.sbuf -= dt; p.sinceHit += dt; p.stealCd -= dt;
   p.atkLock -= dt; if (state === 'play') { p.spcCd -= dt; heroTick(dt); }
-  p.burst = (p.burst || 0) * Math.exp(-dt / 1.6); p.spcDeny = Math.max(0, (p.spcDeny || 0) - dt);
+  p.spcDeny = Math.max(0, (p.spcDeny || 0) - dt);
   // back from the level-up cards or the boss chest: 1s of safety (the sprite blinks) and the crowd is pushed back a step
   if (p.menuBack && state === 'play') {
     p.menuBack = false; p.inv = Math.max(p.inv, 1);

@@ -9,29 +9,30 @@ const HUP = { dmg: 0.02, hp: 3, own: 0.08 };                 // a level: damage,
 const heroXp = id => (SAVE.heroXp && SAVE.heroXp[id]) || 0;
 const heroLv = id => { const x = heroXp(id); let n = 1; while (n < HLV.length && x >= HLV[n]) n++; return n; };
 const HERO = {
-  reaper:      { tag: 'far', need: 30, r: 230, dmg: 80, cull: 0.25, grow: 0.01 },
-  berserker:   { tag: 'fast', spd: 0.4, rage: 4, rageSpd: 0.35 },
+  reaper:      { tag: 'far', need: 30, r: 230, dmg: 130, grow: 0.01 },
+  berserker:   { tag: 'fast', rage: 4, rageSpd: 0.35 },
   gravekeeper: { tag: 'far', n: 3, fin: 2, dmg: 0.3, pile: 1 / 3, range: 560, pierce: 1, finPierce: 5, ramp: 0.01, max: 0.8, keep: 1.6, need: 300, more: 2 },
   dancer:      { tag: 'crit', t: 2.2, back: 0.4 },
   knight:      { tag: 'heavy', max: 2, cd: 12, slow: 0.05, r: 230, dmg: 60, t: 3, up: 0.15 },
-  headsman:    { tag: 'crit', start: 'exec', cull: 0.1, grow: 0.0015 },
+  headsman:    { tag: 'crit', start: 'exec', cull: 0.1, grow: 0.002 },
   plague:      { tag: 'fast', start: 'venom', dot: 0.15, atk: 0.75, r: 130, spill: 0.05 },
-  doll:        { tag: 'fin', start: 'clone', again: 0.4, need: 120, t: 5, spd: 0.4 },
+  doll:        { tag: 'fin', start: 'clone', again: 0.4, need: 12, t: 5, spd: 0.4 },
   gambler:     { tag: 'fin', face: [0.7, 0.9, 1, 1.2, 1.6, 2.2], jack: 5, row: 2 },
-  witch:       { tag: 'far', start: 'bolt', wpn: 0.35, atk: 0.75, need: 45, n: 6, r: 110, dmg: 50 },
+  witch:       { tag: 'far', start: 'bolt', wpn: 0.35, atk: 0.75, n: 6, r: 110, dmg: 50 },
 };
 // what the hero does, in words, with the numbers of the level it has (lv; 1 when nothing is given)
+const pc2 = v => String(Math.round(v * 100) / 100);
 const HTXT = {
-  reaper: (H, v) => [`적을 처치해 혼 ${H.need}개를 모으면 다음 3타가 주변의 적을 모두 수확한다.`, `수확에 맞은 적은 체력 ${pctS(H.cull)}% 이하면 즉사`, `수확할 때마다 이번 판 피해 +${pc1(H.grow * v * 100)}%, 무한 중첩`],
-  berserker: (H, v) => [`최대 체력 -30%. 잃은 체력 10%마다 피해 +10%, 공격 속도 +${pctS(H.spd / 10)}%`, `웨이브마다 한 번, 죽을 피해를 받으면 쓰러지지 않고 ${pc1(H.rage * v)}초 동안 폭주`, `폭주 중에는 공격 속도 +${pctS(H.rageSpd)}%, 적중할 때마다 체력 회복`],
-  gravekeeper: (H, v) => [`낫 대신 쇠뇌를 쏜다. 기본 공격은 화살 ${H.n}발, 3타는 관통 화살 ${H.n * H.fin}발. 최대 체력 -20%`, `적중할 때마다 공격 속도 +${pc1(H.ramp * 100)}%, 최대 +${pctS(H.max * v)}%. 이동 중에도 사격 가능`, `${H.need}회 적중하면 화살 +1발. 화살이 늘수록 필요 횟수도 증가. 독처럼 쌓이는 기술은 화살 3발을 적중 1회로 계산`],
-  dancer: (H, v) => ['대시 2회 충전, 치명타 확률 30%', `대시 후 ${pc1(H.t * v)}초 동안 기본 공격과 무기 능력이 모두 치명타`, `치명타로 처치할 때마다 대시 쿨타임 ${H.back}초 감소`],
-  knight: (H, v) => [`방패 ${H.max}장. 한 장이 피해를 1회 막고 ${pc1(H.cd / v)}초 뒤 회복된다. 웨이브 ${FINAL_WAVE}부터는 회복이 느려진다.`, `방패로 막으면 충격파가 터지고 ${H.t}초 동안 피해 +${pctS(H.up)}%`, '받는 피해 -25%, 대시로 지나간 적에게 20 피해'],
-  headsman: (H, v) => [`체력 ${pc1(H.cull * (0.6 + 0.4 * v) * 100)}% 이하인 적은 무엇에 맞아도 참수. 치명타로 처치한 적도 참수로 센다.`, `참수할 때마다 이번 판 치명타 피해 +${(H.grow * v * 100).toFixed(2)}%, 무한 중첩`, '단두대 기술을 가지고 시작'],
-  plague: (H, v) => [`독, 상처, 화상 피해 +${pctS(H.dot * v)}%, 기본 공격 피해 -${pctS(1 - H.atk)}%`, '중독된 적이 죽으면 터지면서 주변에 독을 퍼뜨린다.', `'독 위에 독' 기술을 가지고 시작, 적중할 때마다 독 1중첩 추가`],
-  doll: (H, v) => [`분신의 3타에도 무기 능력이 ${pctS(H.again * v)}% 위력으로 발동`, `${H.need}회 적중하면 태엽이 풀려 ${pc1(H.t * v)}초 동안 공격 속도 +${pctS(H.spd)}%`, '도플갱어 기술을 가지고 시작'],
-  gambler: (H, v) => [`공격할 때마다 주사위를 굴린다. 1이 나오면 피해 ${H.face[0]}배, 6이 나오면 ${H.face[5]}배`, `세 번 굴린 눈이 모두 같으면 잭팟. 3타 피해 ${pc1(H.jack * v)}배, 무기 능력 2회 추가, 체력과 게이지 회복`, `세 눈이 이어지면 스트레이트. 3타 피해 ${pc1(H.row * v)}배`],
-  witch: (H, v) => [`무기 능력 피해 +${pctS(H.wpn * v)}%, 기본 공격 피해 -${pctS(1 - H.atk)}%`, `${H.need}회 적중마다 별똥별 ${H.n}개 낙하`, '붉은 번개 기술을 가지고 시작'],
+  reaper: (H, v) => [`적을 처치하면 혼이 모입니다. ${H.need}개가 모이면 다음 3타가 주변의 적을 한꺼번에 거둡니다.`, `거둘 때마다 이번 판이 끝날 때까지 피해가 ${pc1(H.grow * v * 100)}%씩 늘어납니다. 무한으로 중첩됩니다.`],
+  berserker: (H, v) => ['체력을 10% 잃을 때마다 피해가 12% 오릅니다.', `웨이브마다 한 번, 죽을 만큼 맞아도 쓰러지지 않고 ${pc1(H.rage * v)}초 동안 날뜁니다.`, `날뛰는 동안에는 공격이 ${pctS(H.rageSpd)}% 빨라지고, 때릴 때마다 체력이 찹니다.`],
+  gravekeeper: (H, v) => [`낫 대신 쇠뇌를 씁니다. 한 번에 ${H.n}발, 3타에는 적을 꿰뚫는 화살을 ${H.n * H.fin}발 쏩니다. 최대 체력이 20% 적습니다.`, `맞힐 때마다 공격이 ${pc1(H.ramp * 100)}%씩, ${pctS(H.max * v)}%까지 빨라집니다. 움직이면서도 쏠 수 있습니다.`, `${H.need}번 맞히면 화살이 한 발 늘고, 다음은 더 오래 걸립니다. 쌓이는 기술은 화살 3발을 한 번으로 칩니다.`],
+  dancer: (H, v) => ['대시를 두 번 이어 쓸 수 있고, 치명타 확률이 30%입니다.', `대시하고 ${pc1(H.t * v)}초 동안은 기본 공격이든 무기 능력이든 전부 치명타로 들어갑니다.`, `치명타로 처치할 때마다 대시가 ${H.back}초씩 빨리 찹니다.`],
+  knight: (H, v) => [`방패 ${H.max}장이 피해를 한 번씩 막고, ${pc1(H.cd / v)}초 뒤에 돌아옵니다. 웨이브 ${FINAL_WAVE}부터는 점점 늦게 돌아옵니다.`, `방패로 막으면 충격파가 터지고 ${H.t}초 동안 피해가 ${pctS(H.up)}% 오릅니다.`, '받는 피해가 25% 적고, 대시로 지나간 적에게 20의 피해를 줍니다.'],
+  headsman: (H, v) => [`체력이 ${pc1(H.cull * (0.6 + 0.4 * v) * 100)}% 이하로 남은 적은 뭘로 때려도 목이 떨어집니다. 치명타로 죽여도 목을 친 걸로 셉니다.`, `목 하나마다 이번 판 치명타 피해가 ${pc2(H.grow * v * 100)}%씩 늘어납니다. 무한으로 중첩됩니다.`, '단두대 기술을 들고 시작합니다.'],
+  plague: (H, v) => [`독과 상처, 화상으로 주는 피해가 ${pctS(H.dot * v)}% 많고, 기본 공격은 ${pctS(1 - H.atk)}% 약합니다.`, '독이 든 적은 죽을 때 터지면서 주변에 독을 퍼뜨립니다.', `'독 위에 독' 기술을 들고 시작하고, 때릴 때마다 독이 1 더 쌓입니다.`],
+  doll: (H, v) => [`분신이 3타를 칠 때도 무기 능력이 ${pctS(H.again * v)}% 위력으로 나갑니다.`, `태엽이 ${H.need}초마다 다 감깁니다. 그때부터 ${pc1(H.t * v)}초 동안 공격이 ${pctS(H.spd)}% 빨라집니다.`, '도플갱어 기술을 들고 시작합니다.'],
+  gambler: (H, v) => [`공격할 때마다 주사위를 굴립니다. 1이면 피해가 ${H.face[0]}배로 줄고, 6이면 ${H.face[5]}배로 뜁니다.`, `세 번 굴려 같은 눈만 나오면 잭팟입니다. 3타 피해가 ${pc1(H.jack * v)}배가 되고 무기 능력이 두 번 더 나갑니다.`, `눈 세 개가 이어지면 스트레이트, 3타 피해가 ${pc1(H.row * v)}배입니다.`],
+  witch: (H, v) => [`무기 능력이 ${pctS(H.wpn * v)}% 강하고, 기본 공격은 ${pctS(1 - H.atk)}% 약합니다.`, `대시하면 별똥별이 ${H.n}개 떨어집니다.`, '붉은 번개 기술을 들고 시작합니다.'],
 };
 const heroTraits = (id, lv = 1) => HTXT[id](heroNum(id), 1 + HUP.own * (lv - 1));
 const heroFit = (id, w) => (w.fit || '').split(' ').includes(HERO[id].tag);
@@ -58,14 +59,14 @@ const HACT = {
       const r = H.r * areaMul() * (0.5 + 0.5 * WPN.reach);
       if (!SIM) { fxAdd({ k: 'swirl', n: 'reap', x: p.x, y: p.y - 30, s: r / 75, d: 0.42 }); fxRing(p.x, p.y, r, '#4ff0d0', { w: 9 }); fxRing(p.x, p.y, r * 0.7, '#ffffff', { w: 5, delay: 0.05 }); heroSay('수확', '#4ff0d0', 34); }
       addShake(10); SFX.slam(); freeze = Math.max(freeze, 0.05);
-      heroHitR(p.x, p.y, r, hh(H.dmg, 320, { cull: H.cull }));
+      heroHitR(p.x, p.y, r, hh(H.dmg, 320));
     },
     mul: (e, h, crit, wp, H) => 1 + H.grow * P.hv * (run.reaps || 0),
     meter: H => ['혼', P.hm / H.need, `수확 ${run.reaps || 0}`],
   },
-  // 광전사: faster and stronger the less blood is left, and once a wave the blow that should kill does not
+  // 광전사: stronger the less blood is left, and once a wave the blow that should kill does not
   berserker: {
-    spd: H => (1 - Math.max(0, P.hp) / P.maxHp) * H.spd + (P.ht > 0 ? H.rageSpd : 0),
+    spd: H => P.ht > 0 ? H.rageSpd : 0,
     hit(e, h, H, crit, wp) { const p = P; if (p.ht > 0 && wp && p.hcd <= 0 && p.hp < p.maxHp) { p.hcd = 0.08; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.02); } },
     kill() { const p = P; if (p.ht > 0) run.rageBest = Math.max(run.rageBest || 0, ++p.rageN); },
     save(H) { const p = P; if (p.endWave === wave) return false; p.endWave = wave; p.hp = 1; p.inv = 1.6; p.ht = H.rage * p.hv; p.rageN = 0; slowT = 0.5; slowScale = 0.25; addShake(16); SFX.special(); if (!SIM) { fxRing(p.x, p.y, 260, '#ff3a5a', { w: 10 }); heroSay('아직', '#ff3a5a', 36); } for (const e of enemies) if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < 240) e.stun = Math.max(e.stun, 0.6); return true; },
@@ -125,16 +126,16 @@ const HACT = {
     },
     meter: () => { let n = 0; for (const e of enemies) if (!e.dead && e.ven > 0) n++; return ['중독', null, `${n}마리`]; },
   },
-  // 태엽 인형: its doubles use the weapon's ability too; blows wind the spring, and a wound spring lets go
+  // 태엽 인형: its doubles use the weapon's ability too; the spring winds by itself while it fights, then lets go
   doll: {
     swing(h, H) {
       const c = P.sk.clone; if (!h.fin || !c) return;
       const n = c.evo ? 3 : c.lv >= 5 ? 2 : 1;
       for (let k = 0; k < n; k++) later(0.3 + k * 0.12, () => traitAgain(H.again * P.hv));
     },
-    hit(e, h, H, crit, wp) {
-      const p = P; if (p.ht > 0) return;
-      if (wp || h.src === 'wpn' || h.src === 'clone') p.hm++;
+    tick(dt, H) {
+      const p = P; if (p.ht > 0 || waveState !== 'fight') return;
+      p.hm += dt;
       if (p.hm >= H.need) { p.hm = 0; p.ht = H.t * p.hv; run.springs = (run.springs || 0) + 1; SFX.lvl(); if (!SIM) { fxRing(p.x, p.y, 120, '#ffd84a', { w: 7 }); heroSay('태엽 발동', '#ffd84a', 30); } }
     },
     spd: H => P.ht > 0 ? H.spd : 0,
@@ -159,13 +160,11 @@ const HACT = {
     mul: (e, h, crit, wp) => wp || h.src === 'wpn' ? P.dm || 1 : 1,
     meter: () => ['주사위', null, `잭팟 ${run.jacks || 0}번`],
   },
-  // 마녀: weak swings, strong abilities; what they hit fills the well, and a full one brings the stars down
+  // 마녀: weak swings, strong abilities; a dash brings the stars down
   witch: {
     mul: (e, h, crit, wp, H) => h.src === 'wpn' ? 1 + H.wpn * P.hv : wp ? H.atk : 1,
-    hit(e, h, H, crit, wp) {
-      const p = P; if (!wp && h.src !== 'wpn') return;
-      if (++p.hm < H.need) return;
-      p.hm = 0; const list = wpnNear(24, P, 620 * areaMul()), r = H.r * areaMul();
+    dash(H) {
+      const list = wpnNear(24, P, 620 * areaMul()), r = H.r * areaMul();
       if (!SIM) heroSay('별똥별', '#a6fcdb', 30);
       for (let i = 0; i < H.n; i++) later(0.05 + i * 0.09, () => {
         const o = list.filter(q => !q.dead)[i % Math.max(1, list.length)] || nearestEnemy(700); if (!o || o.dead) return;
@@ -174,7 +173,7 @@ const HACT = {
         later(0.16, () => { if (!SIM) { fxStar(x, y - 20, 90, i % 2 ? '#ffffff' : '#a6fcdb'); fxRing(x, y, r, '#4ff0d0', { w: 6 }); } addShake(4); SFX.boom && SFX.boom(); heroHitR(x, y, r, hh(H.dmg, 240)); });
       });
     },
-    meter: H => ['마력', P.hm / H.need, ''],
+    meter: () => ['별똥별', null, `${run.stars || 0}개`],
   },
 };
 // ---- the watchman's bolts. A volley goes at the enemies ahead, nearest first; with only one there, all of them go at him. Each bolt is
@@ -266,11 +265,10 @@ function drawHeroOver() {
     for (let i = 0; i < p.dice.length; i++) { const last = i === p.dice.length - 1, roll = last && time - p.diceT < 0.12; drawPix('die' + (roll ? 1 + ((time * 40) | 0) % 6 : p.dice[i]), p.x + (i - 1) * 24, p.y - 162 - (last ? Math.max(0, 0.18 - (time - p.diceT)) * 90 : 0), roll ? time * 20 : 0, p.jackT > 0 && blink(12) ? 2 : 1.5); }
   }
 }
-function heroHud(y) {
+function heroHud(x0, y, w) {
   const A = hAct(), q = A.meter && A.meter(hNum()); if (!q) return;
-  const [nm, k, txt] = q, full = k != null && k >= 1;
-  setFont(12, 700); const w = ptext(nm, 16, y + 5, full ? PAL.candle : PAL.bone0, { out: PAL.ink });
-  let x = Math.max(70, 16 + w + 10);
-  if (k != null) { bar(x, y - 3, 120, 6, clamp01(k), null, full ? PAL.candle : PAL.teal2); x += 128; }
-  if (txt) ptext(txt, x, y + 5, full ? PAL.candle : PAL.bone, { out: PAL.ink });
+  const [nm, k, txt] = q, full = k != null && k >= 1; box(x0, y, w, 40, PAL.ink); box(x0 + 2, y + 2, w - 4, 36, PAL.stone);
+  setFont(12, 700); ptext(nm, x0 + 8, y + 17, full ? PAL.candle : PAL.bone, { sh: PAL.ink });
+  if (txt) { setFont(12, 400); ptext(txt, x0 + w - 8, y + 17, full ? PAL.candle : PAL.bone2, { align: 'right', sh: PAL.ink }); }
+  if (k != null) tube(x0 + 8, y + 26, w - 16, 6, clamp01(k), null, full ? [PAL.candle, PAL.flame, PAL.candle0] : [PAL.teal2, PAL.teal2, PAL.teal]);
 }

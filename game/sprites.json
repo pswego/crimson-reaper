@@ -63,9 +63,6 @@
     { "prefix": "batX", "files": ["mob_bomber.png"], "rows": 6, "tall": 32, "fly": true, "also": { "swell": [8, 9, 13, 10, 14, 11] },
       "layout": [["walk", 8], ["atk", [8, 9, 13, 10, 14, 11]], ["death", [16, 17, 15, 18, 19, 19]], ["hurt", [20, 21]]] }
   ],
-  "fx": [
-    { "file": "fx_skills.png", "rows": [["sk_wave", "mid"], ["sk_bolt", "bottom"], ["sk_boom", "mid"], ["sk_pool", "mid"], ["sk_scythe", "mid"]] }
-  ],
   "_pix": "물건 시트. cells 는 칸 순서, size 는 게임이 그리는 크기마다 [폭, 높이] 텍셀(지금 그림과 같은 크기), fit 은 맞출 변(없으면 폭), foot 은 기준점에서 아래 끝까지 텍셀(크기마다 하나). k 2 는 메뉴 화면. build.py pix_sheet",
   "pix": [
     { "file": "fx_weapons.png", "rows": 3, "cols": 4, "cells": [

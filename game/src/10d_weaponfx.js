@@ -48,12 +48,18 @@ const PIX = {
   moon: (x, y) => { const a = Math.hypot(x, y), b = Math.hypot(x + 9, y); return a > 17 || b < 15 ? null : a > 15.4 ? PAL.ink : a > 13 ? '#ffffff' : b > 18 ? '#ffe98a' : '#f2b134'; },
   // ball of pressed air: bright rim, see-through middle
   air: (x, y) => { const d = Math.hypot(x, y); return d > 12 ? null : d > 10.6 ? '#ffffff' : d > 8.4 ? '#6fd0ff' : x < -2 && y < -2 && d > 5.6 && d < 7.4 ? '#ffffff' : 'rgba(111,208,255,0.35)'; },
-  swirl: (x, y) => { const d = Math.hypot(x, y); if (d > 26 || d < 2) return null; const q = ((Math.atan2(y, x) / 6.2832 * 3 + d * 0.075) % 1 + 1) % 1; return q < 0.3 * (1.15 - d / 30) ? '#ffffff' : null; },
-  // the pull of the hammer: three arms with a hot edge
-  whirl: (x, y) => { const d = Math.hypot(x, y); if (d > 44 || d < 3) return null; const q = ((Math.atan2(y, x) / 6.2832 * 3 + d * 0.06) % 1 + 1) % 1, w = 0.34 * (1.1 - d / 48); return q > w ? null : q < w * 0.35 ? '#ffffff' : q < w * 0.7 ? '#ffd84a' : '#ff5a3a'; },
-  reap: (x, y) => { const d = Math.hypot(x, y); if (d > 44 || d < 3) return null; const q = ((Math.atan2(y, x) / 6.2832 * 3 + d * 0.06) % 1 + 1) % 1, w = 0.34 * (1.1 - d / 48); return q > w ? null : q < w * 0.35 ? '#ffffff' : q < w * 0.7 ? '#4ff0d0' : '#1f8f86'; },
+  swirl: (x, y, px) => sweep(x, y, 24, 5, 3, ['#ffffff', '#e4d2aa', '#c7b08b'], px),
+  // the pull of the hammer, the harvest
+  whirl: (x, y, px) => sweep(x, y, 42, 9, 3, ['#ffffff', '#ffd541', '#fa6a0a'], px), reap: (x, y, px) => sweep(x, y, 42, 11, 2, ['#ffffff', '#20d6c7', '#477d85'], px),
 };
-const pixPics = new Map();
+// n blades going round at R: thin tail, thick just behind the point, the edge outside. px = one texel, so the edge keeps its width at any size
+function sweep(x, y, R, w, n, c, px = 1) {
+  y *= 1.25; const d = Math.hypot(x, y); if (d > R || d < R - w - 1) return null;
+  const t = ((Math.atan2(y, x) / 6.2832 * n) % 1 + 1) % 1 / 0.82; if (t >= 1) return null;
+  const k = t < 0.12 ? t / 0.12 : 1 - (t - 0.12) / 0.88, q = (R - d) / px, m = w * k ** 0.8 / px;
+  return q > m ? null : q < 1.2 ? c[2] : q < Math.max(2.4, m * 0.45) ? c[0] : c[1];
+}
+const pixPics = new Map(), BIG_FN = { swirl: 50, whirl: 86, reap: 86 };
 function bakePix(key, D, at) {
   const c = document.createElement('canvas'); c.width = c.height = D; const g = c.getContext('2d');
   for (let j = 0; j < D; j++) for (let i = 0; i < D; i++) { const v = at(i + 0.5 - D / 2, j + 0.5 - D / 2); if (v) { g.fillStyle = v; g.fillRect(i, j, 1, 1); } }
@@ -164,6 +170,10 @@ function fineBig(name, x, y, q, s, flip, alpha) {
 function drawPix(name, x, y, ang = 0, s = 1, alpha = 1, flip = false) {
   const q = ((Math.round(ang / 6.28319 * 32) % 32) + 32) % 32, key = name + q + (flip ? 'f' : '');
   if (ATLAS['px_' + name] && ready) { const ga = ctx.globalAlpha; if (alpha !== 1) ctx.globalAlpha = ga * alpha; drawArt(name, x, y, q, s, flip); if (alpha !== 1) ctx.globalAlpha = ga; return; }
+  if (BIG_FN[name]) {   // eight steps to a turn are enough for something that spins this fast
+    const z = Math.max(1, Math.round(s * 2) / 2), k8 = q >> 2 & 7, kk = name + '@' + z + '|' + k8, a = k8 * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a), c = pixPics.get(kk) || bakePix(kk, 2 * Math.ceil(BIG_FN[name] * z / 2), (i, j) => PIX[name]((i * ca + j * sa) / z, (j * ca - i * sa) / z, 1 / z));
+    const u = ATLAS_PX, ga = ctx.globalAlpha; if (alpha !== 1) ctx.globalAlpha = ga * alpha; ctx.drawImage(c, (Math.round(x / u) - (c.width >> 1)) * u, (Math.round(y / u) - (c.width >> 1)) * u, c.width * u, c.width * u); ctx.globalAlpha = ga; return;
+  }
   if (s >= 3 && typeof PIX[name] !== 'function') { fineBig(name, x, y, q, s, flip, alpha); return; }
   let c = pixPics.get(key);
   if (!c) {

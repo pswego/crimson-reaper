@@ -8,12 +8,12 @@
 // hp: 240 up to wave 9, 390 from wave 14 on: at full weight the first two ended one first run in ten
 const NICK = { from: 7, hp: w => 240 + 30 * clamp(w - 9, 0, 5), less: 8, at: 1.4, cd: 4.5, first: 2, poise: 5, orb: 15, haste: 1.25, hasteR: 240, rise: 0.4, lie: 1.2 };
 const NICKS = [
-  { id: 'butcher', type: 'ghoul', area: 'meat', name: '고기 써는 맏이', say: '앞으로 한 번, 뒤로 한 번 썬다.', col: '#c02a30' },
-  { id: 'spark', type: 'ghoulC', area: 'forge', name: '불똥 튀는 견습공', say: '달려간 자리가 조금 뒤에 터진다.', col: '#e86a1a' },
-  { id: 'early', type: 'bat', area: 'clock', name: '늘 일찍 오는 박쥐', say: '옆에 있는 적까지 서두르게 한다.', col: '#dba463' },
-  { id: 'stay', type: 'ghoul', area: 'gallows', name: '퇴근 못 한 구울', say: '쓰러져도 한 번은 다시 일어난다.', col: '#6d88b0' },
-  { id: 'clerk', type: 'skull', area: 'files', name: '줄 긋는 서기', say: '긴 줄을 긋고 그 위를 친다.', col: '#20b0a4' },
-  { id: 'sigh', type: 'ghoul', area: '', name: '한숨 쉬는 구울', say: '숨을 들이쉬며 끌어당긴다.', col: '#6a9a3a' },
+  { id: 'butcher', type: 'ghoul', area: 'meat', name: '고기 써는 맏이', say: '앞을 썰고 나면 바로 뒤도 썹니다.', col: '#c02a30' },
+  { id: 'spark', type: 'ghoulC', area: 'forge', name: '불똥 튀는 견습공', say: '달려간 자리가 조금 뒤에 터집니다.', col: '#e86a1a' },
+  { id: 'early', type: 'bat', area: 'clock', name: '늘 일찍 오는 박쥐', say: '옆에 있는 적까지 빨라집니다.', col: '#dba463' },
+  { id: 'stay', type: 'ghoul', area: 'gallows', name: '퇴근 못 한 구울', say: '쓰러져도 한 번은 다시 일어납니다.', col: '#6d88b0' },
+  { id: 'clerk', type: 'skull', area: 'files', name: '줄 긋는 서기', say: '바닥에 긴 줄을 긋고 그 위를 내려칩니다.', col: '#20b0a4' },
+  { id: 'sigh', type: 'ghoul', area: '', name: '한숨 쉬는 구울', say: '숨을 들이쉬면 그쪽으로 끌려갑니다.', col: '#6a9a3a' },
 ];
 const NICK_BY = Object.fromEntries(NICKS.map(n => [n.id, n]));
 const nickWave = w => w >= NICK.from && (w % 5 === 2 || w % 5 === 4);

@@ -36,7 +36,7 @@ const ELDERS = [
   elder('berserker', '전임 광전사', 0.9, 'flurry', { swing: [0, 0, 215], flurry: [0, 0, 260, 4, 6], charge: [0, 290, FAR, 4, 6], chain: [2, 230, FAR, 5, 7] }, ['내 이름 또 적었냐.', '이번 장은 맛이 없네.'], { blade: 'red', stand: true }),
   elder('dancer', '전임 칼춤꾼', 0.9, 'waltz', { cut: [0, 0, FAR], waltz: [0, 0, FAR, 6, 8], chain: [0, 230, FAR, 5, 7], blink: [2, 0, FAR, 5, 7] }, ['앙코르 받고 왔다.', '박수는?'], { blade: 'red' }),
   elder('witch', '재택하던 마녀', 0.9, 'stars', { cut: [0, 0, FAR], stars: [0, 0, FAR, 7, 9], pull: [0, 0, 400, 8, 10], marks: [2, 0, FAR, 7, 9] }, ['출근은 이번 한 번뿐이야.', '나머지는 집에서 할게.'], { blade: 'P' }),
-  elder('doll', '보증 끝난 태엽 인형', 1, 'march', { thrust: [0, 0, 310], march: [0, 0, FAR, 7, 9], arms: [1, 0, 280, 9, 11], clones: [2, 0, FAR, 8, 10] }, ['근무를 재개합니다.', '태엽을 감아 주십시오.'], { blade: 'gold', wind: 3 }),
+  elder('doll', '보증 끝난 태엽 인형', 1, 'march', { thrust: [0, 0, 310], march: [0, 0, FAR, 7, 9], arms: [1, 0, 280, 9, 11], clones: [2, 0, FAR, 8, 10] }, ['일어났습니다.', '태엽을 감아 주십시오.'], { blade: 'gold', wind: 3 }),
   elder('gambler', '전임 도박꾼', 0.95, 'dice', { cut: [0, 0, FAR], dice: [0, 0, FAR, 4, 6], blink: [0, 0, FAR, 5, 7] }, ['한 판 할까?', '삼세판이지?'], { blade: 'gold' }),
 ];
 const ELDER_BY = Object.fromEntries(ELDERS.map(t => [t.hero, t]));

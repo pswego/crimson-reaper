@@ -17,27 +17,14 @@ function render() {
   const vx0 = cam.x - W / 2 / z - 160, vx1 = cam.x + W / 2 / z + 160, vy0 = cam.y - H / 2 / z - 150, vy1 = cam.y + H / 2 / z + 260;
   const inView = (x, y) => x > vx0 && x < vx1 && y > vy0 && y < vy1;
 
-  // floor: 60-texel tiles (02_sprites.js makeFloorTile), one colour set per boss stretch (floorTilesFor). Tiles and blood
-  // are put together at one pixel per texel (640x360) and laid down in one go, instead of three full-screen layers
-  const T = 60, floorTiles = floorTilesFor(wave), L0 = Math.round(cam.x / ATLAS_PX) - (W / 2 + shx) / tp, T0 = Math.round(cam.y / ATLAS_PX) - (H / 2 + shy) / tp;
+  // the ground of the place (02c_ground.js) and the blood on it are put together at one pixel per texel (640x360) and laid down in one go
+  const ground = groundNow(), L0 = Math.round(cam.x / ATLAS_PX) - (W / 2 + shx) / tp, T0 = Math.round(cam.y / ATLAS_PX) - (H / 2 + shy) / tp;
   bgG.fillStyle = PAL.ink; bgG.fillRect(0, 0, bgCv.width, bgCv.height);
   const tbg = titleBg();   // the title's picture has the same 640x360 texels and lies in place of the floor
   if (tbg) bgG.drawImage(tbg, 0, 0);
-  else for (let ty = Math.max(0, Math.floor(T0 / T)); ty <= Math.min(ARENA.h / ATLAS_PX / T, (T0 + bgCv.height) / T); ty++)
-    for (let tx = Math.max(0, Math.floor(L0 / T)); tx <= Math.min(ARENA.w / ATLAS_PX / T, (L0 + bgCv.width) / T); tx++)
-      bgG.drawImage(floorTiles[tileHash(tx, ty) % floorTiles.length], tx * T - L0, ty * T - T0, T, T);
+  else bgG.drawImage(ground.cv, -GMX - L0, -GMT - T0);
   if (!tbg) { bgG.globalAlpha = 0.85; bgG.drawImage(decal, -L0, -T0); bgG.globalAlpha = 1; }
   ctx.drawImage(bgCv, L0 * ATLAS_PX, T0 * ATLAS_PX, bgCv.width * ATLAS_PX, bgCv.height * ATLAS_PX);
-  // arena edge: three flat steps of darkness (40 units each) instead of a smooth fade
-  if (!tbg && (vx0 + 160 < 120 || vy0 + 150 < 120 || vx1 - 160 > ARENA.w - 120 || vy1 - 260 > ARENA.h - 120 || cam.shake > 0)) for (let i = 0; i < 3; i++) {
-    const d = i * 40, k = 40;
-    ctx.fillStyle = `rgba(6,6,8,${[0.9, 0.6, 0.3][i]})`;
-    ctx.fillRect(0, d, ARENA.w, k); ctx.fillRect(0, ARENA.h - d - k, ARENA.w, k);
-    ctx.fillRect(d, 0, k, ARENA.h); ctx.fillRect(ARENA.w - d - k, 0, k, ARENA.h);
-  }
-  // the last tiles reach past the walls; seen since the view goes on there on touch screens (12_main.js pad)
-  if (!tbg && TOUCH.on) { ctx.fillStyle = PAL.ink; ctx.fillRect(ARENA.w, -200, 700, ARENA.h + 700); ctx.fillRect(-200, ARENA.h, ARENA.w + 200, 500); }
-
   fxLow = anim('fxlow', state === 'play' && boss && !boss.dead && (banner && banner.boss || haz.some(h => h.on && h.k !== 'cover')) ? FX_LOW : 1, 12);
   // telegraphs, ground half: the area fills up as the attack charges (drawn under everything)
   wpnUnder(vx0, vy0, vx1, vy1);
@@ -46,7 +33,7 @@ function render() {
   // shadows
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   const shadow = (x, y, r) => pxEllipse(x, y, r, r * 0.35, 'rgba(0,0,0,0.45)', ATLAS_PX);
-  if (PROP_ART) for (const pr of propList) if (inView(pr.x, pr.y) && propA(pr) === 1) shadow(pr.x, pr.y, PROP2.base[propIx(pr.k)] + 8);
+  for (const pr of propList) if (inView(pr.x, pr.y) && propA(pr) === 1) propShade(pr);
   for (const e of enemies) if (inView(e.x, e.y) && !(e.dead && e.deathT > e.deathDur)) shadow(e.x, e.y, e.r * (e.fly ? 0.8 : 1.1));
   if (P.state !== 'dead' && !onMenu()) { shadow(P.x, P.y, 26); drawPlayerRing(); }
 
@@ -68,7 +55,7 @@ function render() {
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
     const o = it.o;
-    if (it.k === 0) { const al = propA(o); drawA(atlasImg, ...propPic(o.k), o.x, o.y, o.f, al < 1 ? { alpha: al } : undefined); }
+    if (it.k === 0) drawProp(o, propA(o));
     else if (it.k === 1) drawEnemy(o);
     else if (it.k === 2) drawOrb(o);
     else if (it.k === 3) drawProj(o);
@@ -97,21 +84,6 @@ function render() {
   for (const q of parts) if (q.t !== 'spark' || inView(q.x, q.y)) drawPart(q);
   ctx.globalCompositeOperation = 'source-over';
   if (!onMenu()) drawScythes(); drawShots();
-  // candle light: a small warm pool centred on the flames of the candelabra
-  ctx.globalCompositeOperation = 'lighter';
-  const fire = PROP_ART ? PROP2.fire[floorSeg(wave)] : [0, -84, 0];   // where the flame is from the feet, and 1 for a teal one
-  for (const c of propList) if (c.ph != null && inView(c.x, c.y) && propA(c) === 1) {
-    // dithered bands on the texel grid (no translucent disc). Each candelabrum has its own size, squash, warmth, flicker
-    // speed and an off-centre core that leans with the flicker, so they are not one stamped pattern (final audit, item 37)
-    const u = ATLAS_PX, ph = c.ph, gx = c.x + fire[0], gy = c.y + fire[1];
-    const rate = 4 + (ph * 1.7) % 4, step = ((time * rate + ph * 3) | 0), fl = step % 3, lean = ((step * 7 + (ph * 5 | 0)) % 3 - 1) * u;
-    const r = 54 + (ph * 13) % 18 + fl * 3, sy = 0.72 + (ph % 1) * 0.14;
-    const rgb = (fire[2] ? [2, 13 + (ph * 3 | 0) % 4, 13 + (ph * 2 | 0) % 3] : [24 + (ph * 3 | 0) % 6, 10 + (ph * 2 | 0) % 3, 1]).join(',');
-    pxEllipse(gx, gy + u, r, r * sy, lightFill('q', rgb), u);
-    pxEllipse(gx + lean, gy, r * (0.6 + fl * 0.04), r * (0.6 + fl * 0.04) * sy, lightFill('h', rgb), u);
-    pxEllipse(gx + lean, gy - 2 * u, r * 0.3, r * 0.34 * sy, `rgb(${rgb})`, u);
-  }
-  ctx.globalCompositeOperation = 'source-over';
   // telegraph outlines and the player marker sit above every effect so they are never buried
   drawTelegraphs(true);
   if (!onMenu() && P.state !== 'dead' && state !== 'over' && state !== 'win') { drawPlayerMarker(); drawCharge(); }
@@ -185,9 +157,6 @@ function render() {
     ctx.fillRect(px2(e.x), px2(e.y), 2, 2);
   }
   ctx.globalCompositeOperation = 'source-over';
-  // the middle of the vignette is empty (02_sprites.js buildWorld: nothing under d 0.62), so only the frame around it is laid down
-  const vx = W * 0.28, vy = H * 0.25;
-  if (!tbg) for (const [x, y, w, h] of [[0, 0, W, vy], [0, H - vy, W, vy], [0, vy, vx, H - 2 * vy], [W - vx, vy, vx, H - 2 * vy]]) ctx.drawImage(vignette, x, y, w, h, x, y, w, h);
   // hit taken / low HP: the screen border turns red in two flat bands (not a soft radial glow)
   // '화면 번쩍임' option scales every full-screen flash; off keeps the low-HP border but stops it blinking
   const fm = optVal('flash');
@@ -237,7 +206,7 @@ function skinAnim(an, e) {
   const v = (e.gold ? base + 'G' : e.type !== base && e.type.startsWith(base) ? e.type : base + ((e.bt && e.bt.skin) || '')) + an.slice(i);
   return v !== an && ATLAS[v] ? v : an;
 }
-let flashT0 = -1, flashBudget = 4, flashBig = 2;
+let flashT0 = -1, flashBudget = 4, flashBig = 2, rimBudget = 12;
 const bossFlash = e => { if (time - (e.flAt || 0) > 0.25 || time < (e.flAt || 0)) e.flAt = time; return time - e.flAt < 0.035; };
 function drawEnemy(e) {
   const [an0, fi] = enemyFrame(e), an = skinAnim(an0, e), gilt = e.gold && an === an0;   // gilt: no golden sheet, so a plain ghoul painted gold
@@ -265,6 +234,9 @@ function drawEnemy(e) {
   if (e.bt && e.bt.tint === 'gold' && atlasGold && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: 0.6 * alpha });
   if ((e.bt && e.bt.rim || e.me) && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasWhite, an, fi, x + ox, y + oy, e.face, { sx, sy, alpha: 0.85 * alpha });   // the successor: my own face, so a white edge
   if (gilt && !e.dead) for (const [ox, oy] of OUTLINE) drawA(atlasGold, an, fi, x + ox * 1.5, y + oy * 1.5, e.face, { sx, sy, alpha });
+  // about to strike: a red rim that blinks (a red wash over the whole figure turned a brute into a pink shape). A dozen a frame at most
+  if (flashT0 !== time) { flashT0 = time; flashBudget = 4; flashBig = 2; rimBudget = 12; }
+  if (e.atk > 0 && !e.dead && (time * 14 | 0) % 2 === 0 && rimBudget-- > 0) for (const [ox, oy] of OUTLINE) drawA(atlasRed, an, fi, x + ox * (e.boss ? sx : 1), y + oy * (e.boss ? sy : 1), e.face, { sx, sy, alpha });
   drawA(atlasImg, e.nick ? nickSkin(an, e) : an, fi, x, y, e.face, o);
   if (gilt) drawA(atlasGold, an, fi, x, y, e.face, { sx, sy, alpha: (blink(4) ? 0.6 : 0.45) * alpha });
   if (e.gold && !e.dead) goldenBar(e, e.x, y - e.hgt - 14);
@@ -273,13 +245,7 @@ function drawEnemy(e) {
   // Small enemies share a budget of 4 white silhouettes per frame, elites and brutes one of 2, so a crowd that is hit many times
   // a second does not turn into a white cloud (from wave 100 a third of the screen was: tester, 2026-12-29). The boss flashes at most four
   // times a second: hit without a break he was a white shape, and what he was about to do could not be seen
-  if (flashT0 !== time) { flashT0 = time; flashBudget = 4; flashBig = 2; }
   if ((e.flash > 0.12 - 0.035 || (e.dead && e.deathT < 0.035)) && (e.boss ? bossFlash(e) : (e.elite || e.type === 'brute' ? flashBig-- : flashBudget--) > 0)) drawA(atlasWhite, an, fi, x, y, e.face, { sx, sy, alpha });
-  else if (e.atk > 0 && (time * 14 | 0) % 2 === 0) {
-    ctx.globalCompositeOperation = 'lighter';
-    drawA(atlasRed, an, fi, x, y, e.face, { sx, sy, alpha: e.boss ? 0.22 : 0.4 });
-    ctx.globalCompositeOperation = 'source-over';
-  }
   if ((e.type === 'brute' || e.elite || e.me) && !e.dead && e.hp < e.maxHp) {
     const w = e.elite ? 60 : 80, top = y - e.hgt * (e.elite ? 1.3 : 1) - 14;
     // an enemy below or beside the screen edge left its bar on screen next to the skill slots, where it read as a
@@ -327,12 +293,8 @@ function drawGhost(g) {
   ctx.globalCompositeOperation = 'source-over';
 }
 function drawOrb(o) {
-  const y = o.y - o.z, big = blink(4);
+  const y = o.y - o.z;
   pxEllipse(o.x, o.y, 12, 4, 'rgba(0,0,0,0.4)', ATLAS_PX);
-  // a dithered halo that switches between two sizes (no soft glow, no scaling of the sprite)
-  ctx.globalCompositeOperation = 'lighter';
-  pxLight(o.x, y, big ? 26 : 22, '40,11,6', ATLAS_PX);
-  ctx.globalCompositeOperation = 'source-over';
   drawA(atlasImg, 'heart', ((time * 8) | 0) % NF('heart'), o.x, y, 1, { s: 0.9, alpha: o.life < 2 ? (time * 10 | 0) % 2 : 1 });
 }
 // enemy magic in the fire ramp: the 'proj' frames repainted by brightness into blood -> ember -> flame. It was ghost-teal,
@@ -358,11 +320,7 @@ function projSrc() {
 function drawProj(pr) {
   const y = pr.y - pr.z;
   pxEllipse(pr.x, pr.y, 8, 3, 'rgba(0,0,0,0.35)', ATLAS_PX);
-  // dithered ember light behind the bolt
-  ctx.globalCompositeOperation = 'lighter';
-  pxLight(pr.x, y, 20, '60,22,2', ATLAS_PX);
   drawA(projSrc(), 'proj', ((time * 12) | 0) % NF('proj'), pr.x, y, 1, { rot: Math.atan2(pr.vy, pr.vx) });
-  ctx.globalCompositeOperation = 'source-over';
 }
 function drawPart(q) {
   const k = q.life / q.max;
@@ -393,10 +351,14 @@ function drawPart(q) {
       ctx.globalAlpha = 1; break;
     }
     case 'glow': {
-      // a burst of light as dithered bands on the texel grid, dimming in quarter steps
-      const al = Math.ceil(k * 4) / 4 * (q.a == null ? 1 : q.a) * fxLow;
-      const ga = ctx.globalAlpha; ctx.globalAlpha = ga * al;   // dimmed by alpha: one kept picture per light, whatever its age
-      pxLight(q.x, q.y, q.r, q.c.split(',').map(v => v * 0.25), ATLAS_PX); ctx.globalAlpha = ga;
+      // a big blow throws rays out: wedges that run outwards and get shorter. Small ones have their own sparks (a disc of light
+      // under every hit was the cheapest looking thing on the screen)
+      if (q.r < 85 || fxLow < 0.7) break;
+      const n = q.r > 150 ? 14 : 9, a0 = (q.x * 7 + q.y * 3) % 6.28, col = `rgb(${q.c})`;
+      for (let i = 0; i < n; i++) {
+        const a = a0 + i / n * 6.283, l = i % 3 === 0 ? 1 : 0.7, r1 = q.r * (1.02 - 0.5 * k) * l, r0 = r1 - q.r * 0.42 * k * l, c = Math.cos(a), s = Math.sin(a) * 0.8;
+        neonLine(q.x + c * r1, q.y + s * r1, q.x + c * r0, q.y + s * r0, 8 * k, col, 'head');
+      }
       break;
     }
   }
@@ -433,8 +395,21 @@ function labelNum(label, ls, lc, style, val, h, x, y, align) {
   setFont(12, 400); ptext(label, x0, y, lc, { out: PAL.ink });
   setFont(15, 400); ptext(String(val), x0 + lw + 8, y, PAL.bone2, { out: PAL.ink });
 }
-// the combat HUD has no boxes: small text and bars with a dark 1px outline, kept to the screen edges (P-U1)
-function hudBox() {}
+// a glass tube in an iron sleeve: a lit line along the top of what is in it, a shaded one under it, marks at the quarters
+function tube(x, y, w, h, v, lag, cs, marks = 0) {
+  box(x - 2, y - 2, w + 4, h + 4, PAL.ink); box(x, y, w, h, PAL.ink2); box(x, y, w, 2, PAL.ink);
+  if (lag != null && lag > v) box(x, y, px2(w * clamp01(lag)), h, PAL.bone);
+  const fw = v > 0 ? Math.max(2, px2(w * clamp01(v))) : 0; if (fw) { box(x, y, fw, h, cs[0]); if (h > 6) { box(x, y + 2, fw, 2, cs[1]); box(x, y + h - 4, fw, 4, cs[2]); } if (fw < w) box(x + fw - 2, y, 2, h, cs[1]); }
+  for (let i = 1; i < marks; i++) box(px2(x + w * i / marks), y + h - 6, 2, 6, PAL.ink);
+}
+// a square key of the panel: its picture, darkened from the top down to where it has filled, and the key's letter under it
+function hudKey(x, y, ic, key, k, on, deny) {
+  x += deny; box(x, y, 40, 40, PAL.ink); box(x + 2, y + 2, 36, 36, on ? PAL.candle : '#5d5d5d'); box(x + 4, y + 4, 32, 32, PAL.ink); drawIcon(ic, '', x + 20, y + 20, 32, '#fff');
+  if (k < 1) { ctx.fillStyle = 'rgba(6,6,8,0.72)'; ctx.fillRect(x + 4, y + 4, 32, px2(32 * (1 - k))); }
+  if (deny) for (const [a, b, c, d] of [[0, 0, 40, 2], [0, 38, 40, 2], [0, 0, 2, 40], [38, 0, 2, 40]]) box(x + a, y + b, c, d, PAL.blood2);
+  if (key && !TOUCH.on) { box(x + 24, y + 26, 18, 18, PAL.ink); box(x + 26, y + 28, 14, 14, on ? PAL.bone : PAL.iron); setFont(10, 400); ptext(key, x + 33, y + 39, PAL.ink2, { align: 'center' }); }
+}
+const HUDP = { x: 10, y: 8, w: 344, h: 104 };   // the panel at the top left
 let hudA = 1;
 // stepped blink (on/off), instead of a sine pulse
 const blink = (hz = 4) => ((time * hz) | 0) % 2 === 0;
@@ -443,73 +418,57 @@ function drawHUD() {
   hudA = over ? 1 - clamp01(overT / 0.6) : 1;
   if (hudA <= 0) return;
   ctx.save(); ctx.globalAlpha = hudA;
-  // ---- status (top-left): level and HP on the first line, XP right under, then ultimate and dash
-  const bx = 70, bw = 240;
-  setFont(12, 700); ptext('Lv', 16, 30, PAL.bone0, { out: PAL.ink });
-  setFont(15, 400); ptext(String(p.lv), 36, 31, PAL.bone2, { out: PAL.ink });
-  const hpk = clamp01(p.hp / p.maxHp), lag = clamp01(p.hpLag / p.maxHp), low = hpk < 0.3;
+  // ---- the panel (top left): the hero's face with his level under it, blood and learning, the two keys that have to fill, what his hand counts
+  const { x: qx, y: qy, w: qw, h: qh } = HUDP, bx = qx + 88, bw = qw - 102;
+  plate('iron', qx, qy, qw, qh, { seed: 1 });
+  const hc = curChar(), low = p.hp < p.maxHp * 0.3, hurt = p.state === 'hurt' || low && blink(4);
+  box(qx + 10, qy + 10, 68, 68, PAL.ink); box(qx + 12, qy + 12, 64, 64, hurt ? PAL.blood0 : PAL.stone);
+  ctx.save(); ctx.beginPath(); ctx.rect(qx + 12, qy + 12, 64, 64); ctx.clip(); drawFace((hc.portrait || ['idle'])[0], qx + 46, qy + 48); ctx.restore();
+  box(qx + 22, qy + 72, 44, 24, PAL.ink); box(qx + 24, qy + 74, 40, 20, PAL.candle0); box(qx + 24, qy + 74, 40, 2, PAL.candle); box(qx + 26, qy + 76, 36, 16, PAL.ink2);
+  setFont(12, 700); ptext(String(p.lv), qx + 44, qy + 89, PAL.bone2, { align: 'center' });
+  const hpk = clamp01(p.hp / p.maxHp), lag = clamp01(p.hpLag / p.maxHp);
   const hf = p.healT != null ? 1 - (time - p.healT) / 0.9 : 0, healing = hf > 0 && hf <= 1;
-  bar(bx, 18, bw, 14, hpk, lag, healing && blink(8) ? PAL.moss : low && blink(4) ? PAL.blood3 : PAL.blood2, PAL.blood);
+  tube(bx, qy + 14, bw, 20, hpk, lag, healing && blink(8) ? [PAL.teal2, PAL.moss, PAL.teal] : low && blink(4) ? [PAL.blood2, PAL.blood3, PAL.blood] : [PAL.blood, PAL.blood2, PAL.blood0], 4);
   // the shown HP never passes the shown max (it read '126 / 125' when the max had a fraction)
   const mhs = Math.round(p.maxHp), hps = Math.min(mhs, Math.ceil(p.hp - 1e-6));
-  setFont(12, 700); ptext(`${hps} / ${mhs}`, bx + bw - 6, 30, PAL.bone2, { align: 'right', out: PAL.ink });
-  // XP: a thin bar under the HP bar
-  const xk = clamp01(anim('hud:xp', p.xp / needXp(p.lv), 10));
-  bar(bx, 38, bw, 4, xk, null, PAL.teal2);
-  // ultimate: key cap, gauge, name. Gold key = ready, seconds in the key = locked after use, dim key = still filling
-  const full = p.gauge >= 100 && p.spcCd <= 0, cd = p.spcCd > 0;
-  const shk = p.spcDeny > 0 ? (blink(30) ? 2 : -2) : 0;
-  const row1 = 58, kx = 16 + shk;
-  const kw = cd ? 30 : 18;
-  box(kx, row1 - 9, kw, 18, PAL.ink); box(kx + 2, row1 - 7, kw - 4, 12, full ? (blink(3) ? PAL.flame : PAL.candle) : PAL.stone3); box(kx + 2, row1 + 5, kw - 4, 2, full ? PAL.candle0 : PAL.iron);
-  setFont(10, 400); ptext(cd ? `${Math.ceil(p.spcCd)}초` : TOUCH.on ? '' : 'L', kx + kw / 2, row1 + 3, full ? PAL.ink : cd ? PAL.bone : PAL.bone0, { align: 'center' });
-  const gk = clamp01(anim('hud:sp', p.gauge / 100, 10));
-  bar(bx + shk, row1 - 4, 120, 8, cd ? 0 : gk, null, full ? PAL.flame : PAL.ember, full ? PAL.candle0 : null);
-  if (cd) for (let k = 0; k < 120; k += 8) box(bx + k, row1 - 4, 4, 8, PAL.stone3);   // locked: hatched until the cooldown ends
-  if (p.spcDeny > 0) { box(bx - 4, row1 - 6, 128, 2, PAL.blood2); box(bx - 4, row1 + 4, 128, 2, PAL.blood2); }
-  setFont(12, 700); ptext('필살기', bx + 128, row1 + 5, full ? PAL.flame : PAL.bone0, { out: PAL.ink });
-  // dash: same layout, one or two charge segments
-  const row2 = 78, charges = twoDash(p) ? [p.dashCd, p.dashCd2] : [p.dashCd], segW = px2((120 - (charges.length - 1) * 4) / charges.length);
-  const dReady = charges.some(c => c <= 0);
-  box(16, row2 - 9, 18, 18, PAL.ink); box(18, row2 - 7, 14, 12, dReady ? PAL.steel : PAL.stone3); box(18, row2 + 5, 14, 2, dReady ? PAL.teal : PAL.iron);
-  setFont(10, 400); ptext(TOUCH.on ? '' : 'K', 25, row2 + 3, dReady ? PAL.bone2 : PAL.bone0, { align: 'center' });
-  charges.forEach((c, i) => {
-    const k = c > 0 ? clamp01(1 - c / Math.max(0.01, p.dashMax)) : 1;
-    bar(bx + i * (segW + 4), row2 - 3, segW, 6, k, null, k >= 1 ? PAL.steel2 : PAL.steel);
-  });
-  setFont(12, 700); ptext('대시', bx + 128, row2 + 5, dReady ? PAL.steel2 : PAL.bone0, { out: PAL.ink });
+  setFont(12, 700); ptext(`${hps} / ${mhs}`, bx + bw / 2, qy + 28, PAL.bone2, { align: 'center', out: PAL.ink });
+  tube(bx, qy + 40, bw, 6, clamp01(anim('hud:xp', p.xp / needXp(p.lv), 10)), null, [PAL.teal2, PAL.teal2, PAL.teal]);
+  const full = p.gauge >= 100 && p.spcCd <= 0, cd = p.spcCd > 0, ky = qy + 54;
+  hudKey(bx - 2, ky, 'u_spc', 'L', cd ? 0 : clamp01(anim('hud:sp', p.gauge / 100, 10)), full && blink(3), p.spcDeny > 0 ? (blink(30) ? 2 : -2) : 0);
+  if (cd) { setFont(15, 400); ptext(String(Math.ceil(p.spcCd)), bx + 16, ky + 24, PAL.bone2, { align: 'center', out: PAL.ink }); }
+  const two = twoDash(p), cs = two ? [p.dashCd, p.dashCd2] : [p.dashCd], left = Math.min(...cs), dReady = left <= 0;
+  hudKey(bx + 50, ky, 'u_dashCd', 'K', dReady ? 1 : clamp01(1 - left / Math.max(0.01, p.dashMax)), false, 0);
+  if (two) for (let i = 0; i < 2; i++) box(bx + 54 + i * 10, ky + 6, 8, 4, cs[i] <= 0 ? PAL.steel2 : PAL.ink);   // two charges
   // the letter weapon's 3rd swing, on or off (T; touch has its own button, 01b_touch.js)
-  if (isMail() && !TOUCH.on) {
-    const on = fin3On(), r3 = 98;
-    box(16, r3 - 9, 18, 18, PAL.ink); box(18, r3 - 7, 14, 12, on ? PAL.steel : PAL.stone3); box(18, r3 + 5, 14, 2, on ? PAL.teal : PAL.iron);
-    setFont(10, 400); ptext('T', 25, r3 + 3, on ? PAL.bone2 : PAL.bone0, { align: 'center' });
-    setFont(12, 700); ptext(on ? '3타 켬' : '3타 끔', bx, r3 + 5, on ? PAL.steel2 : PAL.bone0, { out: PAL.ink });
-  }
-  heroHud(isMail() && !TOUCH.on ? 118 : 98);
-  // ---- wave (top centre): the number, and what is left of it under
-  const alive = enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0);
-  setFont(12, 700); const ww = ctx.measureText('웨이브 ').width; setFont(15, 400); const nw = ctx.measureText(String(wave)).width;
-  const wx = Math.round(W / 2 - (ww + nw) / 2);
-  setFont(12, 700); ptext('웨이브 ', wx, 30, PAL.bone0, { out: PAL.ink });
-  setFont(15, 400); ptext(String(wave), wx + ww, 31, PAL.bone2, { out: PAL.ink });
+  const mail = isMail() && !TOUCH.on; if (mail) hudKey(bx + 102, ky, 'u_third', 'T', fin3On() ? 1 : 0, false, 0);
+  heroHud(bx + (mail ? 156 : 104), ky, qx + qw - 14 - (bx + (mail ? 156 : 104)));
+  // ---- wave (top centre): a plate on two chains. A new wave lets it down a little further and up again
+  const alive = enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0), nb = banner && !banner.boss && !banner.clear && !banner.thin && banner.t < banner.dur ? Math.min(banner.t, banner.dur - banner.t) : 0, dn = nb > 0 ? px2(Math.min(10, nb * 60)) : 0;
+  setFont(12, 400);
   const chestWait = waveState === 'clear' && chests.length > 0;
   const brk = waveState === 'clear' ? (chestWait ? '보스 상자를 열면 다음 웨이브' : `다음 웨이브까지 ${Math.max(1, Math.ceil(waveTimer))}초`) : `남은 적 ${toSpawn + alive}`;
-  setFont(12, 400); ptext(brk, W / 2, 50, PAL.bone, { align: 'center', out: PAL.ink });
-  // ---- kills / score (top right)
-  setFont(12, 700); ptext('처치', W - 150, 30, PAL.bone0, { out: PAL.ink }); ptext('점수', W - 150, 50, PAL.bone0, { out: PAL.ink });
-  setFont(15, 400); ptext(kills.toLocaleString(), W - 16, 31, PAL.bone2, { align: 'right', out: PAL.ink });
-  ptext(score.toLocaleString(), W - 16, 51, PAL.candle, { align: 'right', out: PAL.ink });
+  const wpw = Math.max(168, px2(ctx.measureText(brk).width + 32)), wpx = px2(W / 2 - wpw / 2), wpy = 14 + dn; hudWaveW = wpw;
+  for (const s of [wpx + 18, wpx + wpw - 24]) for (let y = 0; y < wpy + 4; y += 8) { box(s, y, 6, 8, PAL.ink); box(s + 2, y, 2, 6, y % 16 ? '#5d5d5d' : '#858585'); }
+  plate('iron', wpx, wpy, wpw, 56, { seed: 2 }); setFont(20, 400); ptext(`웨이브 ${wave}`, W / 2, wpy + 27, nb > 0 && blink(5) ? PAL.flame : PAL.bone2, { align: 'center', sh: PAL.ink });
+  setFont(12, 400); ptext(brk, W / 2, wpy + 45, PAL.bone, { align: 'center', sh: PAL.ink });
+  // ---- how many fell, and the score under it (top right)
+  setFont(24, 700); const kw = ptext(kills.toLocaleString(), W - 18, 36, PAL.bone2, { align: 'right', out: PAL.ink }); pixmap('skull', W - 36 - kw, 27, 2);
+  setFont(12, 400); ptext(`${score.toLocaleString()}점`, W - 18, 56, PAL.candle, { align: 'right', out: PAL.ink });
   if (boss && !boss.dead) {
     const bw2 = 560, bx2 = W / 2 - bw2 / 2, by = H - 62;   // clear of the key hints at the bottom
     const held = bossHeld(boss);
     // the name on the left, how much has piled up on him on the right (07b_stacks.js drawPiles)
-    setFont(15, 400); ptext(held ? `${bossName(boss)}, ${Math.ceil(holdLeft(boss))}초간 무적` : bossName(boss), bx2, by - 10, held && blink(3) ? PAL.candle : PAL.bone2, { out: PAL.ink });
+    // iron with a boss at each end, his name on a tab over it
+    const bn = held ? `${bossName(boss)}, ${Math.ceil(holdLeft(boss))}초간 무적` : bossName(boss); setFont(20, 400); const nw2 = px2(ctx.measureText(bn).width + 28);
+    plate('iron', bx2 + 2, by - 34, nw2, 28, { seed: 0 }); plate('iron', bx2 - 8, by - 8, bw2 + 16, 28, { seed: 3 });
+    for (const s of [bx2 - 22, bx2 + bw2 - 2]) { box(s + 4, by - 10, 16, 32, PAL.ink); box(s, by - 6, 24, 24, PAL.ink); box(s + 6, by - 8, 12, 28, '#3d3d3d'); box(s + 2, by - 4, 20, 20, '#3d3d3d'); box(s + 6, by - 8, 12, 2, '#858585'); box(s + 6, by, 12, 12, PAL.ink); box(s + 8, by + 2, 8, 8, PAL.blood); box(s + 8, by + 2, 4, 2, PAL.blood3); }
+    ptext(bn, bx2 + 16, by - 14, held && blink(3) ? PAL.candle : PAL.bone2, { sh: PAL.ink });
     boss.lag = boss.lag == null ? boss.hp : boss.lag > boss.hp ? Math.max(boss.hp, boss.lag - boss.maxHp * 0.25 * (1 / 60)) : boss.hp;
     // the last stand (05c_elders.js): the bar shows how long he still keeps on his feet
-    if (boss.standT != null) bar(bx2, by, bw2, 12, Math.max(boss.standT, boss.standMin, 0.05) / STAND.t, 0, blink(6) ? PAL.flame : PAL.candle, PAL.candle0);
-    else bar(bx2, by, bw2, 12, boss.hp / boss.maxHp, boss.lag / boss.maxHp, PAL.blood2, PAL.blood0);
+    if (boss.standT != null) tube(bx2 + 4, by, bw2 - 8, 12, Math.max(boss.standT, boss.standMin, 0.05) / STAND.t, 0, [blink(6) ? PAL.flame : PAL.candle, PAL.flame, PAL.candle0]);
+    else tube(bx2 + 4, by, bw2 - 8, 12, boss.hp / boss.maxHp, boss.lag / boss.maxHp, [PAL.blood, PAL.blood2, PAL.blood0]);
     // phase marks: the boss roars and changes pace when the bar crosses them
-    for (const k of (boss.bt && boss.bt.ph) || KNIGHT.ph) box(px2(bx2 + bw2 * k) - 2, by - 4, 2, 20, boss.hp / boss.maxHp > k ? PAL.bone2 : PAL.iron);
+    for (const k of (boss.bt && boss.bt.ph) || KNIGHT.ph) { const px = px2(bx2 + 4 + (bw2 - 8) * k) - 2; box(px - 2, by - 4, 6, 4, PAL.ink); box(px, by - 4, 2, 18, boss.hp / boss.maxHp > k ? PAL.bone2 : PAL.iron); }
   }
   // ---- combo (right): count, '콤보', and a Korean rank word
   const comboA = Math.min(1, comboT / 0.5) * (1 - modalCover());
@@ -530,9 +489,12 @@ function drawHUD() {
     // something that walks in during the fight: one line at the top, so the fight under it stays in view
     const k = Math.min(banner.t, banner.dur - banner.t), hh = k < 0.04 ? 6 : k < 0.08 ? 10 : 16, [bx, by, bw] = thinBox();
     ctx.save(); ctx.globalAlpha = hudA;
-    box(bx, by - hh, bw, hh * 2, PAL.candle0); box(bx + 2, by - hh + 2, bw - 4, hh * 2 - 4, PAL.ink);
-    if (hh === 16) { setFont(15, 700); ptext(banner.text, bx + 20, by + 6, PAL.candle, { sh: PAL.ink }); setFont(12, 400); ptext(banner.sub, bx + bw - 20, by + 5, PAL.bone, { align: 'right', sh: PAL.ink }); }
+    if (hh < 16) { box(bx, by - hh, bw, hh * 2, PAL.bone0); box(bx + 2, by - hh + 2, bw - 4, hh * 2 - 4, PAL.bone); } else { box(bx + 4, by - hh + 4, bw, 32, PAL.ink); plate('sheet', bx, by - hh, bw, 32, { seed: 1 }); }   // a note passed in
+    if (hh === 16) { inkOn = true; setFont(15, 700); ptext(banner.text, bx + 20, by + 6, PAL.candle, { sh: PAL.ink }); setFont(12, 400); ptext(banner.sub, bx + bw - 20, by + 5, PAL.bone, { align: 'right', sh: PAL.ink }); inkOn = false; }
     ctx.restore();
+  } else if (banner && state === 'play' && nb > 0) {
+    // a plain wave: what is in it, on one line under the plate
+    if (nb > 0.08) { setFont(15, 400); ptext(banner.text === `웨이브 ${wave}` ? banner.sub : banner.sub ? `${banner.text}. ${banner.sub}` : banner.text, W / 2, 96 + dn, PAL.bone2, { align: 'center', out: PAL.ink }); }
   } else if (banner && state === 'play') {
     const t = banner.t, d = banner.dur, cy = bannerY();
     // it opens and closes by growing from its middle line in three steps instead of fading
@@ -561,17 +523,17 @@ function drawHUD() {
     const id = p.skOrder[i], sk = id && p.sk[id];
     if (!sk) continue;
     // with the touch stick in the bottom-left corner the slots move up under the gauges
-    const x = 16 + si % 6 * 48, sy = (si++ / 6 | 0) * 48, y = TOUCH.on ? 112 + sy : H - 58 - sy, ev = canEvolve(SK_BY[id]);
-    skSlots.push([id, x, y]); box(x, y, 44, 44, sk.evo ? PAL.candle : ev && blink(3) ? PAL.candle : PAL.ink);
-    box(x + 2, y + 2, 40, 40, PAL.ink2);
+    const x = 16 + si % 6 * 48, sy = (si++ / 6 | 0) * 48, y = TOUCH.on ? 120 + sy : H - 58 - sy, ev = canEvolve(SK_BY[id]);
+    skSlots.push([id, x, y]); box(x, y, 44, 44, PAL.ink); box(x + 2, y + 2, 40, 40, sk.evo || ev && blink(3) ? PAL.candle0 : '#3d3d3d'); box(x + 2, y + 2, 40, 2, sk.evo || ev && blink(3) ? PAL.flame : '#5d5d5d'); box(x + 4, y + 4, 36, 36, PAL.ink2);
     const fu = FUSIONS.some(f => f.a === id && p.fus[f.id]); skIcon(id, x + 22, y + 21, 32, sk.evo ? GOLD : '#fff');
-    setFont(10, 400); ptext(fu ? '합체' : sk.evo ? '진화' : `Lv${sk.lv}`, x + 41, y + 41, sk.evo ? PAL.flame : PAL.bone2, { align: 'right', out: PAL.ink });
+    if (fu || sk.evo) { setFont(10, 400); ptext(fu ? '합체' : '진화', x + 41, y + 41, PAL.flame, { align: 'right', out: PAL.ink }); }
+    else { box(x + 4, y + 34, 36, 6, PAL.ink); for (let k = 0; k < 5; k++) box(x + 6 + k * 7 - k % 2, y + 36, 4, 4, k < sk.lv ? PAL.blood2 : PAL.stone3); }
     const pt = pileTxt(id); if (pt) { setFont(12, 700); ptext(pt, x + 22, y + 4, time - (run.namesT || -9) < 0.25 && id === 'ledger' ? PAL.bone2 : PAL.flame, { align: 'center', out: PAL.ink }); }
   }
   drawKeeps();
   const first = wave === 1 && !SAVE.totals.runs && !run.go;   // nothing comes before the first key: say which keys until then
   if ((time < 14 || first) && state === 'play' && time > 0.3) {
-    hintRow([['WASD', '이동'], ['J', '공격'], ['K', '대시'], ['L', '필살기'], ['P/Esc', '일시정지']], W / 2, H - 26, 11);
+    if (!PTR.on && !TOUCH.on && !COARSE) plate('iron', W / 2 - 218, H - 46, 436, 40, { seed: 4 }); hintRow([['WASD', '이동'], ['J', '공격'], ['K', '대시'], ['L', '필살기'], ['P/Esc', '일시정지']], W / 2, H - 26, 11);
   } else if (time < 28 && state === 'play' && !heroXp(P.char) && !run.test) {
     setFont(12, 700); ptext(heroTraits(P.char)[0], W / 2, H - 22, PAL.candle, { align: 'center', out: PAL.ink });   // the first run with a hero: what is special about the hand
   }
@@ -589,11 +551,11 @@ function drawSlotTip() {
 }
 // screen rectangles covered by the HUD; world markers (damage numbers, arrows) keep out of them
 function hudRects() {
-  const r = [[10, 10, 340, isMail() ? 102 : 82], [W / 2 - 110, 12, 220, 46], [W - 160, 12, 150, 46]];
+  const r = [[HUDP.x, HUDP.y, HUDP.w, HUDP.h], [W / 2 - hudWaveW / 2, 0, hudWaveW, 72], [W - 160, 8, 150, 52]];
   const nSk = P.skOrder.filter(id => id && P.sk[id]).length;
-  if (nSk) { const k = Math.ceil(nSk / 6) * 48; r.push([12, TOUCH.on ? 108 : H - 14 - k, Math.min(6, nSk) * 48 + 4, k + 2]); }
+  if (nSk) { const k = Math.ceil(nSk / 6) * 48; r.push([12, TOUCH.on ? 116 : H - 14 - k, Math.min(6, nSk) * 48 + 4, k + 2]); }
   if (combo >= 3 && comboT > 0) r.push([W - 150, TOUCH.on ? 130 : 104, 140, 118]);
-  if (boss && !boss.dead) r.push([W / 2 - 290, H - 86, 580, 44]);
+  if (boss && !boss.dead) r.push([W / 2 - 304, H - 98, 608, 60]);
   if (time < 28 && wave <= 2) r.push([W / 2 - 300, H - 44, 600, 44]);   // the key hints and the hero's line of the first seconds
   // the wave banner while it shows: numbers and floating words used to sit on its lines
   if (banner && state === 'play' && banner.t < banner.dur) r.push(banner.thin ? (([x, y, w]) => [x, y - 16, w, 32])(thinBox()) : [W * 0.2, bannerY() - 42, W * 0.6, 72]);
@@ -604,8 +566,9 @@ const inRects = (rs, x, y, pad = 0) => rs.some(r => inRect(r, x, y, pad));
 const toScreen = (x, y) => [(x - cam.x) * cam.zoom + W / 2, (y - cam.y) * cam.zoom + H / 2];
 // the wave banner sits above the player; if a boss chest (and its name tag) is under that band, it moves below the player
 // the one-line band: x, middle y, width. As wide as its two texts need (a relic's name used to run into what it does)
-function thinBox() { setFont(15, 700); let w = ctx.measureText(banner.text).width + 60; setFont(12, 400); w = px2(Math.max(340, w + ctx.measureText(banner.sub || '').width)); return [px2(W / 2 - w / 2), 78, w]; }
-const BANNER_Y = 104;   // was 196: a boss walking in from above, his line and the hero stood behind it (blind test 2026-12-29)
+let hudWaveW = 168;
+function thinBox() { setFont(15, 700); let w = ctx.measureText(banner.text).width + 60; setFont(12, 400); w = px2(Math.max(340, w + ctx.measureText(banner.sub || '').width)); return [px2(W / 2 - w / 2), 88, w]; }
+const BANNER_Y = 116;   // was 196: a boss walking in from above, his line and the hero stood behind it (blind test 2026-12-29)
 function bannerY() {
   if (banner && banner.boss) {   // the farthest of three heights from the hero and from him, kept while it shows
     if (banner.y == null) { const at = [P, boss].filter(Boolean).map(o => toScreen(o.x, o.y - 60)[1]), far = y => Math.min(...at.map(v => Math.abs(v - y))); banner.y = [H - 176, 170, H * 0.5].sort((a, b) => far(b) - far(a))[0]; }
@@ -693,12 +656,13 @@ function drawXpOrb(g) {
 // and beams of the boss (05b_bosses.js shapeAt does both), a straight band for the charging ghoul. Ground pass: a faint
 // area plus a fill that grows as the attack charges. Top pass: the rim and the charge front, above every effect so a busy
 // screen never hides them; the last quarter flashes brighter.
-// Every shape is filled texel by texel on the sprites' grid (no anti-aliased arcs, no translucent fill): sparse dots
-// over the area, a checkerboard over the charged part, a solid 1-texel rim (first AI-tell audit, item 3).
-const hexN = h => (255 << 24 | parseInt(h.slice(5, 7), 16) << 16 | parseInt(h.slice(3, 5), 16) << 8 | parseInt(h.slice(1, 3), 16)) >>> 0;
+// Every shape is filled texel by texel on the sprites' grid: one flat dark red stain over the area, a second, stronger one
+// over the charged part, a solid rim. (Dots and a checkerboard until 2026-12-30: they flickered over the stones and the
+// judges of the pictures took them for a filter.)
+const stainN = (h, a) => (hexN(h) & 0xffffff | a << 24) >>> 0, hexN = h => (255 << 24 | parseInt(h.slice(5, 7), 16) << 16 | parseInt(h.slice(3, 5), 16) << 8 | parseInt(h.slice(1, 3), 16)) >>> 0;
 // pal: another colour where the shape does not ask to be left: cold = stand still, or the place to stand; acid = a puddle that stays
-const TELE_PAL = { cold: { dot: hexN(PAL.teal), fill: hexN(PAL.teal2), rim: hexN(PAL.teal2), hot: hexN(PAL.bone2), front: hexN(PAL.moss) }, acid: { dot: hexN('#4d7a2a'), fill: hexN('#5f8a34'), rim: hexN('#a8ca58'), hot: hexN('#d0da91'), front: hexN('#a8ca58') } };
-const TELE_C = { dot: hexN(PAL.blood), fill: hexN(PAL.blood2), rim: hexN(PAL.ember), hot: hexN(PAL.bone2), front: hexN(PAL.candle) };
+const TELE_PAL = { cold: { area: stainN(PAL.teal, 80), full: stainN(PAL.teal2, 120), fill: hexN(PAL.teal2), rim: hexN(PAL.teal2), hot: hexN(PAL.bone2), front: hexN(PAL.moss) }, acid: { area: stainN('#4d7a2a', 90), full: stainN('#5f8a34', 130), fill: hexN('#5f8a34'), rim: hexN('#a8ca58'), hot: hexN('#d0da91'), front: hexN('#a8ca58') } };
+const TELE_C = { area: stainN(PAL.blood, 96), full: stainN(PAL.blood2, 120), fill: hexN(PAL.blood2), rim: hexN(PAL.ember), hot: hexN(PAL.bone2), front: hexN(PAL.candle) };
 // world space: the boss's shapes, and a band {k:'band', x, y, c, sn, len, hw} from (x, y) along the unit direction (c, sn)
 function teleAt(s, x, y) {   // the reach (0..1) at which the front gets to this point; 9 = outside the shape
   if (s.k !== 'band') return shapeAt(s, x, y);
@@ -751,7 +715,7 @@ function telePic(s, st, top, hot) {
     if (!q) continue;
     const gi = i0 + i, gj = j0 + j;
     if (!top && !(V[n - 1] && V[n + 1] && V[n - w] && V[n + w] && V[n - w - 1] && V[n - w + 1] && V[n + w - 1] && V[n + w + 1] && F[n - 2] < 9 && F[n + 2] < 9 && F[Math.max(0, n - 2 * w)] < 9 && F[Math.min(V.length - 1, n + 2 * w)] < 9)) { px[n] = C.fill; continue; }
-    if (!top) { if (q === 2 ? ((gi + gj) & 1) === 0 : (gi & 1) === 0 && (gj & 1) === 0) px[n] = q === 2 ? C.fill : C.dot; continue; }
+    if (!top) { px[n] = q === 2 ? C.full : C.area; continue; }
     // the outline over everything is dashed (whole, a crowd's worth of them looked like debug lines); the whole line lies on the floor, two texels thick
     if (!V[n - 1] || !V[n + 1] || !V[n - w] || !V[n + w]) { if (hot || (gi + gj & 15) < 10) px[n] = hot ? C.hot : C.rim; }
     else if (q === 2 && f < 1 && (V[n - 1] === 1 || V[n + 1] === 1 || V[n - w] === 1 || V[n + w] === 1)) px[n] = C.front;
@@ -866,7 +830,7 @@ function drawSay() {
   const q = time - s.t0; if (q > s.d || q < 0) { if (q > s.d) run.say = null; return; }
   if (s.of) { if (s.of.dead) { run.say = null; return; } s.x = s.of.x; s.y = s.of.y - s.of.hgt - 34; }
   setFont(15, 400); const w = px2(ctx.measureText(s.txt).width + 24), p = toScreen(s.x, s.y), x = px2(clamp(p[0] - w / 2, 12, W - w - 12)), y = px2(clamp(p[1] - 30, 136, H - 150));
-  pframe(x, y, w, 30, { fill: PAL.ink2 }); ptext(s.txt, x + w / 2, y + 21, PAL.bone2, { align: 'center' });
+  box(x + 4, y + 4, w, 30, PAL.ink); plate('sheet', x, y, w, 30, { seed: 1 }); const tx = px2(clamp(p[0], x + 16, x + w - 16)); for (let k = 0; k < 4; k++) { box(tx - 6 + k * 2, y + 28 + k * 2, 14 - k * 4, 4, PAL.ink); box(tx - 4 + k * 2, y + 28 + k * 2, 10 - k * 4, 2, PAL.bone); } ptext(s.txt, x + w / 2, y + 21, INKED.text, { align: 'center' });
 }
 function drawPlayerRing() {
   const p = P, wt = ATLAS_PX, a = blink(2) ? 0.7 : 0.5;
@@ -908,16 +872,13 @@ function drawPlayerMarker() {
   pixArrow(mx2 + renderShake[0], my2 + renderShake[1] + (blink(3) ? 0 : 2), 2, PAL.candle);
   ctx.restore();
 }
+const TBAN = { x: 46, w: 470 };
 function drawTitle() {
   const t = titleUI.t, c = curChar(), bg = titleBg();
-  // the menu side is darkened flat, with a dithered edge, the graveyard stays visible on the right
-  // (the title's own picture is painted lighter than the graveyard: only the menu side, darker, and a strip under the key hints)
+  // the menu stands on a banner hung in front of the graveyard
   if (!bg) { ctx.fillStyle = 'rgba(6,6,8,0.4)'; ctx.fillRect(0, 0, W, H); }
-  const dk = `rgba(6,6,8,${bg ? 0.84 : 0.62})`;
-  // (three bands that thin out: one straight edge cut a pillar and a candle down the middle)
-  ctx.fillStyle = dk; ctx.fillRect(0, 0, 488, H);
-  [0.84, 0.56, 0.28].forEach((a, i) => dither(488 + i * 52, 0, 52, H, `rgba(6,6,8,${a})`));
-  if (bg && !PTR.on && !TOUCH.on) { ctx.fillStyle = dk; ctx.fillRect(488, H - 48, W - 488, 48); dither(488, H - 56, W - 488, 8, dk); }
+  ctx.fillStyle = 'rgba(6,6,8,0.5)'; ctx.fillRect(TBAN.x + 12, 10, TBAN.w, H - 16); plate('cloth', TBAN.x, 0, TBAN.w, H - 6, { foot: 7, seed: 3 });
+  box(TBAN.x - 26, 4, TBAN.w + 52, 14, PAL.ink); box(TBAN.x - 24, 6, TBAN.w + 48, 10, WOOD.oak[0]); box(TBAN.x - 24, 6, TBAN.w + 48, 2, WOOD.oak[1]); box(TBAN.x - 24, 14, TBAN.w + 48, 2, WOOD.oak[2]); for (let i = 0; i < 7; i++) { const x = px2(TBAN.x + 18 + i * (TBAN.w - 44) / 6); box(x, 0, 8, 26, PAL.ink); box(x + 2, 0, 4, 24, '#5d5d5d'); box(x + 2, 0, 2, 24, '#858585'); }
   // hero showcase
   if (ready) {
     // 2.5x of a world sprite = 4 screen pixels per texel: twice the world and UI grid (2px), so it still matches
@@ -931,7 +892,7 @@ function drawTitle() {
   setFont(86, 400, FONT_DISP);
   ptext('Crimson', 84, 150, PAL.blood2, { out: PAL.ink, sh: PAL.blood0, k: 2 });
   ptext('Reaper', 132, 230, PAL.blood2, { out: PAL.ink, sh: PAL.blood0, k: 2 });
-  box(96, 256, 360, 2, PAL.iron); box(96, 258, 360, 2, PAL.ink);
+  box(96, 256, 360, 2, PAL.blood); box(96, 260, 360, 2, PAL.blood0);
   if (!ready) { setFont(15, 400); ptext('불러오는 중…', 104, 380, PAL.bone0); return; }
   // menu
   const items = titleItems();
@@ -952,7 +913,7 @@ function drawTitle() {
     uiButton('swPrev', x, H - 60, 34, 34, '<', true); uiButton('swNext', x + 78, H - 60, 34, 34, '>', true);
     setFont(15, 400); ptext(String(startWaveOf()), x + 56, H - 37, PAL.bone2, { align: 'center', sh: PAL.ink });
   }
-  hintRow(titleHints(), W - 250, H - 30, 11);
+  if (!PTR.on && !TOUCH.on && !COARSE) plate('iron', W - 480, H - 52, 460, 42, { seed: 1 }); hintRow(titleHints(), W - 250, H - 30, 11);
   if (NEWER.id && PC) { setFont(12, 700); ptext('새 버전이 있습니다. 설치 파일을 다시 받아 주세요.', W - 24, 34, PAL.candle, { align: 'right', sh: PAL.ink }); }
 }
 // damage by source (Vampire Survivors / Halls of Torment results): the top rows with icon, name, total and share
@@ -976,11 +937,11 @@ function drawDmgTable(x, y, w, n, small, more = []) {
   const { rows, tot } = dmgRows(n);
   if (!rows.length && !more.length) return 0;
   const RH = small ? 34 : 42, top = !rows.length ? 12 : small ? 48 : 62, mh = more.length ? more.length * 22 + 8 : 0, h = top + rows.length * RH + (small ? 8 : 40) + mh;
-  panel(x, y, w, h, rows.length ? { title: '피해', titleSize: small ? 12 : 15 } : {});
+  paper(x, y, w, h, { flat: small }); inkOn = true; if (rows.length) titlePlate('피해', x + w / 2, y + 34, small ? 12 : 15);
   if (more.length && rows.length) divider(x + w / 2, y + h - mh - 4, w - 40);
   setFont(12, 400);
   more.forEach(([t, v], i) => { const ly = y + h - mh + 16 + i * 22; ptext(t, x + 20, ly, PAL.bone, { sh: PAL.ink }); ptext(`+${Math.round(v * 100)}%`, x + w - 20, ly, PAL.bone2, { align: 'right', sh: PAL.ink }); });
-  if (!rows.length) return h;
+  if (!rows.length) { inkOn = false; return h; }
   const max = rows[0].v, nx = x + (small ? 52 : 70), R = x + w - 20;
   rows.forEach((r, i) => {
     const ry = y + top + i * RH, ws = small ? 28 : 36;
@@ -990,15 +951,15 @@ function drawDmgTable(x, y, w, n, small, more = []) {
     ptext(r.v >= 1e8 ? manTxt(r.v) : Math.round(r.v).toLocaleString(), R, ry + (small ? 10 : 14), PAL.bone2, { align: 'right', sh: PAL.ink });
     // share bar, scaled to the top row so the order reads at a glance; the exact share is written beside it
     const bw = R - nx - (small ? 44 : 64), by = ry + (small ? 16 : 22);
-    box(nx, by, px2(bw), 4, PAL.ink2);
-    box(nx, by, Math.max(2, px2(bw * Math.min(1, r.v / max))), 4, r.evo ? PAL.candle : PAL.blood2);
+    box(nx, by, px2(bw), 4, PAL.bone0);
+    box(nx, by, Math.max(2, px2(bw * Math.min(1, r.v / max))), 4, r.evo ? PAL.blood0 : PAL.blood);
     setFont(small ? 10 : 12, 400); ptext(pctTxt(r.pct), R, by + (small ? 6 : 8), PAL.bone0, { align: 'right' });
   });
   if (!small) {
     divider(x + w / 2, y + h - 36, w - 40);
     setFont(12, 400); ptext('합계', x + 20, y + h - 14, PAL.bone0); ptext(tot >= 1e8 ? manTxt(tot) : Math.round(tot).toLocaleString(), R, y + h - 14, PAL.bone, { align: 'right' });
   }
-  return h;
+  inkOn = false; return h;
 }
 // the run's end. On the left how it went: the word, the cause, the one who fell. On the right what it paid, on a pay slip, and
 // the damage by source (until 2026-12-30 it was the same centred window as every other menu, with half the screen empty)

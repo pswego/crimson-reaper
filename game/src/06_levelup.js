@@ -17,14 +17,14 @@ const pc = v => Math.round(v * 100) + '%';
 const CARDS = [
   { id: 'dmg', name: '백정의 칼', ic: '⚔', t: [0.05, 0.10, 0.15, 0.20, 0.30], lab: '공격력', val: v => `+${pc(v)}` },
   { id: 'aspd', name: '칼바람', ic: '≫', t: [0.04, 0.05, 0.10, 0.15, 0.20], cap: 0.6, lab: '공격 속도', val: v => `+${pc(v)}` },
-  { id: 'crit', name: '급소는 여기', ic: '◎', t: [0.03, 0.04, 0.05, 0.10, 0.15], lab: '치명타 확률', val: v => `+${pc(v)}`, tot: t => pc(0.15 + t), base: true },
+  { id: 'crit', name: '급소 찌르기', ic: '◎', t: [0.03, 0.04, 0.05, 0.10, 0.15], lab: '치명타 확률', val: v => `+${pc(v)}`, tot: t => pc(0.15 + t), base: true },
   { id: 'critDmg', name: '충혈된 눈', ic: '✸', t: [0.20, 0.25, 0.35, 0.45, 0.60], lab: '치명타 피해', val: v => `+${pc(v)}`, tot: t => pc(1.8 + t), base: true },
-  { id: 'hp', name: '소 심장 한 근', ic: '♥', t: [15, 20, 25, 30, 45], lab: '최대 체력', val: v => `+${Math.round(v)}`, tot: t => String(Math.round(P.maxHp - P.st.hp + t)), base: true, note: '늘어난 만큼 체력도 회복' },
-  { id: 'spd', name: '깃털 장화', ic: '➤', t: [0.05, 0.10, 0.15, 0.25, 0.30], cap: 0.6, lab: '이동 속도', val: v => `+${pc(v)}` },
-  { id: 'area', name: '공격 범위', ic: '◠', t: [0.05, 0.10, 0.20, 0.25, 0.35], cap: 0.8, lab: '공격 범위', val: v => `+${pc(v)}`, note: '기술과 무기 능력에도 적용' },
-  { id: 'comboT', name: '모래 한 줌 더', ic: '♪', t: [0.36, 0.48, 0.6, 0.72, 1.08], cap: 3, lab: '콤보 유지 시간', val: v => `+${Math.round(v / 2.4 * 100)}%` },
-  { id: 'heat', name: '불붙은 해골', ic: '♨', t: [0.010, 0.015, 0.020, 0.025, 0.035], lab: '콤보 피해', val: v => `+${pc(v * 10)}`, note: '콤보 100당 증가량, 최대 +60%' },
-  { id: 'steal', name: '송곳니 빨대', ic: '✚', t: [0.02, 0.03, 0.04, 0.05, 0.10], cap: 0.15, lab: '흡혈 확률', val: v => `+${pc(v)}`, note: '적중할 때 이 확률로 체력 1 회복' },
+  { id: 'hp', name: '소 심장', ic: '♥', t: [15, 20, 25, 30, 45], lab: '최대 체력', val: v => `+${Math.round(v)}`, tot: t => String(Math.round(P.maxHp - P.st.hp + t)), base: true, note: '늘어난 만큼 체력도 찹니다.' },
+  { id: 'spd', name: '깃털 장화', ic: '➤', t: [0.05, 0.08, 0.12, 0.20, 0.30], cap: 0.5, lab: '이동 속도', val: v => `+${pc(v)}` },
+  { id: 'area', name: '공격 범위', ic: '◠', t: [0.05, 0.10, 0.20, 0.25, 0.35], cap: 0.8, lab: '공격 범위', val: v => `+${pc(v)}`, note: '기술과 무기 능력도 넓어집니다.' },
+  { id: 'comboT', name: '모래시계', ic: '♪', t: [0.36, 0.48, 0.6, 0.72, 1.08], cap: 3, lab: '콤보 유지 시간', val: v => `+${Math.round(v / 2.4 * 100)}%` },
+  { id: 'heat', name: '불붙은 해골', ic: '♨', t: [0.010, 0.015, 0.020, 0.025, 0.035], lab: '콤보 피해', val: v => `+${pc(v * 10)}`, note: '콤보 100마다 늘고 60%까지 오릅니다.' },
+  { id: 'steal', name: '송곳니 빨대', ic: '✚', t: [0.02, 0.03, 0.04, 0.05, 0.10], cap: 0.15, lab: '흡혈 확률', val: v => `+${pc(v)}`, note: '때릴 때 이 확률로 체력이 1 찹니다.' },
   { id: 'armor', name: '사슬 방패', ic: '⛨', t: [5, 10, 15, 20, 30], lab: '방어력', val: v => `+${Math.round(v)}`, totLab: '받는 피해', tot: t => `-${Math.round(t / (t + 50) * 100)}%` },
   { id: 'magnet', name: '말굽 자석', ic: '◉', t: [0.20, 0.25, 0.35, 0.45, 0.70], cap: 2, lab: '획득 범위', val: v => `+${pc(v)}` },
   { id: 'xp', name: '제3의 눈', ic: '✦', t: [0.05, 0.10, 0.15, 0.20, 0.35], lab: '경험치 획득량', val: v => `+${pc(v)}` },
@@ -73,8 +73,6 @@ function gainXp(v) {
   SFX.lvl();
   spawnFx('fx_ring', p.x, p.y, 1, 0.45, 2.6, { rt: true });
   parts.push({ t: 'glow', x: p.x, y: p.y - 60, r: 200, life: 0.4, max: 0.4, c: '255,200,60' });
-  nums.push(ATLAS.w_levelup ? { x: p.x, y: p.y - 150, word: 'w_levelup', wh: 40, ev: true, life: 1.1, max: 1.1, vy: -70 }
-    : { x: p.x, y: p.y - 150, txt: '레벨 업', life: 1.1, max: 1.1, vy: -70 });
   // shove nearby enemies back so the player gets a breath after the cards
   for (const e of enemies) {
     if (e.dead) continue;
@@ -415,24 +413,23 @@ function drawCard(u, k, i, n) {
 function drawCardFace(u, k, i, R, hv) {
   const x0 = -CW / 2, y0 = -CH / 2;
   // frame: the band is always the rarity colour (selection is drawn outside it, see drawCard), then the stone face
-  pframe(x0, y0, CW, CH, { edge: R.col, hi: R.col, fill: PAL.stone });
-  // header: the rarity name
-  const w = k.view || cardView(k);
-  setFont(12, 700); ptext(w.head, 0, y0 + 30, R.col, { align: 'center', sh: PAL.ink });
-  // art window: a sunken well with the icon (no glow, no rays)
-  const ay = y0 + ART_Y, ah = ART_H;
-  well(x0 + 16, ay, CW - 32, ah, PAL.ink2);
+  plate('card', x0, y0, CW, CH, { rank: k.r, at: [20, 53, 98], seed: 2 });
+  for (const [a, b, q, e] of [[4, 4, CW - 8, 2], [4, CH - 6, CW - 8, 2], [4, 4, 2, CH - 8], [CW - 6, 4, 2, CH - 8]]) box(x0 + a, y0 + b, q, e, R.col);
+  const w = k.view || cardView(k), ay = y0 + 40, ah = 106;
+  setFont(12, 700); ptext(w.head, 0, y0 + 31, R.col, { align: 'center', sh: PAL.ink });
   if (k.kind === 'skill' && isSande() && CASTS[k.c.id]) { setFont(12, 700); ptext('질주 연계', 0, ay + 18, NEON[1], { align: 'center', sh: PAL.ink }); }
-  drawIcon(k.c.id, k.c.ic, 0, ay + ah / 2, 96, '#fff');   // 24 texels at 4px (twice the 2px grid; 86 gave 3px: final audit, item 16)
-  pill(w.tag, 0, ART_Y + ART_H - CH / 2 + 2, w.tagCol, 12);
-  // name + effect
-  let ns = 24; setFont(ns, 700); while (ns > 12 && ctx.measureText(k.c.name).width > CW - 30) setFont(ns = ns > 15 ? 15 : 12, 700);
-  ptext(k.c.name, 0, 24, PAL.bone2, { align: 'center', sh: PAL.ink });
-  cardBody(k, w, R);
-  divider(0, CH / 2 - 34, CW - 50);
-  // key number
-  setFont(15, 400); ptext(String(i + 1), 0, CH / 2 - 12, hv ? PAL.bone2 : PAL.bone0, { align: 'center' });
+  pxEllipse(0, ay + ah - 14, 44, 6, 'rgba(0,0,0,0.6)'); drawIcon(k.c.id, k.c.ic, 0, ay + ah / 2 - 4, 96, '#fff');   // 24 texels at 4px (twice the 2px grid; 86 gave 3px: final audit, item 16)
+  // the name on a cloth band that hangs over both edges
+  const bw = CW + 12, by = y0 + 150; box(-bw / 2, by, bw, 42, PAL.ink); box(-bw / 2 + 2, by + 2, bw - 4, 36, RIB[k.r][0]); box(-bw / 2 + 2, by + 2, bw - 4, 2, RIB[k.r][1]); box(-bw / 2 + 2, by + 34, bw - 4, 4, RIB[k.r][2]); for (const s of [-1, 1]) { const e = s < 0 ? -bw / 2 : bw / 2 - 8; box(e, by + 42, 8, 4, PAL.ink); }
+  let ns = 24; setFont(ns, 700); while (ns > 12 && ctx.measureText(k.c.name).width > CW - 20) setFont(ns = ns > 15 ? 15 : 12, 700);
+  ptext(k.c.name, 0, by + (ns > 15 ? 29 : 25), PAL.bone2, { align: 'center', sh: PAL.ink });
+  pill(w.tag, 0, by - 6, w.tagCol, 12);
+  inkOn = true; cardBody(k, w, R); inkOn = false;
+  // its key on a stud at the foot
+  box(-14, CH / 2 - 26, 28, 24, PAL.ink); box(-12, CH / 2 - 24, 24, 18, hv ? PAL.candle : PAL.stone3); box(-12, CH / 2 - 8, 24, 2, hv ? PAL.candle0 : PAL.iron); setFont(15, 400); ptext(String(i + 1), 0, CH / 2 - 9, hv ? PAL.ink : PAL.bone2, { align: 'center' });
 }
+// cloth of the name band by rarity: face, lit, shade
+const RIB = [['#3d3d3d', '#5d5d5d', '#272727'], ['#477d85', '#20d6c7', '#333941'], ['#4a5462', '#8b93af', '#333941'], ['#bb7547', '#ffd541', '#71413b'], ['#b4202a', '#df3e23', '#73172d']];
 // card body under the name: the effect (1-2 lines, 3 small ones for the longest) and at most 4 lines in all.
 // skills: effect + the evolution condition
 // stats: effect + current total and cap + evolution material
@@ -440,7 +437,7 @@ const BODY_W = CW - 28;
 function cardRows(k, w) {
   let ds = 16; setFont(ds, 700);
   let dl = descLines(w.desc, BODY_W);
-  while (dl.length > 2 && ds > 13) { setFont(--ds, 700); dl = descLines(w.desc, BODY_W); }
+  while (dl.length > 2 && ds > 12) { setFont(--ds, 700); dl = descLines(w.desc, BODY_W); }
   const rows = dl.slice(0, 3).map(t => ({ t, size: ds, weight: 700, main: true }));
   let extra = w.extra.slice();
   // evolution: two short lines, the skill's own level and the stat card's count, each with its subject
@@ -457,7 +454,7 @@ function cardBody(k, w, R) {
     if (j && !r.main && rows[j - 1].main) y += 4;   // small gap between the effect and the small lines
     const fs = r.main ? FS : 12; setFont(fs, r.main ? 400 : 400);
     const icS = r.ic ? 24 : 0, widthOf = () => ctx.measureText((r.pre || '') + r.t).width + (icS ? icS + 4 : 0);
-    const col = r.main ? (k.r >= 3 ? R.col : PAL.bone2) : r.col;
+    const col = r.main ? PAL.bone2 : r.col;
     if (!r.ic) ptext(r.t, 0, y, col, { align: 'center', sh: PAL.ink });
     else {
       // '진화: Lv5 + [icon] 깃털 장화 1/3' laid out left to right, centred as a whole

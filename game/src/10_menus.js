@@ -40,10 +40,10 @@ function buyUp(u) {
   if (shop.lockT > 0 && shop.lockId === u.id) return;
   if (u.free) { SAVE.curse = (SAVE.curse + 1) % (curseMax() + 1); persist(); SFX.card(SAVE.curse ? 2 : 0); shop.pop[u.id] = 1; shop.lockId = u.id; shop.lockT = SHOP_REBUY_LOCK; return; }
   const r = rk(u.id);
-  if (r >= u.max) { shopMsg('이미 최대 단계'); return; }
-  if (upLocked(u)) { shopMsg(`웨이브 ${upReq(u)}에 도달하면 해금`); SFX.deny(); return; }
+  if (r >= u.max) { shopMsg('더 올릴 수 없습니다.'); return; }
+  if (upLocked(u)) { shopMsg(`웨이브 ${upReq(u)}까지 가면 살 수 있습니다.`); SFX.deny(); return; }
   const p = upPrice(u, r);
-  if (p > SAVE.blood) { shopMsg('혈정 부족'); SFX.deny(); return; }
+  if (p > SAVE.blood) { shopMsg('혈정이 모자랍니다.'); SFX.deny(); return; }
   SAVE.blood -= p; SAVE.up[u.id] = r + 1; persist();
   shop.pop[u.id] = 1; SFX.pick(); shop.lockId = u.id; shop.lockT = SHOP_REBUY_LOCK;
   shopMsg(u.max === 1 ? `${u.name} 구매` : `${u.name} ${r + 1}단계`, true);
@@ -186,13 +186,12 @@ function drawOptions() {
   if (u.from === 'paused') { ctx.fillStyle = 'rgba(6,6,8,0.7)'; ctx.fillRect(0, 0, W, H); } else menuBackdrop(0.8);
   // a plain window: names on the left, the choices on the right as a row of boxes (the chosen one filled)
   const RH = 54, pw = 720, ph = 82 + rows.length * RH, px = px2(W / 2 - pw / 2), py = px2(H / 2 - (ph + 60) / 2);
-  // a plain list on the darkened screen, no window box: a rule under the heading and between rows (final audit, items 17-18)
+  pframe(px, py - 6, pw, ph + 14);
   setFont(24, 700); ptext('설정', px + 36, py + 46, PAL.bone2, { sh: PAL.ink });
   box(px + 36, py + 58, pw - 72, 2, PAL.iron);
   const segW = 348, segX = px + pw - 36 - segW;
   rows.forEach((o, r) => {
     const y = py + 70 + r * RH, on = u.row === r, cy = y + RH / 2;
-    if (r) box(px + 36, y, pw - 72, 2, PAL.ink2);
     if (on) pointer(px + 22 + ((time * 3 | 0) % 2) * 2, o.note ? cy - 6 : cy);
     // a row without a note has its name on the centre line, level with the choice boxes
     setFont(15, 400); ptext(o.name, px + 44, o.note ? cy - 2 : cy + 6, on ? PAL.bone2 : PAL.bone, { sh: PAL.ink });
@@ -213,7 +212,7 @@ function drawOptions() {
     if (o.id === 'reset') {
       // one button; the first press turns it red and asks for a second within 3 seconds
       const arm = u.resetT > 0, bw = px2(segW / 3) - 4, bx = segX + segW - bw - 4;
-      box(bx, sy, bw, 32, PAL.ink); box(bx + 2, sy + 2, bw - 4, 28, arm ? PAL.blood : on ? PAL.stone3 : PAL.stone2);
+      plate('board', bx, sy, bw, 32, { tone: arm ? 'red' : 'dark' });
       setFont(12, 700); ptext(arm ? '확인' : o.labels[0], bx + bw / 2, sy + 21, arm ? PAL.bone2 : PAL.bone0, { align: 'center' });
       if (arm) { setFont(12, 400); ptext(CLOUD.user ? '클라우드 기록까지 전부 삭제' : '기록과 혈정 전부 삭제', bx - 14, sy + 21, PAL.blood3, { align: 'right' }); }
       uiBtns.push({ id: `opt:reset:0`, x: bx, y: sy, w: bw, h: 32, on: true });
@@ -222,9 +221,7 @@ function drawOptions() {
     const n = o.labels.length, sw = px2(segW / 3);
     o.labels.forEach((l, i) => {
       const bx = segX + segW - n * sw + i * sw, sel = i === cur;
-      box(bx, sy, sw - 4, 32, PAL.ink);
-      box(bx + 2, sy + 2, sw - 8, 28, sel ? (on ? PAL.candle : PAL.bone) : PAL.stone2);
-      if (!sel) box(bx + 2, sy + 2, sw - 8, 2, PAL.stone3);
+      if (sel) { box(bx, sy, sw - 4, 32, PAL.ink); box(bx + 2, sy + 2, sw - 8, 28, on ? PAL.candle : PAL.bone); box(bx + 2, sy + 26, sw - 8, 4, on ? PAL.candle0 : PAL.bone0); } else plate('board', bx, sy, sw - 4, 32, { tone: 'dark' });
       setFont(12, 700); ptext(l, bx + (sw - 4) / 2, sy + 21, sel ? PAL.ink : PAL.bone0, { align: 'center' });
       uiBtns.push({ id: `opt:${o.id}:${i}`, x: bx, y: sy, w: sw - 4, h: 32, on: true });
     });
@@ -298,34 +295,36 @@ function drawChars() {
   u.t = (u.t || 0) + uiDt;
   if (!atlasDark && ready) atlasDark = tintPages(PAL.stone3);
   menuBackdrop(0.8);
-  screenHeader('캐릭터', '조건을 채우면 혈정으로 해금');
+  screenHeader('캐릭터', '조건을 채우면 혈정을 내고 데려올 수 있습니다.');
   bloodReadout(W - 48, 76, 30);
   const statusTxt = (c, st) => st === 'picked' ? '' : st === 'owned' ? '보유' : st === 'soon' ? '준비 중' : st === 'buyable' ? (SAVE.blood >= c.price ? '해금 가능' : `혈정 ${(c.price - SAVE.blood).toLocaleString()} 부족`) : '';
   CHARS.forEach((c, i) => {
     const [x, y] = charAt(i), on = u.sel === i && u.bar < 0, st = charStatus(c), cx = x + CHW / 2;
     const closed = st === 'locked' || st === 'buyable' || st === 'soon';
-    pframe(x, y, CHW, CHH, { edge: on ? PAL.candle0 : PAL.iron, hi: on ? PAL.candle : PAL.iron2, fill: st === 'picked' ? PAL.stone2 : PAL.stone });
+    plate('niche', x, y, CHW, CHH);
     const [pa, pf, ps] = c.portrait || ['idle', ((titleT * 8) | 0) % NF('idle'), PORTRAIT_S];
     const fi = on && c.portrait ? ((titleT * 6) | 0) % NF(pa) : c.portrait ? 0 : pf;
-    const fy = y + CHH - 24, hx = cx + slotDx(pa);
-    box(px2(hx - 44), fy - 2, 88, 4, PAL.ink2);
+    const fy = y + CHH - 28, hx = cx + slotDx(pa);
+    pxEllipse(hx, fy, 44, 8, 'rgba(0,0,0,0.5)');
     ctx.save(); ctx.beginPath(); ctx.rect(x + 4, y + (closed ? 4 : -20), CHW - 8, CHH + (closed ? -8 : 16)); ctx.clip();   // a tall hood stands out over the frame instead of losing its tip (a black silhouette would only cut the frame)
     ctx.imageSmoothingEnabled = false;
     if (closed) {
       if (st !== 'soon' && atlasDark) drawA(atlasDark, pa, 0, hx, fy, 1, { s: ps });
-      drawPadlock(cx, y + 72, 1.3);
+      for (let k = 0; k < 5; k++) { const bx = px2(cx - 66 + k * 30), top = y + [44, 24, 18, 24, 44][k]; box(bx, top, 8, fy + 4 - top, PAL.ink); box(bx + 2, top, 4, fy + 4 - top, '#3d3d3d'); box(bx + 2, top, 2, fy + 4 - top, '#5d5d5d'); }
+      for (const by of [56, 112]) { box(cx - 72, y + by, 144, 8, PAL.ink); box(cx - 72, y + by + 2, 144, 4, '#3d3d3d'); box(cx - 72, y + by + 2, 144, 2, '#5d5d5d'); } box(cx - 18, y + 74, 36, 36, PAL.ink); box(cx - 16, y + 76, 32, 32, '#3d3d3d'); box(cx - 16, y + 76, 32, 2, '#5d5d5d'); drawPadlock(cx, y + 92);
     } else drawA(atlasImg, pa, fi, hx, fy, 1, { s: ps });
     ctx.restore();
-    setFont(12, 700); const nw = ptext(c.name, x + 12, y + CHH - 9, closed ? PAL.bone0 : on ? PAL.bone2 : PAL.bone, { sh: PAL.ink });
+    plate('board', x - 2, y + CHH - 26, CHW + 4, 28, { tone: st === 'picked' ? 'red' : closed ? 'dark' : 'oak' }); if (on) focusRim(x, y, CHW, CHH);
+    setFont(12, 700); const nw = ptext(c.name, x + 16, y + CHH - 8, closed ? PAL.bone0 : on ? PAL.bone2 : PAL.bone, { sh: PAL.ink });
     // the picked one is marked in words beside its name; the gold frame is only the cursor (a ▼ here looked like a second cursor)
-    if (!closed) { setFont(12, 400); ptext(`숙련 ${heroLv(c.id)}`, x + CHW - 12, y + CHH - 9, on ? PAL.bone : PAL.bone0, { align: 'right', sh: PAL.ink }); }
-    if (st === 'picked') { setFont(12, 700); ptext('선택됨', x + 22 + nw, y + CHH - 9, PAL.candle, { sh: PAL.ink }); }
+    if (!closed) { setFont(12, 400); ptext(`숙련 ${heroLv(c.id)}`, x + CHW - 16, y + CHH - 8, on ? PAL.bone : PAL.bone0, { align: 'right', sh: PAL.ink }); }
+    if (st === 'picked') { setFont(12, 700); ptext('선택됨', x + 26 + nw, y + CHH - 8, PAL.candle, { sh: PAL.ink }); }
     // handed the post over at wave 50 (05c_elders.js): stamped like a closed file
     if (!closed && (SAVE.best.out || {})[c.id]) { box(x + CHW - 50, y + 10, 40, 22, PAL.blood2); box(x + CHW - 48, y + 12, 36, 18, PAL.stone); setFont(12, 700); ptext('퇴직', x + CHW - 30, y + 26, PAL.blood2, { align: 'center' }); }
   });
   // details of the selected character
   const c = CHARS[u.sel], st = charStatus(c), dx = CHX, dy = CHY + CHH * 2 + CHR + 10, dw = CHW * 5 + CHG * 4, dh = 174, lv = heroLv(c.id);
-  pframe(dx, dy, dw, dh);
+  paper(dx, dy, dw, dh); inkOn = true;   // his file
   setFont(24, 700); const nw = ptext(c.name, dx + 32, dy + 42, PAL.bone2, { sh: PAL.ink });
   const stt = statusTxt(c, st), closed = st !== 'picked' && st !== 'owned';
   if (stt) tag(stt, dx + 32 + nw + 16, dy + 34, st === 'picked' ? PAL.candle : st === 'buyable' ? PAL.moss : PAL.bone0);
@@ -334,7 +333,7 @@ function drawChars() {
   // what suits the hand, and whether the weapon in it now does
   const hd = HERO[c.id], w = WPN_BY[gachaSave().eq] || WPN_BY.reaper, ok = heroFit(c.id, w);
   setFont(15, 700); const tw0 = ptext(`궁합 ${FIT_NM[hd.tag]}`, dx + 32, dy + 154, PAL.candle, { sh: PAL.ink });
-  setFont(12, 400); ptext(ok ? `${w.name} 궁합 적용 중. 기본 공격과 무기 능력 피해 +${pctS(FIT)}%` : `${FIT_NM[hd.tag]} 무기 장착 시 기본 공격과 무기 능력 피해 +${pctS(FIT)}%`, dx + 32 + tw0 + 16, dy + 153, ok ? PAL.moss : PAL.bone0, { sh: PAL.ink });
+  setFont(12, 400); ptext(ok ? `지금 든 ${josa(w.name, '과', '와')} 잘 맞습니다. 기본 공격과 무기 능력 피해가 ${pctS(FIT)}% 늘어납니다.` : `${FIT_NM[hd.tag]} 무기를 들면 기본 공격과 무기 능력 피해가 ${pctS(FIT)}% 늘어납니다.`, dx + 32 + tw0 + 16, dy + 153, ok ? PAL.moss : PAL.bone0, { sh: PAL.ink });
   if (st === 'picked' || st === 'owned') {   // level: waves fought with this hero
     const rx = dx + dw - 32, x = heroXp(c.id), a = HLV[lv - 1], b = HLV[lv];
     setFont(15, 700); ptext(`숙련 ${lv}`, rx, dy + 42, PAL.bone2, { align: 'right', sh: PAL.ink });
@@ -353,6 +352,7 @@ function drawChars() {
     drawBloodIcon(rx - pw - 16, dy + 70, 1);
   }
   if (u.msgT > 0) { setFont(12, 700); ptext(u.msg, W / 2, dy + dh - 18, PAL.candle, { align: 'center', sh: PAL.ink }); }
+  inkOn = false;
   uiButton('back', 44, H - 58, 160, 40, '뒤로', true, null, u.bar === 0);
   if (dutyOpen()) uiButton('duty', W - 440, H - 58, 180, 40, dutyPaid() ? '대타' : '대타 구함', true, null, u.bar === 1);
   uiButton('start', W - 244, H - 58, 200, 40, closed ? `${josa(curChar().name, '으로', '로')} 출격` : '출격', true, null, u.bar === charBar().length - 1);   // looking at one still locked: say who goes
@@ -382,9 +382,10 @@ function fitLine(cands, maxW, size = 11) {
   while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
   return t + '…';
 }
-function drawShopDetail(u, d, a) {
+// the slip that goes with the thing: what it does, what the next one costs
+function drawShopDetail(u, d, a) { paper(d.x, d.y, d.w, d.h); inked(() => shopSlip(u, d, a)); }
+function shopSlip(u, d, a) {
   const lv = rk(u.id), maxed = lv >= u.max, lock = upLocked(u), price = u.free ? 0 : upPrice(u, lv);
-  pframe(d.x, d.y, d.w, d.h);
   const cy = px2(d.y + d.h / 2);
   well(d.x + 24, cy - 36, 72, 72);
   ctx.globalAlpha = lock ? 0.45 : 1; drawIcon(UPG_ICON[u.id] || u.id, '◆', d.x + 60, cy, 64, '#fff'); ctx.globalAlpha = 1;
@@ -435,20 +436,18 @@ function drawShop() {
   const cols = shopCols(), hv = shopRowAt(mx, my), d = shopDetailRect();
   for (let c = 0; c < 4; c++) {
     // one framed column per group; the heading is plain text at the top left, rows are separated by grooves
-    pframe(SX[c] - 10, SHOP_TOP, SW + 20, d.cols.includes(c) ? shopColH(cols[c].length) : SHOP_BOT - SHOP_TOP);
-    setFont(15, 400); ptext(SHOP_HEAD[c], SX[c] + 4, SHOP_TOP + 38, PAL.bone2, { sh: PAL.ink });
+    pframe(SX[c] - 12, SHOP_TOP, SW + 24, d.cols.includes(c) ? shopColH(cols[c].length) : SHOP_BOT - SHOP_TOP, { t: 3, fill: PAL.stone2 });
+    setFont(15, 400); ptext(SHOP_HEAD[c], SX[c] + 6, SHOP_TOP + 38, PAL.bone2, { sh: PAL.ink });
     cols[c].forEach((u, r) => {
       const x = SX[c], y = SY + r * (SH + SG), sel = s.bar < 0 && s.c === c && s.r === r, hov = PTR.on && hv && hv[0] === c && hv[1] === r;
       const lv = rk(u.id), maxed = lv >= u.max, lock = upLocked(u), price = u.free ? 0 : upPrice(u, lv);
       const can = !maxed && !lock && (u.free || price <= SAVE.blood), pop = s.pop[u.id] || 0;
       // rows sit on shelves: a plank (light top edge, dark lip) between rows, the shop's own trim (final audit, items 17-18)
-      if (r) { box(x - 6, y - 6, SW + 12, 2, PAL.iron); box(x - 6, y - 4, SW + 12, 2, PAL.ink); }
-      if (sel) pframe(x - 4, y - 2, SW + 8, SH + 4, { edge: PAL.candle0, hi: PAL.candle, fill: pop > 0.5 ? PAL.stone3 : PAL.stone2 });
-      else if (hov) box(x, y, SW, SH, PAL.stone2);
-      else if (u.free && lv) box(x, y, SW, SH, PAL.blood0);
-      ctx.save(); ctx.translate(x, y);
-      // icon
-      well(6, 8, 36, 36);
+      box(x - 2, y - 2, SW + 4, SH - 2, PAL.ink2); box(x - 2, y - 2, SW + 4, 4, PAL.ink); box(x - 2, y + SH - 4, SW + 4, 2, WOOD.red[1]); box(x - 2, y + SH - 2, SW + 4, 4, WOOD.red[0]); box(x - 2, y + SH + 2, SW + 4, 2, WOOD.red[2]);
+      if (sel) { box(x - 2, y + 2, SW + 4, SH - 6, pop > 0.5 ? PAL.stone3 : PAL.stone2); focusRim(x, y, SW, SH - 2); }
+      else if (hov) box(x - 2, y + 2, SW + 4, SH - 6, PAL.stone);
+      else if (u.free && lv) box(x - 2, y + 2, SW + 4, SH - 6, PAL.blood0);
+      ctx.save(); ctx.translate(x, y - 2);
       ctx.globalAlpha = lock ? 0.35 : 1; drawIcon(UPG_ICON[u.id] || u.id, '◆', 24, 26, 32, '#fff'); ctx.globalAlpha = 1;
       setFont(12, 700); ptext(u.name, 50, 22, lock ? PAL.iron2 : PAL.bone2, { sh: PAL.ink });
       // rank pips: one 2px-high block per rank
@@ -484,8 +483,7 @@ function drawShop() {
   if (cur) drawShopDetail(cur, d, 1);
   else {
     const label = '모든 강화를 되돌리고 혈정 전액 환불';
-    pframe(d.x, d.y, d.w, d.h);
-    setFont(15, 400); ptext(label, d.x + d.w / 2, d.y + d.h / 2 + 6, PAL.bone, { align: 'center', sh: PAL.ink });
+    paper(d.x, d.y, d.w, d.h); setFont(15, 400); ptext(label, d.x + d.w / 2, d.y + d.h / 2 + 6, INKED.text, { align: 'center' });
   }
   const bx = [[44, 150], [316, 150], [W - 244, 200]];   // the refund stood right beside the way out
   SHOP_BAR.forEach(([id, label], i) => uiButton(id, bx[i][0], H - 58, bx[i][1], 40,

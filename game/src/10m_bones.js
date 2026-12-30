@@ -80,7 +80,7 @@ function boneSettle() {
 }
 // ---- pictures
 function drawGrave(g) {
-  pxEllipse(g.x, g.y, 40, 13, 'rgba(0,0,0,0.45)', ATLAS_PX); const [an, i] = PROP_ART ? ['prop2', 0] : ['prop', 0];
+  pxEllipse(g.x, g.y, 40, 13, 'rgba(0,0,0,0.45)', ATLAS_PX); const an = 'prop2', i = 0;
   if (!g.paid && atlasWhite) for (const [ox, oy] of OUTLINE) drawA(atlasWhite, an, i, g.x + ox, g.y + oy, 1, { alpha: blink(2) ? 0.55 : 0.3 });
   drawA(atlasImg, an, i, g.x, g.y, 1, g.paid ? { alpha: 0.6 } : undefined);
 }
