@@ -10,7 +10,14 @@ const MIXES = [
   { id: 'drill', name: '돌진 연수', sub: '열에 여덟은 돌진 구울', n: 0.6, hp: 2, type: () => Math.random() < 0.8 ? 'ghoulC' : 'ghoul' },
   { id: 'range', name: '해골 사격장', sub: '해골 불덩이 피해 증가', n: 0.5, hp: 2, type: () => Math.random() < 0.6 && count('skull') < 14 ? 'skull' : 'ghoul' },
   { id: 'feast', name: '거한 회식', sub: '거한 여덟에 구울 서른', n: 0, hp: 2.5, type: () => run.mix.b < 8 && Math.random() < 0.3 ? (run.mix.b++, 'brute') : 'ghoul' },
+  { id: 'leave', name: '퇴근 시간', sub: '35초 뒤 남은 적은 귀가, 그 전까지 경험치 1.5배', n: 1.15, hp: 1 },
+  { id: 'works', name: '바닥 공사', sub: '올라오는 가시에 적도 피해', n: 1, hp: 1.4 },
+  { id: 'swap', name: '인사 이동', sub: '쓰러진 구울 셋 중 하나는 박쥐로 복귀', n: 0.85, hp: 1 },
 ];
+// leave: at t seconds everybody still there turns round and runs for home, no reward for those. What falls before that gives xp times the usual
+// works: every gap seconds blades come up under a crowd and, every other time, under the player: they hurt whoever stands there
+// swap: a ghoul that falls is moved to another department
+const MIX = { leaveT: 35, leaveXp: 1.5, homeT: 1.7, homeSpd: 330, gap: 1.15, warn: 0.95, r: 98, cut: 0.5, cutBig: 0.12, dmg: 14, back: 1 / 3 };
 const JOBS = [
   { id: 'help', name: '옆 부서 지원', sub: '더 많이 잡으면 혼석과 체력 지급' },
   { id: 'altar', name: '현장 보존', sub: '제단 둘레를 12초 지키면 끝' },
@@ -50,7 +57,7 @@ function jobStart(j) {
     helper = { c, x: clamp(P.x + (P.x < ARENA.w / 2 ? 420 : -420), 80, ARENA.w - 80), y: P.y, face: 1, a: 0, cd: 1.6, sw: 0, step: 0, pay: 0, anim: 0, bye: 0 };
   }
 }
-const jobHolds = () => { const j = run.job; return !!j && (j.id === 'chief' && !j.came || j.id === 'gold' && run.goldIn > 0); };   // the wave waits for whoever is still to come
+const jobHolds = () => { const j = run.job; return !!run.mix && !!run.mix.back && run.mix.back.length > 0 || !!j && (j.id === 'chief' && !j.came || j.id === 'gold' && run.goldIn > 0); };   // the wave waits for whoever is still to come
 function chiefCome() {
   const [x, y] = edgeSpot(), e = spawnEnemy('brute', x, y), n = { id: 'chief', type: 'brute', name: '담당자', col: '#b06a2a' };
   e.hp = e.maxHp = MT.knight.hp * BAL.bossHp * hpCurve(wave) / hpCurve(5) * JOB.chiefHp * (1 + 0.1 * run.curse) * AR.hp;
@@ -58,8 +65,42 @@ function chiefCome() {
 }
 function chiefSlam(e) { if (e.nick && e.nick.id === 'chief' && ++e.slam % 3 === 0) { const a = Math.random() * TAU; addHaz('wave', e, 0.3, 0.3, 0.7, { x: e.x + e.face * 40, y: e.y, R: 58, v: 330, max: 520, half: 0.46, gaps: [0, 1, 2].map(k => a + k * TAU / 3) }); } }
 const allyKill = (e, by) => { e.hp = 0; killEnemy(e, Math.sign(e.x - by.x) || 1, { src: 'ally', kb: 260, radius: 1, gen: 9 }, by); };
+const mixXp = () => run.mix && run.mix.id === 'leave' && !run.mix.out ? MIX.leaveXp : 1;
+function everybodyHome(m) {
+  m.out = true; toSpawn = 0; let n = 0;
+  for (const e of enemies) if (!e.dead && !e.gold && !e.nick) { e.home = MIX.homeT * rand(0.7, 1.1); e.atk = e.rec = e.dash = 0; n++; if (!SIM && n % 6 === 1 && n < 40) nums.push({ x: e.x, y: hitY(e) - 50, txt: '퇴근', size: 22, life: 1, max: 1, vy: -30, ev: true }); }
+  if (!SIM) { banner = { text: '퇴근 시간', sub: n ? `${n}마리 귀가` : '전원 처치', t: 0, dur: 2.2, thin: true }; SFX.card(2); }
+}
+// on the way out (05_enemies.js updateEnemy). He can still be cut down
+function goHome(e, dt) {
+  const a = Math.atan2(e.y - P.y, e.x - P.x); e.face = Math.cos(a) < 0 ? -1 : 1; e.x += Math.cos(a) * MIX.homeSpd * dt; e.y += Math.sin(a) * MIX.homeSpd * 0.8 * dt;
+  if ((e.home -= dt) <= 0) { e.dead = e.remove = true; if (!SIM && fxs.length < 40) spawnFx('fx_dust', e.x, e.y, 1, 0.35, 0.5, { add: false }); }
+}
+// the floor men: nobody's boss, so what they do is theirs (causeOf, 05f_words.js)
+function digUp(m) {
+  const own = { works: true, type: 'works', dmg: MIX.dmg * dmgCurve(wave), bt: { blade: 'iron' }, x: P.x, y: P.y }, l = enemies.filter(e => !e.dead && !e.gold && e.spawnT <= 0 && gDist(e.x, e.y, P.x, P.y) < 620), at = [];
+  let best = null, bn = -1; for (let i = 0; i < 6 && l.length; i++) { const e = pick(l), n = l.reduce((s, q) => s + (gDist(e.x, e.y, q.x, q.y) < MIX.r ? 1 : 0), 0); if (n > bn) { bn = n; best = e; } }
+  if (best) at.push([best.x, best.y]); if ((m.k = (m.k || 0) + 1) % 2 || !best) at.push([P.x, P.y]);
+  for (const [x, y] of at) zone(own, sDisc(...inArena(x, y), MIX.r), MIX.warn, MIX.warn, 1, { shake: 3, then(h) {
+    for (const e of enemies) if (!e.dead && !e.gold && !e.boss && shapeAt(h.s, e.x, e.y) <= 1.05) { e.hp -= e.maxHp * (e.nick || e.elite || e.armor ? MIX.cutBig : MIX.cut); e.flash = 0.12; if (e.hp <= 0) allyKill(e, { x: h.s.x, y: h.s.y, ax: 0, ay: 0 }); else if (!e.fly && !e.armor) e.vz = 260; }
+  } });
+}
+function mixTick(m, dt) {
+  if (m.id === 'leave' && !m.out && waveT >= MIX.leaveT) everybodyHome(m);
+  if (m.back && m.back.length) {
+    const go = m.back.filter(q => (q.t -= dt) <= 0); m.back = m.back.filter(q => q.t > 0);
+    for (const q of go) { spawnEnemy(Math.random() < 0.25 ? 'batX' : 'bat', q.x, q.y).kx = rand(-160, 160); if (!SIM && fxs.length < 40) spawnFx('fx_dust', q.x, q.y - 20, 1, 0.35, 0.5, { add: false }); }
+  }
+  if (m.id === 'works' && (toSpawn > 0 || enemies.some(e => !e.dead && !e.gold)) && (m.t = (m.t == null ? 1.6 : m.t) - dt) <= 0) { m.t = MIX.gap; digUp(m); }
+}
+// somebody fell (killEnemy)
+function mixFell(e) {
+  if (!run.mix || run.mix.id !== 'swap' || e.type.slice(0, 5) !== 'ghoul' || e.elite || e.gold || e.nick || Math.random() >= MIX.back || enemies.length > maxAlive + 30) return;
+  (run.mix.back = run.mix.back || []).push({ t: 0.25, x: e.x, y: e.y });   // a list of its own: toSpawn is what the wave's spawner draws from. jobHolds keeps the wave open for them
+}
 // while the wave runs (updateWaves)
 function shiftTick(dt, alive) {
+  if (run.mix) mixTick(run.mix, dt);
   const d = run.door, j = run.job;
   if (j && j.id === 'gold' && !alive && toSpawn <= 0 && run.goldIn > 0.5) run.goldIn = 0.5;   // nobody left: the next one comes at once
   if (d) { d.t -= dt; if (d.t < 1.5 && d.next < 0) { d.next = pick([0, 1, 2, 3].filter(s => s !== d.s)); if (!SIM) SFX.card(1); } if (d.t <= 0) { d.s = d.next; d.next = -1; d.t = 10; } }
@@ -91,7 +132,7 @@ const mineOf = j => kills - j.k0 - j.n;
 // the wave is over: what the errand was worth. Also keeps the pace of the last waves for the helper
 function shiftDone() {
   if (wave % 5) (run.pace = run.pace || []).push([kills - waveKills0 - (run.job && run.job.n || 0), Math.max(4, waveT)]);
-  const j = run.job; run.door = null; if (!j) return;
+  const j = run.job; run.door = null; if (run.mix && run.mix.id === 'works') haz = haz.filter(h => !h.own.works); if (!j) return;
   if (j.id === 'help' && helper) { const m = mineOf(j), won = m >= j.n; helper.bye = 1.6; helper.won = !won; if (won) { stoneAdd('job', JOB.stone(wave), P.x, P.y - 165); healP(P.maxHp / 2); } run.jobSay = won ? `${helper.c.name}보다 ${(m - j.n).toLocaleString()}마리 더` : `${helper.c.name}보다 ${(j.n - m).toLocaleString()}마리 덜`; }
   run.job = null; run.mix = null;
 }
@@ -112,6 +153,7 @@ function jobBox(a, b, ca, cb, k) {
 function drawJobText() {
   const j = run.job, put = (x, y, t, c, s = 15) => { setFont(s, 700); ptext(t, x, y, c, { align: 'center', out: PAL.ink }); };
   if (j && j.id === 'altar' && !j.done) { const [x, y] = toScreen(j.x, j.y - 104); const s = `${Math.ceil(JOB.altarT - j.t)}초`; if (!inRects(hudRects(), x, y, 10)) put(x, y, s, j.in ? PAL.moss : PAL.bone); jobBox('제단 지키기', s, j.in ? PAL.moss : PAL.bone0, j.in ? PAL.moss : PAL.bone0, j.t / JOB.altarT); }
+  if (run.mix && run.mix.id === 'leave' && !run.mix.out && waveState === 'fight') { const s = Math.max(0, MIX.leaveT - waveT); jobBox('퇴근까지', `${Math.ceil(s)}초`, PAL.bone, s < 10 ? PAL.candle : PAL.bone2, 1 - s / MIX.leaveT); }
   if (j && j.id === 'help' && helper) { const m = mineOf(j); jobBox(`나 ${m.toLocaleString()}`, `${helper.c.name} ${j.n.toLocaleString()}`, m >= j.n ? PAL.candle : PAL.bone0, m >= j.n ? PAL.bone0 : PAL.teal2, 0); }
   if (helper) { const [x, y] = toScreen(helper.x, helper.y - 128); if (x > 0 && x < W && y > 0 && y < H && !inRects(hudRects(), x, y, 10)) { setFont(12, 700); ptext(helper.bye > 0 ? helper.won ? '먼저 갑니다.' : '졌네.' : helper.c.name, x, y, PAL.teal2, { align: 'center', out: PAL.ink }); } }
 }

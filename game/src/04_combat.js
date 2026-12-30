@@ -358,6 +358,7 @@ function killEnemy(e, dir, h, o = P, crit = 0) {
   if (e.type === 'brute') run.brutes++;
   if (e.nick) nickFell(e);
   ledgerKill(e);   // 10l_ledger.js
+  mixFell(e);   // 05e_shifts.js
   if (e.boss) {
     haz = []; boss = null; run.bossKills++; run.bossDown = { w: wave, name: bossName(e) }; bossFell(e);
     freeze = Math.max(freeze, 0.22);   // a beat of stillness before the slow motion

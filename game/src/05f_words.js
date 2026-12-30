@@ -33,10 +33,12 @@ const DIED = {
   elite: ['같은 일을 해도 월급이 다른 놈이다.', '빨간 테 구경하다가 갔다.'], rage: ['25초를 넘기니 다들 화가 났다.', '야근시키면 이렇게 된다.'],
   b5: ['출입증이 없었다.'], b10: ['세 번 다 맞았다.'], b15: ['이쪽은 무효로 안 해 준다.'], b20: ['명부에서 지워졌다.'],
   audit: ['셋이 번갈아 물어보는데 대답을 못 했다.'], elder: ['선배한테 졌다. 인수인계가 덜 끝났다.'], heir: ['후임이 일을 너무 잘한다.'], me: ['지난번의 나한테 졌다. 그때는 어떻게 죽었는지 모르겠다.'],
+  works: ['공사 중이라고 써 있었다.', '안전모를 안 썼다.'],
 };
 // who did it: [what it counts under, its name]
 function causeOf(e) {
   if (!e) return ['rage', '과로'];
+  if (e.works) return ['works', '바닥 공사'];
   const bt = e.bt; if (e.me) return ['me', BONE_ID.name];
   if (bt) return [bt.team === 'audit' ? 'audit' : bt.rim ? 'heir' : bt.hero ? 'elder' : KN_ID.get(bt.name) || 'b5', bossName(e)];
   if (e.nick) return ['elite', e.nick.name];

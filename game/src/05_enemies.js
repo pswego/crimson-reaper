@@ -186,6 +186,7 @@ function updateEnemy(e, dt) {
   if (nickHaste && nickHaste !== e && !e.boss && gDist(e.x, e.y, nickHaste.x, nickHaste.y) < NICK.hasteR) dt *= NICK.haste;   // beside the bat who is always early
   if (mad) ; else if (e.slowT > 0) { e.slowT -= dt; if (!e.boss) dt *= 0.5; }   // a boss only walks slower (bossTick)
   if (e.gold) { e.stun -= dt; if (state === 'play') goldenMove(e, dt); return; }
+  if (e.home > 0) return goHome(e, dt);   // 05e_shifts.js
   e.stun -= dt; e.atkCd -= dt; e.dashCd -= dt;
   if (e.lieT > 0) e.lieT -= dt;
   if (e.stun > 0 || state !== 'play') return;

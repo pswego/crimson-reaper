@@ -55,7 +55,7 @@ function makeGemSprites() {
   });
 }
 function dropGems(e) {
-  const v = (GEMV[e.type] || 1) * (e.elite ? 12 * AR.drop : 1);
+  const v = (GEMV[e.type] || 1) * (e.elite ? 12 * AR.drop : 1) * mixXp();
   gems.push({ x: e.x + rand(-10, 10), y: e.y + rand(-6, 6), z: 10, vz: rand(160, 280), vx: rand(-70, 70), vy: rand(-35, 35), v, tier: gemTier(v), age: 0, sp: 0 });
   // 1%: magnet, pulls every orb on the floor
   if (!e.boss && Math.random() < 0.01) gems.push({ x: e.x, y: e.y, z: 10, vz: 300, vx: 0, vy: 0, v: 0, mag: true, age: 0, sp: 0 });
