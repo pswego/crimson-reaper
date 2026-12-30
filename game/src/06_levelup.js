@@ -19,12 +19,12 @@ const CARDS = [
   { id: 'aspd', name: '칼바람', ic: '≫', t: [0.04, 0.05, 0.10, 0.15, 0.20], cap: 0.6, lab: '공격 속도', val: v => `+${pc(v)}` },
   { id: 'crit', name: '급소는 여기', ic: '◎', t: [0.03, 0.04, 0.05, 0.10, 0.15], lab: '치명타 확률', val: v => `+${pc(v)}`, tot: t => pc(0.15 + t), base: true },
   { id: 'critDmg', name: '충혈된 눈', ic: '✸', t: [0.20, 0.25, 0.35, 0.45, 0.60], lab: '치명타 피해', val: v => `+${pc(v)}`, tot: t => pc(1.8 + t), base: true },
-  { id: 'hp', name: '소 심장 한 근', ic: '♥', t: [15, 20, 25, 30, 45], lab: '최대 체력', val: v => `+${Math.round(v)}`, tot: t => String(Math.round(P.maxHp - P.st.hp + t)), base: true, note: '늘어난 만큼 바로 회복한다.' },
+  { id: 'hp', name: '소 심장 한 근', ic: '♥', t: [15, 20, 25, 30, 45], lab: '최대 체력', val: v => `+${Math.round(v)}`, tot: t => String(Math.round(P.maxHp - P.st.hp + t)), base: true, note: '늘어난 만큼 체력도 회복' },
   { id: 'spd', name: '깃털 장화', ic: '➤', t: [0.05, 0.10, 0.15, 0.25, 0.30], cap: 0.6, lab: '이동 속도', val: v => `+${pc(v)}` },
-  { id: 'area', name: '공격 범위', ic: '◠', t: [0.05, 0.10, 0.20, 0.25, 0.35], cap: 0.8, lab: '모든 범위', val: v => `+${pc(v)}`, note: '기술과 무기 능력도 함께 넓어진다.' },
+  { id: 'area', name: '공격 범위', ic: '◠', t: [0.05, 0.10, 0.20, 0.25, 0.35], cap: 0.8, lab: '모든 범위', val: v => `+${pc(v)}`, note: '기술과 무기 능력에도 적용' },
   { id: 'comboT', name: '모래 한 줌 더', ic: '♪', t: [0.36, 0.48, 0.6, 0.72, 1.08], cap: 3, lab: '콤보 유지 시간', val: v => `+${Math.round(v / 2.4 * 100)}%` },
-  { id: 'heat', name: '불붙은 해골', ic: '♨', t: [0.010, 0.015, 0.020, 0.025, 0.035], lab: '콤보 피해', val: v => `+${pc(v * 10)}`, note: '콤보 100당 쌓여 +60%에서 멈춘다.' },
-  { id: 'steal', name: '송곳니 빨대', ic: '✚', t: [0.02, 0.03, 0.04, 0.05, 0.10], cap: 0.15, lab: '흡혈 확률', val: v => `+${pc(v)}`, note: '벨 때마다 이 확률로 체력 1을 빤다.' },
+  { id: 'heat', name: '불붙은 해골', ic: '♨', t: [0.010, 0.015, 0.020, 0.025, 0.035], lab: '콤보 피해', val: v => `+${pc(v * 10)}`, note: '콤보 100당 증가량, 최대 +60%' },
+  { id: 'steal', name: '송곳니 빨대', ic: '✚', t: [0.02, 0.03, 0.04, 0.05, 0.10], cap: 0.15, lab: '흡혈 확률', val: v => `+${pc(v)}`, note: '적중할 때 이 확률로 체력 1 회복' },
   { id: 'armor', name: '사슬 방패', ic: '⛨', t: [5, 10, 15, 20, 30], lab: '방어력', val: v => `+${Math.round(v)}`, totLab: '받는 피해', tot: t => `-${Math.round(t / (t + 50) * 100)}%` },
   { id: 'magnet', name: '말굽 자석', ic: '◉', t: [0.20, 0.25, 0.35, 0.45, 0.70], cap: 2, lab: '획득 범위', val: v => `+${pc(v)}` },
   { id: 'xp', name: '제3의 눈', ic: '✦', t: [0.05, 0.10, 0.15, 0.20, 0.35], lab: '경험치 획득량', val: v => `+${pc(v)}` },
@@ -363,6 +363,7 @@ function drawLevelUp() {
   const lw = ctx.measureText(lvT0).width, uw = upT ? ctx.measureText(upT).width + 18 : 0, lx = Math.round(W / 2 - (lw + uw) / 2);
   ptext(lvT0, lx, 152, PAL.bone, { sh: PAL.ink }); if (upT) ptext(upT, lx + lw + 18, 152, PAL.candle, { sh: PAL.ink });
   // cards
+  setFont(15, 400); u.small = u.cards.some(k => cardRows(k, k.view || cardView(k)).some(r => { setFont(15, 400); return r.main && ctx.measureText(r.t).width > BODY_W; }));
   u.cards.forEach((k, i) => drawCard(u, k, i, n));
   // pick sparks: 4px squares
   if (u.burst) for (const b of u.burst) if (b.life > 0.15) box(px2(b.x) - 2, px2(b.y) - 2, 4, 4, b.col);
@@ -432,7 +433,7 @@ function drawCardFace(u, k, i, R, hv) {
   // key number
   setFont(15, 400); ptext(String(i + 1), 0, CH / 2 - 12, hv ? PAL.bone2 : PAL.bone0, { align: 'center' });
 }
-// card body under the name: the effect (1-2 lines) and at most 4 lines in all.
+// card body under the name: the effect (1-2 lines, 3 small ones for the longest) and at most 4 lines in all.
 // skills: effect + the evolution condition
 // stats: effect + current total and cap + evolution material
 const BODY_W = CW - 28;
@@ -440,17 +441,17 @@ function cardRows(k, w) {
   let ds = 16; setFont(ds, 700);
   let dl = descLines(w.desc, BODY_W);
   while (dl.length > 2 && ds > 13) { setFont(--ds, 700); dl = descLines(w.desc, BODY_W); }
-  const rows = dl.slice(0, 2).map(t => ({ t, size: ds, weight: 700, main: true }));
+  const rows = dl.slice(0, 3).map(t => ({ t, size: ds, weight: 700, main: true }));
   let extra = w.extra.slice();
   // evolution: two short lines, the skill's own level and the stat card's count, each with its subject
   // (one line 'Lv5 + [icon] 깃털 장화 1/3' left players unsure whose level and whose count it was)
   if (w.evo) { const col = w.evo.cnt >= 3 ? PAL.moss : PAL.candle; extra = [{ t: '진화: 이 기술 Lv5와 카드 3장', col, keep: 3 }, { pre: '', ic: w.evo.card, t: `${w.evo.card.name} 카드 ${w.evo.cnt}/3장`, col, keep: 3 }]; }
   // too many lines: drop the least useful extra line (keep = priority), and keep the rest in their order
-  while (rows.length + extra.length > 4) { let lo = 0; extra.forEach((e, j) => { if ((e.keep || 0) < (extra[lo].keep || 0)) lo = j; }); extra.splice(lo, 1); }
+  while (Math.min(rows.length, 2) + extra.length > 4) { let lo = 0; extra.forEach((e, j) => { if ((e.keep || 0) < (extra[lo].keep || 0)) lo = j; }); extra.splice(lo, 1); }
   return rows.concat(extra.map(e => ({ ...e, size: 13, weight: 600 })));
 }
 function cardBody(k, w, R) {
-  const rows = cardRows(k, w), mains = rows.filter(r => r.main); setFont(15, 400); const FS = mains.some(r => ctx.measureText(r.t).width > BODY_W) ? 12 : 15;   // one size for all lines of the effect
+  const rows = cardRows(k, w), mains = rows.filter(r => r.main); setFont(15, 400); const FS = lvUI && lvUI.small || mains.length > 2 || mains.some(r => ctx.measureText(r.t).width > BODY_W) ? 12 : 15;   // one size for all lines of the effect, and for all cards of the row
   let y = 50;
   rows.forEach((r, j) => {
     if (j && !r.main && rows[j - 1].main) y += 4;   // small gap between the effect and the small lines
@@ -466,6 +467,6 @@ function cardBody(k, w, R) {
       drawIcon(r.ic.id, r.ic.ic, x0 + pw + 2 + icS / 2, y - 6, 22, r.col);
       ptext(r.t, x0 + pw + icS + 6, y, r.col, { sh: PAL.ink });
     }
-    y += r.main ? 22 : 20;
+    y += r.main ? mains.length > 2 ? 17 : 22 : 20;
   });
 }

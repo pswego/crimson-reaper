@@ -29,15 +29,15 @@ function elderFrame(e) {
 const elder = (hero, name, hp, sig, kit, say, o) => ({ hero, name, hp, sig, kit, say, fast: 0.14, scale: 1.5, gap: [0.6, 1], hold: true, ...o });
 const ELDERS = [
   elder('reaper', '만근한 사신', 1, 'reap', { swing: [0, 0, 215], reap: [0, 0, 300, 7, 9], toss: [0, 180, 460, 5, 7] }, ['사흘만 봐 달라고 했는데.', '낫은 놓고 가라.'], { blade: 'P' }),
-  elder('gravekeeper', '정년 넘긴 묘지기', 1.1, 'coffins', { swing: [0, 0, 215], coffins: [0, 0, 440, 8, 10], quake: [0, 0, 560, 6, 8] }, ['자리는 봐 뒀네.', '옆자리는 비워 두게.']),
-  elder('headsman', '인사과에서 온 집행인', 1, 'still', { swing: [0, 0, 215], still: [0, 0, 420, 6, 8], quake: [0, 0, 560, 6, 8], lanes: [2, 0, FAR, 8, 10] }, ['줄 서시오.', '다음.'], { blade: 'red' }),
+  elder('gravekeeper', '전임 묘지기', 1.1, 'coffins', { swing: [0, 0, 215], coffins: [0, 0, 440, 8, 10], quake: [0, 0, 560, 6, 8] }, ['자리는 봐 뒀네.', '옆자리는 비워 두게.']),
+  elder('headsman', '전임 집행인', 1, 'still', { swing: [0, 0, 215], still: [0, 0, 420, 6, 8], quake: [0, 0, 560, 6, 8], lanes: [2, 0, FAR, 8, 10] }, ['줄 서시오.', '다음.'], { blade: 'red' }),
   elder('knight', '파견 나온 흑기사', 1.1, 'guard', { swing: [0, 0, 215], guard: [0, 0, 260, 6, 8], charge: [0, 290, FAR, 4, 6], cross: [2, 0, 330, 6, 8] }, ['파견 연장하러 왔습니다.', '복귀하겠습니다.']),
-  elder('plague', '병가 낸 역병의', 0.95, 'spill', { thrust: [0, 0, 310], spill: [0, 0, FAR, 3, 4], cork: [0, 0, FAR, 7, 9], inout: [2, 0, 430, 7, 9] }, ['어디가 아파서 오셨소.', '내 약은 내가 못 먹겠소.'], { blade: 'P' }),
-  elder('berserker', '휴가 못 쓴 광전사', 0.9, 'flurry', { swing: [0, 0, 215], flurry: [0, 0, 260, 4, 6], charge: [0, 290, FAR, 4, 6], chain: [2, 230, FAR, 5, 7] }, ['내 이름 또 적었냐.', '이번 장은 맛이 없네.'], { blade: 'red', stand: true }),
-  elder('dancer', '회식 끝난 칼춤꾼', 0.9, 'waltz', { cut: [0, 0, FAR], waltz: [0, 0, FAR, 6, 8], chain: [0, 230, FAR, 5, 7], blink: [2, 0, FAR, 5, 7] }, ['앙코르 받고 왔다.', '박수는?'], { blade: 'red' }),
+  elder('plague', '전임 역병의', 0.95, 'spill', { thrust: [0, 0, 310], spill: [0, 0, FAR, 3, 4], cork: [0, 0, FAR, 7, 9], inout: [2, 0, 430, 7, 9] }, ['어디가 아파서 오셨소.', '내 약은 내가 못 먹겠소.'], { blade: 'P' }),
+  elder('berserker', '전임 광전사', 0.9, 'flurry', { swing: [0, 0, 215], flurry: [0, 0, 260, 4, 6], charge: [0, 290, FAR, 4, 6], chain: [2, 230, FAR, 5, 7] }, ['내 이름 또 적었냐.', '이번 장은 맛이 없네.'], { blade: 'red', stand: true }),
+  elder('dancer', '전임 칼춤꾼', 0.9, 'waltz', { cut: [0, 0, FAR], waltz: [0, 0, FAR, 6, 8], chain: [0, 230, FAR, 5, 7], blink: [2, 0, FAR, 5, 7] }, ['앙코르 받고 왔다.', '박수는?'], { blade: 'red' }),
   elder('witch', '재택하던 마녀', 0.9, 'stars', { cut: [0, 0, FAR], stars: [0, 0, FAR, 7, 9], pull: [0, 0, 400, 8, 10], marks: [2, 0, FAR, 7, 9] }, ['출근은 이번 한 번뿐이야.', '나머지는 집에서 할게.'], { blade: 'P' }),
   elder('doll', '보증 끝난 태엽 인형', 1, 'march', { thrust: [0, 0, 310], march: [0, 0, FAR, 7, 9], arms: [1, 0, 280, 9, 11], clones: [2, 0, FAR, 8, 10] }, ['근무를 재개합니다.', '태엽을 감아 주십시오.'], { blade: 'gold', wind: 3 }),
-  elder('gambler', '가불 받은 도박꾼', 0.95, 'dice', { cut: [0, 0, FAR], dice: [0, 0, FAR, 4, 6], blink: [0, 0, FAR, 5, 7] }, ['한 판 할까?', '삼세판이지?'], { blade: 'gold' }),
+  elder('gambler', '전임 도박꾼', 0.95, 'dice', { cut: [0, 0, FAR], dice: [0, 0, FAR, 4, 6], blink: [0, 0, FAR, 5, 7] }, ['한 판 할까?', '삼세판이지?'], { blade: 'gold' }),
 ];
 const ELDER_BY = Object.fromEntries(ELDERS.map(t => [t.hero, t]));
 // the successor (wave 50): the hero in hand, with a boss's version of the skills this run has grown the most

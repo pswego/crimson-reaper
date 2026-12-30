@@ -134,15 +134,15 @@ function prect(x, y, w, h) { ctx.beginPath(); ctx.rect(px2(x), px2(y), px2(w), p
 const rrect = prect;   // old name, for any caller left
 const box = (x, y, w, h, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
 // a framed box in the sprites' 2px texels: dark outline with the corner texel cut, an iron band with light top-left /
-// dark bottom-right edge, a dark inner line, a flat fill. o.edge = band colour (rarity, focus), o.fill, o.thin = no band.
+// darker bottom-right edge, a dark inner line, a flat fill. o.edge = band colour (rarity, focus), o.fill, o.thin = no band.
 function pframe(x, y, w, h, o = {}) {
   x = px2(x); y = px2(y); w = px2(w); h = px2(h);
-  const u = 2, edge = o.edge || PAL.iron, hi = o.hi || (o.edge ? o.edge : PAL.iron2), lo = o.lo || PAL.ink2;
+  const u = 2, edge = o.edge || PAL.iron, hi = o.hi || (o.edge ? o.edge : PAL.iron2), lo = o.lo || (o.edge && o.edge === hi ? hi : o.edge || PAL.iron);   // all four sides show (the lower two were black: a frame half drawn, 2026-12-30)
   // outline (corners notched)
   box(x + u, y, w - 2 * u, u, PAL.ink); box(x + u, y + h - u, w - 2 * u, u, PAL.ink);
   box(x, y + u, u, h - 2 * u, PAL.ink); box(x + w - u, y + u, u, h - 2 * u, PAL.ink);
   if (o.thin) { box(x + u, y + u, w - 2 * u, h - 2 * u, o.fill || PAL.stone); return; }
-  // band: light on top and left, dark on bottom and right
+  // band: light on top and left, a step darker on bottom and right
   box(x + u, y + u, w - 2 * u, h - 2 * u, edge);
   box(x + u, y + u, w - 2 * u, u, hi); box(x + u, y + u, u, h - 2 * u, hi);
   box(x + 2 * u, y + h - 2 * u, w - 3 * u, u, lo); box(x + w - 2 * u, y + 2 * u, u, h - 3 * u, lo);
@@ -162,6 +162,25 @@ function panel(x, y, w, h, o = {}) {
   pframe(x, y, w, h, { edge: o.edge, fill: o.fill });
   if (o.title) titlePlate(o.title, x + w / 2, y + 34, o.titleSize || 24);
   ctx.restore();
+}
+// a sheet of paper lying on the dark: the pages of the ledger, the pay slip and the duty sheet, so that not every window is the same iron box.
+// A folded corner at the top right, holes down the left edge (o.holes), ruled lines from o.rule[0] on, one every o.rule[1]. Text on it is dark (INKED)
+const INKED = { text: PAL.ink2, dim: PAL.iron, red: PAL.blood, line: '#a08662' };
+function paper(x, y, w, h, o = {}) {
+  x = px2(x); y = px2(y); w = px2(w); h = px2(h); const f = o.flat ? 0 : 22;
+  box(x + 6, y + 6, w, h, PAL.ink);   // it lies a little above the table
+  box(x, y, w - f, h, PAL.bone); if (f) { box(x + w - f, y + f, f, h - f, PAL.bone); for (let k = 0; k < f; k += 2) box(x + w - f, y + k, k, 2, PAL.bone); }
+  box(x, y, w - f, 2, PAL.bone2); box(x, y, 2, h, PAL.bone2); box(x, y + h - 2, w, 2, PAL.bone0); box(x + w - 2, y + f, 2, h - f, PAL.bone0);
+  if (f) for (let k = 0; k < f; k += 2) box(x + w - f, y + k, k + 2, 2, k > f - 4 ? PAL.iron2 : k ? PAL.bone2 : PAL.bone0);
+  if (o.rule) for (let ly = y + o.rule[0]; ly < y + h - (o.rule[2] || 20); ly += o.rule[1]) box(x + (o.holes ? 34 : 16), ly, w - (o.holes ? 50 : 32), 2, '#b59a72');
+  if (o.holes) for (let k = 0; k < o.holes; k++) { const hy = px2(y + h * (k + 0.5) / o.holes) - 6; box(x + 12, hy, 8, 12, PAL.ink2); box(x + 10, hy + 2, 12, 8, PAL.ink2); box(x + 12, hy + 12, 8, 2, PAL.bone2); }
+}
+// a rubber stamp: two frames and a word, worn through in places (the same places every time)
+function stamp(str, cx, cy, size = 24, col = PAL.blood, bg = PAL.bone) {
+  setFont(size, 700); const w = px2(ctx.measureText(str).width + size * 1.2), h = px2(size * 1.9), x = px2(cx - w / 2), y = px2(cy - h / 2);
+  for (const [i, c] of [[0, col], [4, bg]]) box(x + i, y + i, w - i * 2, h - i * 2, c);
+  ptext(str, cx, y + h / 2 + size * 0.36, col, { align: 'center' });
+  for (let k = 0; k < w * h / 200; k++) { const r = tileHash(k * 7 + str.length, k * 13 + 5), sx = px2(r % (w - 2)), sy = px2((r >>> 9) % (h - 2)); box(x + sx, y + sy, 2, 2, bg); }
 }
 // window heading: just the words (no ornament lines or diamonds)
 function titlePlate(str, cx, y, size = 24, col = PAL.bone2) {
@@ -252,8 +271,8 @@ function vMenu(key, items, x, y, w, rowH, sel, opts = {}) {
     const ly = iy + Math.round(rowH / 2) + (it.sub ? 0 : big ? 9 : 6);
     if (cur) pointer(x - 22 + ((time * 3 | 0) % 2) * 2, ly - (big ? 9 : 6));
     setFont(big ? 24 : 15, 700);
-    const lw = ptext(it.label, x, ly, !on ? PAL.iron2 : cur ? PAL.bone2 : PAL.bone0, { sh: PAL.ink });
-    if (it.sub) { setFont(12, 400); ptext(it.sub, x, ly + 18, cur ? PAL.bone : PAL.iron2); }
+    const lw = ptext(it.label, x, ly, !on ? PAL.iron2 : cur ? PAL.bone2 : PAL.bone, { sh: PAL.ink });
+    if (it.sub) { setFont(12, 400); ptext(it.sub, x, ly + 18, cur ? PAL.bone2 : PAL.bone0); }
     if (it.badge) tag(it.badge, x + lw + 14, ly - (big ? 9 : 6), PAL.candle);
     if (on && hov && okHit('Mouse0')) act = it.id;
     iy += rowH;
@@ -335,9 +354,8 @@ function menuBackdrop(dim = 0.72) {
 // screen header: the title at top-left in the large pixel face, a 2px rule under it, the subtitle under that
 function screenHeader(title, sub) {
   setFont(36, 700);
-  const tw = ptext(title, 48, 74, PAL.bone2, { sh: PAL.ink, k: 2 });
-  box(48, 86, px2(tw + 24), 2, PAL.iron);
-  if (sub) { setFont(12, 400); ptext(sub, 48, 103, PAL.bone0); }
+  ptext(title, 48, 72, PAL.bone2, { sh: PAL.ink, k: 2 });
+  if (sub) { setFont(12, 400); ptext(sub, 48, 98, PAL.bone, { sh: PAL.ink }); }
 }
 // blood currency readout with icon, right-aligned at (x, y)
 function bloodReadout(x, y, size = 30) {
@@ -353,7 +371,7 @@ const PIXMAPS = {
   crystal: ['...o...', '..oHo..', '.oHLMo.', 'oHLMMDo', 'oLMMMDo', 'oLMMDDo', '.oMDDo.', '..oDo..', '...o...'],
   crystalS: ['..o..', '.oHo.', 'oLMDo', 'oLMDo', 'oMMDo', '.oDo.', '..o..'],
   check: ['......ooo', '.....oCCo', 'oo..oCCo.', 'oCooCCo..', 'oCCCCo...', '.oCCo....', '..oo.....'],
-  lock: ['..oooo..', '.oIIIIo.', '.oIooIo.', '.oIo.oI.', 'oooooooo', 'oBBBBBBo', 'oBBooBBo', 'oBBooBBo', 'oBBBBBBo', 'oooooooo'],
+  lock: ['.oooooo.', '.oIIIIo.', '.oIooIo.', '.oIooIo.', 'oooooooo', 'oBBBBBBo', 'oBBooBBo', 'oBBooBBo', 'oBBBBBBo', 'oooooooo'],
 };
 const PIXCOL = {
   crystal: { o: PAL.ink, H: '#f5a097', L: PAL.blood2, M: PAL.blood, D: PAL.blood0 },

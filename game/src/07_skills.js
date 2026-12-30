@@ -30,40 +30,40 @@ const SKL = {
 const WOUND_UP = 0.2;   // a brand bursts this much harder for every wound on its bearer
 const pctS = v => Math.round(v * 100);
 const SKILLS = [
-  { id: 'wave', name: '초승달 검기', ic: '≋', evoCard: 'aspd', evoName: '폭풍 검기', evoDesc: `벨 때마다 검기가 나가 모든 적을 꿰뚫고 ${SKL.wave.evoDmg} 피해를 준다.`,
-    desc: lv => `3타마다 검기 ${SKL.wave.n[lv - 1]}발이 날아가 ${lv >= 5 ? '모든 적을' : `적 ${SKL.wave.pierce[lv - 1]}마리를`} 꿰뚫고 ${SKL.wave.dmg[lv - 1]} 피해를 준다.` },
-  { id: 'scythe', name: '회전 낫', ic: '☽', evoCard: 'area', evoName: '사신의 원무', evoDesc: '낫이 8개로 늘고 벨 때마다 15% 확률로 체력 1을 빨아들인다.',
-    desc: lv => `낫 ${SKL.scythe.n[lv - 1]}개가 ${lv >= 3 ? '넓게 ' : ''}몸 주위를 돌며 닿는 적에게 ${SKL.scythe.dmg[lv - 1]} 피해를 준다.` },
-  { id: 'bolt', name: '붉은 번개', ic: 'ϟ', evoCard: 'crit', evoName: '심판의 번개', evoDesc: '0.7초마다 적 5마리에게 번개가 꽂히고 늘 치명타로 터진다.',
-    desc: lv => `${SKL.bolt.iv[lv - 1]}초마다 적 ${SKL.bolt.n[lv - 1]}마리에게 붉은 번개가 떨어져 ${SKL.bolt.dmg[lv - 1]} 피해를 준다.` },
-  { id: 'exec', name: '단두대', ic: '☠', evoCard: 'critDmg', evoName: '공개 처형', evoDesc: '목이 떨어진 적이 터지며 주변에 28 피해를 준다.',
-    desc: lv => `보스가 아닌 적은 체력이 ${pctS(SKL.exec.pct[lv - 1])}% 이하로 떨어지면 바로 목을 친다.` },
-  { id: 'boom', name: '시체 폭발', ic: '✹', evoCard: 'heat', evoName: '화약고', evoDesc: '콤보가 50을 넘으면 쓰러뜨린 적이 하나도 빠짐없이 터진다.',
-    desc: lv => `쓰러뜨린 적이 ${pctS(SKL.boom.ch[lv - 1])}% 확률로 ${lv >= 5 ? '연달아 ' : ''}터져 주변에 ${SKL.boom.dmg[lv - 1]} 피해를 준다.` },
-  { id: 'clone', name: '도플갱어', ic: '◐', evoCard: 'comboT', evoName: '거울의 방', evoDesc: '분신이 셋으로 늘고 분신의 칼도 본체만큼 아프다.',
-    desc: lv => `분신${lv >= 5 ? ' 둘' : ''}이 내 공격을 그대로 따라 하며 ${pctS(SKL.clone.mul[lv - 1])}% 위력으로 벤다.` },
-  { id: 'dash', name: '대시 베기', ic: '➶', evoCard: 'spd', evoName: '제비 베기', evoDesc: '대시를 2회까지 충전해 둔다.',
-    desc: lv => `대시로 스친 적에게 ${SKL.dash.dmg[lv - 1]} 피해를 준다.${lv >= 5 ? ' 대시가 30% 빨리 찬다.' : ''}` },
-  { id: 'pool', name: '썩은 웅덩이', ic: '◍', evoCard: 'steal', evoName: '거머리 늪', evoDesc: '웅덩이가 2배로 넓어지고 그 위에 서 있으면 체력이 찬다.',
-    desc: lv => `적이 죽으면 ${pctS(SKL.pool.ch[lv - 1])}% 확률로 웅덩이가 남아 초당 ${Math.round(SKL.pool.dmg[lv - 1] * 2.5)} 피해를 준다.${lv >= 5 ? ' 50% 둔화.' : ''}` },
-  { id: 'ring', name: '가시 화관', ic: '⊚', evoCard: 'armor', evoName: '가시 갑주', evoDesc: '맞지 않아도 3초마다 충격파가 터져 50 피해를 준다.',
-    desc: lv => `맞으면 주변으로 충격파를 ${lv >= 5 ? '세 번 ' : ''}터뜨려 ${SKL.ring.dmg[lv - 1]} 피해를 준다.` },
-  { id: 'hunter', name: '큰 놈 전문', ic: '♛', evoCard: 'rage', evoName: '왕도 큰 놈', evoDesc: '필살기 게이지가 가득 차는 순간 필살기가 저절로 나간다.',
-    desc: lv => `엘리트와 보스에게 주는 피해가 ${pctS(SKL.hunter.pct[lv - 1])}% 늘어난다.` },
-  { id: 'wound', name: '벌어진 상처', ic: '⚔', evoCard: 'dmg', evoName: '아물지 않는 상처', evoDesc: `때리면 반드시 상처가 나고 저절로 아물지 않는다. 끝없이 겹친다.`,
-    desc: lv => `때리면 ${pctS(SKL.wound.ch[lv - 1])}% 확률로 상처가 난다. 하나에 초당 ${SKL.wound.dps[lv - 1]} 피해, ${SKL.wound.max[lv - 1]}개까지 겹친다.` },
-  { id: 'spat', name: '튀는 피', ic: '✴', evoCard: 'magnet', evoName: '피보라', evoDesc: '튄 피가 한 번 더 튄다. 상처 난 적을 때리면 반드시 튄다.',
-    desc: lv => `때리면 ${pctS(SKL.spat.ch[lv - 1])}% 확률로 피가 ${SKL.spat.n[lv - 1]}마리에게 튀어 ${SKL.spat.dmg[lv - 1]} 피해를 준다. 상처도 옮긴다.` },
-  { id: 'brand', name: '사형수 낙인', ic: '⊗', evoCard: 'kb', evoName: '집행일', evoDesc: `낙인이 ${SKL.brand.evoHits}대 만에 터지고 두 배로 넓게 덮친다.`,
-    desc: lv => `${SKL.brand.hits[lv - 1]}대 맞으면 낙인이 터져 주변에 ${SKL.brand.dmg[lv - 1]} 피해. 상처 하나에 ${pctS(WOUND_UP)}%씩 더 아프다.` },
-  { id: 'venom', name: '독 위에 독', ic: '☣', evoCard: 'hp', evoName: '흑사병', evoDesc: `쌓인 독이 한 대마다 ${pctS(SKL.venom.up)}%씩 불어난다. 죽으면 옆 적이 다 떠안는다.`,
-    desc: lv => `한 대에 독 ${SKL.venom.add[lv - 1]}겹, 한 겹에 초당 ${SKL.venom.dps[lv - 1]}. 끝없이 쌓이고 죽으면 절반이 옮는다.` },
-  { id: 'kin', name: '연좌제', ic: '⛓', evoCard: 'area', evoName: '멸문', evoDesc: `옮은 타격이 또 옮아서 ${SKL.kin.evoN}마리까지 맞는다. 적중 효과도 매번 터진다.`,
-    desc: lv => `내 타격이 곁의 ${SKL.kin.n[lv - 1]}마리에게 옮는다. 피해 ${pctS(SKL.kin.f[lv - 1])}%, 적중 효과도 터진다.` },
-  { id: 'grudge', name: '한 놈만 팬다', ic: '✊', evoCard: 'critDmg', evoName: '죽을 때까지 팬다', evoDesc: `한 대마다 그 적이 받는 피해가 ${(SKL.grudge.evo * 100).toFixed(1)}%씩 곱으로 불어난다.`,
-    desc: lv => `맞은 적은 한 대마다 받는 피해가 ${(SKL.grudge.up[lv - 1] * 100).toFixed(1)}% 늘어난다. 끝없이 쌓인다.` },
-  { id: 'ledger', name: '살생부', ic: '✎', evoCard: 'xp', evoName: '저승 명부', evoDesc: `적힌 이름마다 모든 피해가 ${pctS(SKL.ledger.evo)}%씩 곱으로 불어난다.`,
-    desc: lv => `${SKL.ledger.need}번 때리면 이름 하나, 다음은 ${SKL.ledger.need + SKL.ledger.more}번, ${SKL.ledger.need + 2 * SKL.ledger.more}번. 이름마다 이번 판 피해 +${(SKL.ledger.up[lv - 1] * 100).toFixed(1).replace('.0', '')}%.` },
+  { id: 'wave', name: '초승달 검기', ic: '≋', evoCard: 'aspd', evoName: '폭풍 검기', evoDesc: `공격할 때마다 검기를 날려 모든 적을 관통하고 ${SKL.wave.evoDmg} 피해`,
+    desc: lv => `3타마다 검기 ${SKL.wave.n[lv - 1]}발을 날려 ${lv >= 5 ? '모든 적' : `적 ${SKL.wave.pierce[lv - 1]}마리`} 관통, ${SKL.wave.dmg[lv - 1]} 피해` },
+  { id: 'scythe', name: '회전 낫', ic: '☽', evoCard: 'area', evoName: '사신의 원무', evoDesc: '낫이 8개로 늘고 적중 시 15% 확률로 체력 1 회복',
+    desc: lv => `낫 ${SKL.scythe.n[lv - 1]}개가 ${lv >= 3 ? '넓게 ' : ''}주변을 돌며 닿는 적에게 ${SKL.scythe.dmg[lv - 1]} 피해` },
+  { id: 'bolt', name: '붉은 번개', ic: 'ϟ', evoCard: 'crit', evoName: '심판의 번개', evoDesc: '0.7초마다 적 5마리에게 번개가 떨어지고 항상 치명타로 적중',
+    desc: lv => `${SKL.bolt.iv[lv - 1]}초마다 적 ${SKL.bolt.n[lv - 1]}마리에게 번개를 떨어뜨려 ${SKL.bolt.dmg[lv - 1]} 피해` },
+  { id: 'exec', name: '단두대', ic: '☠', evoCard: 'critDmg', evoName: '공개 처형', evoDesc: '처형된 적이 폭발해 주변에 28 피해',
+    desc: lv => `보스를 제외하고 체력 ${pctS(SKL.exec.pct[lv - 1])}% 이하인 적을 즉시 처형` },
+  { id: 'boom', name: '시체 폭발', ic: '✹', evoCard: 'heat', evoName: '화약고', evoDesc: '콤보 50 이상이면 처치한 적이 반드시 폭발',
+    desc: lv => `처치한 적이 ${pctS(SKL.boom.ch[lv - 1])}% 확률로 ${lv >= 5 ? '연쇄 ' : ''}폭발해 주변에 ${SKL.boom.dmg[lv - 1]} 피해` },
+  { id: 'clone', name: '도플갱어', ic: '◐', evoCard: 'comboT', evoName: '거울의 방', evoDesc: '분신이 셋으로 늘고 본체와 같은 위력으로 공격',
+    desc: lv => `분신${lv >= 5 ? ' 둘' : ''}이 ${pctS(SKL.clone.mul[lv - 1])}% 위력으로 내 공격을 따라 한다.` },
+  { id: 'dash', name: '대시 베기', ic: '➶', evoCard: 'spd', evoName: '제비 베기', evoDesc: '대시를 2회까지 충전',
+    desc: lv => `대시로 지나간 적에게 ${SKL.dash.dmg[lv - 1]} 피해${lv >= 5 ? ', 대시 쿨타임 -30%' : ''}` },
+  { id: 'pool', name: '썩은 웅덩이', ic: '◍', evoCard: 'steal', evoName: '거머리 늪', evoDesc: '웅덩이가 2배로 커지고 위에 서 있으면 체력 회복',
+    desc: lv => `적이 죽은 자리에 ${pctS(SKL.pool.ch[lv - 1])}% 확률로 웅덩이가 생겨 초당 ${Math.round(SKL.pool.dmg[lv - 1] * 2.5)} 피해${lv >= 5 ? ', 50% 둔화' : ''}` },
+  { id: 'ring', name: '가시 화관', ic: '⊚', evoCard: 'armor', evoName: '가시 갑주', evoDesc: '맞지 않아도 3초마다 충격파가 터져 50 피해',
+    desc: lv => `피격 시 충격파가 ${lv >= 5 ? '세 번 ' : ''}퍼져 주변에 ${SKL.ring.dmg[lv - 1]} 피해` },
+  { id: 'hunter', name: '큰 놈 전문', ic: '♛', evoCard: 'rage', evoName: '못 참는 놈', evoDesc: '필살기 게이지가 가득 차면 필살기 자동 발동',
+    desc: lv => `엘리트와 보스에게 주는 피해 +${pctS(SKL.hunter.pct[lv - 1])}%` },
+  { id: 'wound', name: '벌어진 상처', ic: '⚔', evoCard: 'dmg', evoName: '아물지 않는 상처', evoDesc: `적중할 때마다 반드시 상처를 입힌다. 상처는 사라지지 않고 무한 중첩된다.`,
+    desc: lv => `적중 시 ${pctS(SKL.wound.ch[lv - 1])}% 확률로 상처를 입힌다. 초당 ${SKL.wound.dps[lv - 1]} 피해, 최대 ${SKL.wound.max[lv - 1]}중첩` },
+  { id: 'spat', name: '튀는 피', ic: '✴', evoCard: 'magnet', evoName: '피보라', evoDesc: '튄 피가 한 번 더 튄다. 상처 난 적에게는 반드시 발동',
+    desc: lv => `적중 시 ${pctS(SKL.spat.ch[lv - 1])}% 확률로 피가 튀어 주변 적 ${SKL.spat.n[lv - 1]}마리에게 ${SKL.spat.dmg[lv - 1]} 피해와 상처` },
+  { id: 'brand', name: '사형수 낙인', ic: '⊗', evoCard: 'kb', evoName: '집행일', evoDesc: `낙인이 ${SKL.brand.evoHits}회 적중마다 터지고 범위가 2배로 넓어진다.`,
+    desc: lv => `${SKL.brand.hits[lv - 1]}회 적중마다 낙인이 터져 주변에 ${SKL.brand.dmg[lv - 1]} 피해. 상처 하나당 +${pctS(WOUND_UP)}%` },
+  { id: 'venom', name: '독 위에 독', ic: '☣', evoCard: 'hp', evoName: '흑사병', evoDesc: `적중할 때마다 쌓인 독이 ${pctS(SKL.venom.up)}% 늘어난다. 죽으면 전부 주변 적에게 옮는다.`,
+    desc: lv => `적중 시 독 ${SKL.venom.add[lv - 1]}중첩, 중첩당 초당 ${SKL.venom.dps[lv - 1]} 피해. 죽으면 절반이 주변 적에게 옮는다.` },
+  { id: 'kin', name: '연좌제', ic: '⛓', evoCard: 'area', evoName: '멸문', evoDesc: `연쇄가 이어져 최대 ${SKL.kin.evoN}마리까지 함께 맞는다.`,
+    desc: lv => `적중 시 주변 적 ${SKL.kin.n[lv - 1]}마리에게도 ${pctS(SKL.kin.f[lv - 1])}% 피해와 적중 효과` },
+  { id: 'grudge', name: '한 놈만 팬다', ic: '✊', evoCard: 'critDmg', evoName: '죽을 때까지 팬다', evoDesc: `적중할 때마다 그 적이 받는 피해가 ${(SKL.grudge.evo * 100).toFixed(1)}%씩 곱연산으로 증가`,
+    desc: lv => `적중할 때마다 그 적이 받는 피해 +${(SKL.grudge.up[lv - 1] * 100).toFixed(1)}%, 무한 중첩` },
+  { id: 'ledger', name: '살생부', ic: '✎', evoCard: 'xp', evoName: '저승 명부', evoDesc: `이름 하나당 모든 피해가 ${pctS(SKL.ledger.evo)}%씩 곱연산으로 증가`,
+    desc: lv => `${SKL.ledger.need}회 적중하면 이름이 적힌다. 하나당 피해 +${(SKL.ledger.up[lv - 1] * 100).toFixed(1).replace('.0', '')}%, 필요 횟수는 매번 ${SKL.ledger.more}씩 증가` },
 ];
 const SK_BY = Object.fromEntries(SKILLS.map(s => [s.id, s]));
 const lvAt = (arr, id) => { const s = P.sk[id]; return s ? arr[s.lv - 1] : 0; };
@@ -431,7 +431,10 @@ function updateChest(dt) {
     if (u.acc >= 0.05 + 0.24 * k * k) { u.acc = 0; u.idx = (u.idx + 1) % 3; SFX.card(0); }
     if (go && u.t > CHEST.lock) { u.idx = u.target; u.t = CHEST.spin + 0.01; }
     if (u.t > CHEST.spin && u.idx === u.target) {
-      u.done = true; u.rows = []; for (let i = 0; i < u.n; i++) u.rows.push(chestReward());
+      u.done = true; u.rows = []; for (let i = 0; i < u.n; i++) {
+        const r = chestReward(), o = r.kind === 'skill' && u.rows.find(q => q.kind === 'skill' && q.id === r.id);
+        if (o) { o.up = (o.up || 1) + 1; o.title = r.title; o.sub = r.sub; } else u.rows.push(r);   // the same skill again: one row, two levels up
+      }
       u.gems = stoneChest(u.n); stoneAdd('chest', u.gems, P.x, P.y - 165);
       if (!u.rows.some(r => r.kind === 'evo')) u.miss = chestEvoMiss();
       u.wait = 0.25; SFX.lvl(); flashT = 0.12; if (u.n === 5) { addShake(14); SFX.massKill(); }
@@ -448,9 +451,7 @@ function drawChestUI() {
   if (!u) return;
   ctx.fillStyle = 'rgba(6,6,8,0.8)'; ctx.fillRect(0, 0, W, H);
   const cx = W / 2, cy = 214, open = u.done;
-  ctx.globalCompositeOperation = 'lighter';
-  pxLight(cx, cy - 40, open ? 130 + u.n * 16 : 130, [219, 164, 99].map(v => v * (open ? 0.1 : 0.055)), 2, 0.8);
-  ctx.globalCompositeOperation = 'source-over';
+  pxEllipse(cx, cy, 120, 24, 'rgba(66,57,52,0.55)');
   if (ATLAS.it_chest) drawA(atlasImg, open && ATLAS.it_chest_open ? 'it_chest_open' : 'it_chest', 0, cx + (open ? 0 : ((u.t * 20) | 0) % 2 ? 2 : -2), cy, 1, { s: 1.25 });
   setFont(36, 700); ptext('보스 상자', cx, 74, PAL.candle, { align: 'center', out: PAL.ink, sh: PAL.candle0, k: 3 });
   // three plates: how many rewards
@@ -460,8 +461,9 @@ function drawChestUI() {
     pframe(x, y, w, h, { edge: on ? PAL.candle : PAL.iron, hi: on ? PAL.flame : PAL.iron2, fill: on ? PAL.stone3 : PAL.stone });
     setFont(24, 700); ptext(String(n), x + w / 2, y + h / 2 + 9, on ? PAL.bone2 : PAL.bone0, { align: 'center', sh: PAL.ink });
   });
+  setFont(15, 700); ptext('보상 개수', cx - 178, 296, PAL.bone, { align: 'right', sh: PAL.ink });
   if (!open) return;
-  if (!SIM) { setFont(15, 700); ptext(`혼석 +${u.gems.toLocaleString()}`, cx + 250, 296, PAL.teal2, { sh: PAL.ink }); }
+  if (!SIM) { setFont(15, 700); ptext(`혼석 +${u.gems.toLocaleString()}`, cx + 178, 296, PAL.teal2, { sh: PAL.ink }); }
   if (u.miss) { setFont(12, 700); ptext(u.miss, cx, 350, PAL.blood3, { align: 'center', sh: PAL.ink }); }
   u.rows.slice(0, u.shown).forEach((o, i) => {
     const evo = o.kind === 'evo', col = evo ? PAL.flame : o.kind === 'skill' ? PAL.blood2 : RAR[o.r].col, late = i === u.shown - 1 && u.t - u.lastT < 0.1 ? 12 : 0;
@@ -472,6 +474,7 @@ function drawChestUI() {
     setFont(15, 400); ptext(o.title, rx + 62, y - 3, evo ? PAL.flame : PAL.bone2, { sh: PAL.ink });
     setFont(12, 400); ptext(o.sub, rx + 62, y + 16, PAL.bone);
     if (o.fus) { setFont(24, 700); ptext('합체', rx + CHEST_ROW.w - 16, y + 9, PAL.flame, { align: 'right', sh: PAL.ink }); }
+    else if (o.up) { setFont(12, 700); ptext(`${o.up}단계 상승`, rx + CHEST_ROW.w - 16, y + 6, PAL.candle, { align: 'right', sh: PAL.ink }); }
     else if (evo && ATLAS.w_evolution) drawWord('w_evolution', rx + CHEST_ROW.w - 16, y + 6, 26, 'right');
     else if (o.kind === 'stat') { setFont(12, 700); ptext(RAR[o.r].name, rx + CHEST_ROW.w - 16, y + 6, RAR[o.r].col, { align: 'right', sh: PAL.ink }); }
   });

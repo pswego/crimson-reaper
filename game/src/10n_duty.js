@@ -10,17 +10,17 @@ const DUTY = { g: 'usagi_x', pay: 15000, wave: 600,
   heroes: ['knight', 'witch', 'gravekeeper', 'gambler', 'headsman', 'dancer', 'plague', 'reaper', 'doll', 'berserker'],
   wpns: ['frostHook', 'pocketHammer', 'gravebell', 'dawnUmbrella', 'rustyHoe', 'rubberScythe', 'chainFlail', 'moonPestle', 'twinSickle', 'rasengan', 'leechBlade', 'millionVolt', 'miranHorn', 'emberAxe', 'cqc', 'longScythe', 'wiggleHammer', 'boneClub', 'sandevistan', 'moonCleaver', 'reaper'],
   // why he is not here
-  off: { reaper: '병원 예약이 있다고 한다.', gravekeeper: '허리를 삐끗했다.', headsman: '도끼 갈러 갔다.', knight: '기사단 동창회에 갔다. 안 가면 전화가 온다고 한다.', plague: '아프다고 한다. 병명은 말을 안 한다.',
+  off: { reaper: '병원 예약이 있다고 한다.', gravekeeper: '허리를 삐끗했다.', headsman: '도끼 갈러 갔다.', knight: '기사단 동창회에 갔다.', plague: '아프다고 한다. 병명은 말을 안 한다.',
     berserker: '예비군이다.', dancer: '오늘만 행사가 세 건이다.', witch: '집에서 안 나온다.', doll: '수리 맡겼다.', gambler: '연락이 안 된다.' },
   // by weekday, sunday first. end: the wave of the last boss
   day: [
-    { name: '당직', txt: '부활은 없고 필살기가 두 배 빨리 찬다.', noRev: true, gauge: 2 },
-    { name: '월요일', txt: '처음 세 웨이브에 적이 두 배로 온다.', first: 2 },
-    { name: '화장하는 날', txt: '시체 폭발을 들고 나가지만 회복 구슬이 없다.', skill: ['boom', 3], noOrb: true },
-    { name: '가정의 날', txt: '15웨이브에서 퇴근한다. 그만큼 적이 질기다.', end: 15, hp: 2.5 },
-    { name: '회식', txt: '웨이브마다 한꺼번에 몰려온다.', horde: true },
-    { name: '월급날', txt: '황금 구울이 웨이브마다 나온다.', gold: true },
-    { name: '특근', txt: '적이 질기고 혼석은 1.5배.', hp: 1.3, stone: 1.5 },
+    { name: '당직', txt: '부활 불가, 필살기 게이지 획득 2배', noRev: true, gauge: 2 },
+    { name: '월요일', txt: '웨이브 3까지 적 2배', first: 2 },
+    { name: '화장하는 날', txt: '시체 폭발을 가지고 시작, 회복 구슬 미등장', skill: ['boom', 3], noOrb: true },
+    { name: '가정의 날', txt: '적 체력 2.5배', end: 15, hp: 2.5 },
+    { name: '회식', txt: '모든 웨이브에서 적이 한꺼번에 등장', horde: true },
+    { name: '월급날', txt: '웨이브마다 황금 구울 등장', gold: true },
+    { name: '특근', txt: '적 체력 +30%, 혼석 1.5배', hp: 1.3, stone: 1.5 },
   ] };
 // n: days since 1970 by the clock of the device
 function dayNo() { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
@@ -54,28 +54,23 @@ function updateDuty() {
   if (navLeft() || navRight()) { dutyUI.sel = 1 - dutyUI.sel; SFX.hover(); }
   if (navOk()) go(dutyUI.sel ? 'start' : 'back');
 }
-function drawDuty() {
-  const d = dutyOf(dayNo()), c = CHAR_BY[d.hero], w = WPN_BY[d.wpn], n = SAVE.totals.duty | 0, best = dutyBest();
+function drawDuty() {   // the one who is not here on the left, the filled-in duty sheet on the right
+  const d = dutyOf(dayNo()), c = CHAR_BY[d.hero], w = WPN_BY[d.wpn], n = SAVE.totals.duty | 0, best = dutyBest(), paid = dutyPaid();
   menuBackdrop(0.8); screenHeader('대타', n ? `지금까지 ${n}일` : '하루만 대신 서는 자리');
-  // the one who is not here
-  const x = 44, y = 114, lw = 380, h = 510, rx = x + lw + 20, rw = W - 44 - rx; pframe(x, y, lw, h); well(x + 28, y + 28, lw - 56, 300);
-  const pa = (c.pre || '') + 'idle', fi = (time * 6 | 0) % NF(pa);
-  ctx.save(); ctx.beginPath(); ctx.rect(x + 32, y + 32, lw - 64, 292); ctx.clip(); ctx.imageSmoothingEnabled = false; pxEllipse(x + lw / 2, y + 296, 78, 14, 'rgba(0,0,0,0.5)'); drawA(atlasImg, pa, fi, x + lw / 2 + slotDx(pa) * 2, y + 296, 1, { s: 2.5 }); ctx.restore();
-  setFont(24, 700); ptext(c.name, x + 28, y + 370, PAL.bone2, { sh: PAL.ink }); if (!SAVE.chars[c.id]) { setFont(12, 700); ptext('아직 없는 캐릭터', x + lw - 28, y + 368, PAL.bone0, { align: 'right' }); }
-  setFont(15, 400); plines(wrapLines(DUTY.off[c.id], lw - 56), x + 28, y + 402, PAL.bone, 24, { sh: PAL.ink });
-  // today, the weapon, the pay
-  pframe(rx, y, rw, h); const L = rx + 32, R = rx + rw - 32, tw = R - L;
-  setFont(24, 700); ptext(d.rule.name, L, y + 50, PAL.candle, { sh: PAL.ink }); setFont(15, 400); ptext(d.rule.txt, L, y + 80, PAL.bone, { sh: PAL.ink }); ptext(`웨이브 ${d.end}에서 퇴근`, R, y + 50, PAL.bone0, { align: 'right', sh: PAL.ink });
-  divider(rx + rw / 2, y + 106, tw);
-  well(L, y + 128, 72, 72); drawIcon(w.ic, '⚔', L + 36, y + 164, 48, w.c && !ANIM_COL[w.c] ? w.c : '#fff');
-  setFont(15, 400); ptext('빌린 무기', L + 92, y + 150, PAL.bone0, { sh: PAL.ink }); setFont(24, 700); ptext(w.name, L + 92, y + 184, PAL.bone2, { sh: PAL.ink });
-  if (heroFit(c.id, w)) { setFont(12, 700); ptext('잘 맞는 무기', R, y + 182, PAL.moss, { align: 'right', sh: PAL.ink }); }
-  setFont(15, 400); let ty = y + 230; const txt = wrapLines(w.desc.replace(/\{(\w+)\}/g, (_, k) => Math.round(w.trait[k] * w.mul * dutyMul(w)).toLocaleString()), tw); plines(txt, L, ty, PAL.bone, 24, { sh: PAL.ink }); ty += txt.length * 24;
-  setFont(12, 400); ptext('무기가 무엇이든 세기는 똑같이 맞춰 준다.', L, ty + 4, PAL.bone0);
-  divider(rx + rw / 2, y + h - 170, tw);
-  setFont(15, 400); heroTraits(c.id, heroLv(c.id)).forEach((t, k) => ptext(t, L, y + h - 138 + k * 24, PAL.bone, { sh: PAL.ink }));
-  const paid = dutyPaid(); setFont(15, 700); ptext(paid ? '오늘 몫은 받았다.' : `처음 끝내면 혼석 ${dutyPay().toLocaleString()}`, R, y + h - 28, paid ? PAL.bone0 : PAL.teal2, { align: 'right', sh: PAL.ink });
-  if (best) { setFont(15, 400); ptext(`오늘 최고 ${best}웨이브`, L, y + h - 28, PAL.bone0, { sh: PAL.ink }); }
+  const lx = 220, fy = 520, pa = (c.pre || '') + 'idle', fi = (time * 6 | 0) % NF(pa);
+  pxEllipse(lx, fy, 160, 38, 'rgba(66,57,52,0.55)'); pxEllipse(lx, fy, 96, 18, 'rgba(0,0,0,0.5)'); ctx.imageSmoothingEnabled = false; drawA(atlasImg, pa, fi, lx + slotDx(pa) * 2.5, fy, 1, { s: 3.75 });
+  setFont(24, 700); ptext(c.name, lx, fy + 74, PAL.bone2, { align: 'center', sh: PAL.ink }); if (!SAVE.chars[c.id]) { setFont(12, 700); ptext('아직 없는 캐릭터', lx, fy + 96, PAL.bone0, { align: 'center', sh: PAL.ink }); }
+  const x = 440, y = 108, pw = W - 44 - x, h = 520, L = x + 40, V = L + 118, R = x + pw - 40, tw = R - V;
+  paper(x, y, pw, h); setFont(24, 700); ptext('대타 근무표', L, y + 50, INKED.text); setFont(12, 400); ptext(best ? `오늘 최고 ${best}웨이브` : '', R - 20, y + 48, INKED.dim, { align: 'right' }); box(L, y + 64, R - L, 4, INKED.text);
+  let ty = y + 94; const row = (k, lines, bold) => {
+    setFont(12, 700); ptext(k, L, ty, INKED.dim); lines.forEach(([t, b], i) => { setFont(15, b ? 700 : 400); ptext(t, V, ty + i * 24, INKED.text); }); ty += lines.length * 24; box(L, ty - 14, R - L, 2, INKED.line); ty += 14;
+  }, fit = t => { setFont(15, 400); return wrapLines(t, tw).map(q => [q]); };
+  row('못 나온 이유', fit(DUTY.off[c.id])); row('오늘', [[`${d.rule.name}, 웨이브 ${d.end}에서 퇴근`, true], ...fit(d.rule.txt)]);
+  const wy = ty; row('빌린 무기', [[w.name, true], ...fit(w.desc.replace(/\{(\w+)\}/g, (_, k) => Math.round(w.trait[k] * w.mul * dutyMul(w)).toLocaleString())), ['위력은 어떤 무기를 빌려도 같다.']]);
+  well(L, wy + 10, 52, 52); drawIcon(w.ic, '⚔', L + 26, wy + 36, 40, w.c && !ANIM_COL[w.c] ? w.c : '#fff'); if (heroFit(c.id, w)) { setFont(12, 700); ptext('궁합 무기', R, wy, PAL.blood, { align: 'right' }); }
+  row('특기', heroTraits(c.id, heroLv(c.id)).flatMap(fit)); row('첫 완료 수당', [[`혼석 ${dutyPay().toLocaleString()}`, true]]);
+  // the boxes to sign: two filled in long ago, the last one when the day is paid
+  ['담당', '팀장', '총장'].forEach((t, i) => { const bx = R - 270 + i * 90, by = y + h - 104; box(bx, by, 92, 82, INKED.dim); box(bx + 2, by + 2, 88, 20, '#a08662'); box(bx + 2, by + 24, 88, 56, PAL.bone); setFont(12, 700); ptext(t, bx + 46, by + 17, INKED.text, { align: 'center' }); if (i < 2) stamp(['묘', '흑'][i], bx + 46, by + 52, 15, PAL.blood); else if (paid) stamp('지급', bx + 46, by + 52, 15, PAL.blood); });
   uiButton('back', 44, H - 58, 160, 40, '뒤로', true, null, dutyUI.sel === 0); uiButton('start', W - 244, H - 58, 200, 40, '출격', true, null, dutyUI.sel === 1);
   hintRow([['A/D', '이동'], ['Enter', '선택'], ['Esc', '뒤로']], W / 2, H - 38, 11);
 }

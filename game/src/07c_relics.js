@@ -6,29 +6,29 @@
 // marked src 'relic': it bleeds, poisons and brands like any blow, but sets off no other relic and no hero's ability, so no ring of
 // them can feed itself. Every distance is multiplied by areaMul()
 const RELICS = [
-  { id: 'hook', area: 'meat', name: '고기 갈고리', txt: '3타로 맞힌 적을 발밑으로 끌어온다.', ic: 'w_frostHook' },
-  { id: 'lunch', area: 'meat', name: '남긴 도시락', txt: '배가 부르면 넘친 회복이 적을 때린다.', ic: 'u_regen' },
-  { id: 'hammer', area: 'forge', name: '반장 망치', txt: '3타에 죽은 적은 빠짐없이 터진다.', ic: 'w_pocketHammer' },
-  { id: 'bell', area: 'forge', name: '퇴근 종', txt: '필살기가 끝나도 종은 세 번 더 친다.', ic: 'w_gravebell' },
-  { id: 'late', area: 'clock', name: '지각 사유서', txt: '대시하고 바로 휘두르면 3타부터 나간다.', ic: 'u_march' },
-  { id: 'shift', area: 'clock', name: '교대 근무표', txt: '콤보 50마다 교대조가 대신 한 번 벤다.', ic: 'u_comboKeep' },
-  { id: 'pencil', area: 'gallows', name: '붉은 색연필', txt: '치명타로 맞은 적은 다음 한 대도 치명타다.', ic: 'u_overcrit' },
-  { id: 'ticket', area: 'gallows', name: '대기 번호표', txt: '필살기로 벤 만큼 다음 필살기가 빨리 돌아온다.', ic: 'u_gauge' },
-  { id: 'papers', area: 'files', name: '미결 서류', txt: '남은 피해와 상처를 옆 적에게 넘긴다.', ic: 'u_reroll' },
-  { id: 'pins', area: 'files', name: '압정 통', txt: '주운 경험치 구슬이 가까운 적에게 박힌다.', ic: 'pin' },
+  { id: 'hook', area: 'meat', name: '고기 갈고리', txt: '3타에 맞은 적을 8마리까지 앞으로 끌어온다.', ic: 'meatHook' },
+  { id: 'lunch', area: 'meat', name: '남긴 도시락', txt: '체력이 가득 찬 동안 회복한 만큼 주변 적에게 피해', ic: 'u_regen' },
+  { id: 'hammer', area: 'forge', name: '반장 망치', txt: '3타로 처치한 적은 반드시 폭발', ic: 'sledge' },
+  { id: 'bell', area: 'forge', name: '퇴근 종', txt: '필살기가 끝난 뒤 종이 세 번 더 울려 주변에 피해', ic: 'w_gravebell' },
+  { id: 'late', area: 'clock', name: '지각 사유서', txt: '대시 직후의 첫 공격이 3타로 나간다.', ic: 'u_march' },
+  { id: 'shift', area: 'clock', name: '교대 근무표', txt: '콤보 50마다 교대조가 나와 한 번 벤다.', ic: 'u_comboKeep' },
+  { id: 'pencil', area: 'gallows', name: '붉은 색연필', txt: '치명타로 맞은 적은 다음 공격도 치명타로 맞는다.', ic: 'u_overcrit' },
+  { id: 'ticket', area: 'gallows', name: '대기 번호표', txt: '필살기로 처치할 때마다 필살기 쿨타임 0.3초 감소', ic: 'u_gauge' },
+  { id: 'papers', area: 'files', name: '미결 서류', txt: '초과 피해와 상처의 절반이 옆 적에게 옮는다.', ic: 'u_reroll' },
+  { id: 'pins', area: 'files', name: '압정 통', txt: '주운 경험치 구슬이 가까운 적에게 날아가 박힌다.', ic: 'pin' },
 ];
 // h: the hero who had the job before
 const HABITS = [
-  { id: 'h_reaper', h: 'reaper', name: '야근하던 버릇', txt: '60마리마다 다음 3타가 둘레를 한 바퀴 벤다.', ic: 'scythe' },
+  { id: 'h_reaper', h: 'reaper', name: '야근하던 버릇', txt: '60마리를 처치할 때마다 3타가 한 번 주변 전체를 벤다.', ic: 'scythe' },
   { id: 'h_berserker', h: 'berserker', name: '성질 급한 버릇', txt: '잃은 체력 10%마다 공격 속도 +1.5%', ic: 'face_bz' },
-  { id: 'h_gravekeeper', h: 'gravekeeper', name: '멀리서 보는 버릇', txt: '떨어져 있는 적에게 피해 +15%', ic: 'face_nw' },
-  { id: 'h_dancer', h: 'dancer', name: '스텝 밟는 버릇', txt: '대시하고 0.6초 동안 치명타 확률 +30%', ic: 'face_dn' },
-  { id: 'h_knight', h: 'knight', name: '일단 막는 버릇', txt: '35초마다 피해를 한 번 막는다.', ic: 'face_kn' },
-  { id: 'h_headsman', h: 'headsman', name: '목부터 보는 버릇', txt: '보스가 아닌 적은 체력 3% 아래면 바로 쓰러진다.', ic: 'face_ex' },
-  { id: 'h_plague', h: 'plague', name: '손 안 씻는 버릇', txt: '맞은 뒤로 이어지는 피해 +10%', ic: 'face_pd' },
-  { id: 'h_doll', h: 'doll', name: '태엽 감는 버릇', txt: '200번 때리면 3초 동안 공격 속도 +15%', ic: 'face_dl' },
-  { id: 'h_gambler', h: 'gambler', name: '판돈 올리는 버릇', txt: '3타가 여섯 번에 한 번 두 배로 들어간다.', ic: 'face_gb' },
-  { id: 'h_witch', h: 'witch', name: '별 떨구는 버릇', txt: '90번 맞히면 별똥별 셋이 떨어진다.', ic: 'face_wt' },
+  { id: 'h_gravekeeper', h: 'gravekeeper', name: '멀리서 보는 버릇', txt: '멀리 있는 적에게 피해 +15%', ic: 'face_nw' },
+  { id: 'h_dancer', h: 'dancer', name: '스텝 밟는 버릇', txt: '대시 후 0.6초 동안 치명타 확률 +30%', ic: 'face_dn' },
+  { id: 'h_knight', h: 'knight', name: '일단 막는 버릇', txt: '35초마다 피해 1회 무효', ic: 'face_kn' },
+  { id: 'h_headsman', h: 'headsman', name: '목부터 보는 버릇', txt: '체력 3% 이하인 일반 적 즉시 처형', ic: 'face_ex' },
+  { id: 'h_plague', h: 'plague', name: '손 안 씻는 버릇', txt: '지속 피해 +10%', ic: 'face_pd' },
+  { id: 'h_doll', h: 'doll', name: '태엽 감는 버릇', txt: '200회 적중마다 3초 동안 공격 속도 +15%', ic: 'face_dl' },
+  { id: 'h_gambler', h: 'gambler', name: '판돈 올리는 버릇', txt: '3타가 6분의 1 확률로 피해 2배', ic: 'face_gb' },
+  { id: 'h_witch', h: 'witch', name: '별 떨구는 버릇', txt: '90회 적중마다 별똥별 3개 낙하', ic: 'face_wt' },
 ];
 const KEEP_BY = Object.fromEntries([...RELICS, ...HABITS].map(k => [k.id, k]));
 const REL = { hook: { n: 8, cd: 1, at: 60 }, lunch: { dmg: 5, n: 3, gap: 0.5 }, hammer: { r: 110, dmg: 24 }, bell: { r: 170, dmg: 40, gap: 0.5, n: 3 }, late: 0.6, shift: { every: 50, mul: 0.6, cd: 0.5 },

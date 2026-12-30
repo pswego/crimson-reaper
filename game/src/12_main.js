@@ -159,10 +159,10 @@ function updatePause() {
 // 25 waves (05c_elders.js endPay): until 2026-12-29 the only ways out of the endless waves were dying and giving up, at a quarter less
 const winUI = { t: 0, sel: 0, click: null };
 function winItems() {
-  if (run.winKind) return [{ id: 'settle', label: '퇴근', sub: quitPay(wave) ? `퇴직금 혈정 +${quitPay(wave).toLocaleString()}` : '여기까지 번 것을 모두 정산' },
+  if (run.winKind) return [{ id: 'settle', label: '퇴근', sub: quitPay(wave) ? `퇴직금 혈정 +${quitPay(wave).toLocaleString()}` : '전액 정산' },
     { id: 'cont', label: '야근', sub: `${quitPay(wave) ? '퇴직금은 챙기고 ' : ''}웨이브 ${wave + 1}부터 계속` }];
   return [{ id: 'settle', label: '정산', sub: `승리 보너스 혈정 +${WIN.bonus}` },
-    { id: 'cont', label: '계속하기', sub: '승리 기록과 보너스를 유지한 채 웨이브 21부터 계속' }];
+    { id: 'cont', label: '계속하기', sub: '보너스는 챙기고 웨이브 21부터 계속' }];
 }
 function openWin() {
   if (run.duty) { run.winAt = 0; return winGo('settle'); }   // 10n_duty.js: he goes home
@@ -239,9 +239,9 @@ function updateOver(dt) {
 // ---------------------------------------------------------------- first run: a few tips during wave 1
 // only on the very first run (no run finished yet), one at a time in the free strip above the key hints.
 const FIRST_TIPS = [
-  [3, 'K  대시하는 동안 무적'],
-  [10, 'J  누르고 있으면 계속 공격, 세 번째 타격이 가장 강력'],
-  [17, 'L  필살기, 게이지가 가득 차면'],
+  [3, 'K  대시, 이동 중 무적'],
+  [10, 'J  길게 누르면 연속 공격'],
+  [17, 'L  게이지가 가득 차면 필살기'],
   [24, '경험치 구슬은 다가가면 자동 획득'],
 ];
 const FIRST_TIP_DUR = 6;

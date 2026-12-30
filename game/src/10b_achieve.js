@@ -11,27 +11,27 @@ const winCurse = () => Math.max(0, SAVE.best.winCurse == null ? -1 : SAVE.best.w
 const winChars = () => Object.values(SAVE.best.winChars || {}).filter(n => n > 0).length;
 const ACH = [
   // left column: fighting
-  { id: 'kill1', name: '첫 삽', desc: '적을 누적 500마리 처치하세요.', goal: 500, reward: 60, prog: L => SAVE.totals.kills + L.kills },
-  { id: 'kill2', name: '사신 과로사', desc: '적을 누적 5,000마리 처치하세요.', goal: 5000, reward: 250, prog: L => SAVE.totals.kills + L.kills },
-  { id: 'combo1', name: '손이 먼저 나간다', desc: '한 판에서 콤보 50을 달성하세요.', goal: 50, reward: 40, prog: L => Math.max(SAVE.best.combo, L.combo) },
-  { id: 'unlockBz', name: '숨 참고 백 번', desc: '한 판에서 콤보 100을 달성하세요.', goal: 100, reward: 0, unlock: 'berserker', prog: L => Math.max(SAVE.best.combo, L.combo) },
-  { id: 'combo2', name: '낫이 식을 틈이 없다', desc: '한 판에서 콤보 200을 달성하세요.', goal: 200, reward: 300, prog: L => Math.max(SAVE.best.combo, L.combo) },
-  { id: 'unlockGk', name: '큰 뼈 바르기', desc: '거한을 누적 100마리 처치하세요.', goal: 100, reward: 0, unlock: 'gravekeeper', prog: L => SAVE.totals.brutes + L.brutes },
-  { id: 'ghoulC', name: '투우사', desc: '돌진 구울을 누적 200마리 처치하세요.', goal: 200, reward: 150, prog: L => (SAVE.totals.ghoulC || 0) + (L.k.ghoulC || 0) },
-  { id: 'batX', name: '터지기 전에', desc: '자폭 박쥐를 누적 100마리 처치하세요.', goal: 100, reward: 200, prog: L => (SAVE.totals.batX || 0) + (L.k.batX || 0) },
-  { id: 'evo1', name: '쓸 만해졌다', desc: '기술을 하나 진화시키세요.', goal: 1, reward: 120, prog: L => Math.max(SAVE.totals.evos || 0, L.evo) },
-  { id: 'clean', name: '털끝 하나 못 건드림', desc: '보스 등장 후 한 번도 피격되지 않고 보스를 처치하세요.', goal: 1, reward: 350, prog: () => SAVE.totals.cleanBoss || 0 },
+  { id: 'kill1', name: '첫 삽', desc: '적 누적 500마리 처치', goal: 500, reward: 60, prog: L => SAVE.totals.kills + L.kills },
+  { id: 'kill2', name: '사신 과로사', desc: '적 누적 5,000마리 처치', goal: 5000, reward: 250, prog: L => SAVE.totals.kills + L.kills },
+  { id: 'combo1', name: '손이 먼저 나간다', desc: '한 판에서 콤보 50 달성', goal: 50, reward: 40, prog: L => Math.max(SAVE.best.combo, L.combo) },
+  { id: 'unlockBz', name: '숨 참고 백 번', desc: '한 판에서 콤보 100 달성', goal: 100, reward: 0, unlock: 'berserker', prog: L => Math.max(SAVE.best.combo, L.combo) },
+  { id: 'combo2', name: '낫이 식을 틈이 없다', desc: '한 판에서 콤보 200 달성', goal: 200, reward: 300, prog: L => Math.max(SAVE.best.combo, L.combo) },
+  { id: 'unlockGk', name: '큰 뼈 바르기', desc: '거한 누적 100마리 처치', goal: 100, reward: 0, unlock: 'gravekeeper', prog: L => SAVE.totals.brutes + L.brutes },
+  { id: 'ghoulC', name: '투우사', desc: '돌진 구울 누적 200마리 처치', goal: 200, reward: 150, prog: L => (SAVE.totals.ghoulC || 0) + (L.k.ghoulC || 0) },
+  { id: 'batX', name: '터지기 전에', desc: '자폭 박쥐 누적 100마리 처치', goal: 100, reward: 200, prog: L => (SAVE.totals.batX || 0) + (L.k.batX || 0) },
+  { id: 'evo1', name: '쓸 만해졌다', desc: '기술 1회 진화', goal: 1, reward: 120, prog: L => Math.max(SAVE.totals.evos || 0, L.evo) },
+  { id: 'clean', name: '털끝 하나 못 건드림', desc: '한 번도 맞지 않고 보스 처치', goal: 1, reward: 350, prog: () => SAVE.totals.cleanBoss || 0 },
   // right column: progress
-  { id: 'boss1', name: '기사님 퇴근하세요', desc: '보스를 처치하세요.', goal: 1, reward: 50, prog: L => SAVE.totals.bosses + L.bosses },
-  { id: 'unlockKn', name: '투구 수집가', desc: '보스를 누적 10마리 처치하세요.', goal: 10, reward: 0, unlock: 'knight', prog: L => SAVE.totals.bosses + L.bosses },
-  { id: 'boss25', name: '기사단 씨가 마른다', desc: '보스를 누적 25마리 처치하세요.', goal: 25, reward: 400, prog: L => SAVE.totals.bosses + L.bosses },
-  { id: 'unlockDn', name: '아직 안 죽음', desc: '웨이브 15에 도달하세요.', goal: 15, reward: 0, unlock: 'dancer', prog: L => Math.max(SAVE.best.wave, L.wave) },
-  { id: 'wave20', name: '끝이 보인다', desc: '웨이브 20에 도달하세요.', goal: 20, reward: 200, prog: L => Math.max(SAVE.best.wave, L.wave) },
-  { id: 'wave30', name: '눌러앉은 사신', desc: '승리 후 계속하기를 선택해 웨이브 30에 도달하세요.', goal: 30, reward: 700, prog: L => Math.max(SAVE.best.wave, L.wave) },
-  { id: 'win', name: '파문은 내가 한다', desc: '웨이브 20에서 성기사단 총장을 처치하세요.', goal: 1, reward: 500, prog: () => SAVE.totals.wins || 0 },
-  { id: 'curse3', name: '저주는 거들 뿐', desc: '저주 3단계 이상에서 승리하세요.', goal: 3, reward: 900, prog: winCurse },
-  { id: 'curse5', name: '저주 풀코스', desc: '저주 5단계에서 승리하세요.', goal: 5, reward: 1500, prog: winCurse },
-  { id: 'chars3', name: '누가 쥐어도 낫', desc: '서로 다른 캐릭터 3명으로 각각 승리하세요.', goal: 3, reward: 800, prog: winChars },
+  { id: 'boss1', name: '기사님 퇴근하세요', desc: '보스 처치', goal: 1, reward: 50, prog: L => SAVE.totals.bosses + L.bosses },
+  { id: 'unlockKn', name: '투구 수집가', desc: '보스 누적 10마리 처치', goal: 10, reward: 0, unlock: 'knight', prog: L => SAVE.totals.bosses + L.bosses },
+  { id: 'boss25', name: '기사단 씨가 마른다', desc: '보스 누적 25마리 처치', goal: 25, reward: 400, prog: L => SAVE.totals.bosses + L.bosses },
+  { id: 'unlockDn', name: '아직 안 죽음', desc: '웨이브 15 도달', goal: 15, reward: 0, unlock: 'dancer', prog: L => Math.max(SAVE.best.wave, L.wave) },
+  { id: 'wave20', name: '끝이 보인다', desc: '웨이브 20 도달', goal: 20, reward: 200, prog: L => Math.max(SAVE.best.wave, L.wave) },
+  { id: 'wave30', name: '눌러앉은 사신', desc: '승리한 뒤 웨이브 30 도달', goal: 30, reward: 700, prog: L => Math.max(SAVE.best.wave, L.wave) },
+  { id: 'win', name: '파문은 내가 한다', desc: '웨이브 20에서 성기사단 총장 처치', goal: 1, reward: 500, prog: () => SAVE.totals.wins || 0 },
+  { id: 'curse3', name: '저주는 거들 뿐', desc: '저주 3단계 이상으로 승리', goal: 3, reward: 900, prog: winCurse },
+  { id: 'curse5', name: '저주 풀코스', desc: '저주 5단계로 승리', goal: 5, reward: 1500, prog: winCurse },
+  { id: 'chars3', name: '누가 쥐어도 낫', desc: '캐릭터 3명으로 승리', goal: 3, reward: 800, prog: winChars },
 ];
 const ACH_BY = Object.fromEntries(ACH.map(a => [a.id, a]));
 // the run in progress, while its numbers are not yet in SAVE (they are added when the tally is built)
@@ -79,7 +79,7 @@ function drawAchNote() {
   const k = clamp01(Math.min(n.t, T - n.t) / 0.16), off = Math.ceil((1 - k) * 4) / 4;
   const w = 312, h = 58, menu = onMenu();
   const fing = TOUCH.on && state === 'play';   // the right corner is under the thumb's buttons: the bottom centre instead
-  const x = menu || fing ? px2(W / 2 - w / 2) : px2(W - 16 - w + off * (w + 24)), y = menu ? px2(14 - off * (h + 20)) : fing ? px2(H - (boss && !boss.dead ? 100 : 16) - h + off * (h + 110)) : H - 16 - h;
+  const x = menu || fing ? px2(W / 2 - w / 2) : px2(W - (state === 'over' ? 42 : 16) - w + off * (w + 50)), y = menu ? px2(14 - off * (h + 20)) : fing ? px2(H - (boss && !boss.dead ? 100 : 16) - h + off * (h + 110)) : state === 'over' ? 564 : H - 16 - h;   // over the buttons of the pay slip
   pframe(x, y, w, h, { edge: PAL.candle0, hi: PAL.candle, fill: PAL.stone });
   well(x + 12, y + 11, 36, 36);
   pixmap('check', x + 30, y + 29, 2);
@@ -113,10 +113,12 @@ function drawUnlockNote(n) {
 }
 
 // ---------------------------------------------------------------- list screen
-// two framed columns of ten rows, in table order (rows never move); bottom bar: back, claim all
+// two framed columns of ten rows; bottom bar: back, claim all
 const ACH_ROWS = 10, ACH_X = [44, 652], ACH_W = 584, ACH_TOP = 120, ACH_RH = 50, ACH_BAR = [['back', '뒤로'], ['claimAll', '모두 받기']];
 let achUI = null;
-function openAch() { achUI = { sel: 0, bar: -1, fly: [], msg: '', msgT: 0, t: 0 }; state = 'ach'; }
+// what can be claimed first, then what is still open, the done ones at the end (set when the screen opens: rows do not jump on a claim)
+const achAt = i => ACH[achUI.ord[i]];
+function openAch() { const L = achLive(), k = a => SAVE.ach[a.id] || a.unlock && achDone(a, L) ? 2 : achDone(a, L) ? 0 : 1; achUI = { ord: ACH.map((a, i) => i).sort((p, q) => k(ACH[p]) - k(ACH[q]) || p - q), sel: 0, bar: -1, fly: [], msg: '', msgT: 0, t: 0 }; state = 'ach'; }
 function achClaim(a) {
   if (!(a.reward > 0) || SAVE.ach[a.id] || !achDone(a)) return false;
   SAVE.ach[a.id] = 1; SAVE.blood += a.reward; gachaSave().gems += achStone(a); persist();
@@ -145,7 +147,7 @@ function updateAch(dt) {
   if (navBack() || b === 'back') { SFX.ui(); openLedger(); return; }
   if (b === 'claimAll') return claimAll();
   const one = i => {
-    const a = ACH[i];
+    const a = achAt(i);
     if (achClaim(a)) { SFX.pick(); achMsg(`혈정 +${a.reward.toLocaleString()}, 혼석 +${achStone(a).toLocaleString()} 획득`, true); }
     else if (a.unlock && achDone(a)) achMsg(`${josa(CHAR_BY[a.unlock].name, '은', '는')} 캐릭터 화면에서 해금`, true);
     else if (SAVE.ach[a.id]) achMsg('이미 받은 보상');
@@ -191,7 +193,7 @@ function drawAch() {
     const n = Math.min(ACH_ROWS, ACH.length - c * ACH_ROWS), x0 = ACH_X[c];
     pframe(x0, ACH_TOP, ACH_W, 16 + n * ACH_RH);
     for (let r = 0; r < n; r++) {
-      const i = c * ACH_ROWS + r, a = ACH[i], x = x0 + 10, y = ACH_TOP + 12 + r * ACH_RH, w = ACH_W - 20, h = ACH_RH - 4;
+      const i = c * ACH_ROWS + r, a = achAt(i), x = x0 + 10, y = ACH_TOP + 12 + r * ACH_RH, w = ACH_W - 20, h = ACH_RH - 4;
       const sel = u.bar < 0 && u.sel === i, got = !!SAVE.ach[a.id], num = achNum(a, L), ok = num >= a.goal;
       // a ledger page: ruled lines between rows (final audit, items 17-18)
       if (r) box(x, y - 4, w, 2, PAL.stone3);
@@ -204,14 +206,15 @@ function drawAch() {
       achIcon(a);
       const dim = got || a.unlock && ok;
       if (ok) pixmap('check', 36, 35, 2, dim ? { o: PAL.ink, C: PAL.iron2 } : undefined);
-      setFont(12, 700); ptext(a.name, 52, 19, ok ? PAL.bone2 : PAL.bone, { sh: PAL.ink });
-      setFont(12, 400); ptext(a.desc, 52, 37, sel ? PAL.bone : PAL.bone0);
+      setFont(12, 700); ptext(a.name, 52, 19, dim ? PAL.bone0 : ok ? PAL.bone2 : PAL.bone, { sh: PAL.ink });
+      setFont(12, 400); ptext(a.desc, 52, 37, sel || !dim ? PAL.bone : PAL.bone0);
       // right side: the reward on top; under it the progress bar, a claim tag or '받음'
       setFont(12, 700);
       // character conditions pay no blood: the character's name stands where the reward would
-      if (a.unlock) ptext(`${CHAR_BY[a.unlock].name} 해금`, w - 10, 19, ok ? PAL.iron2 : PAL.teal2, { align: 'right' });
-      else { const rw = ptext('+' + a.reward.toLocaleString(), w - 10, 19, got ? PAL.iron2 : PAL.bone2, { align: 'right' }); drawBloodIcon(w - 20 - rw, 14, 0.6); ptext(`혼석 +${achStone(a).toLocaleString()}`, w - 38 - rw, 19, got ? PAL.iron2 : PAL.teal2, { align: 'right' }); }
-      if (got || a.unlock && ok) { setFont(12, 400); ptext(got ? '받음' : '달성', w - 10, 37, PAL.iron2, { align: 'right' }); }
+      if (dim) ptext(a.unlock ? `${CHAR_BY[a.unlock].name} 해금` : '받음', w - 10, 28, PAL.bone0, { align: 'right' });
+      else if (a.unlock) ptext(`${CHAR_BY[a.unlock].name} 해금`, w - 10, 19, PAL.teal2, { align: 'right' });
+      else { const rw = ptext('+' + a.reward.toLocaleString(), w - 10, 19, PAL.bone2, { align: 'right' }); drawBloodIcon(w - 20 - rw, 14, 0.6); ptext(`혼석 +${achStone(a).toLocaleString()}`, w - 38 - rw, 19, PAL.teal2, { align: 'right' }); }
+      if (dim) { /* said above */ }
       else if (ok) pill('받기', w - 30, 32, sel ? PAL.blood2 : PAL.blood, 12);
       else if (a.goal > 1) {   // a one-step goal (0/1) gets no bar, only the check once it is done
         const ps = `${num.toLocaleString()}/${a.goal.toLocaleString()}`;

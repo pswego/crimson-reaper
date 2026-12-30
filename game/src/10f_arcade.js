@@ -145,7 +145,7 @@ function drawArcade() {
   if (ATLAS.px_medal) drawA(atlasImg, 'px_medal', 0, px2(W - 48 - mw - 22), 100, 1);
   // the machine
   const x = 44, y = 140, w = 500, cx = x + w / 2;
-  pframe(x, y, w, 420, { fill: PAL.ink2 });
+  pframe(x, y - 20, w, 440, { fill: PAL.ink2 });
   setFont(24, 700); ptext('가위바위보', cx, y + 40, PAL.bone2, { align: 'center', sh: PAL.ink });
   RPS.lamp.forEach((n, i) => {   // twelve lamps, six over the screen and six under it, running clockwise
     const lx = x + 54 + (i < 6 ? i : 11 - i) * 78, ly = i < 6 ? y + 82 : y + 262, on = u.lamp === i;
@@ -164,8 +164,9 @@ function drawArcade() {
   setFont(12, 400); ptext(u.free ? '이번 판은 공짜' : '한 판에 메달 1개, 이기면 불이 멈춘 수만큼 획득', cx, y + 392, u.free ? PAL.flame : PAL.bone0, { align: 'center' });
   // the board
   const left = PAPER.prize.map((_, g) => board.filter(v => v === g).length), over = slipAt(mx, my);
-  setFont(24, 700); ptext('종이뽑기', KX, 160, PAL.bone2, { sh: PAL.ink });
-  setFont(12, 400); ptext(`새 판까지 ${mmss(3600 - Math.floor(Date.now() / 1000) % 3600)}`, KX + 644, 160, PAL.bone0, { align: 'right' });
+  paper(KX - 18, 118, 680, 484);
+  setFont(24, 700); ptext('종이뽑기', KX, 158, INKED.text);
+  setFont(12, 400); ptext(`새 판까지 ${mmss(3600 - Math.floor(Date.now() / 1000) % 3600)}`, KX + 620, 158, INKED.dim, { align: 'right' });
   const art = ATLAS.px_ticket, artO = ATLAS.px_ticketOpen;   // the drawn slips (build.py pix_sheet); a missing one keeps its boxes
   board.forEach((v, i) => {
     const sx = KX + (i % 12) * (KW + KG), sy = KY + ((i / 12) | 0) * (KH + KG), age = u.t - (u.ot[i] == null ? -9 : u.ot[i]), open = v < 0 && age >= 0;
@@ -185,11 +186,11 @@ function drawArcade() {
     if (age < 0.12) { ctx.fillStyle = `rgba(255,255,255,${0.8 * (1 - age / 0.12)})`; ctx.fillRect(sx, sy, KW, KH); }
   });
   PAPER.prize.forEach(([, n], g) => {
-    const px = KX + g * 130; setFont(15, 700); ptext(`${g + 1}등`, px, 510, left[g] ? C[g] : PAL.iron2, { sh: PAL.ink });
-    setFont(12, 400); ptext(`${left[g]}/${n}`, px + 34, 509, left[g] ? PAL.bone : PAL.iron2); ptext(paperGems(g).toLocaleString(), px, 532, left[g] ? PAL.teal2 : PAL.iron2);
+    const px = KX + g * 130, ink = left[g] ? INKED.text : PAL.bone0; if (g) box(px - 14, 494, 2, 40, INKED.line); setFont(15, 700); ptext(`${g + 1}등`, px, 510, left[g] && !g ? INKED.red : ink);
+    setFont(12, 400); ptext(`${left[g]}/${n}`, px + 34, 509, ink); ptext(paperGems(g).toLocaleString(), px, 532, ink);
   });
-  uiButton('tear1', KX, 548, 316, 48, '1장 뜯기  메달 1개', s.medal > 0); uiButton('tear10', KX + 328, 548, 316, 48, `${clamp(s.medal || 0, 1, 10)}장 뜯기`, s.medal > 1);
+  const tn = s.medal > 1 ? Math.min(10, s.medal) : 10; uiButton('tear1', KX, 546, 316, 44, '1장  메달 1개', s.medal > 0); uiButton('tear10', KX + 328, 546, 316, 44, `${tn}장  메달 ${tn}개`, s.medal > 1);
   if (u.msgT > 0) { setFont(24, 700); ptext(u.msg, W / 2, 640, PAL.flame, { align: 'center', sh: PAL.ink }); }
   uiButton('back', 44, H - 58, 160, 40, '뒤로', true);
-  hintRow([['1/2/3', '가위 바위 보'], ['F', '1장'], ['R', `${clamp(s.medal || 0, 1, 10)}장`], ['Esc', '뒤로']], W / 2, H - 22, 11);
+  hintRow([['1/2/3', '가위 바위 보'], ['F', '1장'], ['R', `${tn}장`], ['Esc', '뒤로']], W / 2, H - 22, 11);
 }

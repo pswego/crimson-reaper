@@ -87,7 +87,7 @@ function kinSay(o, k) {
   if (time - kinT > 0.4) kinN = 0;
   kinT = time; kinN += k;
   SFX.chain(kinN);
-  if (kinN < 6) return;
+  if (kinN < 6 || banner && banner.boss) return;   // the boss is speaking
   if (!kinW || kinW.life <= 0 || !nums.includes(kinW)) nums.push(kinW = { x: o.x, y: hitY(o) - 60, life: 0.7, max: 0.7, vy: 0, c: true, col: '#ff8a5a', txt: '', ev: true });
   const w = kinW; w.txt = `${kinN.toLocaleString()}대`; w.size = 24 + Math.min(30, kinN * 0.7); w.life = w.max;
   w.x = lerp(w.x, clamp(o.x, P.x - 260, P.x + 260), 0.12); w.y = lerp(w.y, Math.min(hitY(o) - 70, P.y - 200), 0.12);   // never over the hero

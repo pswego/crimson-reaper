@@ -38,7 +38,7 @@ function render() {
   // the last tiles reach past the walls; seen since the view goes on there on touch screens (12_main.js pad)
   if (!tbg && TOUCH.on) { ctx.fillStyle = PAL.ink; ctx.fillRect(ARENA.w, -200, 700, ARENA.h + 700); ctx.fillRect(-200, ARENA.h, ARENA.w + 200, 500); }
 
-  fxLow = anim('fxlow', state === 'play' && boss && !boss.dead && haz.some(h => h.on && h.k !== 'cover') ? FX_LOW : 1, 12);
+  fxLow = anim('fxlow', state === 'play' && boss && !boss.dead && (banner && banner.boss || haz.some(h => h.on && h.k !== 'cover')) ? FX_LOW : 1, 12);
   // telegraphs, ground half: the area fills up as the attack charges (drawn under everything)
   wpnUnder(vx0, vy0, vx1, vy1);
   drawAltarFloor(); drawTelegraphs(false);
@@ -112,7 +112,7 @@ function render() {
   ctx.globalCompositeOperation = 'source-over';
   // telegraph outlines and the player marker sit above every effect so they are never buried
   drawTelegraphs(true);
-  if (!onMenu() && P.state !== 'dead') { drawPlayerMarker(); drawCharge(); }
+  if (!onMenu() && P.state !== 'dead' && state !== 'over' && state !== 'win') { drawPlayerMarker(); drawCharge(); }
   // ---------- screen space
   ctx.setTransform(SC, 0, 0, SC, 0, 0);
   // world labels and damage numbers are drawn in screen space at whole pixels (pixel font, no scaling)
@@ -503,7 +503,7 @@ function drawHUD() {
     const bw2 = 560, bx2 = W / 2 - bw2 / 2, by = H - 62;   // clear of the key hints at the bottom
     const held = bossHeld(boss);
     // the name on the left, how much has piled up on him on the right (07b_stacks.js drawPiles)
-    setFont(15, 400); ptext(held ? `${bossName(boss)}, 결재 중이라 ${Math.ceil(holdLeft(boss))}초간 무적` : bossName(boss), bx2, by - 10, held && blink(3) ? PAL.candle : PAL.bone2, { out: PAL.ink });
+    setFont(15, 400); ptext(held ? `${bossName(boss)}, ${Math.ceil(holdLeft(boss))}초간 무적` : bossName(boss), bx2, by - 10, held && blink(3) ? PAL.candle : PAL.bone2, { out: PAL.ink });
     boss.lag = boss.lag == null ? boss.hp : boss.lag > boss.hp ? Math.max(boss.hp, boss.lag - boss.maxHp * 0.25 * (1 / 60)) : boss.hp;
     // the last stand (05c_elders.js): the bar shows how long he still keeps on his feet
     if (boss.standT != null) bar(bx2, by, bw2, 12, Math.max(boss.standT, boss.standMin, 0.05) / STAND.t, 0, blink(6) ? PAL.flame : PAL.candle, PAL.candle0);
@@ -535,14 +535,16 @@ function drawHUD() {
     ctx.restore();
   } else if (banner && state === 'play') {
     const t = banner.t, d = banner.dur, cy = bannerY();
-    // a solid band with a one-pixel rule top and bottom (it was see-through: final AI-tell audit, item 38); it opens and
-    // closes by growing from its middle line in three steps instead of fading
+    // it opens and closes by growing from its middle line in three steps instead of fading
     const k = Math.min(t, d - t), hk = k < 0.04 ? 0.33 : k < 0.08 ? 0.66 : 1;
     ctx.save(); ctx.globalAlpha = hudA;
     const big = banner.boss || banner.clear && run.bossDown && run.bossDown.w === wave;
-    const bx = px2(W * 0.2), bw = px2(W * 0.6), hh = px2(33 * hk), mid = cy - 7;
-    box(bx, mid - hh - 2, bw, hh * 2 + 4, big ? PAL.blood : PAL.iron);
-    box(bx + 2, mid - hh, bw - 4, hh * 2, big ? PAL.blood0 : PAL.ink);
+    const bx = px2(W * 0.27), bw = px2(W * 0.46), hh = px2(33 * hk), mid = cy - 7;
+    // a plain wave is only words over the fight; a boss gets a ribbon with cut ends (every wave had the same framed box)
+    if (big) {
+      for (const s of [-1, 1]) for (let j = 0; j < hh * 2; j += 2) { const v = px2(Math.abs(j - hh) * 0.5), a = s < 0 ? bx - 30 : bx + bw - 16; box(s < 0 ? a + 22 - v : a, mid - hh + 8 + j, 24 + v, 2, '#3b1725'); }
+      box(bx, mid - hh, bw, hh * 2, PAL.blood0); box(bx, mid - hh + 4, bw, 2, PAL.blood); box(bx, mid + hh - 6, bw, 2, PAL.blood); box(bx, mid + hh, bw, 2, PAL.ink);
+    }
     // the clear after a boss kill names the boss instead of the plain 'wave N cleared'
     const bk = banner.clear && run.bossDown && run.bossDown.w === wave;
     if (hk === 1) {
@@ -894,6 +896,7 @@ function drawPlayerMarker() {
     // the hurt flash again on top of this copy (the 0.4 copy otherwise greyed it)
     if (p.state === 'hurt' && p.hurtT > 0.26 - 0.035) charA(atlasWhite, anim2, fi, p.x, p.y, p.face);
   }
+  if (state !== 'play' && state !== 'paused') return;   // it shone through the veil of the card, chest and area windows
   // the marker above the head is a pixel arrow drawn in screen pixels (it bobs 2px, in steps)
   const [mx2, my2] = toScreen(p.x, p.y - 132);
   ctx.save(); ctx.setTransform(SC, 0, 0, SC, 0, 0);
@@ -922,19 +925,19 @@ function drawTitle() {
   setFont(86, 400, FONT_DISP);
   ptext('Crimson', 84, 150, PAL.blood2, { out: PAL.ink, sh: PAL.blood0, k: 2 });
   ptext('Reaper', 132, 230, PAL.blood2, { out: PAL.ink, sh: PAL.blood0, k: 2 });
-  box(86, 256, 360, 2, PAL.iron); box(86, 258, 360, 2, PAL.ink);
+  box(96, 256, 360, 2, PAL.iron); box(96, 258, 360, 2, PAL.ink);
   if (!ready) { setFont(15, 400); ptext('불러오는 중…', 104, 380, PAL.bone0); return; }
   // menu
   const items = titleItems();
-  const act = vMenu('title', items, 104, 300 - Math.min(items.length - 5, 1.5) * 20, 330, items.length > 7 ? 46 : items.length > 6 ? 48 : items.length > 5 ? 52 : 56, titleUI.sel, { size: 28, bare: items.length > 7 ? 32 : 0,
+  const act = vMenu('title', items, 98, 300 - Math.min(items.length - 5, 1.5) * 20, 330, items.length > 7 ? 46 : items.length > 6 ? 48 : items.length > 5 ? 52 : 56, titleUI.sel, { size: 28, bare: items.length > 7 ? 32 : 0,
     onHover: i => { if (titleUI.sel !== i) { titleUI.sel = i; SFX.hover(); } } });
   if (act) titleUI.click = act;
   // footer: currency, records, start-wave picker
-  divider(260, H - 104, 400);
-  drawBloodIcon(98, H - 74, 1);
-  setFont(24, 700); ptext(SAVE.blood.toLocaleString(), 116, H - 64, PAL.bone2, { sh: PAL.ink });
+  divider(276, H - 104, 360);
+  drawBloodIcon(104, H - 74, 1);
+  setFont(24, 700); ptext(SAVE.blood.toLocaleString(), 122, H - 64, PAL.bone2, { sh: PAL.ink });
   const rec = SAVE.best.wave ? `최고 기록: 웨이브 ${SAVE.best.wave}, ${SAVE.best.score.toLocaleString()}점` : '기록 없음';
-  setFont(12, 400); ptext(rec, 96, H - 38, PAL.bone0);
+  setFont(12, 400); ptext(rec, 98, H - 38, PAL.bone);
   if (SAVE.curse) tag(`저주 ${SAVE.curse}단계`, 300, H - 74, PAL.blood2);
   if (OPEN_ALL || marchWaves().length > 1) {
     const x = OPEN_ALL ? 446 : 404;
@@ -944,10 +947,10 @@ function drawTitle() {
     setFont(15, 400); ptext(String(startWaveOf()), x + 56, H - 37, PAL.bone2, { align: 'center', sh: PAL.ink });
   }
   hintRow(titleHints(), W - 250, H - 30, 11);
-  if (NEWER.id && PC) { setFont(12, 700); ptext('새 버전 있음, 설치 파일을 새로 받아 설치', W - 24, 34, PAL.candle, { align: 'right', sh: PAL.ink }); }
+  if (NEWER.id && PC) { setFont(12, 700); ptext('새 버전이 있습니다. 설치 파일을 다시 받아 주세요.', W - 24, 34, PAL.candle, { align: 'right', sh: PAL.ink }); }
 }
 // damage by source (Vampire Survivors / Halls of Torment results): the top rows with icon, name, total and share
-const DMG_SRC = { atk: ['dmg', '기본 공격'], relic: ['w_frostHook', '유품과 버릇'], mob: ['skull', '적끼리'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], wpn: ['scythe', '무기 능력'], hero: ['rage', '캐릭터 능력'], dash: ['dash', '대시'], etc: ['dmg', '기타'] };
+const DMG_SRC = { atk: ['dmg', '기본 공격'], relic: ['meatHook', '유품과 버릇'], mob: ['skullp', '적끼리'], ult: ['rage', '필살기'], quake: ['kb', '내려찍기'], wpn: ['scythe', '무기 능력'], hero: ['rage', '캐릭터 능력'], dash: ['dash', '대시'], etc: ['more', '그 밖에'] };
 function dmgRows(n) {
   // a fused pair (07d_fusions.js) is one row under its new name
   const d = {}; for (const [k, v] of Object.entries(run.dmg || {})) { const f = k.endsWith('_evo') && fusName(k.slice(0, -4)) && fusOf(k.slice(0, -4)), q = f ? f.a + '_evo' : k; d[q] = (d[q] || 0) + v; }
@@ -991,93 +994,78 @@ function drawDmgTable(x, y, w, n, small, more = []) {
   }
   return h;
 }
+// the run's end. On the left how it went: the word, the cause, the one who fell. On the right what it paid, on a pay slip, and
+// the damage by source (until 2026-12-30 it was the same centred window as every other menu, with half the screen empty)
+const OVX = 60, SLIP = { x: 452, y: 58, w: 420, h: 560 };
 function drawOver() {
   const a = Math.ceil(clamp01(Math.max(0, overT - 1.2) / 0.5) * 4) / 4;
   if (a <= 0 || !tally) return;
-  const tl = tally, quit = !!P.gaveUp;
-  if (tl.t < 0) animSet('overPanelH', 90);
+  const tl = tally, quit = !!P.gaveUp, win = !!tl.win;
   ctx.fillStyle = `rgba(6,6,8,${0.86 * a})`; ctx.fillRect(0, 0, W, H);
   ctx.save(); ctx.globalAlpha = a;
-  // heading: a win in candle gold (also when the player went on after it and died later), death in blood red,
-  // giving up in bone; the big pixel face, a dark outline and a hard shadow
-  const win = !!tl.win, head = win ? run.duty ? '퇴근' : '승리' : quit ? '포기' : ledFull() ? '과로사' : '사망';
-  setFont(36, 700);
-  const headW = ptext(head, W / 2, 96, win ? PAL.flame : quit ? PAL.bone : PAL.blood2, { align: 'center', out: PAL.ink, sh: win ? PAL.candle0 : quit ? PAL.iron : PAL.blood0, k: 3 });
-  drawCause(122);   // 05f_words.js
-  // run summary in cells side by side (the wave is in the tally below)
-  const sumCells = `레벨 ${P.lv}\n처치 ${kills.toLocaleString()}\n시간 ${fmtClock(run.win && !run.cont && !run.winKind && run.winT || runClock)}${tally && tally.hlv ? `\n숙련 ${tally.hlv}` : ''}`.split('\n');   // the hero's level only when it went up
-  setFont(15, 400); sumCells.forEach((t, i) => ptext(t, W / 2 + (i - (sumCells.length - 1) / 2) * 120, 150, i === 3 ? PAL.candle : PAL.bone, { align: 'center', sh: PAL.ink }));
+  // a win in candle gold (also when the player went on after it and died later), death in blood red, giving up in bone
+  const head = win ? run.duty ? '퇴근' : '승리' : quit ? '포기' : ledFull() ? '과로사' : '사망';
+  setFont(60, 700);
+  const headW = ptext(head, OVX, 124, win ? PAL.flame : quit ? PAL.bone : PAL.blood2, { out: PAL.ink, sh: win ? PAL.candle0 : quit ? PAL.iron : PAL.blood0, k: 5 });
   // record stamp: only when the best wave or the best score of earlier runs was beaten (never on the very first run),
   // with the record that was beaten under it
   const b0 = run.best0, recW = b0 && b0.wave > 0 && wave > b0.wave, recS = b0 && b0.score > 0 && score > b0.score;
   if ((recW || recS) && !run.duty && !run.free && tl.t > tl.rowsEnd + 0.8) {
-    const sx = px2(W / 2 + headW / 2 + 28);
-    setFont(24, 700); const sw = px2(ctx.measureText('신기록!').width + 24);
-    box(sx, 54, sw, 40, PAL.ink); box(sx + 2, 56, sw - 4, 36, PAL.candle); box(sx + 4, 58, sw - 8, 32, PAL.stone);
-    ptext('신기록!', sx + sw / 2, 83, PAL.candle, { align: 'center' });
-    // which record, each on its own line (one stamp used to switch between the wave and the score from run to run)
-    const recL = [recW && `웨이브 신기록, 이전 ${b0.wave}`, recS && `점수 신기록, 이전 ${b0.score.toLocaleString()}`].filter(Boolean);
-    setFont(12, 400); recL.forEach((t, i) => ptext(t, sx + sw + 12, (recL.length > 1 ? 70 : 78) + i * 18, PAL.candle, { sh: PAL.ink }));
+    stamp('신기록', OVX + headW + 84, 96, 24, PAL.candle, PAL.ink);
+    const recL = [recW && `이전 웨이브 ${b0.wave}`, recS && `이전 점수 ${b0.score.toLocaleString()}`].filter(Boolean);
+    setFont(12, 400); recL.forEach((t, i) => ptext(t, OVX + headW + 84, 134 + i * 16, PAL.candle, { align: 'center', sh: PAL.ink }));
   }
+  drawCause(OVX, 172, SLIP.x - OVX - 28);   // 05f_words.js
+  // the one it was about, on a patch of the floor
+  const an = (P.pre || curChar().pre || '') + (win || quit ? 'idle' : 'death'), fi = win || quit ? (titleT * 6 | 0) % NF(an) : NF(an) - 1, fy = 430;
+  if (ready) { pxEllipse(OVX + 170, fy, 150, 34, 'rgba(66,57,52,0.55)'); pxEllipse(OVX + 170, fy, 92, 18, 'rgba(0,0,0,0.5)'); ctx.imageSmoothingEnabled = false; drawA(atlasImg, an, fi, OVX + 170, fy, 1, { s: win || quit ? 1.875 : 2.5 }); }
+  // the run in numbers, one under another
+  const cells = [['웨이브', wave], ['레벨', P.lv], ['처치', kills.toLocaleString()], ['시간', fmtClock(run.win && !run.cont && !run.winKind && run.winT || runClock)], ...(tl.hlv ? [['숙련', tl.hlv]] : [])];   // the hero's level only when it went up
+  cells.forEach(([k, v], i) => { const cx = OVX + (i % 3) * 122, cy = 486 + (i / 3 | 0) * 30; setFont(12, 400); const kw = ptext(k, cx, cy, PAL.bone0, { sh: PAL.ink }); setFont(15, 400); ptext(v, cx + kw + 8, cy + 1, k === '숙련' ? PAL.candle : PAL.bone2, { sh: PAL.ink }); });
   // the run's skills
-  const sks = P.skOrder.filter(id => P.sk[id] && SK_BY[id]);
-  let py = 172;
-  if (sks.length) {
-    const iw = 48, x0 = px2(W / 2 - (sks.length * iw) / 2);
-    sks.forEach((id, i) => {
-      const sk = P.sk[id], x = x0 + i * iw;
-      box(x, 158, 44, 44, sk.evo ? PAL.candle : PAL.ink); box(x + 2, 160, 40, 40, PAL.ink2);
-      skIcon(id, x + 22, 178, 28, sk.evo ? GOLD : '#fff');
-      for (let k = 0; k < 5; k++) box(x + 4 + k * 8, 194, 6, 4, k < sk.lv ? (sk.evo ? PAL.candle : PAL.blood2) : PAL.stone3);
-    });
-    py = 212;
-  }
-  // tally window: it grows with the rows instead of sitting half empty while they count in
-  const rows = [...tl.items.map(r => [r[0], r[1], '+' + r[2]]), ...tl.mults.map(mm => [mm[0], '', mm[1]])];
-  // with a damage table the two windows sit side by side, the pair centred
-  const side = !!dmgRows(1).rows.length, TW = 380, GAP = 20;
-  // rows close up a little when there are many (a won run with greed and curse has 7), so the buttons keep their place
-  const RH = Math.max(20, Math.min(34, (208 / rows.length | 0) & ~1)), pw = 560, ph = 70 + rows.length * RH + 116, px = px2(W / 2 - (side ? pw + GAP + TW : pw) / 2), cx = px + pw / 2;
-  const shown = clamp(Math.ceil((tl.t + 0.05) / 0.35), 0, rows.length);
-  const phNow = px2(anim('overPanelH', tl.t >= tl.rowsEnd ? ph : 70 + shown * RH + 20, 12));
-  panel(px, py, pw, phNow, { title: '정산', titleSize: 15 });
-  const L = px + 40, R = px + pw - 40;
-  rows.forEach((r, i) => {
-    const t = tl.t - i * 0.35;
-    if (t < 0) return;
-    const k = clamp01(t / 0.25), y = py + 74 + i * RH;
-    if (i % 2 === 0) box(px + 20, y - 5 - RH / 2, pw - 40, RH - 2, PAL.stone2);
-    setFont(15, 400); ptext(r[0], L, y, PAL.bone2, { sh: PAL.ink });
-    setFont(12, 400); ptext(r[1], L + 150, y, PAL.bone0);
-    // one number face for the whole window (no formula column: just what each line earned)
-    const val = i < tl.items.length ? '+' + Math.round(tl.items[i][2] * k).toLocaleString() : r[2];
-    setFont(15, 400); ptext(val, R, y, i < tl.items.length ? PAL.bone2 : r[0] === '포기' ? PAL.blood3 : PAL.candle, { align: 'right', sh: PAL.ink });
+  P.skOrder.filter(id => P.sk[id] && SK_BY[id]).forEach((id, i) => {
+    const sk = P.sk[id], x = OVX + i % 7 * 50, y = 548 + (i / 7 | 0) * 50;
+    box(x, y, 44, 44, sk.evo ? PAL.candle : PAL.ink); box(x + 2, y + 2, 40, 40, PAL.ink2);
+    skIcon(id, x + 22, y + 20, 28, sk.evo ? GOLD : '#fff');
+    for (let k = 0; k < 5; k++) box(x + 4 + k * 8, y + 36, 6, 4, k < sk.lv ? (sk.evo ? PAL.candle : PAL.blood2) : PAL.stone3);
   });
-  const yT = py + 74 + rows.length * RH;
-  divider(cx, yT - 16, pw - 80);
-  if (side) drawDmgTable(px + pw + GAP, py, TW, 6);
+  // the pay slip: the lines come in one after another, then the total, then the stamp
+  const { x: px, y: py, w: pw, h: ph } = SLIP, L = px + 36, R = px + pw - 32, side = !!dmgRows(1).rows.length;
+  paper(px, py, pw, ph);
+  setFont(24, 700); ptext('급여 명세서', px + pw / 2, py + 50, INKED.text, { align: 'center' });
+  setFont(12, 400); ptext(curChar().name, L, py + 82, INKED.dim); ptext(run.duty ? '대타' : `웨이브 ${wave}까지`, R, py + 82, INKED.dim, { align: 'right' });
+  box(L - 8, py + 92, R - L + 16, 4, INKED.text);
+  const rows = [...tl.items.map(r => [r[0], r[1], '+' + r[2]]), ...tl.mults.map(mm => [mm[0], '', mm[1]])], RH = Math.min(38, 296 / rows.length | 0);
+  for (let ly = py + 122 + RH - 28; ly < py + ph - 134; ly += RH) box(L - 8, ly, R - L + 16, 2, INKED.line);   // the form is printed, filled or not
+  rows.forEach((r, i) => {
+    const t = tl.t - i * 0.35, y = py + 122 + i * RH;
+    if (t < 0) return;
+    const k = clamp01(t / 0.25), it = i < tl.items.length, val = it ? '+' + Math.round(tl.items[i][2] * k).toLocaleString() : r[2];
+    setFont(15, 400); const nw = ptext(r[0], L, y, INKED.text); ptext(val, R, y, it ? INKED.text : r[0] === '포기' ? INKED.red : PAL.blood0, { align: 'right' });
+    setFont(12, 400); ptext(r[1], L + Math.max(110, nw + 14), y, INKED.dim);
+  });
+  const yT = py + ph - 122;
+  box(L - 8, yT, R - L + 16, 2, INKED.text); box(L - 8, yT + 4, R - L + 16, 2, INKED.text);
   if (tl.t > tl.rowsEnd) {
     // counts up in whole steps and lands exactly on the total
     const k = clamp01((tl.t - tl.rowsEnd) / 0.8), val = k >= 1 ? tl.total : Math.floor(tl.total * k * (2 - k));
-    setFont(12, 700); ptext('획득한 혈정', cx, yT + 20, PAL.candle, { align: 'center', sh: PAL.ink });
-    setFont(36, 700);
-    const vs = '+' + val.toLocaleString(), vw = ctx.measureText(vs).width;
-    ptext(vs, cx + 14, yT + 66, PAL.blood3, { align: 'center', out: PAL.ink, k: 3 });
-    drawBloodIcon(cx + 14 - vw / 2 - 18, yT + 52, 1);
-    setFont(12, 400); ptext(`보유 혈정 ${(SAVE.blood - tl.total + val).toLocaleString()}`, cx, yT + 92, PAL.bone0, { align: 'center' });
+    setFont(15, 400); ptext('받을 혈정', L, yT + 44, INKED.text);
+    setFont(36, 700); const vw = ptext(val.toLocaleString(), R, yT + 52, PAL.blood, { align: 'right' }); drawBloodIcon(R - vw - 18, yT + 38, 1);
+    setFont(12, 400); ptext(`보유 혈정 ${(SAVE.blood - tl.total + val).toLocaleString()}`, R, yT + 84, INKED.dim, { align: 'right' });
+    if (tl.t > tl.rowsEnd + 0.9) { if (!tl.st) { tl.st = 1; SFX.hit(true); } stamp(quit ? '조퇴' : '지급', L + 52, yT + 84, 24, PAL.blood); }
   }
+  if (side) drawDmgTable(px + pw + 24, py, W - 40 - (px + pw + 24), 9);
   ctx.restore();
   if (tl.t >= tl.end) {
-    const bw = 200, gap = 14, btns = overBtns(), n = btns.length, bx0 = px2(W / 2 - (n * bw + (n - 1) * gap) / 2);
-    const by = px2(Math.min(H - 96, py + Math.max(ph, side ? dmgTableH(6) : 0) + 18));
+    const btns = overBtns(), n = btns.length, bw = n > 3 ? 188 : 212, by = 636;
     btns.forEach(([id, label], i) => {
-      const x = bx0 + i * (bw + gap);
+      const x = W - 40 - (n - i) * bw - (n - 1 - i) * 14;
       if (mouseMoved && mx >= x && mx <= x + bw && my >= by && my <= by + 44) overUI.sel = i;
       uiButton(id, x, by, bw, 44, label, true, undefined, overUI.sel === i);
-      if (id === 'shop' && tl.afford > 0) { setFont(12, 700); ptext(`구매 가능한 강화 ${tl.afford}개`, x + bw / 2, by + 62, PAL.candle, { align: 'center', sh: PAL.ink }); }
+      if (id === 'shop' && tl.afford > 0) { setFont(12, 700); ptext(`살 수 있는 강화 ${tl.afford}개`, x + bw / 2, by + 62, PAL.candle, { align: 'center', sh: PAL.ink }); }
     });
-    hintRow(overUI.sel < 0 ? [['A/D', '이동'], ['Esc', '타이틀']] : [['A/D', '이동'], ['Enter', '선택'], ['Esc', '타이틀']], W / 2, H - 22, 11);
-  } else if (tl.t > 0) hintRow([['Enter', '건너뛰기']], W / 2, H - 22, 11);
+    hintRow(overUI.sel < 0 ? [['A/D', '이동'], ['Esc', '타이틀']] : [['A/D', '이동'], ['Enter', '선택'], ['Esc', '타이틀']], OVX + 150, H - 22, 11);
+  } else if (tl.t > 0) hintRow([['Enter', '건너뛰기']], OVX + 150, H - 22, 11);
 }
 // the title's big hero stands on the drifting graveyard: scenery fades out before it comes behind him (a pillar grew out of
 // his head). 1 = drawn as usual, 0 = not at all
@@ -1128,15 +1116,15 @@ function drawPaused() {
   // the window sits on the left and the damage table on the right, with a lighter dim, so the hero and the enemies around
   // it in the middle of the screen stay visible while paused (final player test, item 6)
   ctx.fillStyle = 'rgba(6,6,8,0.42)'; ctx.fillRect(0, 0, W, H);
-  const pw = 420, ph = cf ? 280 : 330 + (pauseItems().length - 3) * 58, px = 40, py = px2(H / 2 - ph / 2);
-  panel(px, py, pw, ph, { title: cf ? '포기 확인' : '일시정지' });
+  const pw = 420, ph = cf ? 280 : 330 + (pauseItems().length - 3) * 58, px = 40, py = 176;
+  panel(px, py, pw, ph); setFont(24, 700); ptext(cf ? '이 판을 끝낼까?' : '일시정지', px + 48, py + 50, PAL.bone2, { sh: PAL.ink });
   const items = pauseItems();
-  const act = vMenu(cf ? 'pauseq' : 'pause', items, px + 70, py + 70, pw - 110, 58, pauseUI.sel, { size: 22,
+  const act = vMenu(cf ? 'pauseq' : 'pause', items, px + 70, py + 78, pw - 110, 58, pauseUI.sel, { size: 22,
     onHover: i => { if (pauseUI.sel !== i) { pauseUI.sel = i; SFX.hover(); } } });
   if (act) pauseUI.click = act;
   // what has been doing the damage so far, small, beside the window
   // under the combo counter; its last lines are the two numbers that grow without being seen anywhere else
-  const dy = Math.max(py, 236), dh = drawDmgTable(W - 40 - 300, dy, 300, 4, true, [traitHurts(WPN.def) && ['무기 능력 피해', traitUp() - 1], ['공격 범위', P.st.area]].filter(Boolean));
+  const dy = combo >= 3 && comboT > 0 ? 236 : py, dh = drawDmgTable(W - 40 - 300, dy, 300, 4, true, [traitHurts(WPN.def) && ['무기 능력 피해', traitUp() - 1], ['공격 범위', P.st.area]].filter(Boolean));
   drawKeepList(W - 40 - 300, dy + dh + (dh ? 14 : 0), 300);
   if (!cf) drawDueLine(px, py + ph + 14, pw);   // 10l_ledger.js
   // run summary

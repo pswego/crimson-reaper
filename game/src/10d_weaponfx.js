@@ -9,7 +9,7 @@ function wpnFxReset() { wFx = []; wLate = []; wMails = []; wSoulN = 0; if (!SIM 
 
 // ---- pixel pictures: rows of letters, or a function (x, y) -> colour around the centre. Turned in 1/32 steps, cached
 const PIX_COL = { o: PAL.ink, w: '#ffffff', v: '#b8c8cc', r: '#ff3a5a', s: '#ffcf9f', d: '#c9885c', h: '#ffe9cf', g: '#d9a63a', G: '#8a5f1c', y: '#ffe98a', b: '#8a5a34', B: '#5c3a20',
-  i: '#7fd0ff', I: '#dff6ff', f: '#ff7a1c', F: '#ffd84a', p: '#ff9fd0', P: '#ffd7ea', R: '#c8262e', m: '#4ff0d0', k: '#3a2c20', n: '#e8dcc0', L: '#8fdc3c', l: '#d9ff9a', K: '#1f4a1a' };
+  i: '#7fd0ff', I: '#dff6ff', f: '#ff7a1c', F: '#ffd84a', p: '#ff9fd0', P: '#ffd7ea', R: '#c8262e', m: '#4ff0d0', k: '#3a2c20', n: '#e8dcc0', L: '#8fdc3c', l: '#d9ff9a', K: '#1f4a1a', S: PAL.steel, D: '#4a5462' };
 // a hot iron's ring with a cross in it, c = how hot
 const brandPix = (c, c2) => (x, y) => { const d = Math.hypot(x, y), a = Math.abs(x), b = Math.abs(y); return d > 8.2 ? null : d > 7 ? PAL.ink : d > 5.2 ? c : Math.abs(a - b) < 1 && a < 3.6 ? c2 : d > 4.2 ? PAL.ink : 'rgba(6,6,8,0.55)'; };
 const PIX = {
@@ -31,6 +31,10 @@ const PIX = {
   gore: ['..R.', '..R.', '.RR.', 'RRRR', 'RrRR', '.RR.'], splat: ['R...R..', '..R...R', '.RrR...', 'RrrRR.R', '.RRr...', 'R..R..R'],
   slime: ['K...L..', '..L...K', '.LlLK..', 'LllLL.L', '.KLlL..', 'L..K..L'], bub: ['.KK.', 'KlLK', 'KLLK', '.KK.'],
   brand2: brandPix('#73172d', '#b4202a'), brand1: brandPix('#df3e23', '#f9a31b'), brand0: brandPix('#ffd541', '#ffffff'),
+  // relics of a place that have no picture of their own on the icon sheet (07c_relics.js)
+  meatHook: ['......ooo.....', '.....ovvvo....', '.....ovovo....', '.....ovvvo....', '......ovo.....', '......ovo.....', '......ovo.....', '......owvo....', '..o....owvo...', '.oro....owvo..', '.oRvo...owSo..', '.oovvo..owSo..', '..owvvoowSo...', '...owwwvSo....', '....ooooo.....'],
+  sledge: ['..oooooooooooo...', '.owwwwwwwwwwwvo..', '.ovvvvvvvvvvvSo..', '.ovSSSSSSSSSSDo..', '.oSSSSSSSSSSSDo..', '.oDDDDDDDDDDDDo..', '..oooooobBoooo...', '.......obBo......', '.......obBo......', '.......obBo......', '.......obBo......', '.......obBo......', '.......obBo......', '.......okko......', '........oo.......'],
+  more: ['nn..nn..nn', 'nn..nn..nn'],
   // the heroes' own things (10h_heroes.js): coffin, shield, a skull cut loose, coin, falling star, spark
   coffin: ['..ooooo..', '.obbbbbo.', 'obbbybbbo', 'obbyyybbo', 'obbbybbbo', 'oBbbybbBo', '.oBbbbBo.', '.oBbbbBo.', '..oBBBo..', '..ooooo..'],
   shield: ['ooooooooo', 'owvvrvvvo', 'owvvrvvvo', 'ovrrrrrvo', 'ovvvrvvvo', '.ovvrvvo.', '..ovrvo..', '...ooo...'],

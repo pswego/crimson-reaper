@@ -296,7 +296,7 @@ function drawPadlock(x, y, s = 1) {
 function drawChars() {
   const u = charUI;
   u.t = (u.t || 0) + uiDt;
-  if (!atlasDark && ready) atlasDark = tintPages('#16130f');
+  if (!atlasDark && ready) atlasDark = tintPages(PAL.stone3);
   menuBackdrop(0.8);
   screenHeader('캐릭터', '조건을 채우면 혈정으로 해금');
   bloodReadout(W - 48, 76, 30);
@@ -334,7 +334,7 @@ function drawChars() {
   // what suits the hand, and whether the weapon in it now does
   const hd = HERO[c.id], w = WPN_BY[gachaSave().eq] || WPN_BY.reaper, ok = heroFit(c.id, w);
   setFont(15, 700); const tw0 = ptext(`궁합 ${FIT_NM[hd.tag]}`, dx + 32, dy + 154, PAL.candle, { sh: PAL.ink });
-  setFont(12, 400); ptext(ok ? `지금 든 ${w.name}에 잘 맞는다. 공격과 무기 능력 +${pctS(FIT)}%.` : `${FIT_NM[hd.tag]} 무기를 들면 공격과 무기 능력 +${pctS(FIT)}%.`, dx + 32 + tw0 + 16, dy + 153, ok ? PAL.moss : PAL.bone0, { sh: PAL.ink });
+  setFont(12, 400); ptext(ok ? `${w.name} 궁합 적용 중. 공격과 무기 능력 피해 +${pctS(FIT)}%` : `${FIT_NM[hd.tag]} 무기 장착 시 공격과 무기 능력 피해 +${pctS(FIT)}%`, dx + 32 + tw0 + 16, dy + 153, ok ? PAL.moss : PAL.bone0, { sh: PAL.ink });
   if (st === 'picked' || st === 'owned') {   // level: waves fought with this hero
     const rx = dx + dw - 32, x = heroXp(c.id), a = HLV[lv - 1], b = HLV[lv];
     setFont(15, 700); ptext(`숙련 ${lv}`, rx, dy + 42, PAL.bone2, { align: 'right', sh: PAL.ink });
@@ -344,7 +344,7 @@ function drawChars() {
     // the unfinished job (10l_ledger.js DUE)
     const D = DUE[c.id], done = dueDone(c.id), best = dueBest(c.id);
     setFont(12, 700); ptext(done ? '밀린 일 끝' : `밀린 일: ${D.txt}`, rx, dy + 132, done ? PAL.bone0 : PAL.candle, { align: 'right', sh: PAL.ink });
-    if (!done) { setFont(12, 400); ptext(D.goal > 1 && best ? `최고 ${best.toLocaleString()}. ${D.gain}` : D.gain, rx, dy + 153, PAL.bone0, { align: 'right', sh: PAL.ink }); }
+    if (!done) { setFont(12, 400); ptext(D.goal > 1 && best ? `최고 ${best.toLocaleString()}, 완료 시 ${D.gain}` : `완료 시 ${D.gain}`, rx, dy + 153, PAL.bone0, { align: 'right', sh: PAL.ink }); }
   }
   if (st === 'locked' || st === 'buyable') {
     const rx = dx + dw - 32;
@@ -429,7 +429,7 @@ function drawShop() {
   const s = shop;
   if (!s) return;
   menuBackdrop(0.8);
-  screenHeader('혈정 상점', '판마다 정산받은 혈정으로 사는 영구 강화');
+  screenHeader('혈정 상점', '혈정으로 사는 영구 강화');
   bloodReadout(W - 48, 76, 32);
   setFont(12, 400); ptext(SAVE.best.wave ? `최고 기록: 웨이브 ${SAVE.best.wave}, ${SAVE.best.score.toLocaleString()}점` : '기록 없음', W - 48, 106, PAL.bone0, { align: 'right' });
   const cols = shopCols(), hv = shopRowAt(mx, my), d = shopDetailRect();
@@ -480,19 +480,19 @@ function drawShop() {
   }
   // the box describes the row under the mouse when there is one (it used to keep the keyboard row, so a double click
   // bought something the box was not showing), else the selected row
-  const cur = PTR.on && hv && cols[hv[0]][hv[1]] || s.bar < 0 && cols[s.c] && cols[s.c][s.r];
+  const cur = PTR.on && hv && cols[hv[0]][hv[1]] || (s.bar < 0 || SHOP_BAR[s.bar][0] !== 'refundAll') && cols[s.c] && cols[s.c][s.r];
   if (cur) drawShopDetail(cur, d, 1);
   else {
-    const label = SHOP_BAR[s.bar] ? { back: s.from === 'over' ? '정산 화면으로 돌아간다.' : '타이틀 화면으로 돌아간다.', refundAll: '구매한 강화를 모두 환불하고 사용한 혈정을 전액 반환받는다.', start: '현재 캐릭터로 새 판을 시작한다.' }[SHOP_BAR[s.bar][0]] : '';
+    const label = '모든 강화를 되돌리고 혈정 전액 환불';
     pframe(d.x, d.y, d.w, d.h);
     setFont(15, 400); ptext(label, d.x + d.w / 2, d.y + d.h / 2 + 6, PAL.bone, { align: 'center', sh: PAL.ink });
   }
-  const bx = [[44, 150], [204, 190], [W - 244, 200]];
+  const bx = [[44, 150], [316, 150], [W - 244, 200]];   // the refund stood right beside the way out
   SHOP_BAR.forEach(([id, label], i) => uiButton(id, bx[i][0], H - 58, bx[i][1], 40,
     id === 'refundAll' && s.refundT > 0 ? '환불 확인' : label, true, null, s.bar === i));
   // messages sit in the free middle of the bottom bar (in place of the key hints) instead of on top of the columns
-  if (s.msgT > 0) { setFont(12, 700); ptext(s.msg, W / 2 + 60, H - 32, s.good ? PAL.candle : PAL.blood2, { align: 'center', sh: PAL.ink }); }
-  else hintRow([['WASD', '이동'], ['Enter', '구매'], ['X', '1단계 환불'], ['Esc', '뒤로']], W / 2 + 60, H - 38, 11);
+  if (s.msgT > 0) { setFont(12, 700); ptext(s.msg, 752, H - 32, s.good ? PAL.candle : PAL.blood2, { align: 'center', sh: PAL.ink }); }
+  else hintRow([['WASD', '이동'], ['Enter', '구매'], ['X', '1단계 환불'], ['Esc', '뒤로']], 752, H - 38, 11);
 }
 // blood crystal (the currency): a hand-placed pixel crystal, small next to small text, large next to big numbers
 function drawBloodIcon(x, y, s = 1) {

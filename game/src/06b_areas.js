@@ -11,24 +11,24 @@ let AR = AR0;
 // cards: the three that come more often. floor: FLOORS row, props: PROP2 pictures standing about (the flame is the floor's own)
 const AREAS = [
   { id: 'meat', name: '푸줏간 뒷마당', mat: '푸줏간', cards: ['dmg', 'hp', 'steal'], floor: 2, props: [8, 9, 8],
-    rule: '적이 질긴 대신 회복 구슬이 자주 나온다.', num: '적 체력 +12%, 회복 구슬 2.5배', set: { hp: 1.12, boss: 1.12, orb: 0.1 } },
+    num: '적 체력 +12%, 회복 구슬 2.5배', set: { hp: 1.12, boss: 1.12, orb: 0.1 } },
   { id: 'forge', name: '대장간 휴게실', mat: '대장간', cards: ['heat', 'armor', 'kb'], floor: 0, props: [4, 1, 4],
-    rule: '맞으면 더 아프다. 대신 3타가 더 세다.', num: '받는 피해 +15%, 내 3타 피해 +25%', set: { hurt: 1.15, fin: 1.25 } },
+    num: '받는 피해 +15%, 3타 피해 +25%', set: { hurt: 1.15, fin: 1.25 } },
   { id: 'clock', name: '고장 난 시계방', mat: '시계방', cards: ['aspd', 'spd', 'comboT'], floor: 1, props: [5, 6, 4],
-    rule: '적의 걸음이 빨라지고 대시가 일찍 돌아온다.', num: '적 이동 속도 +12%, 대시 대기 -25%', set: { spd: 1.12, dash: 0.75 } },
+    num: '적 이동 속도 +12%, 대시 쿨타임 -25%', set: { spd: 1.12, dash: 0.75 } },
   { id: 'gallows', name: '처형장 대기실', mat: '처형장', cards: ['crit', 'critDmg', 'rage'], floor: 2, props: [10, 9, 10],
-    rule: '엘리트가 두 배로 줄을 선다.', num: '엘리트 2배, 한 마리가 주는 경험치와 혼석은 3분의 2', set: { elite: 2, eliteTo: 0.2, drop: 2 / 3, stE: 2 / 3 } },
+    num: '엘리트 2배, 엘리트 경험치와 혼석 -33%', set: { elite: 2, eliteTo: 0.2, drop: 2 / 3, stE: 2 / 3 } },
   { id: 'files', name: '명부 창고', mat: '명부 창고', cards: ['area', 'magnet', 'xp'], floor: 3, props: [12, 13, 14],
-    rule: '불 뿜는 해골이 많이 산다. 배울 것도 많다.', num: '해골이 더 자주 나온다. 경험치 +20%', set: { skull: 0.2, xp: 1.2 } },
+    num: '해골 비율 12%에서 20%, 경험치 +20%', set: { skull: 0.2, xp: 1.2 } },
 ];
 const AREA_BY = Object.fromEntries(AREAS.map(a => [a.id, a]));
 const RULES = [
   { id: 'cut', name: '인원 감축', num: '적 체력 +40%, 적 수 -25%', set: { hp: 1.4, n: 0.75 } },
   { id: 'hire', name: '엘리트 우대 채용', num: '엘리트 비율 10%에서 18%, 적 수 -15%, 엘리트 혼석 2배', set: { elite: 1.8, eliteTo: 0.18, n: 0.85, stE: 2 } },
   { id: 'risk', name: '위험 수당', num: '받는 피해 +20%, 웨이브 혼석 +40%', set: { hurt: 1.2, stW: 1.4 } },
-  { id: 'early', name: '조기 출근', num: '광란이 5초 일찍, 경험치 +15%', set: { rage: 5, xp: 1.15 } },
+  { id: 'early', name: '조기 출근', num: '광란 5초 일찍 시작, 경험치 +15%', set: { rage: 5, xp: 1.15 } },
   { id: 'bonus', name: '보스 성과급', num: '보스 체력 +30%, 보스 혼석 3배', set: { boss: 1.3, stB: 3 } },
-  { id: 'kit', name: '구급함 철수', num: '웨이브 회복량 -50%, 회복 구슬은 체력 25', set: { heal: 0.5, orbH: 25 } },
+  { id: 'kit', name: '구급함 철수', num: '웨이브 회복량 -50%, 회복 구슬 회복량 10에서 25', set: { heal: 0.5, orbH: 25 } },
   { id: 'over', name: '야근 수당', num: '적 이동 속도 +15%, 콤보 피해 한도 60%에서 80%', set: { spd: 1.15, heat: 0.8 } },
   { id: 'shift', name: '격일 근무', num: '홀수 웨이브 적 수 +15%, 짝수 웨이브 -30%', set: { odd: 1.15, even: 0.7 } },
 ];
@@ -95,13 +95,62 @@ const areaScore = a => a.cards.reduce((s, c) => s + areaFor(c).reduce((t, k) => 
 function areaBot() { const u = areaUI; if (u && u.picked < 0 && u.t > u.lock) pressed['Digit' + (areaScore(u.opts[0].a) >= areaScore(u.opts[1].a) ? 1 : 2)] = true; }
 // ---- drawing
 // a look into the place: its floor and what stands there, at the size of the field
+// what stands in each place, painted by hand here in texels and baked once: until 2026-12-30 the cards showed any pillar and any pot
+const SCENE = {
+  meat: (r, o) => {   // a rail with a ham, a side of ribs and an empty hook, the block under it
+    r(4, 2, 62, 4, '#5a4e44'); r(4, 2, 62, 1, '#a08662'); r(4, 5, 62, 1, '#423934'); r(6, 6, 4, 56, '#423934'); r(6, 6, 1, 56, '#796755'); r(60, 6, 4, 56, '#423934'); r(60, 6, 1, 56, '#796755');
+    for (const x of [18, 35, 51]) for (let y = 6; y < 13; y += 2) r(x, y, 1, 1, '#b3b9d1');
+    o(19, 29, 7, 11, '#8e5252'); o(18, 28, 6, 10, '#ba756a'); o(16, 26, 3, 6, '#e9b5a3'); r(17, 12, 3, 8, '#8e5252'); r(17, 12, 1, 8, '#ba756a'); r(16, 38, 3, 6, '#e4d2aa'); r(15, 43, 5, 2, '#e4d2aa'); r(19, 36, 5, 2, '#5b3138');
+    r(29, 13, 13, 27, '#b4202a'); r(29, 13, 2, 27, '#df3e23'); r(41, 15, 2, 23, '#73172d'); for (let y = 16; y < 39; y += 4) { r(31, y, 11, 2, '#e4d2aa'); r(31, y + 1, 11, 1, '#c7b08b'); } r(33, 40, 7, 2, '#73172d');
+    r(51, 13, 1, 5, '#b3b9d1'); r(52, 18, 1, 3, '#b3b9d1'); r(48, 21, 5, 1, '#8b93af'); r(47, 18, 1, 3, '#b3b9d1');
+    r(22, 49, 28, 5, '#c7b08b'); r(22, 53, 28, 9, '#796755'); r(22, 53, 2, 9, '#a08662'); r(48, 53, 2, 9, '#5a4e44'); r(28, 49, 9, 1, '#b4202a'); r(25, 51, 5, 1, '#b4202a');
+    r(38, 41, 12, 7, '#b3b9d1'); r(38, 41, 12, 1, '#ffffff'); r(38, 47, 12, 2, '#6d758d'); r(33, 42, 5, 3, '#71413b');
+  },
+  forge: (r, o) => {   // the forge mouth, the anvil on its stump, a hammer left on it
+    r(2, 8, 30, 54, '#3d3d3d'); for (let y = 8; y < 62; y += 6) { r(2, y, 30, 1, '#272727'); for (let x = 2 + (y / 6 % 2 | 0) * 5; x < 32; x += 10) r(x, y, 1, 6, '#272727'); } r(2, 8, 30, 2, '#5d5d5d'); r(8, 0, 18, 8, '#3d3d3d'); r(8, 0, 2, 8, '#5d5d5d');
+    o(17, 36, 11, 13, '#141013'); r(6, 36, 23, 14, '#141013'); r(7, 44, 21, 6, '#b4202a'); r(9, 42, 17, 5, '#fa6a0a'); r(12, 38, 4, 6, '#f9a31b'); r(18, 35, 4, 9, '#f9a31b'); r(19, 38, 2, 6, '#fef3c0'); r(13, 41, 2, 3, '#ffd541'); r(23, 40, 2, 4, '#ffd541');
+    r(42, 48, 22, 14, '#71413b'); r(42, 48, 2, 14, '#bb7547'); r(42, 48, 22, 2, '#dba463'); r(61, 50, 3, 12, '#5b3138');
+    r(38, 30, 34, 6, '#6d758d'); r(38, 30, 34, 2, '#dae0ea'); r(33, 31, 6, 3, '#8b93af'); r(30, 32, 4, 1, '#8b93af'); r(44, 36, 20, 5, '#4a5462'); r(48, 40, 13, 5, '#4a5462'); r(44, 44, 21, 4, '#6d758d'); r(44, 44, 21, 1, '#8b93af'); r(62, 30, 3, 2, '#141013');
+    r(46, 21, 14, 8, '#8b93af'); r(46, 21, 14, 2, '#dae0ea'); r(58, 23, 2, 6, '#4a5462'); r(60, 24, 12, 3, '#bb7547'); r(60, 24, 12, 1, '#dba463');
+  },
+  clock: (r, o) => {   // a long-case clock with its door open and the hands off, two small ones that disagree
+    r(24, 0, 24, 3, '#dba463'); r(22, 3, 28, 24, '#71413b'); r(22, 3, 2, 24, '#bb7547'); r(48, 3, 2, 24, '#5b3138'); o(36, 15, 10, 10, '#bb7547'); o(36, 15, 9, 9, '#e4d2aa'); o(37, 16, 7, 7, '#c7b08b');
+    for (const [x, y] of [[36, 7], [44, 15], [36, 23], [28, 15]]) r(x, y, 1, 1, '#141013'); r(36, 9, 1, 7, '#141013'); r(31, 18, 5, 1, '#b4202a'); r(40, 8, 1, 6, '#796755'); r(41, 13, 1, 5, '#796755');
+    r(25, 27, 22, 30, '#71413b'); r(25, 27, 2, 30, '#bb7547'); r(29, 30, 14, 24, '#141013'); r(35, 30, 1, 14, '#dba463'); o(35, 46, 3, 3, '#ffd541'); r(34, 44, 1, 1, '#fef3c0'); r(43, 30, 6, 24, '#8e5252'); r(43, 30, 1, 24, '#dba463'); r(22, 57, 28, 5, '#71413b'); r(22, 57, 28, 1, '#dba463');
+    o(9, 50, 9, 9, '#4a5462'); o(9, 50, 7, 7, '#dae0ea'); r(9, 45, 1, 6, '#141013'); r(9, 50, 5, 1, '#141013'); r(4, 58, 3, 4, '#4a5462'); r(12, 58, 3, 4, '#4a5462'); r(5, 39, 9, 2, '#b3b9d1');
+    o(62, 54, 7, 7, '#bb7547'); o(62, 54, 5, 5, '#e4d2aa'); r(58, 54, 5, 1, '#141013'); r(62, 54, 1, 4, '#141013'); r(68, 60, 5, 2, '#ffd541'); r(66, 58, 1, 2, '#dba463');
+  },
+  gallows: (r, o) => {   // the guillotine, its basket, and the bench for those who wait
+    r(16, 0, 40, 5, '#5a4e44'); r(16, 0, 40, 1, '#a08662'); r(18, 5, 5, 54, '#5a4e44'); r(18, 5, 1, 54, '#a08662'); r(49, 5, 5, 54, '#5a4e44'); r(49, 5, 1, 54, '#a08662'); r(22, 5, 1, 54, '#322b28'); r(53, 5, 1, 54, '#322b28');
+    r(35, 5, 1, 5, '#c7b08b'); r(24, 10, 25, 4, '#6d758d'); for (let k = 0; k < 25; k++) { r(24 + k, 14, 1, 5 + (k * 0.42 | 0), '#b3b9d1'); r(24 + k, 18 + (k * 0.42 | 0), 1, 2, '#ffffff'); } r(24, 14, 25, 1, '#dae0ea'); r(41, 25, 4, 2, '#b4202a'); r(43, 27, 1, 3, '#b4202a');
+    r(23, 40, 26, 11, '#796755'); r(23, 40, 26, 1, '#c7b08b'); r(23, 45, 26, 1, '#423934'); o(36, 45, 4, 4, '#141013'); r(10, 59, 52, 3, '#423934'); r(10, 59, 52, 1, '#796755');
+    r(28, 53, 17, 8, '#bb7547'); r(28, 53, 17, 1, '#dba463'); for (let x = 29; x < 45; x += 3) r(x, 55, 1, 6, '#71413b'); r(0, 50, 13, 2, '#796755'); r(1, 52, 2, 10, '#5a4e44'); r(10, 52, 2, 7, '#5a4e44');
+  },
+  files: (r, o) => {   // shelves of ledgers, one pulled out, a pile that never got a shelf
+    r(8, 0, 56, 62, '#5b3138'); r(8, 0, 56, 2, '#bb7547'); r(8, 0, 2, 62, '#8e5252'); r(62, 0, 2, 62, '#422433'); const C = ['#73172d', '#477d85', '#796755', '#4a5462', '#b4202a', '#71413b', '#5a4e44', '#3b1725'];
+    for (let s = 0; s < 4; s++) { const y = 3 + s * 15; r(10, y, 52, 13, '#141013'); let x = 11; for (let k = 0; x < 58; k++) { const q = tileHash(s * 31 + k, k * 7 + 3), bw = 3 + q % 3, bh = 9 + (q >> 3) % 4; if (!(s === 1 && k > 5 && k < 8) && !(s === 3 && k > 7)) { const c = C[(q >> 5) % 8]; r(x, y + 13 - bh, bw, bh, c); r(x, y + 13 - bh, 1, bh, '#a08662'); r(x + 1, y + 15 - bh, bw - 1, 1, '#dba463'); } x += bw + 1; } r(8, y + 13, 56, 2, '#8e5252'); r(8, y + 13, 56, 1, '#bb7547'); }
+    r(33, 24, 9, 3, '#73172d'); r(33, 26, 9, 2, '#e4d2aa'); for (const [x, y, w, c] of [[48, 57, 22, '#73172d'], [50, 52, 19, '#477d85'], [47, 47, 21, '#5a4e44'], [51, 42, 16, '#b4202a']]) { r(x, y, w, 5, c); r(x + 1, y + 2, w - 2, 2, '#e4d2aa'); r(x, y, w, 1, '#a08662'); } r(55, 38, 9, 4, '#e4d2aa'); r(57, 39, 5, 1, '#796755');
+  },
+};
+const scenePics = {};
+function scenePic(id) {
+  if (scenePics[id]) return scenePics[id];
+  const w = 78, h = 66, c = document.createElement('canvas'), k = document.createElement('canvas'); c.width = k.width = w; c.height = k.height = h;
+  const g = c.getContext('2d'), r = (x, y, a, b, col) => { g.fillStyle = col; g.fillRect(x + 2, y + 2, a, b); };
+  SCENE[id](r, (cx, cy, rx, ry, col) => { for (let y = -ry; y <= ry; y++) { const q = Math.sqrt(1 - (y / (ry + 0.4)) ** 2) * rx | 0; r(cx - q, cy + y, q * 2 + 1, 1, col); } });
+  // the dark line round it, as on every sprite
+  const q = k.getContext('2d'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) q.drawImage(c, dx, dy); q.globalCompositeOperation = 'source-in'; q.fillStyle = PAL.ink; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'source-over'; q.drawImage(c, 0, 0);
+  return scenePics[id] = k;
+}
 function areaPic(a, x, y, w, h) {
-  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.imageSmoothingEnabled = false;
   const T = floorSets[a.floor]; for (let j = 0; j * 120 < h; j++) for (let i = 0; i * 120 < w; i++) ctx.drawImage(T[tileHash(i + a.floor * 7, j + 3) % T.length], x + i * 120, y + j * 120, 120, 120);
   if (PROP_ART) {
-    ctx.translate(x + w / 2, y + h - 14); ctx.scale(cam.zoom, cam.zoom);
-    for (const [k, px] of [[a.props[0], -88], [a.floor * 4 + 3, 0], [a.props[1], 88]]) { pxEllipse(px, 0, PROP2.base[k] + 6, (PROP2.base[k] + 6) * 0.3, 'rgba(0,0,0,0.45)', ATLAS_PX); drawA(atlasImg, 'prop2', k, px, 0, 1); }
+    ctx.save(); ctx.translate(x + w / 2, y + h - 10); ctx.scale(cam.zoom, cam.zoom);
+    for (const [k, px] of [[a.props[0], -100], [a.floor * 4 + 3, 104]]) { pxEllipse(px, 0, PROP2.base[k] + 6, (PROP2.base[k] + 6) * 0.3, 'rgba(0,0,0,0.45)', ATLAS_PX); drawA(atlasImg, 'prop2', k, px, 0, 1); }
+    ctx.restore();
   }
+  const c = scenePic(a.id), px = px2(x + w / 2 - c.width), py = px2(y + h - 6 - c.height * 2); pxEllipse(x + w / 2 - 6, y + h - 10, 74, 9, 'rgba(0,0,0,0.5)'); ctx.drawImage(c, px, py, c.width * 2, c.height * 2);
   ctx.restore();
 }
 function drawAreaCard(o, i, n) {
@@ -111,10 +160,10 @@ function drawAreaCard(o, i, n) {
   well(x + 16, y + 16, PLW - 32, 144); areaPic(a, x + 18, y + 18, PLW - 36, 140);
   setFont(24, 700); ptext(a.name, cx, y + 192, PAL.bone2, { align: 'center', sh: PAL.ink });
   // the rule: a sentence for the place's own, the name for a house rule, then the numbers
-  setFont(15, 400); ptext(o.r ? `사규: ${o.r.name}` : a.rule, cx, y + 218, o.r ? PAL.candle : PAL.bone2, { align: 'center', sh: PAL.ink });
-  setFont(12, 400); const nl = descLines(r.num, PLW - 28); nl.forEach((t, j) => ptext(t, cx, y + 238 + j * 16, PAL.bone, { align: 'center' }));
+  if (o.r) { setFont(15, 700); ptext(`사규: ${o.r.name}`, cx, y + 216, PAL.candle, { align: 'center', sh: PAL.ink }); }
+  const nl = r.num.split(', '); setFont(nl.length > 2 || o.r ? 12 : 15, 400); nl.forEach((t, j) => ptext(t, cx, y + (o.r ? 233 : 221) + j * (o.r ? 14 : 22), PAL.bone2, { align: 'center', sh: PAL.ink }));
   divider(cx, y + 264, PLW - 48);
-  setFont(12, 700); ptext('레벨 업마다 이 중 하나는 확정', cx, y + 286, PAL.bone0, { align: 'center' });
+  setFont(12, 700); ptext('레벨 업마다 하나는 반드시 등장', cx, y + 286, PAL.bone0, { align: 'center' });
   a.cards.forEach((id, j) => {
     const c = CARDS.find(c => c.id === id), k = areaFor(id)[0], cnt = Math.min(3, P.cnt[id] || 0), bx = px2(cx + (j - 1) * 110 - 26), by = y + 298;
     if (k) pframe(bx - 4, by - 4, 60, 60, { edge: PAL.candle, hi: PAL.flame, fill: PAL.stone3 });
@@ -126,7 +175,7 @@ function drawAreaCard(o, i, n) {
   });
   // what the named elite of its fourth wave carries (05d_nicks.js, 07c_relics.js)
   const who = NICKS.find(k => k.area === a.id), ry = y + 408; divider(cx, ry - 6, PLW - 48);
-  setFont(12, 700); ptext(`넷째 웨이브, ${who.name}의 소지품`, x + 76, ry + 20, PAL.candle, { sh: PAL.ink });
+  setFont(12, 700); ptext(`4번째 웨이브: ${who.name}의 유품`, x + 76, ry + 20, PAL.candle, { sh: PAL.ink });
   well(x + 24, ry + 8, 44, 44);
   if (o.k) { keepIcon(o.k, x + 46, ry + 30, 32); setFont(15, 700); ptext(o.k.name, x + 76, ry + 38, PAL.bone2, { sh: PAL.ink }); setFont(12, 400); ptext(o.k.txt, x + 76, ry + 55, PAL.bone); }
   else { drawIcon('xp', '', x + 46, ry + 30, 32, '#fff'); setFont(15, 700); ptext('전설 재료 카드', x + 76, ry + 38, RAR[4].col, { sh: PAL.ink }); }
@@ -136,7 +185,7 @@ function drawArea() {
   const u = areaUI; if (!u) return;
   ctx.fillStyle = 'rgba(6,6,8,0.78)'; ctx.fillRect(0, 0, W, H);
   setFont(36, 700); ptext('다음 구역', W / 2, 74, PAL.flame, { align: 'center', out: PAL.ink, sh: PAL.candle0, k: 3 });
-  setFont(15, 400); ptext(wave >= FINAL_WAVE ? '사규가 바뀌었다. 다음 보스까지 있을 곳' : '다음 보스까지 있을 곳', W / 2, 106, PAL.bone, { align: 'center', sh: PAL.ink });
+  setFont(15, 400); ptext('다음 보스까지 머물 구역', W / 2, 106, PAL.bone, { align: 'center', sh: PAL.ink });
   u.opts.forEach((o, i) => drawAreaCard(o, i, u.opts.length));
   if (u.t > u.lock && u.picked < 0) hintRow([['1-2', '바로 선택'], ['A/D', '이동'], ['Enter', '선택']], W / 2, H - 26, 11);
 }

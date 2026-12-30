@@ -155,27 +155,27 @@ function openAll() {
   for (const w of WEAPONS) { s.owned[w.id] = s.owned[w.id] || 1; s.got[w.id] = s.got[w.id] || 1; }
 }
 const LOGIN_ERR = {
-  'auth/popup-blocked': '브라우저가 구글 창을 막았습니다. 이 사이트의 팝업을 허용하면 열립니다.', 'auth/popup-closed-by-user': '로그인을 취소했습니다.', 'auth/cancelled-popup-request': '로그인을 취소했습니다.',
-  'auth/user-cancelled': '로그인을 취소했습니다.', 'auth/network-request-failed': '인터넷 연결이 끊겨 있습니다.', 'auth/unauthorized-domain': '파이어베이스 승인 도메인에 이 주소가 없습니다.',
-  'auth/operation-not-allowed': '파이어베이스에서 구글 로그인이 꺼져 있습니다.', 'auth/configuration-not-found': '파이어베이스에서 구글 로그인이 꺼져 있습니다.',
+  'auth/popup-blocked': '팝업이 차단되었습니다. 팝업을 허용한 뒤 다시 시도해 주세요.', 'auth/popup-closed-by-user': '로그인을 취소했습니다.', 'auth/cancelled-popup-request': '로그인을 취소했습니다.',
+  'auth/user-cancelled': '로그인을 취소했습니다.', 'auth/network-request-failed': '인터넷 연결을 확인해 주세요.', 'auth/unauthorized-domain': '이 주소에서는 로그인할 수 없습니다.',
+  'auth/operation-not-allowed': '지금은 구글 로그인을 사용할 수 없습니다.', 'auth/configuration-not-found': '지금은 구글 로그인을 사용할 수 없습니다.',
 };
 async function cloudLogin() {
   const C = CLOUD, L = C.lib; if (!L || C.user) return;
   const n = C.ask = (C.ask || 0) + 1;      // pressed again while a window is still open somewhere: the new one counts
-  C.note = PC ? '인터넷 창에서 구글 계정을 고르면 됩니다.' : '열린 창에서 구글 계정을 고르면 됩니다.';
+  C.note = PC ? '브라우저에서 구글 계정을 선택해 주세요.' : '열린 창에서 구글 계정을 선택해 주세요.';
   try {
     if (PC) {      // Google does not sign in inside an app: the player's browser does it and the app brings back the answer (desktop/main.js)
       const r = await PC.login(); if (r.error) throw { code: r.error };
       await L.signInWithCredential(L.auth, L.GoogleAuthProvider.credential(r.id, r.access)); return;
     }
     const g = new L.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' }); await L.signInWithPopup(L.auth, g); }
-  catch (e) { if (n !== C.ask) return; C.note = LOGIN_ERR[e.code] || `오류 ${e.code || e.name} 때문에 로그인하지 못했습니다.`; SFX.deny(); }
+  catch (e) { if (n !== C.ask) return; C.note = LOGIN_ERR[e.code] || `로그인하지 못했습니다. (오류 ${e.code || e.name})`; SFX.deny(); }
 }
 // the Windows app is closing: what the account does not have yet goes up now
 const cloudBye = () => CLOUD.user && cloudSnap() !== cMeta.base ? cloudSync() : 0;
 async function cloudLogout() {
   const C = CLOUD; if (cloudSnap() !== cMeta.base) await Promise.race([cloudSync(), new Promise(f => setTimeout(f, 4000))]);
-  await C.lib.signOut(C.lib.auth); C.note = '로그아웃했습니다. 이 기기의 기록은 그대로 남습니다.';
+  await C.lib.signOut(C.lib.auth); C.note = '로그아웃했습니다. 기록은 이 기기에 남아 있습니다.';
 }
 if (CLOUD.on) {
   // the Google window must open inside the browser's own event: Safari blocks one opened a frame later
@@ -217,11 +217,11 @@ function drawAcct() {
   menuBackdrop(0.8); screenHeader('계정', '구글 로그인과 클라우드 저장'); panel(px, py, pw, ph);
   setFont(24, 700); ptext(u ? u.name : '로그인 전', px + 40, py + 56, PAL.bone2, { sh: PAL.ink });
   const ago = C.at ? Math.floor((Date.now() - C.at) / 60000) : 0, lines = u ? [
-    { busy: '저장하는 중입니다.', ok: ago ? `${ago}분 전에 저장했습니다.` : '방금 저장했습니다.', wait: '연결되면 바로 저장합니다. 그때까지는 이 기기에 남습니다.', denied: '파이어베이스 규칙에 막혀 저장하지 못했습니다.', newer: '다른 기기의 게임이 더 새 버전입니다. 게임을 닫았다가 열면 다시 저장합니다.' }[C.st] || '',
-    '판이 끝나거나 무언가를 사고 뽑을 때마다 저절로 저장합니다.', OPEN_ALL ? '모든 항목이 열린 계정입니다. 혈정, 혼석, 메달은 늘 가득 찹니다.' : '다른 기기에서 같은 계정으로 로그인하면 이어서 합니다.'] : [
-    '지금 기록은 이 기기에만 있습니다.', '로그인하면 다른 기기에서도 같은 기록으로 이어서 합니다.', IN_APP ? '앱 안에서 연 창에서는 구글 로그인이 막힙니다. 사파리나 크롬에서만 됩니다.' : '계정에 이미 기록이 있으면 이 기기의 기록과 합칩니다.'];
+    { busy: '저장 중입니다.', ok: ago ? `${ago}분 전에 저장했습니다.` : '방금 저장했습니다.', wait: '인터넷에 연결되면 저장됩니다.', denied: '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.', newer: '게임 버전이 낮아 저장할 수 없습니다. 게임을 다시 실행해 주세요.' }[C.st] || '',
+    '판이 끝나거나 구매, 소환을 하면 자동으로 저장됩니다.', OPEN_ALL ? '모든 항목이 열린 계정입니다.' : '다른 기기에서도 같은 계정으로 이어서 할 수 있습니다.'] : [
+    '기록이 이 기기에만 저장되어 있습니다.', '로그인하면 다른 기기에서도 이어서 할 수 있습니다.', IN_APP ? '앱 내 브라우저에서는 로그인할 수 없습니다. 사파리나 크롬에서 열어 주세요.' : '계정에 있던 기록은 이 기기의 기록과 합쳐집니다.'];
   setFont(15, 400); lines.forEach((t, i) => ptext(t, px + 40, py + 104 + i * 30, PAL.bone, { sh: PAL.ink }));
-  const note = C.note || (!u && !C.lib ? C.st === 'wait' ? '파이어베이스에 연결하지 못했습니다.' : '연결하는 중입니다.' : '');
+  const note = C.note || (!u && !C.lib ? C.st === 'wait' ? '서버에 연결하지 못했습니다.' : '연결 중입니다.' : '');
   if (note) { setFont(15, 400); ptext(note, px + 40, py + 212, PAL.candle, { sh: PAL.ink }); }
   const L = { google: ['구글로 로그인', 240], save: ['지금 저장', 180], logout: ['로그아웃', 180], back: ['뒤로', 140] }; let x = px + 40;
   acctBtns().forEach((id, i) => { const [t, w] = L[id]; uiButton(id, x, py + ph - 64, w, 44, t, id === 'google' ? !!C.lib : id === 'save' ? !C.busy : true, null, acUI.sel === i); x += w + 16; });
