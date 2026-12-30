@@ -4,12 +4,12 @@
 // the six slots is free again. The chest gives an evolution first, then a fusion, then levels, so a chest of three or five can evolve a
 // skill and fuse it at once. a keeps the slot. Both stay in P.sk, so CASTS (10g_sande.js) and every on-hit skill need no change
 const FUSIONS = [
-  { id: 'donor', a: 'wound', b: 'spat', name: '헌혈 행사', desc: '튄 피에 맞은 적에게 상처가 통째로 옮아갑니다.' },
-  { id: 'purge', a: 'exec', b: 'brand', name: '일괄 처리', desc: '낙인이 터질 때 체력이 25% 이하로 남은 적은 모두 처형합니다.' },
-  { id: 'spill', a: 'pool', b: 'boom', name: '기름 유출 사고', desc: '웅덩이가 마르기 직전에 크게 폭발합니다.' },
-  { id: 'door', a: 'scythe', b: 'ring', name: '회전문', desc: '낫이 한 바퀴 돌 때마다 충격파가 퍼집니다.' },
-  { id: 'shift', a: 'clone', b: 'wave', name: '전 직원 야근', desc: '분신들도 공격할 때마다 검기를 날립니다.' },
-  { id: 'spread', a: 'venom', b: 'kin', name: '집단 감염', desc: '연좌제로 같이 맞은 적에게도 독이 3분의 1만큼 쌓입니다.' },
+  { id: 'donor', a: 'wound', b: 'spat', name: '헌혈 행사', desc: '튄 피에 맞은 적에게 출혈 중첩이 전부 옮겨갑니다.' },
+  { id: 'purge', a: 'exec', b: 'brand', name: '일괄 처리', desc: '낙인이 폭발할 때 체력이 25% 이하인 적을 모두 처형합니다.' },
+  { id: 'spill', a: 'pool', b: 'boom', name: '기름 유출 사고', desc: '웅덩이가 사라질 때 크게 폭발합니다.' },
+  { id: 'door', a: 'scythe', b: 'ring', name: '회전문', desc: '낫이 한 바퀴 돌 때마다 충격파가 발동합니다.' },
+  { id: 'shift', a: 'clone', b: 'wave', name: '전 직원 야근', desc: '분신도 검기를 날립니다.' },
+  { id: 'spread', a: 'venom', b: 'kin', name: '집단 감염', desc: '연좌제에 적중한 적에게도 독이 3분의 1만큼 쌓입니다.' },
 ];
 const FUS = { donor: 20, purge: 0.25, spillDmg: 90, door: 2 * Math.PI / 3.6, doorDmg: 72, wave: 0.29, shots: 60, venom: 1 / 3 };   // measured with tools/balance/fusions.js
 const fusOf = id => FUSIONS.find(f => f.a === id || f.b === id), evolved = id => !!(P.sk[id] && P.sk[id].evo);

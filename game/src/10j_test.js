@@ -139,7 +139,7 @@ function drawTest() {
   const val = (s, x, y, col = PAL.bone2) => { setFont(15, 700); ptext(s, x, y, col, { align: 'center', sh: PAL.ink }); };
   const skN = SKILLS.reduce((s, k) => s + Math.max(0, Math.min(5, b.sk[k.id] || 0) - (V.own[k.id] || 0)), 0), stN = CARDS.reduce((s, c) => s + testSum(b.st[c.id]), 0);
   menuBackdrop(0.86);
-  screenHeader('테스트 준비', `고른 카드 ${skN + stN}장, 이 레벨의 보통 판은 ${lv - 1}장`);
+  screenHeader('테스트 준비', `고른 카드 ${skN + stN}장 / 일반 출격 기준 ${lv - 1}장`);
   // ---- wave, level, hero, weapon, setup
   line(); lab('웨이브', 312, 50);
   [-50, -10, -1, 1, 10, 50].forEach((n, i) => btn('wave:' + n, [360, 402, 444, 514, 552, 594][i], 28, Math.abs(n) > 1 ? 38 : 34, 34, (n > 0 ? '+' : '') + n, n > 0 ? sw < START_MAX : sw > 2)); val(sw, 496, 51);
@@ -155,7 +155,7 @@ function drawTest() {
   [0, 1, 2].forEach(i => chip('slot:' + i, 1108 + i * 44, 76, 40, String(i + 1), t.slot === i));
   if (TEST.page) drawTestKeep(line, btn, chip, lab, reg, kb); else {
   // ---- skills: a press on the cell evolves it or takes it out, - and + go one level at a time
-  line(); lab(`기술 ${V.n}개`, 44, 142); setFont(12, 400); ptext(TOUCH.on || PTR.on ? '칸을 누르면 진화, 다시 누르면 빼기' : '', 150, 141, PAL.bone0);
+  line(); lab(`기술 ${V.n}개`, 44, 142); setFont(12, 400); ptext(TOUCH.on || PTR.on ? '누르면 진화, 한 번 더 누르면 해제' : '', 150, 141, PAL.bone0);
   // what a run from wave 1 would have in the ledger by now: without it a hero put into wave 150 kills half as
   // much in the same time (the biggest hit is no smaller: what does not die piles up more poison)
   const nm = testNames(), led = V.sk.ledger; lab('살생부 이름', 470, 142);
@@ -194,15 +194,15 @@ function drawTest() {
   });
   }
   const more = testOn('rel').length + testOn('fus').length, any = skN + stN + more > 0 || !!b.lv || !!b.ar || testNames() > 0;
-  line(); btn('back', 44, 650, 110, 44, '뒤로'); btn('fill', 164, 650, 140, 44, '알아서 채우기'); btn('none', 314, 650, 124, 44, '모두 비우기', any);
-  btn('page:' + (1 - TEST.page), W - 484, 650, 230, 44, TEST.page ? '기술과 능력치' : `장소와 유품${more ? ` ${more}` : ''}`); btn('start', W - 244, 650, 200, 44, '출격');
+  line(); btn('back', 44, 650, 110, 44, '뒤로'); btn('fill', 164, 650, 140, 44, '자동 선택'); btn('none', 314, 650, 124, 44, '모두 비우기', any);
+  btn('page:' + (1 - TEST.page), W - 484, 650, 230, 44, TEST.page ? '기술과 능력치' : `구역과 유품${more ? ` ${more}` : ''}`); btn('start', W - 244, 650, 200, 44, '출격');
   TEST.rows = rows;
   hintRow([['WASD', '이동'], ['Enter', '선택, 더하기'], ['X', '빼기'], ['Esc', '뒤로']], 617, 674, 11);
 }
 // ---- the second page: where, what is carried, what is fused. A press switches one on or off
 function drawTestKeep(line, btn, chip, lab, reg, kb) {
   const b = testB(), ar = b.ar || '';
-  line(); lab('장소', 44, 142); [['', '아무 데나'], ...AREAS.map(a => [a.id, a.name]), ['none', '없음']].forEach(([id, s], i) => chip('ar:' + id, 100 + i * 138, 122, 130, s, ar === id));
+  line(); lab('장소', 44, 142); [['', '무작위'], ...AREAS.map(a => [a.id, a.name]), ['none', '없음']].forEach(([id, s], i) => chip('ar:' + id, 100 + i * 138, 122, 130, s, ar === id));
   const cell = (id, x, y, w, h, on, name, txt, draw) => {
     const f = kb && TEST.foc === id || PTR.on && inRect([x, y, w, h], mx, my); reg(id, x, w);
     pframe(x, y, w, h, { edge: on ? PAL.candle : f ? PAL.candle0 : PAL.iron, hi: on ? PAL.candle : PAL.iron2, fill: on || f ? PAL.stone3 : PAL.ink2 });
@@ -211,7 +211,7 @@ function drawTestKeep(line, btn, chip, lab, reg, kb) {
     uiBtns.push({ id, x, y, w, h, on: true });
   };
   const rel = b.rel || {}, fus = b.fus || {};
-  line(); lab(`유품과 버릇 ${testOn('rel').length}개`, 44, 184); btn('relAll', 1018, 164, 110, 28, '전부 챙기기'); btn('relNone', 1136, 164, 100, 28, '전부 빼기', !!testOn('rel').length);
+  line(); lab(`유품과 버릇 ${testOn('rel').length}개`, 44, 184); btn('relAll', 1018, 164, 110, 28, '전부 선택'); btn('relNone', 1136, 164, 100, 28, '전부 빼기', !!testOn('rel').length);
   [...RELICS, ...HABITS].forEach((k, i) => { if (i % 5 === 0) line(); cell('rel:' + k.id, 44 + i % 5 * 240, 200 + (i / 5 | 0) * 70, 232, 62, !!rel[k.id], k.name, k.txt, (x, y) => keepIcon(k, x, y, 32)); });
   line(); lab(`합체 ${testOn('fus').length}개`, 44, 508); setFont(12, 400); ptext('재료 기술도 같이 진화', 130, 507, PAL.bone0); btn('fusAll', 1018, 488, 110, 28, '전부 합체'); btn('fusNone', 1136, 488, 100, 28, '전부 빼기', !!testOn('fus').length);
   FUSIONS.forEach((q, i) => { if (i % 3 === 0) line(); cell('fus:' + q.id, 44 + i % 3 * 400, 524 + (i / 3 | 0) * 60, 392, 54, !!fus[q.id], `${q.name} (${SK_BY[q.a].name} + ${SK_BY[q.b].name})`, q.desc, (x, y) => { drawIcon(q.a, SK_BY[q.a].ic, x - 6, y, 26, '#fff'); drawIcon(q.b, SK_BY[q.b].ic, x + 9, y + 6, 20, '#fff'); }); });

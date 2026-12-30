@@ -45,7 +45,11 @@ function groundPainter(seed, fires) {
   const stone = (x, y, w, h, S, plain) => {
     const k = lit(x + w / 2, y + h / 2), q = plain ? 1 : r() * (worn(x, y) > 0.55 ? 0.42 : 2.6), face = q < 0.07 ? S.alt[k] : q < 0.17 ? S.old[k] : S.t[k][0], edge = S.t[k][1];
     R(x - 1, y - 1, w + 2, h + 2, S.gap); R(x, y, w, h, face);
-    if (w > 7 && q > 0.1) R(x + ri(1, 3), y, w - ri(4, 8), 1, edge);
+    if (w > 7 && q > 0.1) { const a = ri(1, 3), n = w - ri(4, 8); R(x + a, y, n, 1, edge); if (n > 9 && odds(0.4)) R(x + a + ri(3, n - 4), y, ri(1, 2), 1, face); }
+    if (w > 9 && h > 6) {   // rubbed patches near the lower edge, a pit or two
+      const lo = k ? S.t[k - 1][0] : S.old[k]; if (odds(0.5)) { const n = ri(3, w * 0.5 | 0), a = ri(1, w - n - 2); R(x + a, y + h - 2, n, 1, lo); if (n > 5) R(x + a + 1, y + h - 3, n - ri(3, 4), 1, lo); }
+      if (odds(0.3)) R(x + ri(3, w - 5), y + ri(3, h - 4), ri(1, 3), 1, lo); if (odds(0.12)) { const a = ri(3, w - 6), b = ri(2, h - 5); R(x + a, y + b, 2, 2, lo); R(x + a, y + b + 2, 2, 1, edge); }
+    }
     for (const [cx, cy] of [[x, y], [x + w - 1, y], [x, y + h - 1], [x + w - 1, y + h - 1]]) if (odds(0.7)) R(cx, cy, 1, 1, S.gap);
     if (!plain && w > 12 && odds(0.09)) { const n = ri(2, 4), s = odds(0.5); for (let i = 0; i < n; i++) R(s ? x : x + w - n + i, y + h - 1 - i, n - i, 1, S.gap); }
     if (!plain && w > 14 && h > 9 && odds(0.05)) mark(of(['crack', 'crack2', 'crack3']), x + 2, y + 3, S.gap, S.gap, odds(0.5));
@@ -66,7 +70,7 @@ function groundPainter(seed, fires) {
   const ring = (cx, cy, a, b, S, n = 12, every = 14) => {
     const N = Math.ceil(b), id = g.getImageData(cx - N + GMX, cy - N + GMT, 2 * N, 2 * N), d = id.data, memo = new Map(), rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), gap = rgb(S.gap);
     // cells of 2 to 5 texels, each high or low: what the feet of years have rubbed off
-    const rough = []; for (let i = 0; i < 4096; i++) rough.push(r()); const wear = (x, y) => rough[(Math.floor((x + N + (y >> 1)) / 4) * 61 + Math.floor((y + N) / 2) * 7) & 4095];
+    const rough = []; for (let i = 0; i < 4096; i++) rough.push(r()); const wear = (k, s, al, o) => rough[(k * 977 + s * 131 + Math.floor(al / 4) * 17 + Math.floor((o + (al >> 3)) / 3)) & 4095];
     for (let j = 0; j < 2 * N; j++) for (let i = 0; i < 2 * N; i++) {
       const dx = i - N + 0.5, dy = j - N + 0.5, q = Math.hypot(dx, dy); if (q < a || q >= b) continue;
       const k = Math.floor((q - a) / n), rad = a + (k + 0.5) * n, cnt = Math.max(5, Math.round(rad * 6.283 / every / 1.6)), t = (Math.atan2(dy, dx) / 6.2832 + 1 + k * 0.137) % 1 * cnt, s = Math.floor(t);
@@ -75,7 +79,7 @@ function groundPainter(seed, fires) {
         const an = ((s + 0.5) / cnt - k * 0.137) * 6.2832, L = lit(cx + Math.cos(an) * rad, cy + Math.sin(an) * rad), z = r(), T = S.t[L], lo = S.t[Math.max(0, L - 1)][0];
         c = { f: rgb(z < 0.06 ? S.alt[L] : z < 0.2 ? S.old[L] : T[0]), e: rgb(T[1]), o: rgb(z < 0.2 || lo === T[0] ? S.old[L] : lo), chip: r() < 0.3 ? [r() < 0.5 ? 0 : 1, r() < 0.5 ? 0 : 1, 2 + r() * 3] : null, rub: r() < 0.45 ? r() * 0.5 : 0, crack: r() < 0.09 ? 0.3 + r() * 0.4 : 0 }; memo.set(key, c);
       }
-      const along = (t - s) * rad * 6.283 / cnt, len = rad * 6.283 / cnt, out = (q - a) - k * n, w = wear(i, j);
+      const along = (t - s) * rad * 6.283 / cnt, len = rad * 6.283 / cnt, out = (q - a) - k * n, w = wear(k, s, along, out);
       let v = c.f; const up = dy < 0 ? n - 1 - out : out - 1;   // texels in from the edge that faces the light
       if (out < 1 || along < 1 || along > len - 1 && w < 0.12) v = gap;
       else if ((along < 2.2 || along > len - 1.2) && (out < 2 || out > n - 1) && w < 0.75) v = gap;
@@ -159,7 +163,7 @@ const PLACES = {
         const x = p.x + 42 + i * 70, y = p.y + 70;
         if (i === p.open) l.push([2, x + 44, y + 74]); else if (odds(0.9)) l.push([odds(0.62) ? 0 : 1, x + ri(-3, 3), y + ri(-2, 2)]);
       }
-      for (const s of [-1, 1]) { l.push([3, CX + s * 58, 74], [3, CX + s * 104, CY - 66], [3, CX + s * 104, CY + 92]); l.push([3, CX + s * 430, CY - 40]); }
+      l.push([3, CX - 58, 74], [3, CX + 112, CY - 62, -1], [3, CX - 100, CY + 98], [7, CX + 418, CY - 44], [3, CX - 452, CY - 36, -1], [7, CX + 60, GH - 66, -1]);
       return l;
     },
     paint(p) {

@@ -6,9 +6,10 @@
 SHOTS is a folder of our own 1280x720 screens (shots.mjs and its like). OUT gets set.md and A1.png ... F4.png; the key goes to OUT + '.key.tsv',
 beside the folder, so that a judge who is given the folder does not meet it. Give each judge one folder and nothing else.
 
-The protocol was fixed on 2026-12-30, before the fixes it measures: six sources a set (ours, the control, four real games drawn by the seed),
-four pictures a source, three sets with three judges a round, never a seed twice. The score is the mean of our source over the round.
-It counts only while the control stays high and the real games stay low.
+Rounds 1 and 2 (2026-12-30, --pool famous --who both): six sources a set, ours, the control and four well-known games. Two faults showed: the
+judges knew the four at a glance, and ours and the control, alike as they are, stood side by side. From round 3 on the four are little known
+games out by 2021 (--pool little) and a set holds either ours or the control (--who). Four pictures a source, never a seed twice.
+The score is the mean of our source over the round. It counts only while the control stays high and the real games stay low.
 """
 import argparse, glob, json, os, random, urllib.request
 from PIL import Image, ImageFilter
@@ -22,6 +23,13 @@ REAL = {
     'tasos': (787810, [4], []), 'dungreed': (753420, [2], []), 'wizard': (445980, [5], []), 'boneraiser': (1944570, [6], [3, 7]),
     'blade': (1367300, [0], []), 'skul': (1147560, [], []), 'necro': (1243890, [], [0, 6]), 'slain': (369070, [], [0]), 'devotion': (718590, [], []),
 }
+# little known ones (30 to 700 reviews on Steam), all of them out by 2021, before anyone could have had their pictures made: judges knew the famous games
+# at a glance, so 'the one I have never seen' was a clue (round 2). Kept under REFDIR too
+LITTLE = {
+    'skelly': (685400, [4, 5], [8]), 'labyrinth': (1321010, [3, 4, 5], []), 'slimeking': (458660, [5], [0, 6]), 'goodnight': (1133050, [4, 7], [0, 9]),
+    'bit3': (856210, [2], []), 'reckless': (516430, [5], [0, 7, 8]), 'violence': (509570, [3, 6], []), 'witch': (539400, [5], []), 'bloodmoon': (894000, [4], []),
+    'demonstier': (698590, [], []), 'diabolic': (801290, [], []), 'mana': (630720, [], []), 'deathstate': (402120, [], []),
+}
 OURS_PLAY = ['06', '07', '08', '13', '15', '31', '32', '34', '35', '36']
 OURS_MENU = ['03', '04', '05', '09', '10', '14', '17', '20', '21', '22', '23', '24', '25', '26', '27', '28', '30', '37', '38']
 CTRL_PLAY, CTRL_MENU = ['05', '07', '08', '10'], ['02', '03', '06', '09', '11']
@@ -32,10 +40,10 @@ ASK = {
 }
 TEXT = """# 판정 요청 ({what})
 
-이 폴더에는 게임 6개의 {what} 그림이 4장씩 있다. 파일 이름의 글자가 출처다(A1~A4 는 모두 출처 A).
+이 폴더에는 게임 {n}개의 {what} 그림이 4장씩 있다. 파일 이름의 글자가 출처다(A1~A4 는 모두 출처 A).
 어떤 출처는 사람이 만들어 출시한 게임이고, 어떤 출처는 그림이나 화면 디자인을 AI 가 만든 게임이다. 몇 개가 어느 쪽인지는 알려 주지 않는다.
 
-그림 24장을 모두 연다. 판단할 때 지킬 것:
+그림 {pics}장을 모두 연다. 판단할 때 지킬 것:
 
 - 본 적 있는 게임 같다는 느낌은 근거로 쓰지 않는다. 그림에 보이는 것만 근거로 쓴다.
 - 화면의 언어, 장르, 해상도, 찍은 순간이 심심한 것은 근거가 아니다.
@@ -58,7 +66,7 @@ def get(url):
 
 
 def fetch(dst):
-    for name, (app, _, _) in REAL.items():
+    for name, (app, _, _) in {**REAL, **LITTLE}.items():
         os.makedirs(f'{dst}/{name}', exist_ok=True)
         d = json.loads(get(f'https://store.steampowered.com/api/appdetails?appids={app}&l=koreana&cc=US'))[str(app)]['data']
         for i, s in enumerate(d['screenshots'][:14]):
@@ -82,17 +90,19 @@ def busiest(im, rnd):
 
 
 def make(a):
+    games = LITTLE if a.pool == 'little' else REAL
     rnd = random.Random(f'{a.kind}-{a.seed}')
     def ours(pre):
         return [f for f in sorted(glob.glob(a.ours + '/*.png')) if os.path.basename(f)[:2] in pre]
     def ctrl(pre):
         return [f for f in sorted(glob.glob(CONTROL + '/*.png')) if os.path.basename(f)[:2] in pre]
     def real(n):
-        _, menu, out = REAL[n]
+        _, menu, out = games[n]
         fs = {int(os.path.basename(f)[:2]): f for f in glob.glob(f'{a.ref}/{n}/*.jpg')}
         return [f for i, f in sorted(fs.items()) if i not in menu + out], [fs[i] for i in menu if i in fs]
     src = {'ours': (ours(OURS_PLAY), ours(OURS_MENU)), 'control': (ctrl(CTRL_PLAY), ctrl(CTRL_MENU))}
-    pool = [n for n in REAL if a.kind == 'closeup' or REAL[n][1]]
+    src = {k: v for k, v in src.items() if a.who in (k, 'both')}   # the two look alike: one judge must not see them side by side
+    pool = [n for n in games if a.kind == 'closeup' or games[n][1]]
     for n in rnd.sample(pool, 4):
         src[n] = real(n)
     names = list(src)
@@ -118,7 +128,7 @@ def make(a):
             key.append(f'{s}{i}\t{n}\t{os.path.basename(f)}')
     what, look = ASK[a.kind]
     with open(a.out + '/set.md', 'w', encoding='utf8') as f:
-        f.write(TEXT.format(what=what, look=look))
+        f.write(TEXT.format(what=what, look=look, n=len(names), pics=4 * len(names)))
     with open(a.out.rstrip('/') + '.key.tsv', 'w', encoding='utf8') as f:
         f.write('\n'.join(key) + '\n')
     print(a.out, 'ok')
@@ -130,5 +140,6 @@ q = sub.add_parser('fetch'); q.add_argument('dst')
 q = sub.add_parser('make')
 q.add_argument('--kind', choices=list(ASK), required=True); q.add_argument('--seed', required=True)
 q.add_argument('--ours', required=True); q.add_argument('--ref', required=True); q.add_argument('--out', required=True)
+q.add_argument('--pool', choices=['famous', 'little'], default='little'); q.add_argument('--who', choices=['ours', 'control', 'both'], default='ours')
 a = p.parse_args()
 fetch(a.dst) if a.cmd == 'fetch' else make(a)

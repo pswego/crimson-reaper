@@ -40,10 +40,10 @@ function buyUp(u) {
   if (shop.lockT > 0 && shop.lockId === u.id) return;
   if (u.free) { SAVE.curse = (SAVE.curse + 1) % (curseMax() + 1); persist(); SFX.card(SAVE.curse ? 2 : 0); shop.pop[u.id] = 1; shop.lockId = u.id; shop.lockT = SHOP_REBUY_LOCK; return; }
   const r = rk(u.id);
-  if (r >= u.max) { shopMsg('더 올릴 수 없습니다.'); return; }
-  if (upLocked(u)) { shopMsg(`웨이브 ${upReq(u)}까지 가면 살 수 있습니다.`); SFX.deny(); return; }
+  if (r >= u.max) { shopMsg('최대 단계'); return; }
+  if (upLocked(u)) { shopMsg(`웨이브 ${upReq(u)}에서 해금`); SFX.deny(); return; }
   const p = upPrice(u, r);
-  if (p > SAVE.blood) { shopMsg('혈정이 모자랍니다.'); SFX.deny(); return; }
+  if (p > SAVE.blood) { shopMsg('혈정 부족'); SFX.deny(); return; }
   SAVE.blood -= p; SAVE.up[u.id] = r + 1; persist();
   shop.pop[u.id] = 1; SFX.pick(); shop.lockId = u.id; shop.lockT = SHOP_REBUY_LOCK;
   shopMsg(u.max === 1 ? `${u.name} 구매` : `${u.name} ${r + 1}단계`, true);
@@ -295,7 +295,7 @@ function drawChars() {
   u.t = (u.t || 0) + uiDt;
   if (!atlasDark && ready) atlasDark = tintPages(PAL.stone3);
   menuBackdrop(0.8);
-  screenHeader('캐릭터', '조건을 채우면 혈정을 내고 데려올 수 있습니다.');
+  screenHeader('캐릭터', '조건 달성 후 혈정으로 해금');
   bloodReadout(W - 48, 76, 30);
   const statusTxt = (c, st) => st === 'picked' ? '' : st === 'owned' ? '보유' : st === 'soon' ? '준비 중' : st === 'buyable' ? (SAVE.blood >= c.price ? '해금 가능' : `혈정 ${(c.price - SAVE.blood).toLocaleString()} 부족`) : '';
   CHARS.forEach((c, i) => {
@@ -333,7 +333,7 @@ function drawChars() {
   // what suits the hand, and whether the weapon in it now does
   const hd = HERO[c.id], w = WPN_BY[gachaSave().eq] || WPN_BY.reaper, ok = heroFit(c.id, w);
   setFont(15, 700); const tw0 = ptext(`궁합 ${FIT_NM[hd.tag]}`, dx + 32, dy + 154, PAL.candle, { sh: PAL.ink });
-  setFont(12, 400); ptext(ok ? `지금 든 ${josa(w.name, '과', '와')} 잘 맞습니다. 기본 공격과 무기 능력 피해가 ${pctS(FIT)}% 늘어납니다.` : `${FIT_NM[hd.tag]} 무기를 들면 기본 공격과 무기 능력 피해가 ${pctS(FIT)}% 늘어납니다.`, dx + 32 + tw0 + 16, dy + 153, ok ? PAL.moss : PAL.bone0, { sh: PAL.ink });
+  setFont(12, 400); ptext(ok ? `궁합 무기 장착 중: ${w.name}. 기본 공격과 무기 능력 피해 ${pctS(FIT)}% 증가.` : `${FIT_NM[hd.tag]} 무기를 장착하면 기본 공격과 무기 능력 피해 ${pctS(FIT)}% 증가.`, dx + 32 + tw0 + 16, dy + 153, ok ? PAL.moss : PAL.bone0, { sh: PAL.ink });
   if (st === 'picked' || st === 'owned') {   // level: waves fought with this hero
     const rx = dx + dw - 32, x = heroXp(c.id), a = HLV[lv - 1], b = HLV[lv];
     setFont(15, 700); ptext(`숙련 ${lv}`, rx, dy + 42, PAL.bone2, { align: 'right', sh: PAL.ink });

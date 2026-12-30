@@ -138,7 +138,7 @@ SPEC = {
         dict(to=_s('1b1b1b 322b28 5a4e44'), **{'from': _s('272727 322b28 221c1a 141013 423934 5a4e44 1b1b1b 477d85')}, keep=_s('20d6c7 e4d2aa c7b08b b4b4b4 858585'), cut=(-0.4, 0.9), rim=1, eat=6)],
     'ghoul': [
         dict(to=_s('858585 b4b4b4 dae0ea'), **{'from': _s('858585 b4b4b4 dae0ea 5d5d5d')}, keep=['73172d'], big=24, cut=(-0.6, 0.8), eat=2),                                     # 머리뼈
-        dict(to=_s('1b1b1b 322b28 5a4e44'), **{'from': _s('1b1b1b 272727 322b28 141013 3d3d3d 5d5d5d')}, keep=_s('b4b4b4 858585 dae0ea 73172d'), face=_s('b4b4b4 858585 dae0ea'), cut=(-0.45, 0.7), src=0.7, rim=1, eat=6, min=14)],
+        dict(to=_s('423934 796755 a08662'), **{'from': _s('1b1b1b 272727 322b28 141013 3d3d3d 5d5d5d')}, keep=_s('b4b4b4 858585 dae0ea 73172d'), face=_s('b4b4b4 858585 dae0ea'), cut=(-0.45, 0.7), src=0.7, rim=1, eat=6, min=14)],
     'bat': [
         dict(to=_s('3b1725 73172d 73172d'), **{'from': _s('422433 3b1725 73172d 8e5252')}, keep=['df3e23'], big=8, cut=(-0.5, 0.9)),                                            # 날개
         dict(to=_s('1b1b1b 3d3d3d 5d5d5d'), **{'from': _s('272727 221c1a 141013 333941 422433 3b1725')}, keep=_s('df3e23 73172d'), cut=(-0.2, 0.7), rim=1, eat=6)],
@@ -156,6 +156,110 @@ def drop_bits(img, n=12):
     """몸에서 떨어져 나간 몇 칸짜리 조각을 지운다"""
     a = np.array(img); on = a[..., 3] > 0; _, sz = _parts(on, N8)
     a[on & (sz <= n)] = 0
+    return Image.fromarray(a)
+
+
+# 테를 한 텍셀로 맞출 그림의 앞머리
+THIN = set('bz dn kn nw ex wt gb pd dl gk ghoul ghoulC ghoulG bat batX brute bruteG skull knight knightC knightF knightP knightG golem'.split())
+
+
+def thin_ring(img):
+    """두 텍셀 두께로 두른 검은 테를 한 텍셀로 깎는다: 모든 그림이 같은 굵기의 선을 쓰게"""
+    a = np.array(img.convert('RGBA'))
+    for _ in range(2):
+        on = a[..., 3] > 0; line = _code(a, on) == int(OUT, 16)
+        edge = on & np.any([~_shift(on, *d, False) for d in N4], axis=0)
+        inner = on & ~edge
+        bad = edge & ~line
+        cut = edge & line
+        for d in N8:                                                        # 안쪽 이웃이 하나라도 검지 않으면 그 자리의 테는 남긴다
+            cut &= ~(_shift(inner, *d, False) & ~_shift(line, *d, False))
+        cut &= np.any([_shift(inner & line, *d, False) for d in N8], axis=0)
+        if cut.sum() < 6 or bad.sum() > edge.sum() * 0.3:
+            break
+        a[cut] = 0
+    return Image.fromarray(a)
+
+
+SKIN, SKIN_LO, EYE, EYE_LO, LASH = 'fad6b8', 'e9b5a3', 'b4202a', '73172d', '141013'
+
+
+# 저절로 못 찾는 칸의 눈 자리(그림 안의 텍셀). None 은 팔에 가려 얼굴이 안 보이는 칸
+EYE_AT = {('run', 0): (52, 21), ('run', 1): (47, 20), ('run', 3): (43, 21), ('run', 6): (49, 20), ('run', 7): (52, 19), ('atk2', 0): (43, 23), ('atk2', 1): (38, 22), ('atk3', 0): (48, 21),
+          ('atk3', 2): (49, 22), ('atk3', 5): (49, 22), ('dash', 0): (56, 20), ('dash', 1): (61, 20), ('dash', 2): (60, 21), ('charge', 1): (43, 23), ('charge', 2): None, ('charge', 3): (37, 25),
+          ('spc', 1): None, ('spc', 4): (55, 24), ('hurt', 2): (30, 24), ('death', 3): (43, 25)}
+
+
+def reaper_face(img, side, at=0):
+    """사신의 얼굴: 눈과 턱이 얼룩으로 뭉친 칸을 살색 얼굴과 붉은 눈으로 다시 찍는다. side: 옆모습(눈 하나). 정수리에 뜬 고리와 옷에 뜬 밝은 점도 지운다"""
+    a = np.array(img.convert('RGBA')); on = a[..., 3] > 0; h, w = on.shape
+    code = _code(a, on); hx = lambda *c: np.isin(code, [int(x, 16) for x in c])
+    hair = hx('8b93af', 'b3b9d1', 'dae0ea') & on
+    lab, sz = _parts(hair, N8)
+    if not hair.any():
+        return img
+    head = lab == lab[hair][np.argmax(sz[hair])]
+    ys, xs = np.nonzero(head); y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
+    # 머리 위로 가늘게 솟은 고리: 두 칸 두께로 깎아 사라지는 줄 가운데 정수리보다 위
+    e = head.copy()
+    for _ in range(3):
+        e &= np.all([_shift(e, *d, False) for d in N4], axis=0)
+    if e.any():
+        for _ in range(3):
+            e |= np.any([_shift(e, *d, False) for d in N4], axis=0)
+        top = np.nonzero(e.any(1))[0].min()
+        gone = on & (np.arange(h)[:, None] < top - 2) & (np.arange(w)[None] >= x0 - 1) & (np.arange(w)[None] <= x1 + 1) & (hair | hx('060608', '141013', '242234', '333941', '4a5462'))
+        if gone.sum() > 12:
+            a[gone] = 0; on = a[..., 3] > 0
+            cap = gone & np.any([_shift(on & ~gone, *d, False) for d in N4], axis=0); a[cap] = (*_rgb(OUT), 255)
+            on = a[..., 3] > 0; code = _code(a, on)
+    ring = on & np.any([~_shift(on, *d, False) for d in N8], axis=0)
+    light = hx('8b93af', 'b3b9d1', 'dae0ea')
+    # 옷에 뜬 밝은 점
+    lab, sz = _parts(light & on, N8)
+    for v in np.unique(lab[light & on & (sz <= 6)]):
+        p = lab == v; yy = np.nonzero(p)[0].mean()
+        if yy > y1 and not (p & ring).any():
+            a[p, :3] = _rgb('242234')
+    red = hx('b4202a', 'df3e23') & on
+    red[: (y0 + y1) // 2] = False; red[y1 + 2:] = False
+    skin = np.zeros_like(on)
+    if side and not red.any():
+        dark = hx('060608', '141013', '1b1b1b', '242234', '333941', '422433') & on & ~ring
+        lab, sz = _parts(dark, N8); best = None
+        for v in np.unique(lab[dark & (sz >= 2) & (sz <= 26)]):
+            p = lab == v; yy, xx = np.nonzero(p); cy, cx = yy.mean(), xx.mean()
+            if not (y0 + (y1 - y0) * 0.45 < cy < y1 + 2 and x0 + 3 < cx < x1 - 1):
+                continue
+            nb = np.any([_shift(p, *d, False) for d in N8], axis=0) & ~p
+            k = (light & nb).sum() / max(1, nb.sum())
+            if k > 0.4 and (best is None or k * len(yy) ** 0.5 > best[0]):
+                best = (k * len(yy) ** 0.5, cy, cx, p)
+        if at is None or at == 0 and best is None:
+            return Image.fromarray(a)
+        yy, xx = np.mgrid[0:h, 0:w]
+        if at:
+            cx, cy = at; p = dark & (np.abs(xx - cx - 0.5) < 4) & (np.abs(yy - cy) < 3)
+        else:
+            _, cy, cx, p = best; cy, cx = int(round(cy)), int(round(cx))
+        box = (yy >= cy) & (yy <= cy + 7) & (xx >= cx - 3) & (xx <= cx + 6)
+        skin = box & on & ~ring & (light | p | dark & box & (np.abs(xx - cx) < 5))
+        a[p, :3] = _rgb('b3b9d1')
+        a[skin, :3] = _rgb(SKIN)
+        lo = skin & ~np.roll(skin, -1, 0); a[lo, :3] = _rgb(SKIN_LO)
+        for dx in (-1, 0, 1, 2):
+            if 0 <= cx + dx < w and on[cy - 1, cx + dx] and not ring[cy - 1, cx + dx]:
+                a[cy - 1, cx + dx, :3] = _rgb(LASH)
+        for dy in (0, 1):
+            for dx, c in ((0, EYE_LO), (1, EYE)):
+                if on[cy + dy, cx + dx] and not ring[cy + dy, cx + dx]:
+                    a[cy + dy, cx + dx, :3] = _rgb(c)
+        return Image.fromarray(a)
+    if red.any():                                                           # 앞모습: 붉은 눈 아래 밝은 칸이 얼굴이다
+        ey = np.nonzero(red)[0].min(); ex = np.nonzero(red)[1]
+        yy, xx = np.mgrid[0:h, 0:w]
+        skin = on & ~ring & light & (yy >= ey) & (xx >= ex.min() - 2) & (xx <= ex.max() + (4 if side else 2)) & (yy <= y1 + 1)
+        a[skin, :3] = _rgb(SKIN); lo = skin & ~np.roll(skin, -1, 0); a[lo, :3] = _rgb(SKIN_LO)
     return Image.fromarray(a)
 
 

@@ -460,9 +460,9 @@ function drawHUD() {
     // the name on the left, how much has piled up on him on the right (07b_stacks.js drawPiles)
     // iron with a boss at each end, his name on a tab over it
     const bn = held ? `${bossName(boss)}, ${Math.ceil(holdLeft(boss))}초간 무적` : bossName(boss); setFont(20, 400); const nw2 = px2(ctx.measureText(bn).width + 28);
-    plate('iron', bx2 + 2, by - 34, nw2, 28, { seed: 0 }); plate('iron', bx2 - 8, by - 8, bw2 + 16, 28, { seed: 3 });
+    plate('iron', bx2 + 2, by - 40, nw2, 34, { seed: 0 }); plate('iron', bx2 - 8, by - 8, bw2 + 16, 28, { seed: 3 });
     for (const s of [bx2 - 22, bx2 + bw2 - 2]) { box(s + 4, by - 10, 16, 32, PAL.ink); box(s, by - 6, 24, 24, PAL.ink); box(s + 6, by - 8, 12, 28, '#3d3d3d'); box(s + 2, by - 4, 20, 20, '#3d3d3d'); box(s + 6, by - 8, 12, 2, '#858585'); box(s + 6, by, 12, 12, PAL.ink); box(s + 8, by + 2, 8, 8, PAL.blood); box(s + 8, by + 2, 4, 2, PAL.blood3); }
-    ptext(bn, bx2 + 16, by - 14, held && blink(3) ? PAL.candle : PAL.bone2, { sh: PAL.ink });
+    ptext(bn, bx2 + 16, by - 17, held && blink(3) ? PAL.candle : PAL.bone2, { sh: PAL.ink });
     boss.lag = boss.lag == null ? boss.hp : boss.lag > boss.hp ? Math.max(boss.hp, boss.lag - boss.maxHp * 0.25 * (1 / 60)) : boss.hp;
     // the last stand (05c_elders.js): the bar shows how long he still keeps on his feet
     if (boss.standT != null) tube(bx2 + 4, by, bw2 - 8, 12, Math.max(boss.standT, boss.standMin, 0.05) / STAND.t, 0, [blink(6) ? PAL.flame : PAL.candle, PAL.flame, PAL.candle0]);
@@ -526,8 +526,7 @@ function drawHUD() {
     const x = 16 + si % 6 * 48, sy = (si++ / 6 | 0) * 48, y = TOUCH.on ? 120 + sy : H - 58 - sy, ev = canEvolve(SK_BY[id]);
     skSlots.push([id, x, y]); box(x, y, 44, 44, PAL.ink); box(x + 2, y + 2, 40, 40, sk.evo || ev && blink(3) ? PAL.candle0 : '#3d3d3d'); box(x + 2, y + 2, 40, 2, sk.evo || ev && blink(3) ? PAL.flame : '#5d5d5d'); box(x + 4, y + 4, 36, 36, PAL.ink2);
     const fu = FUSIONS.some(f => f.a === id && p.fus[f.id]); skIcon(id, x + 22, y + 21, 32, sk.evo ? GOLD : '#fff');
-    if (fu || sk.evo) { setFont(10, 400); ptext(fu ? '합체' : '진화', x + 41, y + 41, PAL.flame, { align: 'right', out: PAL.ink }); }
-    else { box(x + 4, y + 34, 36, 6, PAL.ink); for (let k = 0; k < 5; k++) box(x + 6 + k * 7 - k % 2, y + 36, 4, 4, k < sk.lv ? PAL.blood2 : PAL.stone3); }
+    box(x + 4, y + 34, 36, 6, PAL.ink); for (let k = 0; k < 5; k++) box(x + 6 + k * 7 - k % 2, y + 36, 4, 4, fu || sk.evo ? PAL.flame : k < sk.lv ? PAL.blood2 : PAL.stone3);
     const pt = pileTxt(id); if (pt) { setFont(12, 700); ptext(pt, x + 22, y + 4, time - (run.namesT || -9) < 0.25 && id === 'ledger' ? PAL.bone2 : PAL.flame, { align: 'center', out: PAL.ink }); }
   }
   drawKeeps();
@@ -936,11 +935,11 @@ const dmgTableH = n => { const k = dmgRows(n).rows.length; return k ? 62 + k * 4
 function drawDmgTable(x, y, w, n, small, more = []) {
   const { rows, tot } = dmgRows(n);
   if (!rows.length && !more.length) return 0;
-  const RH = small ? 34 : 42, top = !rows.length ? 12 : small ? 48 : 62, mh = more.length ? more.length * 22 + 8 : 0, h = top + rows.length * RH + (small ? 8 : 40) + mh;
-  paper(x, y, w, h, { flat: small }); inkOn = true; if (rows.length) titlePlate('피해', x + w / 2, y + 34, small ? 12 : 15);
-  if (more.length && rows.length) divider(x + w / 2, y + h - mh - 4, w - 40);
+  const RH = small ? 34 : 42, top = !rows.length ? 12 : small ? 48 : 62, mh = more.length ? more.length * 22 + 8 : 0, h = top + rows.length * RH + (small ? 18 : 40) + mh;
+  small ? panel(x, y, w, h) : paper(x, y, w, h); inkOn = !small; if (rows.length) titlePlate('피해량', x + w / 2, y + 34, small ? 12 : 15);
+  if (more.length && rows.length) divider(x + w / 2, y + h - mh - (small ? 14 : 4), w - 40);
   setFont(12, 400);
-  more.forEach(([t, v], i) => { const ly = y + h - mh + 16 + i * 22; ptext(t, x + 20, ly, PAL.bone, { sh: PAL.ink }); ptext(`+${Math.round(v * 100)}%`, x + w - 20, ly, PAL.bone2, { align: 'right', sh: PAL.ink }); });
+  more.forEach(([t, v], i) => { const ly = y + h - mh + (small ? 6 : 16) + i * 22; ptext(t, x + 20, ly, PAL.bone, { sh: PAL.ink }); ptext(`+${Math.round(v * 100)}%`, x + w - 20, ly, PAL.bone2, { align: 'right', sh: PAL.ink }); });
   if (!rows.length) { inkOn = false; return h; }
   const max = rows[0].v, nx = x + (small ? 52 : 70), R = x + w - 20;
   rows.forEach((r, i) => {
@@ -951,8 +950,8 @@ function drawDmgTable(x, y, w, n, small, more = []) {
     ptext(r.v >= 1e8 ? manTxt(r.v) : Math.round(r.v).toLocaleString(), R, ry + (small ? 10 : 14), PAL.bone2, { align: 'right', sh: PAL.ink });
     // share bar, scaled to the top row so the order reads at a glance; the exact share is written beside it
     const bw = R - nx - (small ? 44 : 64), by = ry + (small ? 16 : 22);
-    box(nx, by, px2(bw), 4, PAL.bone0);
-    box(nx, by, Math.max(2, px2(bw * Math.min(1, r.v / max))), 4, r.evo ? PAL.blood0 : PAL.blood);
+    box(nx, by, px2(bw), 4, small ? PAL.stone3 : PAL.bone0);
+    box(nx, by, Math.max(2, px2(bw * Math.min(1, r.v / max))), 4, r.evo ? small ? PAL.candle : PAL.blood0 : PAL.blood);
     setFont(small ? 10 : 12, 400); ptext(pctTxt(r.pct), R, by + (small ? 6 : 8), PAL.bone0, { align: 'right' });
   });
   if (!small) {
@@ -987,7 +986,7 @@ function drawOver() {
   const an = (P.pre || curChar().pre || '') + (win || quit ? 'idle' : 'death'), fi = win || quit ? (titleT * 6 | 0) % NF(an) : NF(an) - 1, fy = 430;
   if (ready) { pxEllipse(OVX + 170, fy, 150, 34, 'rgba(66,57,52,0.55)'); pxEllipse(OVX + 170, fy, 92, 18, 'rgba(0,0,0,0.5)'); ctx.imageSmoothingEnabled = false; drawA(atlasImg, an, fi, OVX + 170, fy, 1, { s: win || quit ? 1.875 : 2.5 }); }
   // the run in numbers, one under another
-  const cells = [['웨이브', wave], ['레벨', P.lv], ['처치', kills.toLocaleString()], ['시간', fmtClock(run.win && !run.cont && !run.winKind && run.winT || runClock)], ...(tl.hlv ? [['숙련', tl.hlv]] : [])];   // the hero's level only when it went up
+  const cells = [['레벨', P.lv], ['처치', kills.toLocaleString()], ['시간', fmtClock(run.win && !run.cont && !run.winKind && run.winT || runClock)], ...(tl.hlv ? [['숙련', tl.hlv]] : [])];   // the hero's level only when it went up
   cells.forEach(([k, v], i) => { const cx = OVX + (i % 3) * 122, cy = 486 + (i / 3 | 0) * 30; setFont(12, 400); const kw = ptext(k, cx, cy, PAL.bone0, { sh: PAL.ink }); setFont(15, 400); ptext(v, cx + kw + 8, cy + 1, k === '숙련' ? PAL.candle : PAL.bone2, { sh: PAL.ink }); });
   // the run's skills
   P.skOrder.filter(id => P.sk[id] && SK_BY[id]).forEach((id, i) => {
@@ -1000,10 +999,10 @@ function drawOver() {
   const { x: px, y: py, w: pw, h: ph } = SLIP, L = px + 36, R = px + pw - 32, side = !!dmgRows(1).rows.length;
   paper(px, py, pw, ph);
   setFont(24, 700); ptext('급여 명세서', px + pw / 2, py + 50, INKED.text, { align: 'center' });
-  setFont(12, 400); ptext(curChar().name, L, py + 82, INKED.dim); ptext(run.duty ? '대타' : `웨이브 ${wave}까지`, R, py + 82, INKED.dim, { align: 'right' });
+  setFont(12, 400); ptext(curChar().name, L, py + 82, INKED.dim); if (run.duty) ptext('대타', R, py + 82, INKED.dim, { align: 'right' });
   box(L - 8, py + 92, R - L + 16, 4, INKED.text);
-  const rows = [...tl.items.map(r => [r[0], r[1], '+' + r[2]]), ...tl.mults.map(mm => [mm[0], '', mm[1]])], RH = Math.min(38, 296 / rows.length | 0);
-  for (let ly = py + 122 + RH - 28; ly < py + ph - 134; ly += RH) box(L - 8, ly, R - L + 16, 2, INKED.line);   // the form is printed, filled or not
+  const rows = [...tl.items.map(r => [r[0], r[1], '+' + r[2]]), ...tl.mults.map(mm => [mm[0], '', mm[1]])], RH = Math.min(58, 300 / rows.length | 0);
+  rows.forEach((r, i) => { if (tl.t > i * 0.35) box(L - 8, py + 122 + RH * i + Math.min(16, RH / 2 | 0), R - L + 16, 2, INKED.line); });
   rows.forEach((r, i) => {
     const t = tl.t - i * 0.35, y = py + 122 + i * RH;
     if (t < 0) return;
@@ -1029,7 +1028,7 @@ function drawOver() {
       const x = W - 40 - (n - i) * bw - (n - 1 - i) * 14;
       if (mouseMoved && mx >= x && mx <= x + bw && my >= by && my <= by + 44) overUI.sel = i;
       uiButton(id, x, by, bw, 44, label, true, undefined, overUI.sel === i);
-      if (id === 'shop' && tl.afford > 0) { setFont(12, 700); ptext(`구매 가능한 강화 ${tl.afford}개`, x + bw / 2, by + 62, PAL.candle, { align: 'center', sh: PAL.ink }); }
+      if (id === 'shop' && tl.afford > 0) { box(x + bw - 26, by - 10, 28, 22, PAL.ink); box(x + bw - 24, by - 8, 24, 18, PAL.blood); setFont(12, 700); ptext(tl.afford, x + bw - 12, by + 6, PAL.bone2, { align: 'center' }); }
     });
     hintRow(overUI.sel < 0 ? [['A/D', '이동'], ['Esc', '타이틀']] : [['A/D', '이동'], ['Enter', '선택'], ['Esc', '타이틀']], OVX + 150, H - 22, 11);
   } else if (tl.t > 0) hintRow([['Enter', '건너뛰기']], OVX + 150, H - 22, 11);

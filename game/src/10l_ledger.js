@@ -6,10 +6,10 @@
 // gets better. Nothing here is a plain +% damage, and nothing has to be claimed.
 // Counts: SAVE.totals (k_*, ghoulC, batX, brutes, n_*, v_*, b5 .. b20, audit, d_*), the run in progress in run.k. A run in the test setup adds nothing
 const KNACK = {
-  ghoul: { n: 1000, txt: '구울이 맞고 비틀거리는 시간이 1.5배로 길어집니다.' }, bat: { n: 1500, txt: '박쥐를 잡으면 필살기 게이지가 두 배로 찹니다.' },
-  skull: { n: 1000, txt: '불덩이를 베면 쏜 해골에게 돌아갑니다.' }, ghoulC: { n: 1500, txt: '돌진 구울이 자기편을 들이받으면 최대 체력의 20%가 깎입니다.' },
-  batX: { n: 500, txt: '자폭 박쥐가 터지면 옆에 있던 적도 최대 체력의 30%를 잃습니다.' }, brute: { n: 1000, txt: '거한이 절반의 확률로 회복 구슬을 떨어뜨립니다.' },
-  elite: { n: 1500, txt: '엘리트가 혼석을 25% 더 떨어뜨립니다.' }, gold: { n: 50, txt: '황금 구울이 가끔 둘씩 붙어 나옵니다.' },
+  ghoul: { n: 1000, txt: '구울의 경직 시간 50% 증가.' }, bat: { n: 1500, txt: '박쥐를 처치하면 필살기 게이지를 2배로 얻습니다.' },
+  skull: { n: 1000, txt: '불덩이를 베면 쏜 해골에게 되돌아갑니다.' }, ghoulC: { n: 1500, txt: '돌진 구울에게 치인 적이 최대 체력의 20%만큼 피해를 받습니다.' },
+  batX: { n: 500, txt: '자폭 박쥐의 폭발이 주변 적에게도 최대 체력의 30%만큼 피해를 줍니다.' }, brute: { n: 1000, txt: '거한이 50% 확률로 회복 구슬을 떨어뜨립니다.' },
+  elite: { n: 1500, txt: '엘리트가 혼석을 25% 더 떨어뜨립니다.' }, gold: { n: 50, txt: '황금 구울이 25% 확률로 2마리 나옵니다.' },
 };
 const KN = { stun: 1.5, gauge: 2, ram: 0.2, blast: 0.3, shot: 0.5, elite: 0.5, orb: 0.5, stone: 1.25, pair: 0.25 };   // elite: the share of ram, blast and shot an elite takes. A boss takes none
 const T_KEY = { ghoulC: 'ghoulC', batX: 'batX', brute: 'brutes' }, tKey = id => T_KEY[id] || 'k_' + id;
@@ -44,16 +44,16 @@ function shotHome(pr, dt) {
 // ---- the unfinished jobs, one for each hero, each within a single run. up: what gets better, in HERO (10h_heroes.js); n: how far this run is.
 // Goals: about half of the bot's runs that got past wave 20 with a jjangu weapon reach them (tools/balance/dues.js)
 const DUE = {
-  reaper: { goal: 50, txt: '한 판에 50번 거두기', gain: '혼이 24개만 모여도 거둡니다', up: { need: 24 }, n: () => run.reaps },
-  gravekeeper: { goal: 15000, txt: '한 판에 화살 15,000발 맞히기', gain: '한 번에 4발씩 쏩니다', up: { n: 4 }, n: () => run.shotHits },
-  headsman: { goal: 2000, txt: '한 판에 목 2,000개 치기', gain: '체력 13%부터 목이 떨어집니다', up: { cull: 0.13 }, n: () => run.heads },
-  knight: { goal: 20, txt: '한 판에 방패로 20번 막기', gain: '막고 나서 5초 동안 피해가 오릅니다', up: { t: 5 }, n: () => run.blocks },
-  plague: { goal: 80, txt: '80마리를 한꺼번에 중독시키기', gain: '시체가 독을 두 배로 퍼뜨립니다', up: { spill: 0.1 }, n: () => { let n = 0; for (const e of enemies) if (!e.dead && e.ven > 0) n++; return n; } },
-  berserker: { goal: 15, txt: '한 번 날뛰는 동안 15마리 처치하기', gain: '6초 동안 날뜁니다', up: { rage: 6 }, n: () => run.rageBest },
-  dancer: { goal: 80, txt: '대시 한 번으로 80마리 베기', gain: '대시하고 3초 동안 치명타가 납니다', up: { t: 3 }, n: () => run.dashBest },
-  witch: { goal: 400, txt: '한 판에 별똥별 400개 떨구기', gain: '별똥별이 8개씩 떨어집니다', up: { n: 8 }, n: () => run.stars },
-  doll: { goal: 25, txt: '한 판에 태엽 25번 풀기', gain: '태엽이 9초마다 감깁니다', up: { need: 9 }, n: () => run.springs },
-  gambler: { goal: 1, txt: '6만 세 번 굴려서 잭팟 터뜨리기', gain: '잭팟이 터지면 3타 피해가 7배', up: { jack: 7 }, n: () => run.six },
+  reaper: { goal: 50, txt: '한 판에 수확 50번', gain: '수확에 필요한 혼 24개로 감소', up: { need: 24 }, n: () => run.reaps },
+  gravekeeper: { goal: 15000, txt: '한 판에 화살 15,000발 적중', gain: '화살 4발씩 발사', up: { n: 4 }, n: () => run.shotHits },
+  headsman: { goal: 2000, txt: '한 판에 참수 2,000번', gain: '참수 기준 체력 13%로 증가', up: { cull: 0.13 }, n: () => run.heads },
+  knight: { goal: 20, txt: '한 판에 방패로 20번 방어', gain: '방패 피해 증가 지속 시간 5초', up: { t: 5 }, n: () => run.blocks },
+  plague: { goal: 80, txt: '동시에 80마리 중독', gain: '퍼지는 독 2배', up: { spill: 0.1 }, n: () => { let n = 0; for (const e of enemies) if (!e.dead && e.ven > 0) n++; return n; } },
+  berserker: { goal: 15, txt: '광전사 상태에서 한 번에 15마리 처치', gain: '광전사 상태 6초로 증가', up: { rage: 6 }, n: () => run.rageBest },
+  dancer: { goal: 80, txt: '대시 한 번으로 80마리 베기', gain: '대시 후 치명타 지속 시간 3초', up: { t: 3 }, n: () => run.dashBest },
+  witch: { goal: 400, txt: '한 판에 별똥별 400개 떨구기', gain: '별똥별 8개로 증가', up: { n: 8 }, n: () => run.stars },
+  doll: { goal: 25, txt: '한 판에 태엽 25번 발동', gain: '태엽 쿨타임 9초로 감소', up: { need: 9 }, n: () => run.springs },
+  gambler: { goal: 1, txt: '6 세 개로 잭팟', gain: '잭팟 3타 피해 7배', up: { jack: 7 }, n: () => run.six },
 };
 const dueBest = id => (SAVE.best.job || {})[id] | 0, dueDone = id => dueBest(id) >= DUE[id].goal;
 const heroNum = id => dueDone(id) ? { ...HERO[id], ...DUE[id].up } : HERO[id];
@@ -156,7 +156,7 @@ function ledArt(p, live, shut) {
 }
 // the picture in a window of w x h around (cx, cy): whole when it fits, else the face in the middle. px: screen pixels per texel
 // FACE: where the face is on the first frame, texels from the frame's corner
-const FACE = { knight_walk: [70, 28], knightC_walk: [90, 32], knightF_walk: [124, 40], brute_walk: [52, 20], ghoulG_walk: [48, 26], batX_walk: [27, 24], ghoulC_walk: [26, 20], ex_idle: [41, 30], kn_idle: [55, 30],
+const FACE = { knight_walk: [70, 28], knightC_walk: [90, 32], knightF_walk: [124, 40], brute_walk: [52, 20], ghoulG_walk: [48, 26], batX_walk: [24, 14], bat_walk: [24, 14], ghoulC_walk: [26, 20], ex_idle: [41, 30], kn_idle: [55, 30],
   bz_idle: [52, 28], dn_idle: [60, 26], gk_idle: [44, 24], pd_idle: [46, 22], dl_idle: [47, 25], gb_idle: [55, 27], wt_idle: [44, 30] };
 function ledPic(p, cx, cy, w, h, px, shut, live) {
   if (p.g === 1) px /= 2;   // the knights are drawn twice as large as the rest: at the same size only a cheek of the helmet fits
@@ -168,7 +168,7 @@ function ledPic(p, cx, cy, w, h, px, shut, live) {
 function drawLedger() {
   const u = ledUI; if (!u) return; menuBackdrop(0.8);
   const n = ledOpen(), fresh = ledNews(), cl = achClaimable().length;
-  screenHeader('인수인계', `적힌 장 ${n}/${LED.length}${fresh ? `, 새로 적힌 ${fresh}장` : ''}`);
+  screenHeader('도감', `${n}/${LED.length}${fresh ? `, 새 항목 ${fresh}개` : ''}`);
   for (const [t, r, c] of LED_G) { setFont(12, 700); ptext(t, LEDX + c * LEDPX, LEDY + r * LEDPY - 8, PAL.bone, { sh: PAL.ink }); }
   LED.forEach((p, i) => {
     const [x, y] = ledXY(i), l = linesOf(p), on = u.sel === i && u.bar < 0;

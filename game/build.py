@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fx_art
-import tone
+import tone, bat_art
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -612,11 +612,15 @@ def tidy(names):
             continue
         TIDY.add(nm)
         got = {}
-        for f in A[nm]:
+        for i, f in enumerate(A[nm]):
             if id(f[0]) not in got:
                 got[id(f[0])] = tone.reshade(tone.drop_bits(f[0]) if nm.startswith('nw_') else f[0], sp)
+                if nm in tone.REAPER and not nm.endswith(('_n', '_ne')):
+                    got[id(f[0])] = tone.reaper_face(got[id(f[0])], not nm.endswith('_s'), tone.EYE_AT.get((nm, i), 0))
         A[nm] = [(got[id(f[0])],) + tuple(f[1:]) for f in A[nm]]
 tidy(list(A))
+for nm, fl in bat_art.frames().items():                    # 박쥐는 텍셀로 새로 찍은 그림(bat_art.py)
+    A[nm] = [(im, ax * PX, ay * PX, PX) for im, ax, ay in fl]
 
 # ---------------- 색 바꾼 변종(palette swap): 같은 그림을 다른 램프로 다시 칠한다. 48색 팔레트 안의 색만 쓴다.
 # 원래 색을 밝기(OKLab L) 단계로 나눠, 단계마다 새 램프의 색 하나로 바꾼다. keep 보다 어두운 색(외곽선·가장 깊은 그림자)은 그대로.
@@ -654,10 +658,9 @@ def ramp_swap(src, dst, keep, tones, accent=None, keep_red=False):
 # 돌진형 구울: 녹슨 주황(어두운 갈색 → 녹 → 주황, 눈은 노랑)
 ramp_swap('ghoul', 'ghoulC', 0.2, [(0.29, '322b28'), (0.40, '71413b'), (0.52, '8e5252'), (0.62, 'bb7547'), (0.75, 'fa6a0a'), (9, 'f9a31b')],
           accent=[(0.55, 'f9a31b'), (9, 'ffd541')])
-# 자폭형 박쥐: 독 빛(청록 막, 밝은 민트, 노란 눈·반점). 팔레트에 순수한 녹색은 없어서 ghost 램프와 노랑으로 만든다.
-# 터지는 적이라 바닥(어두운 회색)에서 잘 보이게 보통 박쥐보다 한 단계 밝게 칠한다
-ramp_swap('bat', 'batX', 0.2, [(0.24, '122020'), (0.34, '477d85'), (0.45, '20d6c7'), (9, 'a6fcdb')],
-          accent=[(0.55, 'ffd541'), (9, 'fef3c0')])
+# 자폭형 박쥐: 독 빛 몸에 화약통을 매단 그림(bat_art.py)
+for nm, fl in bat_art.frames(True).items():
+    A[nm] = [(im, ax * PX, ay * PX, PX) for im, ax, ay in fl]
 # 최종 보스: 창백한 판(어두운 쪽은 잿빛, 밝은 쪽은 뼈 색, 붉은 눈과 핏자국은 그대로)
 ramp_swap('knight', 'knightP', 0.13, [(0.2, '3d3d3d'), (0.25, '5d5d5d'), (0.31, '858585'), (0.38, 'a08662'), (0.5, 'c7b08b'), (0.66, 'e4d2aa'), (9, 'ffffff')],
           keep_red=True)
@@ -2346,6 +2349,11 @@ for c in MANIFEST['words']:
 # 프레임: (그림, 기준점 x, y [월드], 텍셀 하나의 월드 크기 k). 아틀라스에는 텍셀 그대로(1텍셀 = 1px) 넣고,
 # atlas.js 에는 [x, y, 월드 폭, 월드 높이, 기준점 x, y, 장, k] 로 적는다. 원본 칸 크기 = 월드 크기 / k (02_sprites.js drawA)
 tidy(list(A))
+THIN = tone.REAPER | {'prop2'}
+for nm in A:                                               # 외곽선은 모두 한 텍셀: 시트마다 한 칸, 두 칸으로 달랐다
+    if nm in THIN or nm.split('_')[0] in tone.THIN:
+        got = {id(f[0]): None for f in A[nm]}
+        A[nm] = [((got.__setitem__(id(f[0]), tone.thin_ring(f[0])) or got[id(f[0])]) if got[id(f[0])] is None else got[id(f[0])],) + tuple(f[1:]) for f in A[nm]]
 items = [(nm, i, t[0], t[1], t[2], t[3] if len(t) > 3 else 1) for nm, fl in A.items() for i, t in enumerate(fl)]
 order = sorted((k for k in range(len(items)) if items[k][0] not in OWN_PAGE), key=lambda k: -items[k][2].size[1])
 AW, PAGE_H = 2048, 2048

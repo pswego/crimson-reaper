@@ -3,12 +3,12 @@
 // Three errands are open at all times, sized to the best wave reached. One is replaced as soon as it is paid, so there
 // is always one about to finish. Progress is added when a run ends (gachaPayout), listed and paid on the summon screen.
 const QUEST = [
-  { k: 'kill', mul: 1, n: b => Math.max(100, Math.round(b * b * 3 / 50) * 50), t: n => `적을 ${n.toLocaleString()}마리 잡으세요.`, add: () => kills },
-  { k: 'elite', mul: 1, n: b => Math.max(2, Math.round(b * 0.5)), t: n => `엘리트를 ${n}마리 잡으세요.`, add: () => run.elites || 0 },
-  { k: 'boss', mul: 1.2, n: b => Math.max(1, Math.round(b / 7)), t: n => `보스를 ${n}마리 잡으세요.`, add: () => run.bossKills },
-  { k: 'wave', mul: 1, n: b => Math.max(4, Math.round(b * 0.9)), t: n => `웨이브를 ${n}개 넘기세요.`, add: () => Math.max(0, wave - 1 - run.skipped) },
-  { k: 'combo', mul: 0.8, max: true, n: b => clamp(Math.round(b * 0.5) * 10, 30, 200), t: n => `한 판에서 콤보 ${n}을 이으세요.`, add: () => bestCombo },
-  { k: 'run', mul: 0.8, n: () => 1, t: n => n > 1 ? `${n}번 출격하세요.` : '한 번 출격하세요.', add: () => 1 },
+  { k: 'kill', mul: 1, n: b => Math.max(100, Math.round(b * b * 3 / 50) * 50), t: n => `적 ${n.toLocaleString()}마리 처치`, add: () => kills },
+  { k: 'elite', mul: 1, n: b => Math.max(2, Math.round(b * 0.5)), t: n => `엘리트 ${n}마리 처치`, add: () => run.elites || 0 },
+  { k: 'boss', mul: 1.2, n: b => Math.max(1, Math.round(b / 7)), t: n => `보스 ${n}마리 처치`, add: () => run.bossKills },
+  { k: 'wave', mul: 1, n: b => Math.max(4, Math.round(b * 0.9)), t: n => `웨이브 ${n}번 클리어`, add: () => Math.max(0, wave - 1 - run.skipped) },
+  { k: 'combo', mul: 0.8, max: true, n: b => clamp(Math.round(b * 0.5) * 10, 30, 200), t: n => `${n}콤보 달성`, add: () => bestCombo },
+  { k: 'run', mul: 0.8, n: () => 1, t: n => `출격 ${n}회`, add: () => 1 },
 ];
 const QUEST_BY = Object.fromEntries(QUEST.map(q => [q.k, q]));
 const QUEST_PAY = { base: 800, wave: 60 };

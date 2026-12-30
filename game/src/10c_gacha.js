@@ -135,27 +135,27 @@ const gradeCol = g => ANIM_COL[GRADES[g].col] ? ANIM_COL[GRADES[g].col]() : GRAD
 // spd: swing speed ×, reach: hit length ×, crit: chance +, cdm: crit damage +, kb: knockback ×
 // c: the weapon's colour (slash, rings, sparks). trait k: its entry in TRAITS (10d_weaponfx.js); g sorts the damage too
 const WEAPONS = [
-  { id: 'rustyHoe', name: '녹슨 괭이', g: 0, fit: 'fin heavy', mul: 0.612, boss: 1.09, ic: 'dmg', c: '#b98a5a', spd: 0.92, reach: 0.9, kb: 1, trait: { k: 'dirt', r: 95, dmg: 8, slow: 0.8 }, desc: '3타로 흙을 퍼 올려 가까이 있는 적에게 {dmg}의 피해를 줍니다. 흙을 뒤집어쓴 적은 0.8초 동안 느려집니다.' },
-  { id: 'boneClub', name: '정강이뼈 몽둥이', g: 0, fit: 'heavy fin', mul: 0.87, boss: 0.46, ic: 'kb', c: '#e8dcc0', spd: 1.05, reach: 0.82, kb: 1.5, trait: { k: 'shard', dmg: 9 }, desc: '맞은 적이 1.5배 멀리 날아갑니다. 3타를 치면 뼛조각 3개가 튀어 적을 2마리까지 뚫고 {dmg}의 피해를 줍니다.' },
-  { id: 'reaper', name: '사신의 낫', g: 1, fit: 'far', mul: 1, boss: 1, ic: 'scythe', spd: 1, reach: 1, kb: 1, trait: { k: 'soul', n: 25 }, desc: '처음부터 들고 있던 낫입니다. 적을 25마리 처치할 때마다 체력을 1 회복합니다.' },
-  { id: 'twinSickle', name: '쌍낫', g: 1, fit: 'fast crit', mul: 0.952, boss: 0.767, ic: 'clone', c: '#9fe07a', spd: 1.2, reach: 0.85, kb: 0.8, crit: 0.05, trait: { k: 'twin', mul: 0.2 }, desc: '양손에 하나씩 듭니다. 1.2배 빠르고, 공격할 때마다 왼손 낫이 20% 위력으로 한 번 더 벱니다.' },
-  { id: 'longScythe', name: '장대 낫', g: 1, fit: 'far heavy', mul: 0.77, boss: 1.55, ic: 'area', c: '#a8d0c0', spd: 0.85, reach: 1.35, kb: 1.1, trait: { k: 'tip', min: 130, dmg: 5 }, desc: '길고 느립니다. 낫 끝에 맞은 적은 {dmg}의 피해를 더 입습니다.' },
-  { id: 'frostHook', name: '서리 갈고리', g: 2, fit: 'fin', mul: 0.981, boss: 1.05, ic: 'comboT', c: '#7fd0ff', spd: 1, reach: 1.05, kb: 0.9, trait: { k: 'frost', t: 0.7, dmg: 22 }, desc: '3타를 치면 가까운 적 5마리의 발밑에서 얼음이 솟아 {dmg}의 피해를 주고 0.7초 동안 붙잡아 둡니다.' },
-  { id: 'leechBlade', name: '거머리 칼', g: 2, fit: 'fast fin', mul: 1.03, boss: 0.941, ic: 'steal', c: '#e0314f', spd: 1.1, reach: 0.95, kb: 1, trait: { k: 'leech', p: 0.06, v: 1, dmg: 26 }, desc: '때릴 때 6% 확률로 체력을 1 회복합니다. 3타는 가까운 적 4마리를 끌어당기면서 {dmg}의 피해를 줍니다.' },
-  { id: 'emberAxe', name: '불씨 도끼', g: 3, fit: 'heavy fin', mul: 0.794, boss: 1.51, ic: 'heat', c: '#ff8a2a', spd: 1, reach: 1.05, kb: 1.3, trait: { k: 'burn', dps: 6, t: 3, dmg: 18 }, desc: '맞은 적은 3초 동안 불이 붙어 1초마다 {dps}의 피해를 입습니다. 3타를 치면 앞으로 불기둥 4개가 솟아 {dmg}의 피해를 줍니다.' },
-  { id: 'chainFlail', name: '사슬 도리깨', g: 3, fit: 'fin far', mul: 1.13, boss: 1.2, ic: 'ring', c: '#a9b8ff', spd: 1.1, reach: 1.2, kb: 1, trait: { k: 'chain', n: 6, dmg: 28 }, desc: '3타에 맞은 적에게서 전류가 옆으로 튀어 6마리까지 {dmg}의 피해를 줍니다.' },
-  { id: 'moonCleaver', name: '월식 대낫', g: 4, fit: 'fin crit far', mul: 1.38, boss: 0.712, ic: 'wave', c: '#f2c044', spd: 1.15, reach: 1.15, kb: 1.1, cdm: 0.3, trait: { k: 'wave', n: 5, dmg: 22, pierce: 8 }, desc: '3타를 치면 초승달 5개가 날아가 적을 8마리까지 꿰뚫고 {dmg}의 피해를 줍니다. 들고 있으면 치명타 피해가 30% 늘어납니다.' },
-  { id: 'gravebell', name: '조종 망치', g: 4, fit: 'heavy fin', mul: 1.41, boss: 1.09, ic: 'boom', c: '#d9a63a', spd: 1.1, reach: 1, kb: 1.6, trait: { k: 'bell', r: 170, dmg: 32, echo: 13 }, desc: '3타를 치면 커다란 종이 떨어져 {dmg}의 피해를 줍니다. 종소리도 두 번 더 퍼져 {echo}의 피해를 줍니다.' },
-  { id: 'millionVolt', name: '백만 볼트 낫', g: 5, fit: 'fast crit', mul: 1.82, boss: 1.02, ic: 'bolt', c: '#ffe03a', spd: 1.15, reach: 1.05, kb: 0.9, crit: 0.1, trait: { k: 'volt', n: 4, dmg: 18, finN: 10 }, desc: '때릴 때마다 벼락이 옆의 적 4마리에게 옮겨붙어 {dmg}의 피해를 줍니다. 3타를 치면 10마리까지 옮겨붙습니다.' },
-  { id: 'moonPestle', name: '우나야하', g: 6, fit: 'heavy fin', mul: 2.55, boss: 1.19, ic: 'u_curse', c: '#ff9fd0', spd: 1.15, reach: 1, kb: 1.4, trait: { k: 'quake', r: 240, dmg: 45, slow: 0.8 }, desc: '3타를 치면 떡메가 두 번 떨어집니다. 처음에는 {dmg}의 피해를 주고 0.8초 동안 느리게 만들고, 두 번째에는 더 넓게 절반의 피해를 줍니다.' },
-  { id: 'wiggleHammer', name: '씰룩씰룩 엉덩이 망치', g: 7, fit: 'heavy fin', mul: 3.23, boss: 1.98, ic: 'hunter', c: '#ff5a3a', spd: 1.05, reach: 1.15, kb: 1.2, trait: { k: 'vortex', r: 420, dmg: 35, slow: 1.5 }, desc: '3타를 치면 망치가 씰룩거리면서 멀리 있는 적까지 끌어모은 다음 내려찍어 {dmg}의 피해를 줍니다. 맞은 적은 1.5초 동안 느려집니다.' },
-  { id: 'dawnUmbrella', name: '현우', g: 8, fit: 'fast far', mul: 4.2, boss: 0.688, ic: 'letter', c: '#4ff0d0', spd: 1.2, reach: 1.2, kb: 1, crit: 0.08, trait: { k: 'mail', n: 2, finN: 9, r: 75, dmg: 14, push: 210 }, desc: '공격할 때마다 편지를 2통씩, 3타에는 9통을 날립니다. 편지는 적을 끝까지 쫓아가 터지면서 {dmg}의 피해를 줍니다. 3타는 주변 적을 밀쳐내고, 싸우는 도중에 끌 수도 있습니다.' },
-  { id: 'pocketHammer', name: '공기포', g: 9, fit: 'far crit', mul: 5.67, boss: 0.772, ic: 'u_overcrit', c: '#6fd0ff', spd: 1.1, reach: 1.35, kb: 1.3, cdm: 0.5, trait: { k: 'cannon', n: 3, dmg: 70, r: 230 }, desc: '3타를 치면 압축 공기를 3발 쏴서 한 줄로 선 적을 전부 뚫고 {dmg}의 피해를 줍니다. 쏘는 순간 옆에 있던 적도 밀려납니다. 치명타 피해가 50% 늘어납니다.' },
-  { id: 'rubberScythe', name: '고무고무', g: 10, fit: 'fast far', mul: 7.84, boss: 0.845, ic: 'dash', c: 'rainbow', spd: 1.3, reach: 1.9, kb: 1.5, crit: 0.12, cdm: 0.6, trait: { k: 'gatling', echo: 2, r: 320, dmg: 110 }, desc: '팔이 늘어나 1.9배 먼 곳까지 닿고, 공격할 때마다 주먹이 두 번 더 때립니다. 3타를 치면 커다란 주먹이 떨어져 {dmg}의 피해를 줍니다.' },
-  { id: 'miranHorn', name: '미란이의 뿔', g: 11, fit: 'crit heavy fin', mul: 10, boss: 0.696, ic: 'u_crit', c: '#7dff5a', spd: 1.25, reach: 1.8, kb: 1.4, crit: 0.15, cdm: 0.6, trait: { k: 'horn', len: 640, w: 74, dmg: 100, side: 50, slow: 1.2 }, desc: '3타를 치면 거대한 뿔이 앞으로 솟아 한 줄에 선 적에게 치명타로 {dmg}의 피해를 주고 1.2초 동안 느리게 만듭니다. 양옆으로 솟는 작은 뿔은 {side}의 피해를 줍니다.' },
-  { id: 'rasengan', name: '나선환', g: 12, fit: 'fin fast', mul: 12.9, boss: 1.2, ic: 'xp', c: '#4fb4ff', spd: 1.3, reach: 1.6, kb: 1.2, crit: 0.15, cdm: 0.8, trait: { k: 'spiral', r: 120, tick: 14, dmg: 130, palm: 30, slow: 1 }, desc: '1타와 2타에는 회오리가 붙어 {palm}의 피해를 더 줍니다. 3타로 던진 구슬은 닿는 동안 {tick}씩 갈아 대다가 터지면서 {dmg}의 피해를 줍니다.' },
-  { id: 'cqc', name: 'CQC', g: 13, fit: 'fast crit', mul: 19, boss: 0.635, ic: 'rage', c: '#c4d0ff', spd: 1.6, reach: 1.45, kb: 0.8, crit: 0.2, cdm: 0.9, trait: { k: 'cqc', stun: 0.3, dmg: 65, r: 260, slam: 95 }, desc: '맞은 적은 0.3초 동안 기절합니다. 공격할 때마다 가장 가까운 적을 메쳐 {dmg}의 피해를 주고, 3타를 치면 주변 전체에 {slam}의 피해를 줍니다.' },
-  { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, fit: 'crit fast fin', mul: 31.7, boss: 0.3, ic: 'u_aspd', c: 'neon', spd: 1.7, reach: 1.8, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, over: 24, dmg: 200, again: 140, slow: 2 }, desc: '잔상이 두 번 더 벱니다. 3타를 치면 적 14마리 사이를 질주하며 {dmg}의 피해를 주고, 벨 때마다 가진 기술이 차례로 터집니다. 기술이 맞을수록 과부하가 차고, 다 차면 다음 질주는 24마리까지 이어집니다.' },
+  { id: 'rustyHoe', name: '녹슨 괭이', g: 0, fit: 'fin heavy', mul: 0.612, boss: 1.09, ic: 'dmg', c: '#b98a5a', spd: 0.92, reach: 0.9, kb: 1, trait: { k: 'dirt', r: 95, dmg: 8, slow: 0.8 }, desc: '3타가 흙을 퍼 올려 앞의 적에게 {dmg}의 피해를 주고 0.8초 동안 둔화시킵니다.' },
+  { id: 'boneClub', name: '정강이뼈 몽둥이', g: 0, fit: 'heavy fin', mul: 0.87, boss: 0.46, ic: 'kb', c: '#e8dcc0', spd: 1.05, reach: 0.82, kb: 1.5, trait: { k: 'shard', dmg: 9 }, desc: '밀쳐내는 거리 50% 증가. 3타를 치면 뼛조각 3개가 날아가 각각 적 2마리를 관통하며 {dmg}의 피해를 줍니다.' },
+  { id: 'reaper', name: '사신의 낫', g: 1, fit: 'far', mul: 1, boss: 1, ic: 'scythe', spd: 1, reach: 1, kb: 1, trait: { k: 'soul', n: 25 }, desc: '사신의 기본 무기입니다. 적을 25마리 처치할 때마다 체력을 1 회복합니다.' },
+  { id: 'twinSickle', name: '쌍낫', g: 1, fit: 'fast crit', mul: 0.952, boss: 0.767, ic: 'clone', c: '#9fe07a', spd: 1.2, reach: 0.85, kb: 0.8, crit: 0.05, trait: { k: 'twin', mul: 0.2 }, desc: '공격 속도 20% 증가. 공격할 때마다 왼손 낫이 20%의 피해로 한 번 더 공격합니다.' },
+  { id: 'longScythe', name: '장대 낫', g: 1, fit: 'far heavy', mul: 0.77, boss: 1.55, ic: 'area', c: '#a8d0c0', spd: 0.85, reach: 1.35, kb: 1.1, trait: { k: 'tip', min: 130, dmg: 5 }, desc: '사거리가 길고 공격 속도가 느립니다. 낫 끝으로 맞히면 {dmg}의 추가 피해를 줍니다.' },
+  { id: 'frostHook', name: '서리 갈고리', g: 2, fit: 'fin', mul: 0.981, boss: 1.05, ic: 'comboT', c: '#7fd0ff', spd: 1, reach: 1.05, kb: 0.9, trait: { k: 'frost', t: 0.7, dmg: 22 }, desc: '3타를 치면 가까운 적 5마리에게 {dmg}의 피해를 주고 0.7초 동안 빙결시킵니다.' },
+  { id: 'leechBlade', name: '거머리 칼', g: 2, fit: 'fast fin', mul: 1.03, boss: 0.941, ic: 'steal', c: '#e0314f', spd: 1.1, reach: 0.95, kb: 1, trait: { k: 'leech', p: 0.06, v: 1, dmg: 26 }, desc: '적중하면 6% 확률로 체력을 1 회복합니다. 3타는 가까운 적 4마리를 끌어당기며 {dmg}의 피해를 줍니다.' },
+  { id: 'emberAxe', name: '불씨 도끼', g: 3, fit: 'heavy fin', mul: 0.794, boss: 1.51, ic: 'heat', c: '#ff8a2a', spd: 1, reach: 1.05, kb: 1.3, trait: { k: 'burn', dps: 6, t: 3, dmg: 18 }, desc: '적중하면 3초 동안 화상을 입혀 초당 {dps}의 피해를 줍니다. 3타를 치면 앞으로 불기둥 4개가 솟아 {dmg}의 피해를 줍니다.' },
+  { id: 'chainFlail', name: '사슬 도리깨', g: 3, fit: 'fin far', mul: 1.13, boss: 1.2, ic: 'ring', c: '#a9b8ff', spd: 1.1, reach: 1.2, kb: 1, trait: { k: 'chain', n: 6, dmg: 28 }, desc: '3타가 적중하면 전류가 최대 6마리에게 연쇄되어 {dmg}의 피해를 줍니다.' },
+  { id: 'moonCleaver', name: '월식 대낫', g: 4, fit: 'fin crit far', mul: 1.38, boss: 0.712, ic: 'wave', c: '#f2c044', spd: 1.15, reach: 1.15, kb: 1.1, cdm: 0.3, trait: { k: 'wave', n: 5, dmg: 22, pierce: 8 }, desc: '치명타 피해 30% 증가. 3타를 치면 초승달 5개가 날아가 각각 적 8마리를 관통하며 {dmg}의 피해를 줍니다.' },
+  { id: 'gravebell', name: '조종 망치', g: 4, fit: 'heavy fin', mul: 1.41, boss: 1.09, ic: 'boom', c: '#d9a63a', spd: 1.1, reach: 1, kb: 1.6, trait: { k: 'bell', r: 170, dmg: 32, echo: 13 }, desc: '3타를 치면 종이 떨어져 {dmg}의 피해를 줍니다. 이후 종소리가 2번 울려 {echo}의 피해를 줍니다.' },
+  { id: 'millionVolt', name: '백만 볼트 낫', g: 5, fit: 'fast crit', mul: 1.82, boss: 1.02, ic: 'bolt', c: '#ffe03a', spd: 1.15, reach: 1.05, kb: 0.9, crit: 0.1, trait: { k: 'volt', n: 4, dmg: 18, finN: 10 }, desc: '적중할 때마다 벼락이 적 4마리에게 연쇄되어 {dmg}의 피해를 줍니다. 3타는 10마리까지 연쇄됩니다.' },
+  { id: 'moonPestle', name: '우나야하', g: 6, fit: 'heavy fin', mul: 2.55, boss: 1.19, ic: 'u_curse', c: '#ff9fd0', spd: 1.15, reach: 1, kb: 1.4, trait: { k: 'quake', r: 240, dmg: 45, slow: 0.8 }, desc: '3타를 치면 떡메가 2번 떨어집니다. 첫 번째는 {dmg}의 피해와 0.8초 둔화, 두 번째는 더 넓은 범위에 절반의 피해를 줍니다.' },
+  { id: 'wiggleHammer', name: '씰룩씰룩 엉덩이 망치', g: 7, fit: 'heavy fin', mul: 3.23, boss: 1.98, ic: 'hunter', c: '#ff5a3a', spd: 1.05, reach: 1.15, kb: 1.2, trait: { k: 'vortex', r: 420, dmg: 35, slow: 1.5 }, desc: '3타를 치면 망치가 씰룩거리며 넓은 범위의 적을 끌어모은 뒤 내려찍어 {dmg}의 피해를 주고 1.5초 동안 둔화시킵니다.' },
+  { id: 'dawnUmbrella', name: '현우', g: 8, fit: 'fast far', mul: 4.2, boss: 0.688, ic: 'letter', c: '#4ff0d0', spd: 1.2, reach: 1.2, kb: 1, crit: 0.08, trait: { k: 'mail', n: 2, finN: 9, r: 75, dmg: 14, push: 210 }, desc: '공격할 때마다 편지를 2통, 3타는 9통 날립니다. 편지는 적을 추적해 폭발하며 {dmg}의 피해를 줍니다. 3타는 주변 적을 밀쳐냅니다. 전투 중 3타를 끌 수 있습니다.' },
+  { id: 'pocketHammer', name: '공기포', g: 9, fit: 'far crit', mul: 5.67, boss: 0.772, ic: 'u_overcrit', c: '#6fd0ff', spd: 1.1, reach: 1.35, kb: 1.3, cdm: 0.5, trait: { k: 'cannon', n: 3, dmg: 70, r: 230 }, desc: '치명타 피해 50% 증가. 3타를 치면 압축 공기를 3발 쏩니다. 적을 모두 관통하며 {dmg}의 피해를 줍니다. 발사할 때 주변 적을 밀쳐냅니다.' },
+  { id: 'rubberScythe', name: '고무고무', g: 10, fit: 'fast far', mul: 7.84, boss: 0.845, ic: 'dash', c: 'rainbow', spd: 1.3, reach: 1.9, kb: 1.5, crit: 0.12, cdm: 0.6, trait: { k: 'gatling', echo: 2, r: 320, dmg: 110 }, desc: '사거리 90% 증가. 공격할 때마다 주먹이 2번 추가로 공격합니다. 3타를 치면 거대한 주먹이 떨어져 {dmg}의 피해를 줍니다.' },
+  { id: 'miranHorn', name: '미란이의 뿔', g: 11, fit: 'crit heavy fin', mul: 10, boss: 0.696, ic: 'u_crit', c: '#7dff5a', spd: 1.25, reach: 1.8, kb: 1.4, crit: 0.15, cdm: 0.6, trait: { k: 'horn', len: 640, w: 74, dmg: 100, side: 50, slow: 1.2 }, desc: '3타를 치면 거대한 뿔이 일직선으로 솟아 {dmg}의 피해를 주고 1.2초 동안 둔화시킵니다. 항상 치명타로 적중합니다. 양옆의 작은 뿔은 {side}의 피해를 줍니다.' },
+  { id: 'rasengan', name: '나선환', g: 12, fit: 'fin fast', mul: 12.9, boss: 1.2, ic: 'xp', c: '#4fb4ff', spd: 1.3, reach: 1.6, kb: 1.2, crit: 0.15, cdm: 0.8, trait: { k: 'spiral', r: 120, tick: 14, dmg: 130, palm: 30, slow: 1 }, desc: '1타와 2타는 {palm}의 추가 피해를 줍니다. 3타를 치면 나선환을 던져 닿은 적에게 {tick}의 지속 피해를 줍니다. 나선환이 폭발하면 {dmg}의 피해를 줍니다.' },
+  { id: 'cqc', name: 'CQC', g: 13, fit: 'fast crit', mul: 19, boss: 0.635, ic: 'rage', c: '#c4d0ff', spd: 1.6, reach: 1.45, kb: 0.8, crit: 0.2, cdm: 0.9, trait: { k: 'cqc', stun: 0.3, dmg: 65, r: 260, slam: 95 }, desc: '적중한 적을 0.3초 동안 기절시킵니다. 공격할 때마다 가장 가까운 적을 메쳐 {dmg}의 피해를 줍니다. 3타를 치면 주변 전체에 {slam}의 피해를 줍니다.' },
+  { id: 'sandevistan', name: '싼데비슷한', g: G_TOP, fit: 'crit fast fin', mul: 31.7, boss: 0.3, ic: 'u_aspd', c: 'neon', spd: 1.7, reach: 1.8, kb: 1.4, crit: 0.25, cdm: 1.2, trait: { k: 'sande', echo: 2, n: 14, over: 24, dmg: 200, again: 140, slow: 2 }, desc: '잔상이 2번 추가로 공격합니다. 3타를 치면 적 14마리 사이를 질주하며 {dmg}의 피해를 줍니다. 벨 때마다 보유한 기술이 차례로 발동합니다. 기술이 적중하면 과부하가 차며 가득 차면 다음 질주는 24마리까지 이어집니다.' },
 ];
 // a weapon's own picture (weapons_1.png, weapons_2.png) once the atlas has it; until then the icon it borrows above
 for (const w of WEAPONS) if (ATLAS['ic_w_' + w.id]) w.ic = 'w_' + w.id;
@@ -908,7 +908,7 @@ function drawGachaBody(u, s) {
     // the altar: the boss chest on its stone, blood in the groove
     drawAltar(cx, 378, 228, Math.sin(u.t * 3) > 0 ? PAL.blood : PAL.blood0);
     if (ATLAS.it_chest) drawA(atlasImg, 'it_chest', 0, cx, 380, 1, { s: 1.8 });
-    setFont(15, 400); ptext(`10+1회 소환은 ${GRADES[floorG(R)].name} 이상 1장 확정`, cx, 520, PAL.bone, { align: 'center' });
+    setFont(15, 400); ptext(u.msgT > 0 ? u.msg : `10+1회 소환은 ${GRADES[floorG(R)].name} 이상 1장 확정`, cx, 520, u.msgT > 0 ? PAL.candle : PAL.bone, { align: 'center' });
     drawRise(cx, 488);
     // summon level: the bar to the next one, and the level in use
     const nx = LV_PULLS[top], lx = cx - 150, k0 = nx ? (s.xp - LV_PULLS[top - 1]) / (nx - LV_PULLS[top - 1]) : 1;
@@ -946,7 +946,6 @@ function drawGachaBody(u, s) {
     [fl ? `무료  ${mmss(fl)}` : `무료 ${freeN()}회`, `10+1회  ${PULL10_COST.toLocaleString()}`, `100+10회  ${PULL100_COST.toLocaleString()}`, '자동 소환', `무기고  ${Object.keys(s.owned).length}/${WEAPONS.length}`, `오락실  메달 ${s.medal > 99999 ? manTxt(s.medal) : s.medal}`]
       .forEach((t, i) => i < 4 ? uiButton(MENU_BTN[i], 45 + i * (bw + 10), by, bw, 52, t, i !== 0 || !fl, null, u.sel === i) : uiButton(MENU_BTN[i], W - 444 + (i - 4) * 204, H - 58, 196, 40, t, true, null, u.sel === i));
     uiButton('back', 44, H - 58, 160, 40, '뒤로', true);
-    if (u.msgT > 0) { setFont(15, 700); ptext(u.msg, cx, 546, PAL.candle, { align: 'center', sh: PAL.ink }); }
     hintRow([['A/D', '이동'], ['Enter', '소환'], ['W/S', '레벨'], ['E', '모두 받기'], ['Esc', '뒤로']], W / 2 - 100, H - 30, 11);
     drawGFx();
     return;
@@ -1250,6 +1249,6 @@ function drawGemGain() {
   const x = W / 2, y = 34;
   setFont(15, 700);
   const q = rewardReady(), t = `혼석 +${run.gems.toLocaleString()}${run.medals ? `, 메달 +${run.medals}` : ''}${q ? `. 받을 보상 ${q}개` : ''}`, w = ctx.measureText(t).width + 40;
-  pframe(px2(x - w / 2), 12, px2(w), 34, { fill: PAL.ink2, edge: PAL.teal, hi: PAL.teal2 });
+  plate('iron', px2(x - w / 2), 12, px2(w), 34, { seed: 1 });
   ptext(t, x, y + 3, PAL.bone2, { align: 'center' });
 }

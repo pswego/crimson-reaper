@@ -47,9 +47,9 @@ function titleItems() {
   return [
     { id: 'start', label: ledFull() ? '출근' : '출격', sub: sw > 1 ? `시작 웨이브 ${sw}` : `캐릭터: ${curChar().name}` },
     { id: 'chars', label: '캐릭터', sub: `보유 ${owned}/${total}`, badge: unlock ? '해금 가능' : dutyOpen() && !dutyPaid() ? '대타 구함' : null },
-    { id: 'shop', label: '혈정 상점', sub: '영구 강화', badge: af ? `구매 가능한 강화 ${af}개` : null },
+    { id: 'shop', label: '혈정 상점', sub: '', badge: af ? `${af}개 구매 가능` : null },
     { id: 'gacha', label: '무기 소환', sub: `장착: ${WPN_BY[gachaSave().eq].name}`, badge: !gachaSave().gift ? '첫 소환 선물' : dayReady() ? '출석 보상' : rewardReady() ? `받을 보상 ${rewardReady()}개` : !freeLeft() ? `무료 소환 ${freeN()}회` : gachaSave().gems >= PULL10_COST ? '10+1회 소환 가능' : null },
-    { id: 'ledger', label: '인수인계', sub: `적힌 장 ${ledOpen()}/${LED.length}, 도전 과제 ${ACH.filter(a => achDone(a)).length}/${ACH.length}`, badge: achClaimable().length ? `받을 보상 ${achClaimable().length}개` : ledNews() ? `새로 적힌 ${ledNews()}장` : null },
+    { id: 'ledger', label: '도감', sub: `${ledOpen()}/${LED.length}, 도전 과제 ${ACH.filter(a => achDone(a)).length}/${ACH.length}`, badge: achClaimable().length ? `받을 보상 ${achClaimable().length}개` : ledNews() ? `새 항목 ${ledNews()}개` : null },
     ...(CLOUD.on ? [{ id: 'acct', label: '계정', sub: cloudSub() }] : []),
     { id: 'options', label: '설정' },
     ...(PC ? [{ id: 'quit', label: '게임 종료' }] : []),
@@ -110,8 +110,8 @@ function updateTitle() {
   const sw = { swPrev10: -10, swPrev: -1, swNext: 1, swNext10: 10 }[b]; if (sw) stepStartWave(sw);
 }
 function pauseItems() {
-  if (pauseUI.confirm) return [{ id: 'quitYes', label: '포기하고 정산', sub: `획득 혈정의 ${Math.round(GIVE_UP_RATE * 100)}%만 정산` }, { id: 'quitNo', label: '뒤로', sub: '일시정지 메뉴로' }];
-  return [{ id: 'resume', label: '계속하기' }, ...(run.test ? [{ id: 'test', label: '구성 바꾸기', sub: '출격하면 이 판은 정산 없이 끝' }] : []), { id: 'options', label: '설정' }, { id: 'quit', label: '포기하고 정산', sub: `지금 끝내면 혈정 ${Math.round(GIVE_UP_RATE * 100)}%만 정산` }];
+  if (pauseUI.confirm) return [{ id: 'quitYes', label: '포기하고 정산', sub: `획득 혈정의 ${Math.round(GIVE_UP_RATE * 100)}%만 정산` }, { id: 'quitNo', label: '뒤로' }];
+  return [{ id: 'resume', label: '계속하기' }, ...(run.test ? [{ id: 'test', label: '구성 바꾸기', sub: '출격하면 이 판은 정산 없이 끝' }] : []), { id: 'options', label: '설정' }, { id: 'quit', label: '포기하고 정산' }];
 }
 function openPause() {
   state = 'paused'; pauseUI.t = 0; pauseUI.sel = 0; pauseUI.confirm = false; SFX.ui();
@@ -239,10 +239,10 @@ function updateOver(dt) {
 // ---------------------------------------------------------------- first run: a few tips during wave 1
 // only on the very first run (no run finished yet), one at a time in the free strip above the key hints.
 const FIRST_TIPS = [
-  [3, 'K  대시, 대시하는 동안 무적'],
-  [10, 'J  길게 누르면 연속 공격'],
-  [17, 'L  게이지가 가득 차면 필살기'],
-  [24, '경험치 구슬은 다가가면 자동 획득'],
+  [3, 'K  대시, 대시 중 무적'],
+  [10, 'J  공격. 길게 눌러 연속 공격'],
+  [17, 'L  필살기, 게이지 100% 필요'],
+  [24, '경험치 구슬 자동 획득'],
 ];
 const FIRST_TIP_DUR = 6;
 // drawn by drawScreens (11_render.js) right above the HUD, under the debug panel and every window

@@ -510,7 +510,7 @@ function updateWaves(dt) {
         parts.push({ t: 'glow', x: P.x, y: P.y - 50, r: 110, life: 0.5, max: 0.5, c: '90,255,140' });
       }
       for (const g of gems) g.pull = true;
-      banner = { text: `웨이브 ${wave} 완료`, sub: run.jobSay || (heal > 0 ? `체력 +${heal}` : '체력 가득'), t: 0, dur: 2.4, clear: true, thin: wave > 20 && wave % 5 > 0 };
+      banner = { text: `웨이브 ${wave} 완료`, sub: run.jobSay || (heal > 0 ? `체력 +${heal}` : ''), t: 0, dur: 2.4, clear: true, thin: wave > 20 && wave % 5 > 0 };
       SFX.clear();
     }
   } else if (waveState === 'clear') {
